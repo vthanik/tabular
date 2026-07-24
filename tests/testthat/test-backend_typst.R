@@ -840,7 +840,7 @@ test_that("outer frame vlines shift right of the hidden keep column", {
 # Decimal padding lowering (old-typst NBSP edge trim / lexer collapse)
 # ---------------------------------------------------------------------
 
-test_that(".typst_split_edge_pad splits edge NBSP decimal padding", {
+test_that(".typst_split_edge_pad splits edge NBSP decimal padding (#47)", {
   nb <- "\u00a0"
   p <- tabular:::.typst_split_edge_pad(paste0(nb, "8 (", nb, "9.3)", nb, nb))
   expect_identical(p$lead, 1L)
@@ -857,7 +857,7 @@ test_that(".typst_split_edge_pad splits edge NBSP decimal padding", {
   expect_identical(r$trail, 0L)
 })
 
-test_that(".typst_escape_cell lowers interior NBSP to the ~ shorthand", {
+test_that(".typst_escape_cell lowers interior NBSP to the ~ shorthand (#47)", {
   nb <- "\u00a0"
   # Typst's lexer treats a literal U+00A0 run in markup as source
   # whitespace and collapses it; the ~ shorthand never collapses.
@@ -867,7 +867,7 @@ test_that(".typst_escape_cell lowers interior NBSP to the ~ shorthand", {
   )
 })
 
-test_that("decimal cells emit inset padding, never edge NBSP (old typst trims it)", {
+test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(
       variable = col_spec(label = "Characteristic"),

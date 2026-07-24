@@ -6,7 +6,7 @@
 
 ## Bug fixes
 
-* `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row.
+* `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row (#47).
 
 # tabular 0.3.2
 
