@@ -47,9 +47,14 @@
 <ul><li>
 <code><a href="../reference/figure.html">figure()</a></code> now rasterises recorded base plots and zero-argument drawing functions through the <code>ragg</code> device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to <code><a href="https://rdrr.io/r/grDevices/png.html" class="external-link">grDevices::png()</a></code> otherwise; ggplot inputs already preferred ragg through <code><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggplot2::ggsave()</a></code>, and file inputs are still embedded byte-for-byte.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/emit.html">emit()</a></code> to Typst (<code>.typ</code>, and <code>.pdf</code> via the Typst engine) now lowers the decimal-alignment padding of <code>align = "decimal"</code> cells to per-cell inset geometry plus the <code>~</code> non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row (<a href="https://github.com/vthanik/tabular/issues/47" class="external-link">#47</a>).</li>
+</ul></div>
 </div>
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.3.2" id="tabular-032">tabular 0.3.2<a class="anchor" aria-label="anchor" href="#tabular-032"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.3.2" id="tabular-032">tabular 0.3.2<a class="anchor" aria-label="anchor" href="#tabular-032"></a></h2><p class="text-muted">CRAN release: 2026-07-23</p>
 <div class="section level3">
 <h3 id="minor-improvements-and-bug-fixes-0-3-2">Minor improvements and bug fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-bug-fixes-0-3-2"></a></h3>
 <ul><li>A <code><a href="../reference/check_latex.html">check_latex()</a></code> unit test that verifies TinyTeX resolution off the <code>PATH</code> now carries <code>skip_on_cran()</code>, so it no longer errors on CRAN machines that expose a TinyTeX root without a functional TeX at it (the CRAN macOS arm64 check). Package code is unchanged.</li>

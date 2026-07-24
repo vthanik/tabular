@@ -85,7 +85,7 @@ font-substitution behaviour).
 check_typst()
 #> 
 #> ── Typst toolchain for PDF output 
-#> v quarto typst 0.14.2
+#> v quarto typst 0.15.1
 #> x font Courier New
 #> x font Courier
 #> v font Nimbus Mono PS

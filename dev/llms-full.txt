@@ -2868,7 +2868,20 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   [`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html),
   and file inputs are still embedded byte-for-byte.
 
+### Bug fixes
+
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
+  Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the
+  decimal-alignment padding of `align = "decimal"` cells to per-cell
+  inset geometry plus the `~` non-breaking-space shorthand instead of
+  literal U+00A0 characters, which typst 0.11–0.12 (the supported
+  minimum, bundled with Quarto 1.6) trims at cell edges and every typst
+  version can collapse in markup, mis-centring every decimal row
+  ([\#47](https://github.com/vthanik/tabular/issues/47)).
+
 ## tabular 0.3.2
+
+CRAN release: 2026-07-23
 
 ### Minor improvements and bug fixes
 
@@ -6285,7 +6298,7 @@ font-substitution behaviour).
 check_typst()
 #> 
 #> ── Typst toolchain for PDF output 
-#> v quarto typst 0.14.2
+#> v quarto typst 0.15.1
 #> x font Courier New
 #> x font Courier
 #> v font Nimbus Mono PS
