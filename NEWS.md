@@ -1,12 +1,12 @@
 # tabular (development version)
 
-## Bug fixes
-
-* `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row.
-
 ## Improvements
 
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
+
+## Bug fixes
+
+* `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row.
 
 # tabular 0.3.2
 
