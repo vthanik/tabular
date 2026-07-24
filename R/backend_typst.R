@@ -1130,6 +1130,14 @@ backend_typst <- function(grid, file) {
     NULL
   }
   body_font_pt <- if (is_preset_spec(preset)) preset@font_size else NA_real_
+  # Decimal-pad lowering: base horizontal inset + the width of one
+  # U+00A0 pad unit in pt, for `.typst_split_edge_pad()` cells.
+  pad_lr <- .resolve_cell_padding_lr(cells_style, preset)
+  pad_unit_pt <- if (!is.null(body_afm) && is.finite(body_font_pt)) {
+    .text_width_em(.nbsp, body_afm) / 1000 * body_font_pt
+  } else {
+    NA_real_
+  }
   row_leads <- .typst_keep_leads(keep_with_next, nrow_data)
 
   # One slot per row plus one per possible inter-row rule; filled by
@@ -1210,6 +1218,31 @@ backend_typst <- function(grid, file) {
             indent_pt <- indent_pt_per_level * depth
           }
         }
+        # Edge decimal padding (U+00A0 runs from `engine_decimal()`) is
+        # geometry, not text: old typst trims NBSP at line edges and its
+        # lexer collapses literal NBSP runs in markup, so the padding is
+        # lowered to extra per-cell inset instead. Interior NBSP becomes
+        # the `~` shorthand inside `.typst_escape_cell()`.
+        pad <- .typst_split_edge_pad(raw)
+        pad_inset <- NULL
+        if ((pad$lead > 0L || pad$trail > 0L) && is.finite(pad_unit_pt)) {
+          raw <- pad$body
+          sides <- c(
+            if (pad$lead > 0L) {
+              sprintf(
+                "left: %spt",
+                .typst_num(pad_lr[[1L]] + pad$lead * pad_unit_pt)
+              )
+            },
+            if (pad$trail > 0L) {
+              sprintf(
+                "right: %spt",
+                .typst_num(pad_lr[[2L]] + pad$trail * pad_unit_pt)
+              )
+            }
+          )
+          pad_inset <- sprintf("(%s)", paste(sides, collapse = ", "))
+        }
         text <- .typst_escape_cell(raw, preserve = ws_preserve)
         if (no_wrap) {
           # The engine sized the column so this cell fits on ONE line;
@@ -1234,7 +1267,8 @@ backend_typst <- function(grid, file) {
           wrapped,
           align = .typst_cell_align(sn),
           fill = .typst_fill(sn),
-          stroke = .typst_cell_stroke(sn)
+          stroke = .typst_cell_stroke(sn),
+          inset = pad_inset
         )
       },
       character(1L)
@@ -1911,6 +1945,48 @@ backend_typst <- function(grid, file) {
   )
 }
 
+# Split a leading / trailing run of U+00A0 decimal padding off a cell.
+#
+# VERSION NOTE (the reason this helper exists). `engine_decimal()` pads
+# every `align = "decimal"` cell with U+00A0 to one uniform column
+# width, and `align.R` projects "decimal" to `halign = "center"` — a
+# no-op only while every cell keeps that same rendered width. Emitting
+# the padding as literal NBSP breaks that invariant twice over:
+#
+# * typst < 0.13 (e.g. Quarto 1.6's bundled 0.11.0, the
+#   `.tabular_min_typst_version` floor) trims an EDGE run of U+00A0 at
+#   line layout — U+00A0 is Unicode `White_Space` — so every row
+#   re-centres on its own trimmed width;
+# * every typst (verified on 0.11.0 AND 0.14.2) can lex an INTERIOR
+#   literal NBSP run in markup as collapsible source whitespace.
+#
+# So the emission never relies on literal NBSP at all: edge runs are
+# re-expressed as per-cell `inset:` (geometry no renderer can trim) and
+# interior ones as the `~` shorthand (markup that never collapses).
+# One emission, correct on every supported typst — no version branch,
+# because a `.typ` file compiles standalone and the binary that will
+# compile it is unknowable at emit time. Verified pixel-identical
+# alignment under both 0.11.0 and 0.14.2.
+#
+# Returns list(lead, body, trail): the run lengths and the stripped
+# text. An NA cell carries no padding.
+.typst_split_edge_pad <- function(s) {
+  if (is.na(s) || !grepl(.nbsp, s, fixed = TRUE)) {
+    return(list(lead = 0L, body = s, trail = 0L))
+  }
+  lead <- attr(
+    regexpr(paste0("^", .nbsp, "*"), s, perl = TRUE),
+    "match.length"
+  )
+  body <- substring(s, lead + 1L)
+  trail <- attr(
+    regexpr(paste0(.nbsp, "*$"), body, perl = TRUE),
+    "match.length"
+  )
+  body <- substring(body, 1L, nchar(body) - trail)
+  list(lead = lead, body = body, trail = trail)
+}
+
 # Cell-level escape — full typst escape PLUS `\n` (and `\r\n`) -> a
 # typst linebreak so multi-line strings emitted by engine_decimal
 # render as proper line breaks inside cells. The auto-footnote marker
@@ -1925,12 +2001,15 @@ backend_typst <- function(grid, file) {
   text <- .typst_escape(peeled$base)
   text <- gsub("\r\n", " \\ ", text, fixed = TRUE)
   text <- gsub("\n", " \\ ", text, fixed = TRUE)
+  # Any remaining U+00A0 (interior decimal gaps; the edge runs were
+  # split off at the call site) becomes the `~` shorthand: typst's
+  # lexer treats a literal NBSP run in markup as collapsible source
+  # whitespace, but `~` always renders one non-breaking space.
+  text <- gsub(.nbsp, "~", text, fixed = TRUE)
   # Preserve significant ASCII whitespace LAST, after the indent strip
   # at the call site and the newline conversion. `~` is typst's
   # non-breaking space; inserted post-escape so it is not rewritten to
-  # `\~`. Single interior spaces stay breakable. (The engine's decimal
-  # NBSP padding is U+00A0, which passes through the escape untouched
-  # and renders as a non-breaking space natively.)
+  # `\~`. Single interior spaces stay breakable.
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "~")
   } else {

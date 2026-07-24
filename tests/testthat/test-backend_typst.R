@@ -834,3 +834,55 @@ test_that("outer frame vlines shift right of the hidden keep column", {
   expect_match(txt, "table.vline(x: 5,", fixed = TRUE)
   expect_no_match(txt, "table.vline(x: 0,", fixed = TRUE)
 })
+
+
+# ---------------------------------------------------------------------
+# Decimal padding lowering (old-typst NBSP edge trim / lexer collapse)
+# ---------------------------------------------------------------------
+
+test_that(".typst_split_edge_pad splits edge NBSP decimal padding", {
+  nb <- "\u00a0"
+  p <- tabular:::.typst_split_edge_pad(paste0(nb, "8 (", nb, "9.3)", nb, nb))
+  expect_identical(p$lead, 1L)
+  expect_identical(p$trail, 2L)
+  expect_identical(p$body, paste0("8 (", nb, "9.3)"))
+  # No padding: zero counts, body untouched.
+  q <- tabular:::.typst_split_edge_pad("78 (90.7)")
+  expect_identical(q$lead, 0L)
+  expect_identical(q$trail, 0L)
+  expect_identical(q$body, "78 (90.7)")
+  # NA-safe: an NA cell carries no padding.
+  r <- tabular:::.typst_split_edge_pad(NA_character_)
+  expect_identical(r$lead, 0L)
+  expect_identical(r$trail, 0L)
+})
+
+test_that(".typst_escape_cell lowers interior NBSP to the ~ shorthand", {
+  nb <- "\u00a0"
+  # Typst's lexer treats a literal U+00A0 run in markup as source
+  # whitespace and collapses it; the ~ shorthand never collapses.
+  expect_identical(
+    tabular:::.typst_escape_cell(paste0("52", nb, nb, ",", nb, "89")),
+    "52~~,~89"
+  )
+})
+
+test_that("decimal cells emit inset padding, never edge NBSP (old typst trims it)", {
+  spec <- tabular(cdisc_saf_demo) |>
+    cols(
+      variable = col_spec(label = "Characteristic"),
+      stat_label = col_spec(label = "Statistic"),
+      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
+      Total = col_spec(label = "Total\nN=254", align = "decimal")
+    ) |>
+    group_rows(by = "variable")
+  txt <- render_typ(spec)
+  # No literal U+00A0 anywhere: edges become per-cell inset padding,
+  # interior gaps become the ~ shorthand.
+  expect_no_match(txt, "\u00a0", fixed = TRUE)
+  # A padded cell rides table.cell(inset: ...) with a left offset above
+  # the 5.4pt base (lead pad) on the 8 (9.3) style rows.
+  expect_match(txt, "table.cell(inset: (left: ", fixed = TRUE)
+  # Interior decimal gap 8~( 9.3): tilde between digits, not raw bytes.
+  expect_match(txt, "8~(~9.3)", fixed = TRUE)
+})
