@@ -173,9 +173,15 @@ The sponsor-name guard (`.local/scripts/check-sponsor-names.sh`) runs at
 
 - When reading an issue with `gh`, always pass `--comments`.
 - Every improvement and bug fix goes through a GitHub issue: open the
-  issue first (report, repro, root cause when known), branch for it,
-  and open the PR with `Fixes #NN` so the issue auto-closes on merge.
-  Regression tests and the NEWS bullet reference the issue as `(#NN)`.
+  issue first, branch for it, and open the PR with `Fixes #NN` so the
+  issue auto-closes on merge. Regression tests and the NEWS bullet
+  reference the issue as `(#NN)`.
+- Issues follow the tidyverse report shape: a minimal self-contained
+  reprex (smallest data + pipeline that triggers it, runnable as
+  pasted), what was expected, what was observed instead (output,
+  screenshot, or error), and the environment when it matters (OS,
+  package version, engine/binary version). Root-cause notes are
+  welcome but the reprex comes first.
 - Branch for every new task; never commit new work directly to `main`.
 - No AI attribution in commits or PRs.
 - **Never merge a PR into `main` while any check fails — including
