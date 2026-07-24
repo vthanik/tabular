@@ -2,8 +2,9 @@
 
 `pivot_across()` is tabular's input-side helper: it consumes a long
 Analysis Results Data (ARD) data frame (typically produced by
-`cards::ard_stack()` or `cards::ard_stack_hierarchical()`) and returns a
-wide display data.frame ready to pass to
+[`cards::ard_stack()`](https://rdrr.io/pkg/cards/man/ard_stack.html) or
+[`cards::ard_stack_hierarchical()`](https://rdrr.io/pkg/cards/man/ard_stack_hierarchical.html))
+and returns a wide display data.frame ready to pass to
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
 
 ## Usage
@@ -64,11 +65,11 @@ pivot_across(
   verbatim.** Which strings appear there depends on how the ARD was
   built:
 
-  - `cards::ard_continuous()` / `ard_categorical()` emit `"continuous"`
-    / `"categorical"`.
+  - [`cards::ard_continuous()`](https://rdrr.io/pkg/cards/man/deprecated.html)
+    / `ard_categorical()` emit `"continuous"` / `"categorical"`.
 
-  - `cards::ard_summary()` / `ard_tabulate()` emit `"summary"` /
-    `"tabulate"`.
+  - [`cards::ard_summary()`](https://rdrr.io/pkg/cards/man/ard_summary.html)
+    / `ard_tabulate()` emit `"summary"` / `"tabulate"`.
 
   So an ARD assembled with
   `ard_stack(ard_summary(...), ard_tabulate(...))` is keyed `summary` /
@@ -315,16 +316,16 @@ cover everything). When an explicitly-supplied `statistic` matches no
 context at all, `pivot_across()` warns rather than silently emitting
 `{n}`.
 
-|                                   |                             |
-|-----------------------------------|-----------------------------|
-| Generating function               | `context` to key on         |
-| `cards::ard_summary()`            | `summary`                   |
-| `cards::ard_tabulate()`           | `tabulate`                  |
-| `cards::ard_continuous()`         | `continuous`                |
-| `cards::ard_categorical()`        | `categorical`               |
-| `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
-| `cardx::ard_categorical_ci()`     | `proportion_ci`             |
-| `cardx::ard_continuous_ci()`      | `continuous_ci`             |
+|  |  |
+|----|----|
+| Generating function | `context` to key on |
+| [`cards::ard_summary()`](https://rdrr.io/pkg/cards/man/ard_summary.html) | `summary` |
+| [`cards::ard_tabulate()`](https://rdrr.io/pkg/cards/man/ard_tabulate.html) | `tabulate` |
+| [`cards::ard_continuous()`](https://rdrr.io/pkg/cards/man/deprecated.html) | `continuous` |
+| [`cards::ard_categorical()`](https://rdrr.io/pkg/cards/man/deprecated.html) | `categorical` |
+| [`cards::ard_stack_hierarchical()`](https://rdrr.io/pkg/cards/man/ard_stack_hierarchical.html) | `tabulate` + `hierarchical` |
+| [`cardx::ard_categorical_ci()`](https://rdrr.io/pkg/cardx/man/ard_categorical_ci.html) | `proportion_ci` |
+| [`cardx::ard_continuous_ci()`](https://rdrr.io/pkg/cardx/man/ard_continuous_ci.html) | `continuous_ci` |
 
 ### Zero-suppression (always-on default)
 
@@ -456,58 +457,58 @@ cdisc_saf_demo_ard |>
     )
   )
 
-#tabular-0eb6858e8f { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-0eb6858e8f .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-0eb6858e8f p { line-height: inherit; }
-#tabular-0eb6858e8f .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-0eb6858e8f .tabular-caption { margin: 0; padding: 0; }
-#tabular-0eb6858e8f .tabular-pad { margin: 0; line-height: 1; }
-#tabular-0eb6858e8f .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-0eb6858e8f .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-0eb6858e8f .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-0eb6858e8f .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-0eb6858e8f .tabular-table th, #tabular-0eb6858e8f .tabular-table td { padding: .18rem .6rem; }
-#tabular-0eb6858e8f .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-0eb6858e8f .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-0eb6858e8f .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-0eb6858e8f .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-0eb6858e8f .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-0eb6858e8f .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-0eb6858e8f .tabular-table tbody tr td { border-top: none; }
-#tabular-0eb6858e8f .tabular-band { text-align: center; }
-#tabular-0eb6858e8f .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-0eb6858e8f .tabular-subgroup-label { font-weight: 600; }
-#tabular-0eb6858e8f .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-0eb6858e8f .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-0eb6858e8f .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-0eb6858e8f .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-0eb6858e8f .text-left { text-align: left; }
-#tabular-0eb6858e8f .text-center { text-align: center; }
-#tabular-0eb6858e8f .text-right { text-align: right; }
-#tabular-0eb6858e8f .tabular-table thead th.text-left { text-align: left; }
-#tabular-0eb6858e8f .tabular-table thead th.text-center { text-align: center; }
-#tabular-0eb6858e8f .tabular-table thead th.text-right { text-align: right; }
-#tabular-0eb6858e8f .tabular-table td.text-left { text-align: left; }
-#tabular-0eb6858e8f .tabular-table td.text-center { text-align: center; }
-#tabular-0eb6858e8f .tabular-table td.text-right { text-align: right; }
-#tabular-0eb6858e8f .valign-top { vertical-align: top; }
-#tabular-0eb6858e8f .valign-middle { vertical-align: middle; }
-#tabular-0eb6858e8f .valign-bottom { vertical-align: bottom; }
-#tabular-0eb6858e8f .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-0eb6858e8f .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-0eb6858e8f .tabular-page-break-row { display: none; }
-#tabular-0eb6858e8f { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-0eb6858e8f .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-0eb6858e8f .tabular-page-header, #tabular-0eb6858e8f .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-0eb6858e8f .tabular-page-header { margin-bottom: 1rem; }
-#tabular-0eb6858e8f .tabular-page-footer { margin-top: 1rem; }
-#tabular-0eb6858e8f .tabular-page-header-left, #tabular-0eb6858e8f .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-0eb6858e8f .tabular-page-header-center, #tabular-0eb6858e8f .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-0eb6858e8f .tabular-page-header-right, #tabular-0eb6858e8f .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-0eb6858e8f .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-0eb6858e8f .tabular-table tr { page-break-inside: avoid; } #tabular-0eb6858e8f .tabular-page-header, #tabular-0eb6858e8f .tabular-page-footer { display: none; } #tabular-0eb6858e8f .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-0eb6858e8f .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-0eb6858e8f .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-70ad57ae53 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-70ad57ae53 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-70ad57ae53 p { line-height: inherit; }
+#tabular-70ad57ae53 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-70ad57ae53 .tabular-caption { margin: 0; padding: 0; }
+#tabular-70ad57ae53 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-70ad57ae53 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-70ad57ae53 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-70ad57ae53 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-70ad57ae53 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-70ad57ae53 .tabular-table th, #tabular-70ad57ae53 .tabular-table td { padding: .18rem .6rem; }
+#tabular-70ad57ae53 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-70ad57ae53 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-70ad57ae53 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-70ad57ae53 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-70ad57ae53 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-70ad57ae53 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-70ad57ae53 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-70ad57ae53 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-70ad57ae53 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-70ad57ae53 .tabular-table tbody tr td { border-top: none; }
+#tabular-70ad57ae53 .tabular-band { text-align: center; }
+#tabular-70ad57ae53 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-70ad57ae53 .tabular-subgroup-label { font-weight: 600; }
+#tabular-70ad57ae53 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-70ad57ae53 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-70ad57ae53 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-70ad57ae53 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-70ad57ae53 .text-left { text-align: left; }
+#tabular-70ad57ae53 .text-center { text-align: center; }
+#tabular-70ad57ae53 .text-right { text-align: right; }
+#tabular-70ad57ae53 .tabular-table thead th.text-left { text-align: left; }
+#tabular-70ad57ae53 .tabular-table thead th.text-center { text-align: center; }
+#tabular-70ad57ae53 .tabular-table thead th.text-right { text-align: right; }
+#tabular-70ad57ae53 .tabular-table td.text-left { text-align: left; }
+#tabular-70ad57ae53 .tabular-table td.text-center { text-align: center; }
+#tabular-70ad57ae53 .tabular-table td.text-right { text-align: right; }
+#tabular-70ad57ae53 .valign-top { vertical-align: top; }
+#tabular-70ad57ae53 .valign-middle { vertical-align: middle; }
+#tabular-70ad57ae53 .valign-bottom { vertical-align: bottom; }
+#tabular-70ad57ae53 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-70ad57ae53 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-70ad57ae53 .tabular-page-break-row { display: none; }
+#tabular-70ad57ae53 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-70ad57ae53 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-70ad57ae53 .tabular-page-header, #tabular-70ad57ae53 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-70ad57ae53 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-70ad57ae53 .tabular-page-footer { margin-top: 1rem; }
+#tabular-70ad57ae53 .tabular-page-header-left, #tabular-70ad57ae53 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-70ad57ae53 .tabular-page-header-center, #tabular-70ad57ae53 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-70ad57ae53 .tabular-page-header-right, #tabular-70ad57ae53 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-70ad57ae53 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-70ad57ae53 .tabular-table tr { page-break-inside: avoid; } #tabular-70ad57ae53 .tabular-page-header, #tabular-70ad57ae53 .tabular-page-footer { display: none; } #tabular-70ad57ae53 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-70ad57ae53 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-70ad57ae53 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Table 14.1.1

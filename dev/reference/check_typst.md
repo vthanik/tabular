@@ -85,11 +85,11 @@ font-substitution behaviour).
 check_typst()
 #> 
 #> ── Typst toolchain for PDF output 
-#> v quarto typst 0.15.1
-#> x font Courier New
-#> x font Courier
-#> v font Nimbus Mono PS
-#> v font Liberation Mono
+#> v quarto typst 0.14.2
+#> v font Courier New
+#> v font Courier
+#> x font Nimbus Mono PS
+#> x font Liberation Mono
 #> v font DejaVu Sans Mono
-#> ✔ Typst is ready; PDFs render in "Nimbus Mono PS" (the first available family of the chain).
+#> ✔ Typst is ready; PDFs render in "Courier New" (the first available family of the chain).
 ```
