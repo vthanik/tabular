@@ -172,6 +172,10 @@ The sponsor-name guard (`.local/scripts/check-sponsor-names.sh`) runs at
 ### GitHub
 
 - When reading an issue with `gh`, always pass `--comments`.
+- Every improvement and bug fix goes through a GitHub issue: open the
+  issue first (report, repro, root cause when known), branch for it,
+  and open the PR with `Fixes #NN` so the issue auto-closes on merge.
+  Regression tests and the NEWS bullet reference the issue as `(#NN)`.
 - Branch for every new task; never commit new work directly to `main`.
 - No AI attribution in commits or PRs.
 - **Never merge a PR into `main` while any check fails — including
