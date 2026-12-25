@@ -42,6 +42,8 @@
 
 * `cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
 
+* `emit()` takes a list, to save several tables and figures in one file. Each item keeps its own paper, orientation, fonts and running header, and `{page}` and `{npages}` count through the whole file.
+
 * `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
 
 * `footnote()` can now mark spanners, group headings and subgroup banners.
@@ -75,6 +77,8 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
 

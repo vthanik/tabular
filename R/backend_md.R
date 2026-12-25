@@ -76,11 +76,19 @@
 # backend registry. Returns the file path invisibly so the same
 # signature would also work when called directly in tests.
 backend_md <- function(grid, file) {
-  lines <- if (identical(grid@metadata$content_type, "figure")) {
-    .render_md_figure(grid, file)
-  } else {
-    .render_md_grid(grid)
-  }
+  # Several grids stack in order, with a rule between them.
+  grids <- .as_grids(grid)
+  lines <- lapply(seq_along(grids), function(i) {
+    c(
+      if (i > 1L) c("", "----", ""),
+      if (.is_figure_grid(grids[[i]])) {
+        .render_md_figure(grids[[i]], file)
+      } else {
+        .render_md_grid(grids[[i]])
+      }
+    )
+  })
+  lines <- unlist(lines, use.names = FALSE)
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
 }
@@ -123,7 +131,7 @@ backend_md <- function(grid, file) {
     "above",
     .meta_gap(meta, "body_to_footnote", 0L)
   )
-  total_for_chrome <- max(length(pages), 1L)
+  total_for_chrome <- .band_page_numbers(meta, length(pages))
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
     total_pages = total_for_chrome,
@@ -144,7 +152,7 @@ backend_md <- function(grid, file) {
   # Write each page's image sidecar once; both chrome layouts reference them.
   sidecar_names <- vapply(
     seq_len(n),
-    function(i) sprintf("%s-fig%d.%s", stem, i, pages[[i]]$image_ext),
+    function(i) .figure_sidecar_name(stem, i, pages[[i]], meta),
     character(1L)
   )
   for (i in seq_len(n)) {
@@ -276,7 +284,7 @@ backend_md <- function(grid, file) {
   # so emit pagehead at the top of the document and pagefoot at
   # the bottom, surrounded by `----` rules. Three-slot left /
   # center / right collapse to a single ` | `-joined line per row.
-  total_for_chrome <- max(total, 1L)
+  total_for_chrome <- .band_page_numbers(meta, total)
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
     total_pages = total_for_chrome,
@@ -536,9 +544,7 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- .render_md_inline(ast)
-  text <- gsub("{page}", "1", text, fixed = TRUE)
-  text <- gsub("{npages}", as.character(total_pages), text, fixed = TRUE)
-  text
+  .fill_page_numbers(text, total_pages)
 }
 
 # ---------------------------------------------------------------------

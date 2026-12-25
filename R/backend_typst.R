@@ -63,11 +63,15 @@
 # `emit()` via the backend registry. Returns the file path
 # invisibly.
 backend_typst <- function(grid, file) {
-  lines <- if (identical(grid@metadata$content_type, "figure")) {
-    .render_typst_figure(grid, file)
-  } else {
-    .render_typst_doc(grid)
-  }
+  grids <- .as_grids(grid)
+  docs <- lapply(grids, function(g) {
+    if (.is_figure_grid(g)) {
+      .render_typst_figure(g, file)
+    } else {
+      .render_typst_doc(g)
+    }
+  })
+  lines <- if (length(docs) == 1L) docs[[1L]] else .typst_stack(docs)
   lines <- append(lines, .typst_double_definition(lines), after = 2L)
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
@@ -76,6 +80,14 @@ backend_typst <- function(grid, file) {
 # ---------------------------------------------------------------------
 # Document shell + page composition
 # ---------------------------------------------------------------------
+
+# Several documents in one. Each keeps its own page setup and text settings
+# inside a block of its own, and a `#set page` starts a new page. The first
+# two lines are the same comment in every document.
+.typst_stack <- function(docs) {
+  blocks <- lapply(docs, \(lines) c("#[", lines[-(1:2)], "]"))
+  c(docs[[1L]][1:2], unlist(blocks, use.names = FALSE))
+}
 
 # Compose the full Typst document: prelude (`#set` rules) + per-panel
 # table blocks. Returns a character vector of lines ready for
@@ -94,7 +106,7 @@ backend_typst <- function(grid, file) {
     continuation = if (total > 0L) grid@pages[[1L]]$continuation
   )
 
-  if (total == 0L) {
+  if (!.grid_has_columns(grid)) {
     return(c(prelude, .render_typst_empty(grid)))
   }
 
@@ -167,7 +179,7 @@ backend_typst <- function(grid, file) {
     if (i > 1L) {
       body[[length(body) + 1L]] <- "#pagebreak()"
     }
-    sidecar_name <- sprintf("%s-fig%d.%s", stem, i, pg$image_ext)
+    sidecar_name <- .figure_sidecar_name(stem, i, pg, meta)
     writeBin(pg$image_bytes, file.path(out_dir, sidecar_name))
     sidecars <- c(sidecars, file.path(out_dir, sidecar_name))
     title_block <- .typst_title_block(

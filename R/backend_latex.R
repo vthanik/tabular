@@ -61,11 +61,7 @@
 # `emit()` via the backend registry. Returns the file path
 # invisibly.
 backend_latex <- function(grid, file) {
-  lines <- if (identical(grid@metadata$content_type, "figure")) {
-    .render_latex_figure(grid, file)
-  } else {
-    .render_latex_doc(grid)
-  }
+  lines <- .render_latex_doc(grid, file)
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
 }
@@ -76,30 +72,123 @@ backend_latex <- function(grid, file) {
 
 # Compose the full LaTeX document: preamble + \begin{document} +
 # per-page table block + \end{document}. Returns a character
-# vector of lines ready for `writeLines()`. Pure — no I/O.
-.render_latex_doc <- function(grid) {
+# vector of lines ready for `writeLines()`. A figure writes its images
+# next to `file`; a table does no I/O.
+#
+# Several grids share one preamble. It carries the page setup of the first;
+# every other grid starts with commands that change to its own.
+.render_latex_doc <- function(grids, file = NULL) {
+  grids <- .as_grids(grids)
+  first <- grids[[1L]]@metadata
+  preamble <- .latex_preamble(
+    preset = first$preset,
+    pagehead_ast = first$pagehead_ast,
+    pagefoot_ast = first$pagefoot_ast,
+    border_color_defs = unique(unlist(
+      lapply(grids, .latex_color_definitions),
+      use.names = FALSE
+    )),
+    cs = first$chrome_style %||% chrome_style(),
+    bands = any(vapply(grids, .grid_has_bands, logical(1L)))
+  )
+  body <- lapply(seq_along(grids), function(i) {
+    grid <- grids[[i]]
+    c(
+      if (i > 1L) .latex_change_setup(grid@metadata),
+      if (.is_figure_grid(grid)) {
+        .latex_figure_body(grid, file)
+      } else {
+        .latex_table_body(grid)
+      }
+    )
+  })
+  body <- unlist(body, use.names = FALSE)
+  c(
+    preamble,
+    .latex_dash_definitions(body),
+    # The body font size is set right after \begin{document} (never in the
+    # preamble, where \begin{document}'s implicit \normalsize discards it).
+    "\\begin{document}",
+    .latex_body_font_size_line(first$preset),
+    body,
+    "\\end{document}"
+  )
+}
+
+# The `\definecolor` lines a grid needs: its rules and, in a table, its cells.
+.latex_color_definitions <- function(grid) {
+  if (.is_figure_grid(grid)) {
+    return(.latex_border_color_definitions(grid@metadata))
+  }
+  c(
+    .latex_border_color_definitions(grid@metadata, .latex_cell_nodes(grid)),
+    .latex_fill_definitions(grid)
+  )
+}
+
+.grid_has_bands <- function(grid) {
+  .page_band_is_populated(grid@metadata$pagehead_ast) ||
+    .page_band_is_populated(grid@metadata$pagefoot_ast)
+}
+
+# Start a page with the paper, margins, font and running bands of another
+# grid. `\newgeometry` puts the paper of the preamble back before it reads
+# its options, so the new paper goes into the command it does that with.
+# pdfLaTeX picks its fonts with packages, which only a preamble can load, so
+# there the font of the first grid stays.
+.latex_change_setup <- function(meta) {
+  preset <- meta$preset
+  if (is.null(preset) || !is_preset_spec(preset)) {
+    preset <- preset_spec()
+  }
+  paper <- .rtf_paper_twips(preset@paper_size, preset@orientation)
+  chrome <- .latex_pagestyle_block(
+    meta$pagehead_ast,
+    meta$pagefoot_ast,
+    preset,
+    cs = meta$chrome_style %||% chrome_style()
+  )
+  chain <- .resolve_font_stack(.effective_font_family(preset), "latex")
+  c(
+    "\\clearpage",
+    "\\makeatletter",
+    paste0(
+      "\\g@addto@macro\\Gm@restore@org{",
+      sprintf("\\setlength{\\paperwidth}{%gin}", paper$width / 1440),
+      sprintf("\\setlength{\\paperheight}{%gin}", paper$height / 1440),
+      "\\setlength{\\Gm@layoutwidth}{\\paperwidth}",
+      "\\setlength{\\Gm@layoutheight}{\\paperheight}}"
+    ),
+    "\\makeatother",
+    sprintf(
+      "\\newgeometry{%s}",
+      paste(
+        c(.latex_margin_opts(preset@margins), chrome$geometry),
+        collapse = ", "
+      )
+    ),
+    "\\ifdefined\\pdfpagewidth",
+    "  \\pdfpagewidth=\\paperwidth \\pdfpageheight=\\paperheight",
+    "\\else",
+    "  \\pagewidth=\\paperwidth \\pageheight=\\paperheight",
+    "\\fi",
+    "\\ifPDFTeX\\else",
+    .latex_fontspec_cascade(chain),
+    "\\fi",
+    chrome$style,
+    # fancyhdr keeps the width of the first page it saw.
+    "\\ifdefined\\headwidth\\setlength{\\headwidth}{\\textwidth}\\fi",
+    .latex_body_font_size_line(preset)
+  )
+}
+
+# The body of a table grid: one block per panel, each on a page of its own.
+.latex_table_body <- function(grid) {
   pages <- grid@pages
   total <- length(pages)
   meta <- grid@metadata
-
-  preamble <- .latex_preamble(
-    preset = meta$preset,
-    pagehead_ast = meta$pagehead_ast,
-    pagefoot_ast = meta$pagefoot_ast,
-    border_color_defs = c(
-      .latex_border_color_definitions(meta, .latex_cell_nodes(grid)),
-      .latex_fill_definitions(grid)
-    ),
-    cs = meta$chrome_style %||% chrome_style()
-  )
-  # The body font size is set right after \begin{document} (never in the
-  # preamble, where \begin{document}'s implicit \normalsize discards it).
-  begin <- c("\\begin{document}", .latex_body_font_size_line(meta$preset))
-  end <- "\\end{document}"
-
-  if (total == 0L) {
-    empty <- .render_latex_empty(grid)
-    return(c(preamble, .latex_dash_definitions(empty), begin, empty, end))
+  if (!.grid_has_columns(grid)) {
+    return(.render_latex_empty(grid))
   }
 
   # Warn once when the whole table is long enough that tabularray's
@@ -115,8 +204,7 @@ backend_latex <- function(grid, file) {
     }
     body[[length(body) + 1L]] <- .render_latex_panel(panels[[k]], meta, cs)
   }
-  body <- unlist(body, use.names = FALSE)
-  c(preamble, .latex_dash_definitions(body), begin, body, end)
+  unlist(body, use.names = FALSE)
 }
 
 # tabularray has no dash-dot rule and draws a style it does not know as a
@@ -131,25 +219,17 @@ backend_latex <- function(grid, file) {
 # Figure rendering (metadata$content_type == "figure")
 # ---------------------------------------------------------------------
 
-# Compose a figure document: the same preamble (graphicx + fancyhdr page
-# chrome) as a table, then one page per plot with the title block, the
+# The body of a figure: one page per plot with the title block, the
 # `\includegraphics` of an image SIDECAR written next to the `.tex`, and
 # the footnote block. The image rides a fixed-height `minipage` whose inner
 # vertical position (t/c/b) carries valign and whose `\centering` family
 # carries halign. `\clearpage` separates pages. Writes the sidecars as a
 # side effect (PDF compiles them from the same temp dir; a `.tex` emit
 # keeps them next to the file).
-.render_latex_figure <- function(grid, file) {
+.latex_figure_body <- function(grid, file) {
   meta <- grid@metadata
   pages <- grid@pages
   cs <- meta$chrome_style %||% chrome_style()
-  preamble <- .latex_preamble(
-    preset = meta$preset,
-    pagehead_ast = meta$pagehead_ast,
-    pagefoot_ast = meta$pagefoot_ast,
-    border_color_defs = .latex_border_color_definitions(meta),
-    cs = cs
-  )
 
   stem <- tools::file_path_sans_ext(basename(file))
   out_dir <- dirname(file)
@@ -187,7 +267,7 @@ backend_latex <- function(grid, file) {
     if (i > 1L) {
       body[[length(body) + 1L]] <- "\\clearpage"
     }
-    sidecar_name <- sprintf("%s-fig%d.%s", stem, i, pg$image_ext)
+    sidecar_name <- .figure_sidecar_name(stem, i, pg, meta)
     writeBin(pg$image_bytes, file.path(out_dir, sidecar_name))
     sidecars <- c(sidecars, file.path(out_dir, sidecar_name))
     title_block <- .render_latex_title_block(
@@ -222,16 +302,7 @@ backend_latex <- function(grid, file) {
   }
 
   .figure_inform_sidecars(out_dir, sidecars, ".tex")
-  c(
-    preamble,
-    # Body font size after \begin{document}, never in the preamble (the
-    # implicit \normalsize there would discard it, leaving the chrome at the
-    # documentclass size and overflowing the figure box).
-    "\\begin{document}",
-    .latex_body_font_size_line(meta$preset),
-    unlist(body, use.names = FALSE),
-    "\\end{document}"
-  )
+  unlist(body, use.names = FALSE)
 }
 
 # One figure image placed in the page's body with `\vfill` glue.
@@ -2565,7 +2636,8 @@ backend_latex <- function(grid, file) {
   pagehead_ast = NULL,
   pagefoot_ast = NULL,
   border_color_defs = character(),
-  cs = NULL
+  cs = NULL,
+  bands = FALSE
 ) {
   if (is.null(preset) || !is_preset_spec(preset)) {
     preset <- preset_spec()
@@ -2610,7 +2682,7 @@ backend_latex <- function(grid, file) {
     "\\usepackage{graphicx}",
     "\\usepackage[hidelinks]{hyperref}",
     "\\UseTblrLibrary{siunitx}",
-    chrome$packages,
+    if (bands) .latex_band_packages,
     # Named colours for tabularray border `fg=` tokens (rules cannot
     # carry an inline xcolor model, so each hex is pre-defined).
     border_color_defs,
@@ -2627,9 +2699,8 @@ backend_latex <- function(grid, file) {
 }
 
 # Compose the fancyhdr + lastpage scaffolding from resolved page
-# bands. Returns `list(packages, style, geometry)`:
-#   - `packages` is the extra `\usepackage` lines (only when at
-#     least one band is populated).
+# bands. Returns `list(style, geometry)`; the packages they need are
+# `.latex_band_packages`:
 #   - `style` is the `\pagestyle{fancy}` + `\fancyhf{}` +
 #     `\fancyhead[L/C/R]{}` / `\fancyfoot[L/C/R]{}` block (only
 #     when populated). Multi-row bands collapse to multi-line via
@@ -2643,6 +2714,8 @@ backend_latex <- function(grid, file) {
 #   - When both bands are empty, all fields are empty character
 #     vectors — the document keeps the LaTeX-default `plain` page
 #     style.
+.latex_band_packages <- c("\\usepackage{fancyhdr}", "\\usepackage{lastpage}")
+
 .latex_pagestyle_block <- function(
   pagehead_ast,
   pagefoot_ast,
@@ -2656,15 +2729,10 @@ backend_latex <- function(grid, file) {
     # pagestyle so no stray page number prints. Page numbers appear ONLY
     # when the user puts {page}/{npages} in a pagehead/pagefoot.
     return(list(
-      packages = character(),
       style = "\\pagestyle{empty}",
       geometry = character()
     ))
   }
-  packages <- c(
-    "\\usepackage{fancyhdr}",
-    "\\usepackage{lastpage}"
-  )
   body <- "\\pagestyle{fancy}"
   body <- c(body, "\\fancyhf{}")
   geometry <- character()
@@ -2747,7 +2815,7 @@ backend_latex <- function(grid, file) {
       .latex_band_rule_width(cs, "pagefoot_top")
     )
   )
-  list(packages = packages, style = body, geometry = geometry)
+  list(style = body, geometry = geometry)
 }
 
 # Resolve a page-band chrome border region to a fancyhdr rule width.

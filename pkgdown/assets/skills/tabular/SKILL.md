@@ -34,6 +34,8 @@ the file extension (`.rtf` `.html` `.docx` `.tex` `.typ` `.pdf` `.md`) or an
 explicit `format=`. A `.pdf` target uses the typst engine first and falls
 back to LaTeX; force one with `format = "typst"` or `format = "latex"`. Every
 PDF save prints a message that names the engine.
+`emit(list(table1, table2, figure1), "all.rtf")` saves several items in one
+file: each keeps its own orientation, and page numbers run through the file.
 
 ```r
 library(tabular)

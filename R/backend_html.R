@@ -59,7 +59,12 @@
 # `emit()` via the backend registry. Returns the file path
 # invisibly.
 backend_html <- function(grid, file) {
-  lines <- .render_html_grid(grid)
+  grids <- .as_grids(grid)
+  lines <- if (length(grids) == 1L) {
+    .render_html_grid(grids[[1L]])
+  } else {
+    .render_html_stack(grids)
+  }
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
 }
@@ -67,6 +72,50 @@ backend_html <- function(grid, file) {
 # ---------------------------------------------------------------------
 # Document shell + page composition
 # ---------------------------------------------------------------------
+
+# Stack several grids in one document. Each is rendered on its own and
+# becomes a section with its own id and styles, so no table picks up the look
+# of its neighbour. In print every section starts a page and has its own
+# running header and footer, through a named page.
+.render_html_stack <- function(grids) {
+  docs <- lapply(grids, .render_html_grid)
+  parts <- lapply(seq_along(docs), function(i) {
+    payload <- paste(docs[[i]], collapse = "\n")
+    old <- .extract_body_id(payload)
+    # Two copies of one table have the same id until the number is added.
+    id <- paste0(old, "-", i)
+    frag <- .extract_html_fragment(payload)
+    style <- gsub(paste0("#", old), paste0("#", id), frag$style, fixed = TRUE)
+    list(
+      style = sub(
+        "\n@page {",
+        sprintf("\n@page %s {", id),
+        style,
+        fixed = TRUE
+      ),
+      body = c(
+        sprintf(
+          "<section class=\"tabular-doc\" id=\"%s\" style=\"page: %s;%s\">",
+          id,
+          id,
+          if (i > 1L) " break-before: page;" else ""
+        ),
+        frag$body,
+        "</section>"
+      )
+    )
+  })
+  first <- docs[[1L]]
+  c(
+    first[seq_len(match("<style>", first) - 1L)],
+    vapply(parts, `[[`, character(1L), "style"),
+    "</head>",
+    "<body>",
+    unlist(lapply(parts, `[[`, "body"), use.names = FALSE),
+    "</body>",
+    "</html>"
+  )
+}
 
 # Wrap the page chrome (running header / footer bands) plus the body in
 # one `width: fit-content; margin: 0 auto` container so the bands align to
@@ -139,7 +188,7 @@ backend_html <- function(grid, file) {
   } else {
     "auto"
   }
-  total_for_chrome <- max(total, 1L)
+  total_for_chrome <- .band_page_numbers(meta, total)
   onscreen_header <- .html_render_chrome_band(
     meta$pagehead_ast,
     zone = "header",
@@ -337,7 +386,7 @@ backend_html <- function(grid, file) {
   } else {
     "auto"
   }
-  total_for_chrome <- max(length(pages), 1L)
+  total_for_chrome <- .band_page_numbers(meta, length(pages))
   onscreen_header <- .html_render_chrome_band(
     meta$pagehead_ast,
     zone = "header",
@@ -626,8 +675,7 @@ backend_html <- function(grid, file) {
   if (!nzchar(html)) {
     return("")
   }
-  html <- gsub("{page}", "1", html, fixed = TRUE)
-  gsub("{npages}", as.character(total_pages), html, fixed = TRUE)
+  .fill_page_numbers(html, total_pages)
 }
 
 # Underline and strike share one CSS property. NULL when neither is on.

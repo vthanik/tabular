@@ -2,7 +2,7 @@
 % Please edit documentation in R/emit.R
 \name{emit}
 \alias{emit}
-\title{Render a \code{tabular_spec} to a file}
+\title{Save tables and figures to a file}
 \usage{
 emit(
   .spec,
@@ -14,8 +14,8 @@ emit(
 )
 }
 \arguments{
-\item{.spec}{\emph{The \code{tabular_spec} to render.}
-\verb{<tabular_spec>: required}. The full verb chain (\code{\link[=tabular]{tabular()}}
+\item{.spec}{\emph{The table or figure to save, or a list of them.}
+\verb{<tabular_spec | figure_spec | list>: required}. The full verb chain (\code{\link[=tabular]{tabular()}}
 -> \code{\link[=cols]{cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
 -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}}) feeds into \code{emit()}'s first
 argument by pipe.}
@@ -50,6 +50,7 @@ path (typical for sponsor-flexible naming).
 
 \strong{Restriction:} Returned-path extension must be \code{.csv},
 \code{.tsv} / \code{.txt}, or \code{.rds}.
+\strong{Restriction:} For one table at a time, not for a figure or a list.
 \strong{Tip:} The data frame the lambda governs is pre-backend —
 the same CSV is emitted regardless of whether \code{file} is RTF,
 PDF, or DOCX.
@@ -71,7 +72,9 @@ data_file = \\(f) file.path(
 \verb{<file>.audit.yml} with verbatim CDISC ARS LDM v1.0 Output
 keys; see the \strong{\code{manifest = TRUE}} invariant in the Details
 section for what the file contains and the determinism
-contract it satisfies.}
+contract it satisfies.
+
+\strong{Restriction:} For one table or figure at a time, not for a list.}
 
 \item{create_dir}{\emph{Create the destination directory if it is missing.}
 \verb{<logical(1)>: default FALSE}. When \code{TRUE}, the parent directory of
@@ -150,6 +153,14 @@ matching the RTF tier rather than LaTeX's every-page marker;
 ends (the HTML tier), where LaTeX keeps the table's outer edges
 flush. Conversely, Typst renders per-cell body borders that the
 LaTeX backend cannot (see \code{\link[=style]{style()}}).
+
+\strong{Several tables in one file.} Pass a list to save tables and figures
+together, in the order of the list. Each item starts a new page and
+keeps its own paper, orientation, margins, fonts, and running header
+and footer. \code{{page}} and \code{{npages}} count through the whole file. HTML
+and Markdown have no pages, so there the items stack one below the
+other. A LaTeX file with items in different fonts needs XeLaTeX or
+LuaLaTeX, because pdfLaTeX uses the font of the first item throughout.
 
 \strong{\code{data_file} is sponsor-neutral.} Pass an explicit path
 (\code{"out/qc.csv"}) for a fixed location, or a lambda
@@ -304,6 +315,29 @@ file.exists(data_out)
 nested <- file.path(tempfile(), "tables", "safety", "eff.md")
 emit(eff_spec, nested, create_dir = TRUE)
 file.exists(nested)
+
+# ---- Example 6: Tables and a figure in one file ----
+#
+# A list goes into one file, in order. The adverse event table turns its
+# own pages to landscape; the other items stay portrait, and the page
+# numbers run through all of them.
+band <- list(right = "Page {page} of {npages}")
+all_in_one <- tempfile(fileext = ".rtf")
+emit(
+  list(
+    demo |>
+      preset(orientation = "portrait", font_size = 8, pagehead = band),
+    ae_spec |> preset(orientation = "landscape", pagehead = band),
+    figure(
+      \() plot(pressure),
+      titles = "Figure 14.2.1",
+      footnotes = "Vapour pressure of mercury."
+    ) |>
+      preset(orientation = "portrait", pagehead = band)
+  ),
+  all_in_one
+)
+file.exists(all_in_one)
 
 }
 \seealso{

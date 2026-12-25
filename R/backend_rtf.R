@@ -82,55 +82,119 @@ backend_rtf <- function(grid, file) {
 # rows carry `\trhdr`, so Word repeats them at every page break it
 # chooses and paginates the body natively. `\sect` (with `\sbkpage`)
 # separates panels only.
-.render_rtf_doc <- function(grid) {
-  if (identical(grid@metadata$content_type, "figure")) {
-    return(.render_rtf_figure(grid))
-  }
-  pages <- grid@pages
-  meta <- grid@metadata
-  preset <- .rtf_resolve_preset(meta$preset)
-  cs <- meta$chrome_style %||% chrome_style()
-
-  # Walk every style_node that might contribute a color / font family
-  # to the rendered document so the colortbl + fonttbl carry every
-  # value used by any cell or chrome surface. Per-cell `\cf<idx>` /
-  # `\cb<idx>` / `\f<idx>` references then resolve to a real table
-  # entry instead of pointing at the silently-truncated single-slot
-  # tables the static helpers emitted.
-  spans <- .grid_inline_nodes(pages, meta)
-  colors <- .rtf_collect_colors(
-    pages,
-    cs,
-    preset,
-    spans,
-    rules = c(
-      cs$borders[c(
-        setdiff(names(cs$borders), "header_between"),
-        if (NROW(meta$headers) > 0L) "header_between"
-      )],
-      meta$body_borders
-    )
-  )
-  cs$borders <- .rtf_color_rules(cs$borders, colors)
-  meta$body_borders <- .rtf_color_rules(meta$body_borders, colors)
-  fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
-
+#
+# Several grids share one font table and one colour table, and each opens a
+# section of its own, so page numbers run through the whole file.
+.render_rtf_doc <- function(grids) {
+  items <- .rtf_items(.as_grids(grids))
+  first <- items[[1L]]
   preamble <- c(
     "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1",
-    .rtf_font_table(fonts),
-    .rtf_color_table(colors),
+    .rtf_font_table(first$fonts),
+    .rtf_color_table(first$colors),
     sprintf(
       "\\fs%d",
-      as.integer(round(.effective_font_size(preset) * 2))
+      as.integer(round(.effective_font_size(first$preset) * 2))
     )
   )
   preamble <- preamble[nzchar(preamble)]
+  body <- lapply(seq_along(items), function(i) {
+    c(if (i > 1L) "\\sect", .render_rtf_item(items[[i]]))
+  })
+  c(preamble, unlist(body, use.names = FALSE), "}")
+}
 
-  if (length(pages) == 0L) {
-    section <- .render_rtf_empty(grid, preset, cs, colors, fonts)
-    return(c(preamble, section, "}"))
+# What the sections of each grid are drawn with: its pages, metadata and
+# preset, and the colours and fonts of the whole file.
+.rtf_items <- function(grids) {
+  items <- lapply(grids, function(grid) {
+    pages <- grid@pages
+    meta <- grid@metadata
+    preset <- .rtf_resolve_preset(meta$preset)
+    cs <- meta$chrome_style %||% chrome_style()
+    # Walk every style_node that might contribute a color / font family
+    # to the rendered document so the colortbl + fonttbl carry every
+    # value used by any cell or chrome surface. Per-cell `\cf<idx>` /
+    # `\cb<idx>` / `\f<idx>` references then resolve to a real table
+    # entry instead of pointing at the silently-truncated single-slot
+    # tables the static helpers emitted.
+    spans <- .grid_inline_nodes(pages, meta)
+    colors <- .rtf_collect_colors(
+      pages,
+      cs,
+      preset,
+      spans,
+      rules = c(
+        cs$borders[c(
+          setdiff(names(cs$borders), "header_between"),
+          if (NROW(meta$headers) > 0L) "header_between"
+        )],
+        meta$body_borders
+      )
+    )
+    fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
+    list(
+      grid = grid,
+      meta = meta,
+      preset = preset,
+      cs = cs,
+      colors = colors,
+      fonts = fonts
+    )
+  })
+  colors <- .rtf_color_lookup(unique(unlist(
+    lapply(items, \(item) item$colors$values),
+    use.names = FALSE
+  )))
+  # The first two places are the body font and the mono font of the first
+  # grid, also when they are the same.
+  fonts <- items[[1L]]$fonts$values
+  for (item in items[-1L]) {
+    fonts <- c(fonts, setdiff(item$fonts$values, fonts))
   }
+  # Word gives a section without a header or footer the one before it.
+  seen <- c(head = FALSE, foot = FALSE)
+  for (i in seq_along(items)) {
+    item <- items[[i]]
+    if (i > 1L) {
+      body <- match(list(item$fonts$values[[1L]]), fonts) - 1L
+      item$fonts <- .rtf_font_lookup(fonts, body)
+      # `\plain` goes back to the font of the first grid.
+      attr(item$preset, "rtf_font") <- if (body > 0L) body
+      item$meta$clear_head <- seen[["head"]]
+      item$meta$clear_foot <- seen[["foot"]]
+    } else {
+      item$fonts <- .rtf_font_lookup(fonts)
+    }
+    seen <- seen |
+      c(
+        .page_band_is_populated(item$meta$pagehead_ast),
+        .page_band_is_populated(item$meta$pagefoot_ast) ||
+          .grid_has_footnotes(item$grid)
+      )
+    item$colors <- colors
+    item$cs$borders <- .rtf_color_rules(item$cs$borders, colors)
+    item$meta$body_borders <- .rtf_color_rules(item$meta$body_borders, colors)
+    items[[i]] <- item
+  }
+  items
+}
 
+# The sections of one grid.
+.render_rtf_item <- function(item) {
+  pages <- item$grid@pages
+  if (identical(item$meta$content_type, "figure")) {
+    return(.render_rtf_figure(item))
+  }
+  if (!.grid_has_columns(item$grid)) {
+    return(.render_rtf_empty(
+      item$meta,
+      item$preset,
+      item$cs,
+      item$colors,
+      item$fonts
+    ))
+  }
   panels <- .group_pages_into_panels(pages)
   # `\sect` SEPARATES panels: the break that starts panel i (>1) leads
   # its section, mirroring the figure path. The final panel carries no
@@ -139,23 +203,22 @@ backend_rtf <- function(grid, file) {
   body <- lapply(seq_along(panels), function(i) {
     panel_out <- .render_rtf_panel(
       panel_pages = panels[[i]],
-      meta = meta,
-      preset = preset,
-      cs = cs,
-      colors = colors,
-      fonts = fonts
+      meta = item$meta,
+      preset = item$preset,
+      cs = item$cs,
+      colors = item$colors,
+      fonts = item$fonts
     )
     if (i == 1L) panel_out else c("\\sect", panel_out)
   })
-  c(preamble, unlist(body, use.names = FALSE), "}")
+  unlist(body, use.names = FALSE)
 }
 
 # Render the RTF skeleton for a spec whose grid has zero pages
 # (empty data + no body content). Titles + footnotes still
 # appear; the table block is replaced with a centred "(no rows)"
-# marker. Single section, no page chrome.
-.render_rtf_empty <- function(grid, preset, cs, colors, fonts) {
-  meta <- grid@metadata
+# marker. Single section.
+.render_rtf_empty <- function(meta, preset, cs, colors, fonts) {
   msg <- if (is.null(meta$empty_text_ast)) {
     .tabular_empty_text_default
   } else {
@@ -165,7 +228,19 @@ backend_rtf <- function(grid, file) {
     )
   }
   c(
-    .rtf_section_def(preset, has_pagehead = FALSE, has_pagefoot = FALSE),
+    .rtf_chrome_section(
+      preset,
+      cs,
+      colors,
+      fonts,
+      meta$pagehead_ast,
+      meta$pagefoot_ast,
+      has_ph = .page_band_is_populated(meta$pagehead_ast),
+      footer_active = .page_band_is_populated(meta$pagefoot_ast),
+      footnote_lines = character(),
+      clear_head = meta$clear_head,
+      clear_foot = meta$clear_foot
+    ),
     .render_rtf_title_block(meta$titles_ast, preset, cs, colors, fonts),
     paste0(
       "\\pard\\plain",
@@ -198,7 +273,9 @@ backend_rtf <- function(grid, file) {
   has_ph,
   footer_active,
   footnote_lines,
-  lead_sect = FALSE
+  lead_sect = FALSE,
+  clear_head = FALSE,
+  clear_foot = FALSE
 ) {
   sec_def <- .rtf_section_def(
     preset,
@@ -209,6 +286,8 @@ backend_rtf <- function(grid, file) {
   out <- if (lead_sect) paste0("\\sect", sec_def) else sec_def
   if (has_ph) {
     out <- c(out, .rtf_header_group(pagehead_ast, preset, cs, colors, fonts))
+  } else if (isTRUE(clear_head)) {
+    out <- c(out, .rtf_blank_band("header"))
   }
   if (footer_active) {
     out <- c(
@@ -222,8 +301,16 @@ backend_rtf <- function(grid, file) {
         fonts
       )
     )
+  } else if (isTRUE(clear_foot)) {
+    out <- c(out, .rtf_blank_band("footer"))
   }
   out
+}
+
+# An empty header or footer of one 1pt line, for a section that has none and
+# would otherwise repeat the one of the section before.
+.rtf_blank_band <- function(word) {
+  sprintf("{\\%s \\pard\\plain\\sl-20\\slmult0\\fs2\\par}", word)
 }
 
 # ---------------------------------------------------------------------
@@ -237,36 +324,13 @@ backend_rtf <- function(grid, file) {
 # alignment (`\clvertal*` from valign) places it exactly; the paragraph
 # alignment (`\q*` from halign) places it horizontally. A multi-page figure
 # emits one `\sect` (new page) per plot.
-.render_rtf_figure <- function(grid) {
-  pages <- grid@pages
-  meta <- grid@metadata
-  preset <- .rtf_resolve_preset(meta$preset)
-  cs <- meta$chrome_style %||% chrome_style()
-  spans <- .grid_inline_nodes(pages, meta)
-  colors <- .rtf_collect_colors(
-    pages,
-    cs,
-    preset,
-    spans,
-    rules = c(
-      cs$borders[c(
-        setdiff(names(cs$borders), "header_between"),
-        if (NROW(meta$headers) > 0L) "header_between"
-      )],
-      meta$body_borders
-    )
-  )
-  cs$borders <- .rtf_color_rules(cs$borders, colors)
-  meta$body_borders <- .rtf_color_rules(meta$body_borders, colors)
-  fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
-
-  preamble <- c(
-    "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1",
-    .rtf_font_table(fonts),
-    .rtf_color_table(colors),
-    sprintf("\\fs%d", as.integer(round(.effective_font_size(preset) * 2)))
-  )
-  preamble <- preamble[nzchar(preamble)]
+.render_rtf_figure <- function(item) {
+  pages <- item$grid@pages
+  meta <- item$meta
+  preset <- item$preset
+  cs <- item$cs
+  colors <- item$colors
+  fonts <- item$fonts
 
   has_ph <- .page_band_is_populated(meta$pagehead_ast)
   has_pf <- .page_band_is_populated(meta$pagefoot_ast)
@@ -295,6 +359,7 @@ backend_rtf <- function(grid, file) {
     .meta_gap(meta, "body_to_footnote", 0L)
   )
 
+  had_fn <- vapply(pages, \(pg) length(pg$footnotes_ast) > 0L, logical(1L))
   sections <- lapply(seq_along(pages), function(i) {
     pg <- pages[[i]]
     # Footnotes ride this page's `{\footer}` (the table footnote placement),
@@ -327,7 +392,9 @@ backend_rtf <- function(grid, file) {
       has_ph,
       footer_active,
       foot_lines,
-      lead_sect = i > 1L
+      lead_sect = i > 1L,
+      clear_head = meta$clear_head,
+      clear_foot = isTRUE(meta$clear_foot) || any(had_fn[seq_len(i - 1L)])
     )
     title_block <- .render_rtf_title_block(
       pg$titles_ast,
@@ -360,7 +427,7 @@ backend_rtf <- function(grid, file) {
     )
   })
 
-  c(preamble, unlist(sections, use.names = FALSE), "}")
+  unlist(sections, use.names = FALSE)
 }
 
 # Embed one figure image as a `\pict` group inside a single merged table
@@ -511,7 +578,9 @@ backend_rtf <- function(grid, file) {
     has_ph,
     footer_active,
     footnote_lines,
-    lead_sect = FALSE
+    lead_sect = FALSE,
+    clear_head = meta$clear_head,
+    clear_foot = meta$clear_foot
   )
 
   pad_top <- .chrome_blank_count(
@@ -1278,7 +1347,17 @@ backend_rtf <- function(grid, file) {
 # and footnotes (galley's model). A per-surface font_size override
 # emitted after this token wins.
 .rtf_body_fs <- function(preset) {
-  sprintf("\\fs%d", as.integer(round(.effective_font_size(preset) * 2)))
+  paste0(
+    .rtf_body_font(preset),
+    sprintf("\\fs%d", as.integer(round(.effective_font_size(preset) * 2)))
+  )
+}
+
+# The body font of a grid that shares its file with a first grid in another
+# font; nothing when `\plain` already gives the right one.
+.rtf_body_font <- function(preset) {
+  idx <- attr(preset, "rtf_font")
+  if (is.null(idx)) "" else sprintf("\\f%d", idx)
 }
 
 # Row-height + zero-vertical-padding token (galley's model). Pins a
@@ -1389,6 +1468,7 @@ backend_rtf <- function(grid, file) {
         align_tok,
         if (par_edges) .rtf_par_edges(i, n, top, bottom) else "",
         .rtf_cell_shading(surface_node, colors, "cbpat"),
+        .rtf_body_font(preset),
         sprintf("\\fs%d ", fs_half),
         surface_props_no_fs,
         .render_rtf_inline(footnotes_ast[[i]], ws_preserve, colors, fonts),
@@ -2184,7 +2264,7 @@ backend_rtf <- function(grid, file) {
       style@highlight,
       "\\chshdng0\\chcbpat#\\cb#"
     ),
-    font_family = if (!identical(font, "\\f0")) font
+    font_family = if (!identical(font, sprintf("\\f%d", fonts$body))) font
   )
 }
 
@@ -2913,7 +2993,11 @@ backend_rtf <- function(grid, file) {
     rules,
     \(brd) if (is.list(brd)) .rtf_custom_ink(brd$color)
   ))
-  values <- unique(unlist(buf, use.names = FALSE))
+  .rtf_color_lookup(unique(unlist(buf, use.names = FALSE)))
+}
+
+# Colour values with a lookup for their place in the table.
+.rtf_color_lookup <- function(values) {
   lookup <- function(hex) {
     if (
       is.null(hex) ||
@@ -2979,7 +3063,13 @@ backend_rtf <- function(grid, file) {
   # default chain, defeating the user's `font_family` choice.
   extras <- unique(unlist(buf, use.names = FALSE))
   extras <- extras[!(extras %in% c(body_family, "mono"))]
-  values <- c(list(body_family, "mono"), as.list(extras))
+  .rtf_font_lookup(c(list(body_family, "mono"), as.list(extras)))
+}
+
+# Font families with a lookup for their place in the table. `body` is the
+# place of the body font, which an unset or unknown family falls back to.
+.rtf_font_lookup <- function(values, body = 0L) {
+  body <- as.integer(body)
   lookup <- function(family) {
     if (
       is.null(family) ||
@@ -2987,19 +3077,19 @@ backend_rtf <- function(grid, file) {
         is.na(family) ||
         !nzchar(family)
     ) {
-      return(0L)
+      return(body)
     }
     # A cell font matches a slot when it equals the slot's family spec
     # (or any name within the slot's stack), so a per-cell font naming a
     # body-stack member resolves back to `\f0`.
-    for (i in seq_along(values)) {
+    for (i in unique(c(body + 1L, seq_along(values)))) {
       if (family %in% values[[i]]) {
         return(as.integer(i - 1L))
       }
     }
-    0L
+    body
   }
-  list(values = values, lookup = lookup)
+  list(values = values, lookup = lookup, body = body)
 }
 
 # Compose the optional `{\*\falt <second>}` fragment from a

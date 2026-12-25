@@ -51,6 +51,16 @@ path <- emit(spec, tempfile(fileext = ".rtf"))
 file.exists(path)
 ```
 
+To put several tables and figures in one file, give `emit()` a list. Each item
+starts a new page and keeps its own orientation, fonts and running header, and
+`{page}` and `{npages}` count through the whole file:
+
+```{r eval = FALSE}
+emit(list(demographics, adverse_events, survival_plot), "section_14.rtf")
+```
+
+HTML and Markdown have no pages, so there the items stack in order.
+
 `as_grid(spec)` resolves the fully-laid-out grid **without** writing a file —
 useful for testing or programmatic inspection. The grid carries the resolved
 pages plus a metadata block (pagination counts, resolved column names, the
