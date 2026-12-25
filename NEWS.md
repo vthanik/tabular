@@ -2,6 +2,8 @@
 
 ## Breaking changes
 
+* The article "Moving to the new functions" lists the old calls with their replacements.
+
 * Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `md()` and `html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
 * The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_across()` returns for a hierarchical ARD. `cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
