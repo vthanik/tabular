@@ -449,7 +449,7 @@ subgroup_spec <- S7::new_class(
           is.na(self@label)
       ) {
         return(
-          "@label must be NULL or a length-1 non-NA character (glue-style template)"
+          "@label must be NULL or a length-1 non-NA character (a template)"
         )
       }
     }

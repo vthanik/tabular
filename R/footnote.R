@@ -109,7 +109,7 @@ footnote <- function(
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
   .check_inline_input(text, arg = "text", call = call)
-  text <- .interp_one(text, env = call, call = call)
+  text <- .fill_text(text, call = call)
   .check_fn_symbol(symbol, call)
 
   rows <- rlang::enquo(rows)

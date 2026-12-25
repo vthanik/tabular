@@ -141,13 +141,12 @@ tab <- tabular(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
-      placebo = "Placebo (N={n['placebo']})",
-      drug_50 = "Drug 50 (N={n['drug_50']})",
-      drug_100 = "Drug 100 (N={n['drug_100']})",
-      Total = "Total (N={n['Total']})"
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
-  cols(placebo:Total, align = "decimal") |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   row_groups(by = "variable")
 
 # render to any backend by file extension (or format = "...")

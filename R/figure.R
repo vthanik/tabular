@@ -101,7 +101,8 @@
 #'
 #' @param meta *Per-page token data frame.* `<data.frame> | NULL`.
 #'   Multi-page only: one row per plot, whose columns become `{token}`
-#'   values in that page's `titles` / `footnotes`. Ignored (with a
+#'   values in that page's `titles` / `footnotes`. A `{token}` that is not a
+#'   column is an error. Ignored (with a
 #'   warning) for a single-plot figure.
 #'
 #' @return *A `figure_spec`.* Pass it to [`emit()`] to write a file, or
@@ -192,13 +193,17 @@ figure <- function(
     arg = "footnotes",
     call = call
   )
-  # Single figure (no per-page meta): interpolate {glue} tokens now against
-  # the caller, exactly like tabular(). A multi-page figure with `meta`
-  # defers interpolation to resolve time so each page can inject its own
-  # meta-row tokens.
+  # Without `meta` the text is final here, as in tabular(). With it, every
+  # page fills in its own row later; the first row checks the names now.
   if (is.null(meta_val)) {
-    titles_val <- .interpolate_vec(titles_val, env = call, call = call)
-    footnotes_val <- .interpolate_vec(footnotes_val, env = call, call = call)
+    titles_val <- .fill_text(titles_val, call = call)
+    footnotes_val <- .fill_text(footnotes_val, call = call)
+  } else {
+    .fill_text(
+      c(titles_val, footnotes_val),
+      meta_val[1L, , drop = FALSE],
+      call = call
+    )
   }
 
   figure_spec(
@@ -433,7 +438,7 @@ figure <- function(
   )
 
   # Chrome ASTs. Without `meta` the titles / footnotes were already
-  # interpolated at construction, so they parse once and ride every page.
+  # final at construction, so they parse once and ride every page.
   # With `meta`, figure() left them raw so each page can inject its own
   # meta-row {tokens} here (galley's figure_page_token_map).
   meta_df <- spec@figure_meta
@@ -461,11 +466,11 @@ figure <- function(
     } else {
       list(titles_ast = base_titles_ast, footnotes_ast = base_footnotes_ast)
     }
-    # A `meta` figure interpolates each page's chrome from its own row, so
+    # A `meta` figure fills in each page's chrome from its own row, so
     # a page's titles / footnotes can wrap to a different height than the
     # raw template `.figure_box(spec)` measured. Re-size the box (and thus
     # the exact-height image row + the image draw size) from THIS page's
-    # interpolated text so a longer-footnote page does not overflow. Without
+    # filled text so a longer-footnote page does not overflow. Without
     # `meta`, every page shares the one base box.
     page_geom <- if (has_meta) {
       .figure_box(
@@ -561,19 +566,16 @@ figure <- function(
   )
 }
 
-# Interpolate one multi-page figure's raw titles / footnotes against a
-# single meta row, then parse to inline ASTs. The row's columns become
-# {token} values through an environment with no parent, so nothing outside
-# the row is found. Mirrors galley's per-page token map.
+# Fill one multi-page figure's raw titles / footnotes against a
+# single meta row, then parse to inline ASTs.
 .figure_page_chrome_ast <- function(titles, footnotes, meta_row, call) {
-  row_env <- list2env(as.list(meta_row), parent = emptyenv())
   list(
     titles_ast = .parse_string_vec(
-      .interpolate_vec(titles, env = row_env, call = call),
+      .fill_text(titles, meta_row, call = call),
       call = call
     ),
     footnotes_ast = .parse_string_vec(
-      .interpolate_vec(footnotes, env = row_env, call = call),
+      .fill_text(footnotes, meta_row, call = call),
       call = call
     )
   )
@@ -585,10 +587,10 @@ figure <- function(
 # Twips with inch mirrors for device sizing.
 #
 # `titles` / `footnotes` default to the spec's, but a multi-page `meta`
-# figure passes each page's INTERPOLATED chrome text so the box is sized
+# figure passes each page's FILLED chrome text so the box is sized
 # per page: a page whose `{token}`-expanded footnote wraps to more lines
 # than the raw template gets a correspondingly shorter image box, instead
-# of every page sharing one box sized from the un-interpolated template
+# of every page sharing one box sized from the unfilled template
 # (which would overflow the longer pages).
 .figure_box <- function(
   spec,

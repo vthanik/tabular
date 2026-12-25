@@ -175,9 +175,7 @@ cols <- function(
     for (nm in names(values)) {
       value <- check[[prop]](values[[nm]])
       if (prop == "label") {
-        if (identical(.strip_inline_marker(value), value)) {
-          value <- .interp_one(value, env = call, call = call)
-        }
+        value <- .fill_text(value, call = call)
         attributes(value) <- NULL
       }
       set <- stats::setNames(list(value), prop)
@@ -523,6 +521,9 @@ cols <- function(
 
 # Add one line below a label. Markdown and HTML need their own break.
 .append_line <- function(label, line) {
+  if (!nzchar(label)) {
+    return(line)
+  }
   marked <- .strip_inline_marker(label) != label
   paste0(label, if (marked) "<br>" else "\n", line)
 }

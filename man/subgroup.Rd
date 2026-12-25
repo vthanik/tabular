@@ -28,7 +28,7 @@ an explicit \code{label} template (the single-var auto-default does
 not generalise).}
 
 \item{label}{\emph{Banner template.}
-\verb{<character(1) | NULL>: default NULL}. Glue-style template
+\verb{<character(1) | NULL>: default NULL}. Template
 with \code{{column_name}} placeholders. \code{NULL} derives a default
 from the partition variable's \code{attr(data[[by]], "label")}
 (falling back to the column name).
@@ -122,7 +122,7 @@ group (including continuation pages), matching the canonical
 submission page-layout convention.
 }
 \details{
-\strong{Label is a glue-style template.} When \code{label} carries
+\strong{Label is a template.} When \code{label} carries
 \code{{col}} placeholders, the engine substitutes each placeholder
 against the FIRST ROW of the group's filtered data — so any
 column whose value is constant within group (BigN, cohort
@@ -200,7 +200,7 @@ tabular(
 
 # ---- Example 2: Partition by Sex with inline BigN via template ----
 #
-# `label` is a glue-style template; any column whose value is
+# `label` is a template; any column whose value is
 # constant within group can ride into the banner. `cdisc_saf_subgroup`
 # ships a partition-constant `sex_n` BigN column alongside the value
 # cells, so each banner reads `"Sex: F (N = 143)"`, etc. `sex` and

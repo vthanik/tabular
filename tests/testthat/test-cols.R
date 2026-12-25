@@ -168,3 +168,10 @@ test_that("every property refuses a wrong value", {
     }
   }
 })
+
+test_that("big_n on an empty label prints no blank line", {
+  spec <- tabular(data.frame(a = "1")) |>
+    cols(a, label = "", big_n = c(a = 86))
+  label <- as_grid(spec)@metadata$col_labels[["a"]]
+  expect_identical(tabular:::.ast_flatten_text(label), "N=86")
+})

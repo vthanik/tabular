@@ -740,7 +740,7 @@ as_grid <- function(.spec) {
 
 # Stamp per-group subgroup runtime onto every page in `pages` and
 # parse the pre-rendered banner text (produced by
-# `.subgroup_render_label()` against the group's first row) into an
+# `.subgroup_banner()` against the group's first row) into an
 # inline_ast every backend can consume directly. When `runtime` is
 # NULL, pages pass through unchanged.
 .stamp_subgroup_runtime <- function(pages, runtime, call) {

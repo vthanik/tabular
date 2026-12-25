@@ -2,7 +2,7 @@
 
 ## Breaking changes
 
-* Braces in titles, footnotes, labels, and band labels hold a name (`{n}`) or one element of it (`{n['placebo']}`) and are never run as R code: work out `{sum(n)}` first and give the result a name. A key that does not exist is now an error, not `NA`.
+* Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `md()` and `html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
 * `check_setup()` replaces `check_fonts()`, `check_latex()` and `check_typst()`: one report on the PDF engines and fonts of this computer, or on the fonts of one table with `check_setup(spec)`.
 

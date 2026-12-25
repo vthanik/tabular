@@ -76,7 +76,8 @@ are embedded byte-for-byte, so both \code{dpi} and the device are yours.}
 
 \item{meta}{\emph{Per-page token data frame.} \verb{<data.frame> | NULL}.
 Multi-page only: one row per plot, whose columns become \code{{token}}
-values in that page's \code{titles} / \code{footnotes}. Ignored (with a
+values in that page's \code{titles} / \code{footnotes}. A \code{{token}} that is not a
+column is an error. Ignored (with a
 warning) for a single-plot figure.}
 }
 \value{

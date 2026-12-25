@@ -44,6 +44,9 @@
 # already parsed).
 .page_band_engine_tokens <- c("program", "program_path", "datetime")
 
+# Filled in by the writers, which know the page number.
+.page_band_page_tokens <- c("page", "npages")
+
 # ---------------------------------------------------------------------
 # Shape validation
 # ---------------------------------------------------------------------
@@ -83,7 +86,27 @@
   }
   for (slot in nms) {
     v <- x[[slot]]
-    if (is.null(v) || is_inline_ast(v) || is.character(v)) {
+    if (is.character(v)) {
+      bad <- setdiff(
+        .placeholder_names(v),
+        c(.page_band_engine_tokens, .page_band_page_tokens)
+      )
+      if (length(bad) > 0L) {
+        return(sprintf(
+          "slot '%s' has unknown placeholder(s): %s; recognised: %s",
+          slot,
+          paste0("{", bad, "}", collapse = ", "),
+          paste0(
+            "{",
+            c(.page_band_engine_tokens, .page_band_page_tokens),
+            "}",
+            collapse = ", "
+          )
+        ))
+      }
+      next
+    }
+    if (is.null(v) || is_inline_ast(v)) {
       next
     }
     return(sprintf(
@@ -106,7 +129,7 @@
   cli::cli_abort(
     c(
       "Bad {.arg {arg}}.",
-      "x" = err,
+      "x" = "{err}",
       "i" = "Pass a named list with slots from {.val {slots}}."
     ),
     class = "tabular_error_input",
@@ -288,21 +311,6 @@
   toupper(format(Sys.time(), "%d%b%Y %H:%M:%S", tz = "UTC"))
 }
 
-# Substitute `{program}`, `{program_path}`, and `{datetime}` inside
-# one character string. Idempotent on strings that contain none of
-# them. `{program_path}` is substituted BEFORE `{program}` so the
-# longer prefix wins (otherwise `{program}` would chew the leading
-# `{program}` substring of `{program_path}`).
-.substitute_engine_tokens <- function(text, program, program_path, datetime) {
-  if (!is.character(text) || length(text) != 1L || is.na(text)) {
-    return(text)
-  }
-  text <- gsub("{program_path}", program_path, text, fixed = TRUE)
-  text <- gsub("{program}", program, text, fixed = TRUE)
-  text <- gsub("{datetime}", datetime, text, fixed = TRUE)
-  text
-}
-
 # ---------------------------------------------------------------------
 # End-to-end: normalise + resolve engine tokens + .parse_inline
 # ---------------------------------------------------------------------
@@ -346,7 +354,16 @@
     if (is_inline_ast(cell)) {
       return(cell)
     }
-    text <- .substitute_engine_tokens(cell, program, program_path, datetime)
+    text <- .fill_text(
+      cell,
+      list(
+        program = program,
+        program_path = program_path,
+        datetime = datetime
+      ),
+      keep = .page_band_page_tokens,
+      call = call
+    )
     .parse_inline(text, call = call)
   }
 

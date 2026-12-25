@@ -75,10 +75,8 @@
 #'   `.spec@data`. A column may appear under at most one leaf.
 #'   Names must be unique within one `headers()` call.
 #'   **Tip:** Pass `headers()` with no arguments to clear the tree.
-#'   **Interaction:** In a band label `{name}` and
-#'   `{name['key']}` are replaced by the value of that variable, never
-#'   run as code (double a brace for a literal one). The non-blank and
-#'   uniqueness checks apply to the name as typed, before that.
+#'   **Tip:** For a label held in a variable, write
+#'   `!!my_label := c("a", "b")`.
 #'
 #' @return *The updated `tabular_spec`.* Continue chaining with
 #'   [`sort_rows()`], [`style()`].
@@ -208,12 +206,13 @@
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
-#'       placebo = "N={n['placebo']}",
-#'       drug_50 = "N={n['drug_50']}",
-#'       drug_100 = "N={n['drug_100']}",
-#'       Total = "N={n['Total']}"
+#'       placebo = "",
+#'       drug_50 = "",
+#'       drug_100 = "",
+#'       Total = ""
 #'     )
 #'   ) |>
+#'   cols(placebo:Total, big_n = n, align = "decimal") |>
 #'   headers(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
@@ -302,10 +301,10 @@ headers <- function(.spec, ...) {
 # `path` is the dotted path from root to here, used in error messages
 # so the user can locate the offending entry inside a nested tree.
 .build_header_node <- function(label, value, path, call) {
-  # Interpolate the display label only; `path` stays the raw author-typed
+  # Unescape the display label only; `path` stays the raw author-typed
   # name so dedup, blank-checks, and error provenance are unaffected. The
   # passthrough leaf (label = NA_character_) is skipped by the NA guard.
-  label <- .interp_one(label, env = call, call = call)
+  label <- .fill_text(label, call = call)
   if (is.character(value)) {
     if (anyNA(value)) {
       cli::cli_abort(

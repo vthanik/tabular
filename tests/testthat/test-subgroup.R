@@ -146,44 +146,23 @@ test_that("subgroup() rejects NA label", {
 
 # ---- template helpers ------------------------------------------------
 
-test_that(".subgroup_template_refs() extracts {col} references", {
+test_that("the banner fills the label from the group's first row", {
+  banner <- function(data, ...) {
+    grid <- as_grid(tabular(data) |> subgroup("g", ...))
+    unique(vapply(grid@pages, \(p) p$subgroup_banner_text, ""))
+  }
+  df <- data.frame(g = c("A", "B {x}"), n = c(50L, 100000L), x = "1")
+  expect_identical(banner(df), c("g: A", "g: B {x}"))
   expect_identical(
-    tabular:::.subgroup_template_refs("Cohort: {g}"),
-    "g"
+    banner(df, label = "Cohort: {g} {{(N = {n})}}"),
+    c("Cohort: A {(N = 50)}", "Cohort: B {x} {(N = 100000)}")
   )
-  expect_identical(
-    tabular:::.subgroup_template_refs("Cohort: {g} (N = {n})"),
-    c("g", "n")
-  )
-  expect_identical(
-    tabular:::.subgroup_template_refs("no refs"),
-    character()
-  )
-  expect_identical(
-    tabular:::.subgroup_template_refs(NA_character_),
-    character()
-  )
-})
-
-test_that(".subgroup_render_label() substitutes from a one-row df", {
-  row <- data.frame(g = "A", n = 50L, x = "ignored")
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g}", row),
-    "Cohort: A"
-  )
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g} (N = {n})", row),
-    "Cohort: A (N = 50)"
-  )
-  # Factor values render via as.character() (level label, not int).
-  row2 <- data.frame(
-    g = factor("Low", levels = c("Low", "High")),
-    stringsAsFactors = FALSE
-  )
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g}", row2),
-    "Cohort: Low"
-  )
+  # A label attribute comes from the data and is not a template.
+  attr(df$g, "label") <- "Group {g}"
+  expect_identical(banner(df), c("Group {g}: A", "Group {g}: B {x}"))
+  # Factors show their level.
+  df$g <- factor(df$g, levels = c("B {x}", "A"))
+  expect_identical(banner(df), c("g: B {x}", "g: A"))
 })
 
 # ---- snapshot: error message text ------------------------------------

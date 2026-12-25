@@ -47,15 +47,13 @@
 #'
 #'   **Restriction:** No NAs.
 #'
-#'   `{name}` is replaced by the value of that variable, and
-#'   `{name['key']}` by one element of it, e.g. `"N = {n['Total']}"`.
-#'   Braces hold names only and are never run as code. Double a brace
-#'   (`{{` or `}}`) for a literal one. An `md()` / `html()` element is
-#'   left as it is.
+#'   Text is used as typed: build a title that holds a value with
+#'   `paste0("N = ", n)`. A single brace is an error, so a title written
+#'   for a template cannot be printed by mistake; double it (`{{` or
+#'   `}}`) to print one. The same holds for every note and label.
 #'
 #'   ```r
-#'   # Canonical 3-line title block with BigN-qualified population.
-#'   n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+#'   # Canonical 3-line title block.
 #'   titles = c(
 #'     "Table 14.3.1",
 #'     "Adverse Events by System Organ Class and Preferred Term",
@@ -69,8 +67,6 @@
 #'   timestamp band below them at render time.
 #'
 #'   **Restriction:** No NAs.
-#'
-#'   `{name}` placeholders work as in `titles`.
 #'
 #'   ```r
 #'   # Canonical 3-line footnote block.
@@ -90,9 +86,8 @@
 #'   `preset(empty_text = ...)` when set, falling back to the built-in
 #'   `"No data available to report"`. Pass any sponsor or study wording (a
 #'   localized string, "No subjects met the criteria for this table.", a
-#'   protocol-qualified line) to override per table; `{name}`
-#'   placeholders and `md()` / `html()` are honoured, exactly like a title
-#'   line.
+#'   protocol-qualified line) to override per table; `md()` / `html()`
+#'   are honoured, exactly like a title line.
 #'
 #'   The message renders as a single horizontally centred row in the table
 #'   body, where the first data row would otherwise sit.
@@ -294,8 +289,8 @@ tabular <- function(
     call = call
   )
 
-  titles_val <- .interpolate_vec(titles_val, env = call, call = call)
-  footnotes_val <- .interpolate_vec(footnotes_val, env = call, call = call)
+  titles_val <- .fill_text(titles_val, call = call)
+  footnotes_val <- .fill_text(footnotes_val, call = call)
 
   spec <- tabular_spec(
     data = data,
@@ -306,14 +301,10 @@ tabular <- function(
 
   # empty_text NULL = inherit the slot default ("No data available to
   # report"), keeping a single source of truth. Supplied = validate,
-  # interpolate like a title line, override the slot.
+  # read its braces like a title line, override the slot.
   if (!is.null(empty_text)) {
     empty_text_val <- .check_empty_text(empty_text, call = call)
-    empty_text_val <- .interpolate_vec(
-      empty_text_val,
-      env = call,
-      call = call
-    )
+    empty_text_val <- .fill_text(empty_text_val, call = call)
     spec <- S7::set_props(spec, empty_text = empty_text_val)
   }
 

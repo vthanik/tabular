@@ -27,14 +27,12 @@ flush against the lowest used title.
 
 \strong{Restriction:} No NAs.
 
-\code{{name}} is replaced by the value of that variable, and
-\code{{name['key']}} by one element of it, e.g. \code{"N = {n['Total']}"}.
-Braces hold names only and are never run as code. Double a brace
-(\verb{\{\{} or \verb{\}\}}) for a literal one. An \code{md()} / \code{html()} element is
-left as it is.
+Text is used as typed: build a title that holds a value with
+\code{paste0("N = ", n)}. A single brace is an error, so a title written
+for a template cannot be printed by mistake; double it (\verb{\{\{} or
+\verb{\}\}}) to print one. The same holds for every note and label.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Canonical 3-line title block with BigN-qualified population.
-n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Canonical 3-line title block.
 titles = c(
   "Table 14.3.1",
   "Adverse Events by System Organ Class and Preferred Term",
@@ -48,8 +46,6 @@ only; the backend appends its own program-path / program-name /
 timestamp band below them at render time.
 
 \strong{Restriction:} No NAs.
-
-\code{{name}} placeholders work as in \code{titles}.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{# Canonical 3-line footnote block.
 footnotes = c(
@@ -68,9 +64,8 @@ inherits the house-style wording from
 \code{preset(empty_text = ...)} when set, falling back to the built-in
 \code{"No data available to report"}. Pass any sponsor or study wording (a
 localized string, "No subjects met the criteria for this table.", a
-protocol-qualified line) to override per table; \code{{name}}
-placeholders and \code{md()} / \code{html()} are honoured, exactly like a title
-line.
+protocol-qualified line) to override per table; \code{md()} / \code{html()}
+are honoured, exactly like a title line.
 
 The message renders as a single horizontally centred row in the table
 body, where the first data row would otherwise sit.}

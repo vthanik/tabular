@@ -15,7 +15,7 @@
 #     banner_text so backends can emit the centred subgroup banner
 #     row above the column-header rule.
 #
-# Banner text is produced by `.subgroup_render_label()` (in
+# Banner text is produced by `.subgroup_banner()` (in
 # R/subgroup.R) against the FIRST ROW of each group's filtered
 # data, mirroring the `{program}` / `{datetime}` token-substitution
 # pattern at R/page_chrome.R:293.
@@ -48,7 +48,6 @@ engine_subgroup_split <- function(spec) {
 
   by_cols <- spec@subgroup@by
   data <- spec@data
-  template <- .subgroup_effective_template(spec)
 
   # Build the crossing of unique value combinations across all
   # partition columns. Each crossing row defines one group. With
@@ -102,7 +101,7 @@ engine_subgroup_split <- function(spec) {
     } else {
       .subgroup_empty_banner_row(data, by_cols, combos[i, , drop = FALSE])
     }
-    banner_text <- .subgroup_render_label(template, banner_row)
+    banner_text <- .subgroup_banner(spec, banner_row)
 
     runtime <- list(
       by = by_cols,
@@ -236,9 +235,7 @@ engine_subgroup_split <- function(spec) {
 # element: a leaf column's label (via sub_spec@cols) or a spanner
 # band's label (via sub_spec@headers). No-op when sg@big_n is NULL.
 # The leaf-vs-band decision reuses `.subgroup_bign_target` so it can
-# never diverge from validation. Mutates labels via `set_props` (not
-# the col_spec()/header_node() constructors) so the appended `(N=x)`
-# is never re-evaluated as a `{n}` template.
+# never diverge from validation.
 .subgroup_apply_big_n <- function(sub_spec, combo_row, sg) {
   if (is.null(sg@big_n)) {
     return(sub_spec)
@@ -264,7 +261,7 @@ engine_subgroup_split <- function(spec) {
   headers <- sub_spec@headers
   for (nm in n_cols) {
     n_val <- big_n[[nm]][[idx]]
-    suffix <- gsub("{n}", format(n_val, trim = TRUE), fmt, fixed = TRUE)
+    suffix <- .fill_text(fmt, list(n = n_val))
     tgt <- .subgroup_bign_target(nm, data_names, band_labels)
     if (tgt$kind == "leaf") {
       cs <- cols[[nm]]
@@ -394,7 +391,7 @@ engine_subgroup_split <- function(spec) {
     }
     lapply(n_cols, function(nm) {
       n_val <- big_n[[nm]][[idx]]
-      suffix <- gsub("{n}", format(n_val, trim = TRUE), fmt, fixed = TRUE)
+      suffix <- .fill_text(fmt, list(n = n_val))
       # Strip the leading newline/space the paged header carries (the
       # default fmt is "\n(N={n})") so the row cell reads "(N=24)", not
       # a blank-then-newline. Internal spacing is preserved.

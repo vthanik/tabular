@@ -95,42 +95,22 @@ tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
 
 ## BigN in the column headers
 
-The `(N=…)` denominator goes in each arm's header label. Build it from a BigN
-table and name the element you want in braces:
+Pass the counts as one vector named by column. `big_n` adds an `N=` line under
+each label, however many arms there are:
 
 ```{r}
 data(cdisc_saf_n, package = "tabular")
-N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   row_groups(by = "variable") |>
-  cols(
-    label = c(
-      stat_label = "",
-      placebo = "Placebo\n(N={N['placebo']})",
-      drug_50 = "Drug 50\n(N={N['drug_50']})",
-      drug_100 = "Drug 100\n(N={N['drug_100']})",
-      Total = "Total\n(N={N['Total']})"
-    )
-  ) |>
-  cols(placebo:Total, align = "decimal")
+  cols(label = c(stat_label = "", placebo = "Placebo")) |>
+  cols(placebo:Total, align = "decimal", big_n = n)
 ```
 
 > **Clinical convention:** BigN is the population denominator (from ADSL), **not**
 > the number of rows in the domain dataset — compute it from the population, not
 > from the summarised data.
-
-For a **variable** number of arms, pass the counts as one named vector. `big_n`
-adds the `N=` line under each label:
-
-```{r}
-arm_cols <- c("placebo", "drug_50", "drug_100", "Total")
-
-tabular(cdisc_saf_demo, titles = "Demographics") |>
-  row_groups(by = "variable") |>
-  cols(stat_label, label = "") |>
-  cols(arm_cols, align = "decimal", big_n = N)
-```
 
 ## Multi-level headers and widths
 

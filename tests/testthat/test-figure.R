@@ -27,15 +27,19 @@ test_that("figure() detects a ggplot without attaching ggplot2", {
   expect_equal(figure(p)@source_kind, "ggplot")
 })
 
-test_that("figure() normalises and interpolates titles / footnotes", {
-  k <- 3
+test_that("figure() reads braces in titles and footnotes", {
   fig <- figure(
     function() plot(1),
-    titles = c("Figure {k}", "Sub"),
-    footnotes = "fn {k}"
+    titles = c("Figure {{3}}", "Sub"),
+    footnotes = "fn 3"
   )
-  expect_equal(fig@titles, c("Figure 3", "Sub"))
+  expect_equal(fig@titles, c("Figure {3}", "Sub"))
   expect_equal(fig@footnotes, "fn 3")
+  k <- 3
+  expect_error(
+    figure(function() plot(1), titles = "Figure {k}"),
+    class = "tabular_error_input"
+  )
 })
 
 test_that("figure() stores placement, dims, dpi", {
@@ -61,7 +65,7 @@ test_that("is_figure_spec discriminates", {
   expect_false(is_tabular_spec(figure(function() plot(1))))
 })
 
-test_that("figure() with meta defers interpolation to resolve time", {
+test_that("figure() with meta fills in each page when it renders", {
   meta <- data.frame(arm = c("A", "B"), stringsAsFactors = FALSE)
   fig <- figure(
     list(function() plot(1), function() plot(2)),
@@ -71,6 +75,11 @@ test_that("figure() with meta defers interpolation to resolve time", {
   # raw token survives onto the spec (resolved per page in as_grid)
   expect_equal(fig@titles, "Arm: {arm}")
   expect_s3_class(fig@figure_meta, "data.frame")
+  # but a name that is not a column is an error at the call
+  expect_error(
+    figure(fig@plots, titles = "{amr}", meta = meta),
+    class = "tabular_error_input"
+  )
 })
 
 test_that("figure() rejects unsupported inputs", {
