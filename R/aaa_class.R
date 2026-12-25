@@ -103,67 +103,9 @@
   "none"
 )
 
-# Recognised surface keys on `preset_spec@fonts`. Each surface gets
-# a named list (family / size / weight); the engine_style cascade
-# applies it to the cells in that surface as a theme-default layer.
-.preset_font_surfaces <- c(
-  "body",
-  "header",
-  "titles",
-  "footnotes",
-  "subgroup"
-)
-
-# The `preset(colors = list(...))` knob is region-keyed: one entry per
-# surface, each a named list of the two tokens below. Lowers through
-# `.preset_args_to_layers()` to `color` / `background` attributes on
-# the matching per-part location.
-.preset_color_surfaces <- c(
-  "body",
-  "header",
-  "titles",
-  "footnotes",
-  "subgroup"
-)
 .preset_color_tokens <- c(
   "text",
   "background"
-)
-
-# Recognised surface keys on `preset_spec@padding`. Numeric points;
-# a scalar applies symmetrically to all four sides; a named list of
-# top/right/bottom/left gives granular control.
-.preset_padding_surfaces <- c(
-  "body",
-  "header",
-  "titles",
-  "footnotes",
-  "subgroup"
-)
-
-# Recognised keys for the `preset(alignment = list(...))` knob. Each
-# entry pairs with a value-set drawn from `.align_anchor_values`
-# (left/center/right) for `_halign` and `.valign_values`
-# (top/middle/bottom) for `_valign`. Every key is scalar-only after
-# the Task 4/5 cut — vector-form alignment (per-title-line halign)
-# is no longer expressible at the cascade surface.
-.preset_alignment_keys_halign <- c(
-  "title_halign",
-  "footnote_halign",
-  "subgroup_halign",
-  "header_halign",
-  "body_halign"
-)
-.preset_alignment_keys_valign <- c(
-  "title_valign",
-  "footnote_valign",
-  "subgroup_valign",
-  "header_valign",
-  "body_valign"
-)
-.preset_alignment_keys <- c(
-  .preset_alignment_keys_halign,
-  .preset_alignment_keys_valign
 )
 
 # Recognised inline-formatting run types. Each element of an

@@ -101,34 +101,61 @@ test_that("preset_spec() accepts margins length 1 / 2 / 4", {
   expect_silent(preset_spec(margins = "0.75in"))
 })
 
-# After the Task 4/5 slot cut, the five named-list knobs (alignment /
-# borders / fonts / colors / padding) live only as `preset()` /
+# The five named-list knobs (alignment / rules / fonts / colors /
+# padding) live only as `preset()` /
 # `set_preset()` arguments — they lower to `style_layer` records on
 # `preset@style` and never reach a `preset_spec` slot. The sweep
 # tests below confirm `preset()` accepts every documented surface /
 # region / token key end-to-end.
 
-test_that("preset() alignment knob accepts every documented surface", {
+test_that("preset() keys are the parts of style()", {
   spec <- tabular(data.frame(x = 1))
-  for (k in c(
-    "title_halign",
-    "footnote_halign",
-    "subgroup_halign",
-    "header_halign",
-    "body_halign"
-  )) {
-    arg <- stats::setNames(list("center"), k)
-    expect_silent(preset(spec, alignment = arg))
+  sheet <- tabular:::.style_parts
+  parts <- setdiff(names(sheet), "table")
+  takes <- function(part, prop) prop %in% sheet[[part]]
+  ok <- function(allowed, ...) {
+    if (allowed) {
+      expect_silent(preset(spec, ...))
+    } else {
+      expect_error(preset(spec, ...), class = "tabular_error_input")
+    }
   }
-  for (k in c(
-    "title_valign",
-    "footnote_valign",
-    "subgroup_valign",
-    "header_valign",
-    "body_valign"
-  )) {
-    arg <- stats::setNames(list("middle"), k)
-    expect_silent(preset(spec, alignment = arg))
+  for (part in parts) {
+    key <- function(value, suffix = "") {
+      stats::setNames(list(value), paste0(part, suffix))
+    }
+    ok(TRUE, fonts = key(c(family = "Inter", size = 9, weight = "normal")))
+    ok(TRUE, colors = key(c(text = "#212529")))
+    ok(TRUE, colors = key(c(background = "#212529")))
+    ok(takes(part, "padding"), padding = key(3))
+    ok(takes(part, "padding"), padding = key(c(top = 2, left = 4)))
+    ok(takes(part, "align"), alignment = key("center", "_align"))
+    ok(takes(part, "valign"), alignment = key("middle", "_valign"))
+  }
+  # The old words are errors, not silently ignored.
+  ok(FALSE, fonts = list(titles = c(size = 9)))
+  ok(FALSE, colors = list(footnotes = c(text = "red")))
+  ok(FALSE, alignment = list(title_halign = "left"))
+})
+
+test_that("preset() styles group headings and page bands", {
+  df <- data.frame(g = c("A", "B"), x = c("1", "2"))
+  look <- function(...) {
+    out <- withr::local_tempfile(fileext = ".html")
+    tabular(df) |>
+      row_groups(by = "g") |>
+      preset(
+        pagehead = list(left = "HEAD"),
+        pagefoot = list(left = "FOOT"),
+        ...
+      ) |>
+      emit(out)
+    paste(readLines(out), collapse = "\n")
+  }
+  expect_no_match(look(), "#123456", fixed = TRUE)
+  for (part in c("group", "pagehead", "pagefoot")) {
+    ink <- stats::setNames(list(c(text = "#123456")), part)
+    expect_match(look(colors = ink), "#123456", fixed = TRUE)
   }
 })
 
@@ -144,43 +171,6 @@ test_that("preset() rules knob accepts 'none' sentinel and NULL", {
   spec <- tabular(data.frame(x = 1))
   expect_silent(preset(spec, rules = list(midrule = "none")))
   expect_silent(preset(spec, rules = list(midrule = NULL)))
-})
-
-test_that("preset() fonts knob accepts every surface + sub-key", {
-  spec <- tabular(data.frame(x = 1))
-  for (s in c("body", "header", "titles", "footnotes", "subgroup")) {
-    arg <- stats::setNames(
-      list(c(family = "Inter", size = 9, weight = "normal")),
-      s
-    )
-    expect_silent(preset(spec, fonts = arg))
-  }
-})
-
-test_that("preset() colors knob accepts every surface + token key", {
-  spec <- tabular(data.frame(x = 1))
-  for (s in c("body", "header", "titles", "footnotes", "subgroup")) {
-    for (t in c("text", "background")) {
-      arg <- stats::setNames(
-        list(stats::setNames("#212529", t)),
-        s
-      )
-      expect_silent(preset(spec, colors = arg))
-    }
-  }
-})
-
-test_that("preset() padding knob accepts uniform numeric + per-side", {
-  spec <- tabular(data.frame(x = 1))
-  for (s in c("body", "header", "titles", "footnotes", "subgroup")) {
-    arg <- stats::setNames(list(3), s)
-    expect_silent(preset(spec, padding = arg))
-    arg2 <- stats::setNames(
-      list(c(top = 2, right = 4, bottom = 2, left = 4)),
-      s
-    )
-    expect_silent(preset(spec, padding = arg2))
-  }
 })
 
 # ---------------------------------------------------------------------

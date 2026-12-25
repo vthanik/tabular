@@ -7,9 +7,9 @@
 # alignment
 # ---------------------------------------------------------------------
 
-test_that(".preset_args_to_layers() lowers alignment$title_halign to the title", {
+test_that(".preset_args_to_layers() lowers alignment$title_align to the title", {
   layers <- tabular:::.preset_args_to_layers(list(
-    alignment = list(title_halign = "left")
+    alignment = list(title_align = "left")
   ))
   expect_length(layers, 1L)
   expect_identical(layers[[1L]]@location$surface, "title")
@@ -19,11 +19,11 @@ test_that(".preset_args_to_layers() lowers alignment$title_halign to the title",
 test_that(".preset_args_to_layers() routes every alignment key to its surface", {
   layers <- tabular:::.preset_args_to_layers(list(
     alignment = list(
-      title_halign = "left",
-      footnote_halign = "right",
-      subgroup_halign = "center",
-      header_halign = "left",
-      body_halign = "right",
+      title_align = "left",
+      footnote_align = "right",
+      subgroup_align = "center",
+      header_align = "left",
+      body_align = "right",
       title_valign = "top",
       footnote_valign = "bottom",
       body_valign = "middle"
@@ -162,7 +162,7 @@ test_that(".preset_args_to_layers() routes colors to every recognised surface", 
   layers <- tabular:::.preset_args_to_layers(list(
     colors = list(
       header = c(text = "#111111"),
-      footnotes = c(background = "#fafafa")
+      footnote = c(background = "#fafafa")
     )
   ))
   surfaces <- vapply(layers, function(l) l@location$surface, character(1L))
@@ -199,8 +199,8 @@ test_that(".preset_args_to_layers() routes padding to every recognised surface",
     padding = list(
       body = 1,
       header = 2,
-      titles = 3,
-      footnotes = 4,
+      title = 3,
+      footnote = 4,
       subgroup = 5
     )
   ))
@@ -229,16 +229,9 @@ test_that(".preset_args_to_layers() returns an empty list for NULL / empty args"
   )
 })
 
-test_that(".preset_args_to_layers() skips unknown surfaces silently", {
-  layers <- tabular:::.preset_args_to_layers(list(
-    fonts = list(banner = c(family = "Inter"))
-  ))
-  expect_identical(layers, list())
-})
-
 test_that(".preset_args_to_layers() drops NA values without producing a layer", {
   layers <- tabular:::.preset_args_to_layers(list(
-    alignment = list(body_halign = NA_character_),
+    alignment = list(body_align = NA_character_),
     fonts = list(body = c(family = NA_character_, size = NA_real_))
   ))
   expect_identical(layers, list())
@@ -247,7 +240,7 @@ test_that(".preset_args_to_layers() drops NA values without producing a layer", 
 # ---------------------------------------------------------------------
 # Defensive branches — direct sub-helper calls covering inputs the
 # upstream `.preset_args_to_layers()` dispatch already filters out
-# (NULL / non-list / unknown surface). Each sub-helper is `tabular:::`
+# (NULL / non-list). Each sub-helper is `tabular:::`
 # accessible so the defensive arms are reachable from tests.
 # ---------------------------------------------------------------------
 
@@ -292,11 +285,8 @@ test_that(".preset_padding_to_layers() returns empty list for non-list input", {
   expect_identical(tabular:::.preset_padding_to_layers("nope"), list())
 })
 
-test_that(".preset_padding_to_layers() skips NULL / unknown-surface padding values", {
-  layers <- tabular:::.preset_padding_to_layers(list(
-    body = NULL,
-    banner = 5
-  ))
+test_that(".preset_padding_to_layers() skips NULL padding values", {
+  layers <- tabular:::.preset_padding_to_layers(list(body = NULL))
   expect_identical(layers, list())
 })
 
@@ -327,7 +317,7 @@ test_that(".preset_layer_border() returns NULL for NULL location / triple", {
 test_that("set_preset() lowers named-list knobs onto the session-default @style", {
   withr::defer(set_preset(.reset = TRUE))
   set_preset(
-    alignment = list(title_halign = "left"),
+    alignment = list(title_align = "left"),
     fonts = list(body = c(family = "Inter"))
   )
   session <- session_preset()
@@ -343,7 +333,7 @@ test_that("set_preset() lowers named-list knobs onto the session-default @style"
 
 test_that("set_preset(.reset = TRUE) clears lowered layers along with the session default", {
   withr::defer(set_preset(.reset = TRUE))
-  set_preset(alignment = list(title_halign = "left"))
+  set_preset(alignment = list(title_align = "left"))
   expect_true(length(session_preset()@style) >= 1L)
   set_preset(.reset = TRUE)
   expect_null(session_preset())

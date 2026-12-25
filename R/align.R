@@ -1,26 +1,16 @@
 # align.R — alignment cascade resolver.
 #
-# Four-layer cascade for horizontal + vertical alignment on every
-# emitted surface (body cells, header cells, subgroup banner, title
-# lines, footnote lines, page chrome). Resolution order, lowest to
+# Cascade for horizontal + vertical alignment on every part (body cells,
+# header cells, subgroup banner, title lines, footnote lines), lowest to
 # highest precedence:
 #
-#   1. Baked-in built-in default for the surface.
-#   2. Legacy `preset@title_align` / `preset@footnote_align` scalars
-#      (the only two alignment slots surviving the Task 4/5 cut).
-#   3. `chrome_style$surfaces[<surface>]@halign / @valign` — the
-#      lowered `preset(alignment = list(...))` knob (or
-#      `style(part = , align = )`) lands here via
-#      `engine_chrome_borders()`. Body alignment lowers to
-#      `body` layers and stamps `cells_style[r,c]@halign`
-#      directly (skipping the chrome path).
-#   4. `col_spec@align` (per-column override, body +
-#      header cell scope only).
-#   5. `style_node@halign` / `@valign` (per-cell predicate, body
-#      cell scope only).
-#
-# Title / footnote / subgroup label surfaces don't have a column or
-# cell layer; they consult the chrome layer + legacy scalars.
+#   1. Built-in default for the part.
+#   2. `chrome_style$surfaces[<surface>]@halign / @valign`: what
+#      `preset(alignment = list(...))` and `style(part = , align = )`
+#      set, via `engine_chrome_borders()`. For the body it stamps
+#      `cells_style[r,c]@halign` directly.
+#   3. `col_spec@align` (per column, body + header cells only).
+#   4. `style_node@halign` / `@valign` (per cell, body only).
 #
 # `col_spec@align == "decimal"` is special: the engine_decimal phase
 # has already NBSP-padded every cell to a uniform column width, so the
@@ -46,13 +36,17 @@
   if (is.null(nms) || any(!nzchar(nms)) || anyNA(nms)) {
     return("entries must all be named")
   }
-  unknown <- setdiff(nms, .preset_alignment_keys)
+  keys <- c(
+    paste0(.parts_with("align"), "_align"),
+    paste0(.parts_with("valign"), "_valign")
+  )
+  unknown <- setdiff(nms, keys)
   if (length(unknown) > 0L) {
     return(paste0(
       "contains unknown key(s): ",
       paste(.sh_quote(unknown), collapse = ", "),
       "; recognised: ",
-      paste(.sh_quote(.preset_alignment_keys), collapse = ", ")
+      paste(.sh_quote(keys), collapse = ", ")
     ))
   }
   for (k in nms) {
@@ -60,8 +54,11 @@
     if (is.null(v)) {
       next
     }
-    halign <- k %in% .preset_alignment_keys_halign
-    allowed <- if (halign) .align_anchor_values else .valign_values
+    allowed <- if (endsWith(k, "_valign")) {
+      .valign_values
+    } else {
+      .align_anchor_values
+    }
     if (!is.character(v)) {
       return(paste0(
         "key ",
@@ -77,8 +74,7 @@
       return(paste0(
         "key ",
         .sh_quote(k),
-        " must be length 1 (vector-form alignment dropped in the ",
-        "Task 4/5 slot cut; use NULL to clear)"
+        " must be one value; use style(part = , rows = , align = ) for one line"
       ))
     }
     if (!(v %in% allowed)) {
@@ -104,7 +100,7 @@
 #   style_node@halign  >  col_spec@align (decimal -> center)
 #                       >  NA (backend default takes over)
 #
-# Body alignment from `preset(alignment = list(body_halign = ...))`
+# Body alignment from `preset(alignment = list(body_align = ...))`
 # stamps `cells_style[r,c]@halign` via the lowered body
 # layer, so the top of the cascade reads it.
 .effective_body_halign <- function(cell_style, col_spec) {
@@ -158,7 +154,7 @@
 # Header cells follow a two-layer cascade: per-column override on the
 # col_spec, then the preset header default. The body-level fallback
 # of "left" does not apply — header cells default to centre via the
-# baked `header_halign` default.
+# baked header default.
 .effective_header_halign <- function(col_spec) {
   if (
     is_col_spec(col_spec) &&

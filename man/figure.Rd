@@ -10,7 +10,7 @@ figure(
   footnotes = NULL,
   width = NULL,
   height = NULL,
-  halign = "center",
+  align = "center",
   valign = "middle",
   dpi = 300,
   meta = NULL
@@ -42,7 +42,7 @@ formatting as \code{titles}. \code{NULL} draws no footnotes.}
 and footnote chrome). Set a smaller value to leave vertical slack for
 \code{valign} to place the image within.}
 
-\item{halign}{\emph{Horizontal placement in the content box.}
+\item{align}{\emph{Horizontal placement in the content box.}
 \verb{<character(1)>}. One of:
 \itemize{
 \item \code{"left"}
@@ -95,14 +95,14 @@ list to emit one figure per page in a single file.
 \strong{Two-axis placement.} By default the image FILLS the body content box —
 the full printable width by the box height (the printable height minus the
 title / footnote chrome). Pass an explicit \code{width} / \code{height} smaller than
-the box and \code{halign} / \code{valign} place the image within the resulting slack,
+the box and \code{align} / \code{valign} place the image within the resulting slack,
 independently — horizontally (\code{left} / \code{center} / \code{right}) and vertically
 (\code{top} / \code{middle} / \code{bottom}), both defaulting to centred. Paged backends
 (RTF / PDF / DOCX) honour \code{valign} exactly against the content-box height;
 with the box-filling default there is no vertical slack, so \code{valign} only
 bites once you set a shorter \code{height}. The continuous backends (HTML /
 Markdown) render the figure responsively, contained to the viewport, so
-\code{halign} still applies but \code{valign} is a no-op there.
+\code{align} still applies but \code{valign} is a no-op there.
 
 \strong{Format-aware rasterisation.} Plot inputs render to vector PDF for
 \code{.pdf}, \code{.tex} and \code{.typ} targets and to PNG at \code{dpi} for every other
@@ -116,7 +116,7 @@ R's cairo device works. No raster work happens until
 table, so \code{\link[=style]{style()}} and the \code{\link[=preset]{preset()}} cosmetic knobs reach its
 titles, footnotes, and page header / footer — e.g.
 \code{style(fig, part = "title", font_size = 14)} or
-\code{preset(fig, colors = list(footnotes = c(text = "grey40")))}. A figure
+\code{preset(fig, colors = list(footnote = c(text = "grey40")))}. A figure
 has no body, column headers, or subgroup banner, so styling those
 surfaces is an error. Inter-section spacing follows the preset \code{spacing}
 knob (\code{title}, \code{footnote}), exactly like a table.
@@ -177,6 +177,4 @@ per_arm
 \strong{Shared chrome:} \code{\link[=preset]{preset()}} / \code{\link[=set_preset]{set_preset()}} (page geometry,
 fonts, header / footer), \code{\link[=style]{style()}} (per-figure title / footnote /
 page-chrome styling), \code{\link[=tabular]{tabular()}} (the table sibling).
-
-\strong{Class predicate:} \code{\link[=is_figure_spec]{is_figure_spec()}}.
 }

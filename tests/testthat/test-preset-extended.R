@@ -371,7 +371,7 @@ test_that(".preset_colors_shape_error rejects non-list, unnamed, unknown surface
   )
   expect_match(
     tabular:::.preset_colors_shape_error(list(legend = c(text = "#000"))),
-    "unknown surface"
+    "unknown part"
   )
 })
 

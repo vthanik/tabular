@@ -87,7 +87,7 @@ test_that(".preset_fonts_shape_error covers every branch", {
   )
   expect_match(
     tabular:::.preset_fonts_shape_error(list(legend = c(size = "9"))),
-    "unknown surface"
+    "unknown part"
   )
   # Legacy nested-list inner form is rejected outright.
   expect_match(
@@ -128,7 +128,7 @@ test_that(".preset_colors_shape_error covers every branch", {
   )
   expect_match(
     tabular:::.preset_colors_shape_error(list(nope = c(text = "#a"))),
-    "unknown surface"
+    "unknown part"
   )
   # Legacy nested-list inner form is rejected outright.
   expect_match(
@@ -175,7 +175,7 @@ test_that(".preset_padding_shape_error covers every branch", {
   )
   expect_match(
     tabular:::.preset_padding_shape_error(list(legend = 3)),
-    "unknown surface"
+    "unknown part"
   )
   # Unnamed scalar broadcasts; named vector (incl. length-1) sets per-side.
   expect_null(tabular:::.preset_padding_shape_error(list(body = 4)))

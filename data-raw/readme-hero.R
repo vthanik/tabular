@@ -40,7 +40,7 @@ tab <- tabular(
     )
   ) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
-  group_rows(by = "variable")
+  row_groups(by = "variable")
 
 # Emit a standalone HTML page, then screenshot just the table `<figure>` at
 # zoom = 2 (retina) for a crisp, tightly cropped PNG.

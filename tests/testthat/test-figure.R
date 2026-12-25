@@ -43,7 +43,7 @@ test_that("figure() stores placement, dims, dpi", {
     function() plot(1),
     width = 4,
     height = 3,
-    halign = "right",
+    align = "right",
     valign = "top",
     dpi = 150
   )
@@ -108,7 +108,7 @@ test_that("figure() validates width / height / dpi", {
 
 test_that("figure() validates halign / valign", {
   expect_error(
-    figure(function() plot(1), halign = "centre"),
+    figure(function() plot(1), align = "centre"),
     class = "tabular_error_input"
   )
   # "center" is a halign value, not a valign value
@@ -116,7 +116,7 @@ test_that("figure() validates halign / valign", {
     figure(function() plot(1), valign = "center"),
     class = "tabular_error_input"
   )
-  expect_snapshot(figure(function() plot(1), halign = "middle"), error = TRUE)
+  expect_snapshot(figure(function() plot(1), align = "middle"), error = TRUE)
 })
 
 test_that("figure() rejects NA in titles", {
@@ -175,10 +175,10 @@ test_that("preset() on a figure: geometry + chrome cosmetics, not table cosmetic
   )
 
   # chrome-targeting cosmetic knobs ARE accepted (title / footnotes)
-  expect_no_error(preset(fig, fonts = list(titles = c(size = 14))))
-  expect_no_error(preset(fig, colors = list(footnotes = c(text = "red"))))
+  expect_no_error(preset(fig, fonts = list(title = c(size = 14))))
+  expect_no_error(preset(fig, colors = list(footnote = c(text = "red"))))
   expect_no_error(
-    preset(fig, alignment = list(title_halign = "left"))
+    preset(fig, alignment = list(title_align = "left"))
   )
 
   # table-only surface knobs + style templates are rejected
@@ -343,7 +343,7 @@ test_that("figure cli summary reports source kind, placement, titles", {
     function() plot(1),
     titles = c("Figure 14.1.1", "Sub"),
     footnotes = "fn",
-    halign = "right",
+    align = "right",
     valign = "top"
   )
   expect_snapshot(tabular:::.figure_spec_print_cli(fig))

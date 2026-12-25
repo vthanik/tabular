@@ -118,7 +118,7 @@
 #'   `pagehead`, `pagefoot`, ...) plus the cosmetic surface knobs
 #'   (`alignment` / `fonts` / `colors` / `padding`) that target its chrome
 #'   surfaces, the titles and footnotes, e.g.
-#'   `fonts = list(titles = c(size = 14))`. A cosmetic knob that targets a
+#'   `fonts = list(title = c(size = 14))`. A cosmetic knob that targets a
 #'   table-only surface (`body` / `header` / `subgroup`) and a `rules` knob
 #'   (the rules sit on the header band a figure lacks) are rejected,
 #'   since a figure has no such surfaces.
@@ -250,6 +250,20 @@
 #'       API, `source()` frame, Rscript / R CMD BATCH commandArgs
 #'       (covers Domino + Linux batch + CI), knitr current_input,
 #'       fallback `"<interactive>"`.
+#'   *   **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the
+#'       look of one part of the table. The parts are those of
+#'       [`style()`]: `body`, `header`, `group`, `subgroup`, `title`,
+#'       `footnote`, `pagehead` and `pagefoot`. Padding exists for the
+#'       first four, `valign` for `body` and `header`.
+#'
+#'       ```r
+#'       preset(
+#'         fonts     = list(title = c(size = 12, weight = "bold")),
+#'         colors    = list(header = c(text = "white", background = "navy")),
+#'         padding   = list(body = c(top = 2, bottom = 2), header = 4),
+#'         alignment = list(title_align = "left", header_valign = "middle")
+#'       )
+#'       ```
 #'   *   **`rules`** — the single border vocabulary (replaces the old
 #'       `borders` knob). String sugar `"booktabs"` (default, the
 #'       clinical baseline), `"grid"`, `"frame"`, `"none"`; a single
@@ -286,10 +300,6 @@
 #'       PDF) emit this as cell padding so wrapped continuation lines
 #'       align with the indented baseline; Markdown carries the literal
 #'       space-prefix.
-#'       Block alignment for the title / footnote / header / subgroup /
-#'       body surfaces is set via the `alignment` named-list knob
-#'       (`alignment = list(title_halign = "left", ...)`), not a scalar
-#'       knob; blank-line spacing is set via `spacing` (above).
 #'   *   **`na_text`** — global NA fallback. `<character(1)>`.
 #'   *   **`decimal_metrics`** — decimal-padding metric.
 #'       `<character(1)>`. `"afm"` (default) measures glyphs with the
@@ -619,7 +629,7 @@ preset <- function(
       c(
         "Preset knob{?s} {.val {bad}} cannot target a figure's table surfaces.",
         "i" = "On a figure, cosmetic knobs may target titles, footnotes, or the page header / footer only.",
-        "i" = "e.g. {.code fonts = list(title = c(size = 14))} or {.code colors = list(footnotes = c(text = \"red\"))}."
+        "i" = "e.g. {.code fonts = list(title = c(size = 14))} or {.code colors = list(footnote = c(text = \"red\"))}."
       ),
       class = "tabular_error_input",
       call = call
@@ -1016,7 +1026,7 @@ set_preset <- function(
 # Mapping summary (one layer per non-NULL entry; per-cell scope unless
 # noted):
 #
-#   alignment$<part>_halign   -> that part, halign (same for valign)
+#   alignment$<part>_align    -> that part, halign (same for _valign)
 #   rules$<rule>              -> see `.preset_rules_to_layers()`
 #   fonts$<part>              -> that part, font_family / font_size / bold
 #   colors$<part>             -> that part, color / background
@@ -1046,23 +1056,6 @@ set_preset <- function(
     }
   }
   layers
-}
-
-# Surface -> location for the per-surface knobs
-# (fonts / padding). Keys mirror `.preset_font_surfaces` /
-# `.preset_padding_surfaces` from `R/aaa_class.R`: body / header /
-# titles / footnotes / subgroup. Alignment routes via its own
-# key-to-surface map inside `.preset_alignment_to_layers()`.
-.preset_surface_to_location <- function(surface) {
-  switch(
-    surface,
-    body = .new_location("body"),
-    header = .new_location("headers"),
-    titles = .new_location("title"),
-    footnotes = .new_location("footnotes"),
-    subgroup = .new_location("subgroup_labels"),
-    NULL
-  )
 }
 
 # Build one style_layer with a single attribute set. Attribute names
@@ -1123,41 +1116,20 @@ set_preset <- function(
   style_layer(location = location, style = node)
 }
 
-# alignment named-list -> per-surface halign/valign layers.
+# alignment named-list -> one layer per key: `title_align` sets `halign` of
+# the titles, `header_valign` sets `valign` of the header.
 .preset_alignment_to_layers <- function(al) {
   if (!is.list(al)) {
     return(list())
   }
-  surface_for_key <- c(
-    title_halign = "title",
-    title_valign = "title",
-    footnote_halign = "footer",
-    footnote_valign = "footer",
-    subgroup_halign = "subgroup",
-    subgroup_valign = "subgroup",
-    header_halign = "header",
-    header_valign = "header",
-    body_halign = "body",
-    body_valign = "body"
-  )
-  layers <- list()
-  for (key in intersect(names(al), names(surface_for_key))) {
-    surface <- surface_for_key[[key]]
-    location <- switch(
-      surface,
-      title = .new_location("title"),
-      footer = .new_location("footnotes"),
-      subgroup = .new_location("subgroup_labels"),
-      header = .new_location("headers"),
-      body = .new_location("body")
+  layers <- lapply(names(al), function(key) {
+    .preset_layer_one(
+      .new_location(.part_surfaces[[sub("_v?align$", "", key)]]),
+      if (endsWith(key, "_valign")) "valign" else "halign",
+      al[[key]]
     )
-    attr <- if (endsWith(key, "_halign")) "halign" else "valign"
-    layer <- .preset_layer_one(location, attr, al[[key]])
-    if (!is.null(layer)) {
-      layers <- c(layers, list(layer))
-    }
-  }
-  layers
+  })
+  Filter(Negate(is.null), layers)
 }
 
 # rules knob -> per-rule border layers. The nine rules are the single
@@ -1308,10 +1280,7 @@ set_preset <- function(
     if (is.null(spec) || !is.atomic(spec) || is.null(names(spec))) {
       next
     }
-    location <- .preset_surface_to_location(surface)
-    if (is.null(location)) {
-      next
-    }
+    location <- .new_location(.part_surfaces[[surface]])
     family <- if ("family" %in% names(spec)) {
       as.character(spec[["family"]])
     } else {
@@ -1349,7 +1318,7 @@ set_preset <- function(
 # keyed for parity with the `fonts` / `padding` surface set; each inner
 # spec is a named character vector:
 # `colors = list(body = c(text = , background = ), header = c(...),
-# titles = , footnotes = , subgroup = )`. Each surface lowers its
+# title = , footnote = , subgroup = )`. Each surface lowers its
 # `text` -> `color` and `background` to a per-part layer.
 .preset_colors_to_layers <- function(co) {
   if (!is.list(co)) {
@@ -1364,10 +1333,7 @@ set_preset <- function(
     if (is.null(spec) || !is.character(spec) || is.null(names(spec))) {
       next
     }
-    location <- .preset_surface_to_location(surface)
-    if (is.null(location)) {
-      next
-    }
+    location <- .new_location(.part_surfaces[[surface]])
     txt_val <- if ("text" %in% names(spec)) spec[["text"]] else NULL
     txt <- .preset_layer_one(location, "color", txt_val)
     if (!is.null(txt)) {
@@ -1442,10 +1408,7 @@ set_preset <- function(
     if (is.null(val)) {
       next
     }
-    location <- .preset_surface_to_location(surface)
-    if (is.null(location)) {
-      next
-    }
+    location <- .new_location(.part_surfaces[[surface]])
     layer <- .preset_layer_padding(location, .padding_sides(val))
     if (!is.null(layer)) {
       layers <- c(layers, list(layer))

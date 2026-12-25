@@ -17,7 +17,7 @@ partial argument matching cannot accidentally bind a knob name in
 \code{pagehead}, \code{pagefoot}, ...) plus the cosmetic surface knobs
 (\code{alignment} / \code{fonts} / \code{colors} / \code{padding}) that target its chrome
 surfaces, the titles and footnotes, e.g.
-\code{fonts = list(titles = c(size = 14))}. A cosmetic knob that targets a
+\code{fonts = list(title = c(size = 14))}. A cosmetic knob that targets a
 table-only surface (\code{body} / \code{header} / \code{subgroup}) and a \code{rules} knob
 (the rules sit on the header band a figure lacks) are rejected,
 since a figure has no such surfaces.}
@@ -145,6 +145,19 @@ program tokens walk a 5-mode detection chain — RStudio
 API, \code{source()} frame, Rscript / R CMD BATCH commandArgs
 (covers Domino + Linux batch + CI), knitr current_input,
 fallback \code{"<interactive>"}.
+\item \strong{\code{fonts}}, \strong{\code{colors}}, \strong{\code{padding}}, \strong{\code{alignment}} — the
+look of one part of the table. The parts are those of
+\code{\link[=style]{style()}}: \code{body}, \code{header}, \code{group}, \code{subgroup}, \code{title},
+\code{footnote}, \code{pagehead} and \code{pagefoot}. Padding exists for the
+first four, \code{valign} for \code{body} and \code{header}.
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{preset(
+  fonts     = list(title = c(size = 12, weight = "bold")),
+  colors    = list(header = c(text = "white", background = "navy")),
+  padding   = list(body = c(top = 2, bottom = 2), header = 4),
+  alignment = list(title_align = "left", header_valign = "middle")
+)
+}\if{html}{\out{</div>}}
 \item \strong{\code{rules}} — the single border vocabulary (replaces the old
 \code{borders} knob). String sugar \code{"booktabs"} (default, the
 clinical baseline), \code{"grid"}, \code{"frame"}, \code{"none"}; a single
@@ -181,10 +194,6 @@ native padding-left semantics (HTML / LaTeX / RTF / DOCX /
 PDF) emit this as cell padding so wrapped continuation lines
 align with the indented baseline; Markdown carries the literal
 space-prefix.
-Block alignment for the title / footnote / header / subgroup /
-body surfaces is set via the \code{alignment} named-list knob
-(\code{alignment = list(title_halign = "left", ...)}), not a scalar
-knob; blank-line spacing is set via \code{spacing} (above).
 \item \strong{\code{na_text}} — global NA fallback. \verb{<character(1)>}.
 \item \strong{\code{decimal_metrics}} — decimal-padding metric.
 \verb{<character(1)>}. \code{"afm"} (default) measures glyphs with the

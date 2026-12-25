@@ -39,7 +39,7 @@ combined_spec <- function() {
     subgroup("cohort", label = "Cohort: {cohort}") |>
     style(part = "table", border = brdr("medium")) |>
     preset(
-      alignment = list(title_halign = "left"),
+      alignment = list(title_align = "left"),
       rules = list(rowrule = brdr("hairline")),
       fonts = list(body = c(family = "Inter", size = 9)),
       colors = list(body = c(text = "#212529")),

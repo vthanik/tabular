@@ -339,6 +339,11 @@ style <- function(
   )
 }
 
+# The parts that take a property, for the keys of preset().
+.parts_with <- function(prop) {
+  names(Filter(\(props) prop %in% props, .style_parts))
+}
+
 .check_part_props <- function(props, part, by_line, call) {
   if ("border" %in% props) {
     props <- c(setdiff(props, "border"), .border_props)

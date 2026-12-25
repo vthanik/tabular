@@ -19,14 +19,14 @@
 #' **Two-axis placement.** By default the image FILLS the body content box —
 #' the full printable width by the box height (the printable height minus the
 #' title / footnote chrome). Pass an explicit `width` / `height` smaller than
-#' the box and `halign` / `valign` place the image within the resulting slack,
+#' the box and `align` / `valign` place the image within the resulting slack,
 #' independently — horizontally (`left` / `center` / `right`) and vertically
 #' (`top` / `middle` / `bottom`), both defaulting to centred. Paged backends
 #' (RTF / PDF / DOCX) honour `valign` exactly against the content-box height;
 #' with the box-filling default there is no vertical slack, so `valign` only
 #' bites once you set a shorter `height`. The continuous backends (HTML /
 #' Markdown) render the figure responsively, contained to the viewport, so
-#' `halign` still applies but `valign` is a no-op there.
+#' `align` still applies but `valign` is a no-op there.
 #'
 #' **Format-aware rasterisation.** Plot inputs render to vector PDF for
 #' `.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
@@ -40,7 +40,7 @@
 #' table, so [`style()`] and the [`preset()`] cosmetic knobs reach its
 #' titles, footnotes, and page header / footer — e.g.
 #' `style(fig, part = "title", font_size = 14)` or
-#' `preset(fig, colors = list(footnotes = c(text = "grey40")))`. A figure
+#' `preset(fig, colors = list(footnote = c(text = "grey40")))`. A figure
 #' has no body, column headers, or subgroup banner, so styling those
 #' surfaces is an error. Inter-section spacing follows the preset `spacing`
 #' knob (`title`, `footnote`), exactly like a table.
@@ -71,7 +71,7 @@
 #'   and footnote chrome). Set a smaller value to leave vertical slack for
 #'   `valign` to place the image within.
 #'
-#' @param halign *Horizontal placement in the content box.*
+#' @param align *Horizontal placement in the content box.*
 #'   `<character(1)>`. One of:
 #'   - `"left"`
 #'   - `"center"` (default)
@@ -163,8 +163,6 @@
 #' fonts, header / footer), [`style()`] (per-figure title / footnote /
 #' page-chrome styling), [`tabular()`] (the table sibling).
 #'
-#' **Class predicate:** [`is_figure_spec()`].
-#'
 #' @export
 figure <- function(
   plot,
@@ -172,7 +170,7 @@ figure <- function(
   footnotes = NULL,
   width = NULL,
   height = NULL,
-  halign = "center",
+  align = "center",
   valign = "middle",
   dpi = 300,
   meta = NULL
@@ -184,7 +182,7 @@ figure <- function(
   .check_figure_dim(width, "width", call = call)
   .check_figure_dim(height, "height", call = call)
   .check_figure_dpi(dpi, call = call)
-  .check_figure_anchor(halign, "halign", .align_anchor_values, call = call)
+  .check_figure_anchor(align, "align", .align_anchor_values, call = call)
   .check_figure_anchor(valign, "valign", .valign_values, call = call)
   meta_val <- .check_figure_meta(meta, classified, call = call)
 
@@ -211,7 +209,7 @@ figure <- function(
     footnotes = footnotes_val,
     width = width,
     height = height,
-    halign = halign,
+    halign = align,
     valign = valign,
     dpi = dpi,
     preset = .tabular_session$preset

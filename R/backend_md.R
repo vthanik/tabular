@@ -700,7 +700,7 @@ backend_md <- function(grid, file) {
 ) {
   # Cascade: col_spec@align > representative cell @halign > GFM left.
   # The per-column "representative cell" reads cells_style[1, nm] — the
-  # lowered `preset(alignment = list(body_halign = ...))` stamps the
+  # lowered `preset(alignment = list(body_align = ...))` stamps the
   # same value on every body cell, so [1, nm] is canonical.
   vapply(
     col_names_visible,

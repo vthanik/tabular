@@ -18,12 +18,12 @@ test_that("preset() accepts well-formed alignment list (scalars only)", {
   spec <- tabular(data.frame(x = 1)) |>
     preset(
       alignment = list(
-        title_halign = "left",
-        footnote_halign = "left",
-        subgroup_halign = "right",
-        header_halign = "center",
+        title_align = "left",
+        footnote_align = "left",
+        subgroup_align = "right",
+        header_align = "center",
         header_valign = "bottom",
-        body_halign = "left",
+        body_align = "left",
         body_valign = "top"
       )
     )
@@ -42,7 +42,7 @@ test_that("preset() accepts well-formed alignment list (scalars only)", {
 
 test_that("preset_spec() rejects direct alignment argument (slot cut)", {
   expect_error(
-    suppressWarnings(preset_spec(alignment = list(title_halign = "left"))),
+    suppressWarnings(preset_spec(alignment = list(title_align = "left"))),
     "unused argument"
   )
 })
@@ -51,7 +51,7 @@ test_that("alignment rejects unknown key", {
   expect_snapshot(
     error = TRUE,
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(weird_halign = "left"))
+      preset(alignment = list(weird_align = "left"))
   )
 })
 
@@ -59,7 +59,7 @@ test_that("alignment rejects bad halign value", {
   expect_snapshot(
     error = TRUE,
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(body_halign = "diagonal"))
+      preset(alignment = list(body_align = "diagonal"))
   )
 })
 
@@ -74,7 +74,7 @@ test_that("alignment rejects bad valign value", {
 test_that("alignment rejects vector form (scalar-only after cut)", {
   expect_error(
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(title_halign = c("left", "right"))),
+      preset(alignment = list(title_align = c("left", "right"))),
     class = "tabular_error_input"
   )
 })
@@ -82,7 +82,7 @@ test_that("alignment rejects vector form (scalar-only after cut)", {
 test_that("alignment rejects NA in any value", {
   expect_error(
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(body_halign = NA_character_)),
+      preset(alignment = list(body_align = NA_character_)),
     class = "tabular_error_input"
   )
 })
@@ -93,7 +93,7 @@ test_that(".preset_alignment_shape_error: NULL value clears one key", {
   # NULL is the documented clear-this-key sentinel; lowering skips it.
   expect_silent(
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(body_halign = NULL))
+      preset(alignment = list(body_align = NULL))
   )
 })
 
@@ -113,7 +113,7 @@ test_that(".preset_alignment_shape_error: unnamed entries rejected", {
 
 test_that(".preset_alignment_shape_error: non-character value rejected", {
   expect_error(
-    tabular(data.frame(x = 1)) |> preset(alignment = list(body_halign = 1L)),
+    tabular(data.frame(x = 1)) |> preset(alignment = list(body_align = 1L)),
     class = "tabular_error_input"
   )
 })
@@ -121,7 +121,7 @@ test_that(".preset_alignment_shape_error: non-character value rejected", {
 test_that(".preset_alignment_shape_error: empty vector rejected", {
   expect_error(
     tabular(data.frame(x = 1)) |>
-      preset(alignment = list(body_halign = character())),
+      preset(alignment = list(body_align = character())),
     class = "tabular_error_input"
   )
 })
@@ -162,30 +162,30 @@ test_that("style_node accepts NA defaults for halign / valign", {
 # End-to-end subgroup alignment surfacing
 # ---------------------------------------------------------------------
 
-test_that("preset(alignment = subgroup_halign = ...) surfaces in HTML banner", {
+test_that("preset(alignment = subgroup_align = ...) surfaces in HTML banner", {
   spec <- tabular(data.frame(g = c("A", "B"), x = c(1, 2))) |>
     subgroup("g") |>
-    preset(alignment = list(subgroup_halign = "left"))
+    preset(alignment = list(subgroup_align = "left"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_true(grepl("tabular-subgroup-label text-left", txt, fixed = TRUE))
 })
 
-test_that("preset(alignment = subgroup_halign = ...) surfaces in RTF banner", {
+test_that("preset(alignment = subgroup_align = ...) surfaces in RTF banner", {
   spec <- tabular(data.frame(g = c("A", "B"), x = c(1, 2))) |>
     subgroup("g") |>
-    preset(alignment = list(subgroup_halign = "left"))
+    preset(alignment = list(subgroup_align = "left"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_true(grepl("\\\\ql", txt))
 })
 
-test_that("preset(alignment = subgroup_halign = ...) surfaces in DOCX banner", {
+test_that("preset(alignment = subgroup_align = ...) surfaces in DOCX banner", {
   spec <- tabular(data.frame(g = c("A", "B"), x = c(1, 2))) |>
     subgroup("g") |>
-    preset(alignment = list(subgroup_halign = "left"))
+    preset(alignment = list(subgroup_align = "left"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -218,7 +218,7 @@ test_that(".cell_style_at returns default style for missing inputs", {
 
 test_that("preset() alignment appends layers across successive calls", {
   spec <- tabular(data.frame(x = 1)) |>
-    preset(alignment = list(body_halign = "right")) |>
+    preset(alignment = list(body_align = "right")) |>
     preset(alignment = list(body_valign = "middle"))
   # Two body layers appended in call order.
   surfaces <- vapply(
@@ -235,11 +235,11 @@ test_that("preset() later alignment call overrides earlier per attribute", {
   spec <- tabular(data.frame(x = 1)) |>
     preset(
       alignment = list(
-        body_halign = "left",
-        header_halign = "center"
+        body_align = "left",
+        header_align = "center"
       )
     ) |>
-    preset(alignment = list(body_halign = "right"))
+    preset(alignment = list(body_align = "right"))
   # 3 layers total (two from the first call, one from the second).
   expect_length(spec@preset@style, 3L)
   # Resolve via the engine — the second call's body cell_style@halign
@@ -266,7 +266,7 @@ test_that("style() accepts halign and valign", {
 # ---------------------------------------------------------------------
 #
 # After the slot cut, body alignment from `preset(alignment = list(
-# body_halign = ...))` lands on cells_style[r,c]@halign via the
+# body_align = ...))` lands on cells_style[r,c]@halign via the
 # lowered body layer. `.effective_body_halign` reads
 # cell_style@halign first, then col_spec, then falls through to NA.
 
@@ -329,18 +329,18 @@ test_that(".effective_header_halign cascade: col_spec > NA", {
 # via the lowered cells_*() layer cascade
 # ---------------------------------------------------------------------
 
-test_that("preset(alignment = body_halign = ...) drives MD alignment row", {
+test_that("preset(alignment = body_align = ...) drives MD alignment row", {
   spec <- tabular(data.frame(x = "a", y = "b")) |>
-    preset(alignment = list(body_halign = "center"))
+    preset(alignment = list(body_align = "center"))
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
   expect_true(grepl("| :---: | :---: |", txt, fixed = TRUE))
 })
 
-test_that("preset(alignment = header_halign = ...) surfaces in HTML <th>", {
+test_that("preset(alignment = header_align = ...) surfaces in HTML <th>", {
   spec <- tabular(data.frame(x = "a")) |>
-    preset(alignment = list(header_halign = "right"))
+    preset(alignment = list(header_align = "right"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -365,9 +365,9 @@ test_that("style(halign=) predicate surfaces on HTML body cell", {
   expect_true(grepl("class=\"text-right\"", txt, fixed = TRUE))
 })
 
-test_that("preset(alignment = header_halign = ...) surfaces in DOCX header jc", {
+test_that("preset(alignment = header_align = ...) surfaces in DOCX header jc", {
   spec <- tabular(data.frame(x = "a")) |>
-    preset(alignment = list(header_halign = "right"))
+    preset(alignment = list(header_align = "right"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -394,9 +394,9 @@ test_that("preset(alignment = body_valign = ...) surfaces in DOCX body vAlign", 
   expect_true(grepl("<w:vAlign w:val=\"center\"/>", doc, fixed = TRUE))
 })
 
-test_that("preset(alignment = body_halign = ...) surfaces in RTF body \\qc", {
+test_that("preset(alignment = body_align = ...) surfaces in RTF body \\qc", {
   spec <- tabular(data.frame(x = "a")) |>
-    preset(alignment = list(body_halign = "center"))
+    preset(alignment = list(body_align = "center"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -421,25 +421,25 @@ test_that("style(halign=) predicate emits per-cell \\SetCell in LaTeX", {
   expect_true(grepl("\\SetCell{halign=r}", txt, fixed = TRUE))
 })
 
-test_that("preset(alignment = footnote_halign = ...) surfaces in RTF", {
+test_that("preset(alignment = footnote_align = ...) surfaces in RTF", {
   # Scalar after the cut — vector form is rejected.
   spec <- tabular(
     data.frame(x = 1),
     footnotes = c("Note 1", "Note 2")
   ) |>
-    preset(alignment = list(footnote_halign = "right"))
+    preset(alignment = list(footnote_align = "right"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_true(grepl("\\\\qr", txt))
 })
 
-test_that("preset(alignment = title_halign = ...) drives LaTeX title alignment", {
+test_that("preset(alignment = title_align = ...) drives LaTeX title alignment", {
   spec <- tabular(
     data.frame(x = 1),
     titles = "One line"
   ) |>
-    preset(alignment = list(title_halign = "left"))
+    preset(alignment = list(title_align = "left"))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")

@@ -10,6 +10,10 @@
 
 * `footnote()` marks what `rows`, `cols` and `part` choose, instead of a `cells_*()` location: `cols` alone marks the column header, `rows` alone the first visible column, and text alone is a plain line under the table. Notes with the same text share one marker, so `id` is gone, and one `symbol` for two notes is an error.
 
+* `figure(halign = )` is now `figure(align = )`.
+
+* `preset()` and `set_preset()` name the parts of a table as `style()` does: `titles` and `footnotes` become `title` and `footnote` inside `fonts`, `colors` and `padding`, and the `alignment` keys end in `_align` instead of `_halign`. `group`, `pagehead` and `pagefoot` are new. Keys that never had an effect, such as padding for titles, are now errors.
+
 * `preset(.template =, .style =)`, `preset_minimal()`, `style_template()` and `get_preset()` are gone: `preset()` and `set_preset()` set the same looks, and `set_preset()` returns the previous preset.
 
 * `is_*()` functions are gone, except `is_tabular_spec()`.

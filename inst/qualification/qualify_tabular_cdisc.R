@@ -190,7 +190,7 @@ local({
   ) |>
     cols(label = c(group1 = "", label = "")) |>
     cols(label, width = "2.7in") |>
-    group_rows(by = "group1") |>
+    row_groups(by = "group1") |>
     arm_cols(bigN_itt) |>
     qual_preset() |>
     paginate(keep_together = "group1")
@@ -246,7 +246,7 @@ local({
   ) |>
     cols(label = c(group1 = "", label = "")) |>
     cols(label, width = "2.7in") |>
-    group_rows(by = "group1") |>
+    row_groups(by = "group1") |>
     arm_cols(bigN_itt) |>
     qual_preset()
   exp_saf_pbo <- sum(adsl_itt$SAFFL == "Y" & adsl_itt$TRT01P == "Placebo")
@@ -319,7 +319,7 @@ local({
   ) |>
     cols(label = c(group1 = "", label = "")) |>
     cols(label, width = "2.7in") |>
-    group_rows(by = "group1") |>
+    row_groups(by = "group1") |>
     arm_cols(bigN_saf) |>
     qual_preset()
   exp_any_pbo <- ae2 |>
