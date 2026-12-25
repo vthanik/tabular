@@ -111,14 +111,14 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "Category",
+#'       term = "Category",
 #'       placebo = "Placebo",
 #'       drug_50 = "Drug 50",
 #'       drug_100 = "Drug 100",
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(label, indent = "indent_level") |>
+#'   cols(term, indent = "indent_level") |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   cols(placebo:Total, align = "decimal") |>
 #'   style(rows = row_type == "soc", bold = TRUE) |>

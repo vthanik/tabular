@@ -90,7 +90,7 @@ emit(ae_tbl, "t_14_3_0.rtf") # ship: or .pdf / .docx / .html / .md
 
 ## Adverse events by SOC and preferred term
 
-The two-level hierarchy: `label` holds SOC text on SOC rows and PT text on PT
+The two-level hierarchy: `term` holds SOC text on SOC rows and PT text on PT
 rows, indented by `indent_level`; the hidden `soc` / `row_type` / `n_total` /
 `soc_n` columns ride along as partition and sort keys. `sort_rows()` clusters
 PTs under their parent SOC and orders both levels by descending frequency.
@@ -106,14 +106,14 @@ aesocpt_tbl <- tabular(
 ) |>
   cols(
     label = c(
-      label = "SOC / Preferred Term",
+      term = "SOC / Preferred Term",
       placebo = "Placebo",
       drug_50 = "Drug 50",
       drug_100 = "Drug 100",
       Total = "Total"
     )
   ) |>
-  cols(label, indent = "indent_level") |>
+  cols(term, indent = "indent_level") |>
   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))

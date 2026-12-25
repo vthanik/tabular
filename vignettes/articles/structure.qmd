@@ -148,7 +148,7 @@ tabular(
   cdisc_saf_aesocpt,
   titles = "AEs by SOC and PT, descending frequency"
 ) |>
-  cols(label, label = "SOC / Preferred Term", indent = "indent_level") |>
+  cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   cols(arms, align = "decimal") |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
@@ -167,7 +167,7 @@ by hand. `keep_together` stops a page break landing inside a section's run:
 ```{r}
 data(cdisc_saf_aesocpt, package = "tabular")
 ae_pages <- tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT") |>
-  cols(label, label = "SOC / Preferred Term", indent = "indent_level") |>
+  cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
   paginate(

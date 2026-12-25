@@ -133,9 +133,9 @@
 #' @format A data frame with 61 rows and 10 columns:
 #' \describe{
 #'   \item{`soc`}{System Organ Class label. Repeats across the SOC's
-#'     PT rows; hide via `cols(visible = FALSE)` once `label`
+#'     PT rows; hide via `cols(visible = FALSE)` once `term`
 #'     carries the same SOC text on SOC rows.}
-#'   \item{`label`}{The row's display label. Equal to `soc` on the
+#'   \item{`term`}{The row's display text. Equal to `soc` on the
 #'     overall and SOC-summary rows; equal to the preferred-term name
 #'     on PT detail rows. Promoted to the primary display column —
 #'     pair with `indent = "indent_level"` to drive the SOC -> PT
@@ -144,7 +144,7 @@
 #'     marker; hide via `cols(visible = FALSE)`.}
 #'   \item{`indent_level`}{Integer depth (0 on overall and SOC rows,
 #'     1 on PT rows). Consumed by `cols(indent = "indent_level")`
-#'     on the `label` column; the engine auto-hides this column at
+#'     on the `term` column; the engine auto-hides this column at
 #'     resolve time.}
 #'   \item{`n_total`}{Integer. The row's own subject count — overall
 #'     TEAE count on the overall row, the SOC's count on each SOC row,
@@ -172,7 +172,7 @@
 #'   [cdisc_saf_n] for BigN denominators.
 #'
 #' @examples
-#' # 95% safety pattern: SOC/PT table where `label` carries SOC text
+#' # 95% safety pattern: SOC/PT table where `term` carries SOC text
 #' # on SOC rows and PT text on PT rows, indented by `indent_level`.
 #' # `soc` / `row_type` / `n_total` / `soc_n` ride along as hidden
 #' # partition + sort keys. `sort_rows(soc_n, n_total)` clusters PTs
@@ -189,14 +189,14 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "SOC / PT",
+#'       term = "SOC / PT",
 #'       placebo = "Placebo",
 #'       drug_50 = "Drug 50",
 #'       drug_100 = "Drug 100",
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(label, align = "left", indent = "indent_level") |>
+#'   cols(term, align = "left", indent = "indent_level") |>
 #'   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(
@@ -521,7 +521,7 @@
 #'
 #' @examples
 #' # Hierarchical ARD pivot. pivot_across() recognises the
-#' # ard_stack_hierarchical shape and emits soc / label / row_type.
+#' # ard_stack_hierarchical shape and emits soc / term / row_type.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' cdisc_saf_aesocpt_ard |>
 #'   pivot_across(statistic = "{n} ({p}%)") |>
@@ -532,7 +532,7 @@
 #'       "Safety Population"
 #'     )
 #'   ) |>
-#'   cols(label, label = "SOC / PT", align = "left") |>
+#'   cols(term, label = "SOC / PT", align = "left") |>
 #'   cols(c(soc, row_type), visible = FALSE) |>
 #'   cols(
 #'     c(Placebo, `Xanomeline Low Dose`, `Xanomeline High Dose`),

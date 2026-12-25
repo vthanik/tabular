@@ -139,7 +139,7 @@ test_that("two footnotes on one body cell render as a single ^a,b^ superscript",
   # sentinel; the md backend emits ^a,b^ (valid Pandoc superscript). The
   # header path differs by design: it stacks native sup runs (^a^^b^).
   spec <- tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(label = c(term = "PT", Total = "Total")) |>
     cols(n_total, visible = FALSE) |>
     row_groups(by = "soc") |>
     footnote("First.", rows = n_total >= 50, cols = Total) |>

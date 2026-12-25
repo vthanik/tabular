@@ -66,6 +66,7 @@
 # Core AFM em-widths so alignment is width-exact in proportional fonts;
 # "chars" counts every glyph as one pad unit (exact in monospace only).
 .decimal_metrics_values <- c("chars", "afm")
+.decimal_mark_values <- c("auto", ".", ",")
 .chrome_onscreen_values <- c("auto", "off")
 .whitespace_values <- c("preserve", "collapse")
 .footnote_markers_values <- c("letters", "numbers", "symbols")
@@ -808,6 +809,9 @@ preset_spec <- S7::new_class(
       S7::class_character,
       default = quote(c("NR", "NE", "NC", "ND", "BLQ"))
     ),
+    # What separates decimals; the other mark groups thousands. "auto"
+    # reads it from each column (`.is_decimal_comma()`).
+    decimal_mark = S7::new_property(S7::class_character, default = "auto"),
     chrome_onscreen = S7::new_property(
       S7::class_character,
       default = "auto"
@@ -896,6 +900,15 @@ preset_spec <- S7::new_class(
     }
     if (anyNA(self@decimal_markers)) {
       return("@decimal_markers must not contain NA")
+    }
+    if (
+      !(length(self@decimal_mark) == 1L &&
+        self@decimal_mark %in% .decimal_mark_values)
+    ) {
+      return(paste0(
+        "@decimal_mark must be one of ",
+        paste(.sh_quote(.decimal_mark_values), collapse = ", ")
+      ))
     }
     if (!(self@chrome_onscreen %in% .chrome_onscreen_values)) {
       return("@chrome_onscreen must be auto or off")

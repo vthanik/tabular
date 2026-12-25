@@ -13,6 +13,7 @@ pivot_across(
   overall = "Total",
   decimals = NULL,
   fmt = NULL,
+  shorten_zero = FALSE,
   aux = NULL
 )
 }
@@ -165,7 +166,7 @@ the ARD and must differ from \code{column}.}
 \verb{<character> | NULL: default NULL}. Named character vector
 mapping variable names to display labels (e.g.
 \code{c(AGE = "Age (years)", SEX = "Sex")}). Applies to
-\code{variable}, \code{soc}, and \code{label} columns of the output. \code{NULL}
+\code{variable}, \code{soc}, and \code{term} columns of the output. \code{NULL}
 leaves the upstream variable names verbatim.
 
 \strong{Renaming the hierarchical "overall" row.} A
@@ -223,6 +224,11 @@ takes a numeric value and returns a character string;
 overrides built-ins and \code{decimals} for that stat. Useful for
 p-value styling and other domain-specific formatting.}
 
+\item{shorten_zero}{\emph{Print an empty count as a bare zero.}
+\verb{<logical(1)>: default FALSE}. With \code{TRUE}, a cell whose \code{n} is zero
+shows only that count: \code{"0"} instead of \code{"0 (0.0\%)"}. It applies to
+formats that use \code{{n}}.}
+
 \item{aux}{\emph{Auxiliary comparison columns from a second ARD.}
 \verb{<named list | NULL>: default NULL}. Each entry is a between-arm
 statistic (difference, hazard ratio, p-value, ...) computed in its
@@ -261,7 +267,7 @@ values or the renamed arm column).
 \item \code{Total} (or whatever \code{overall} is set to) when applicable.
 \item A leading column named after \code{row_group} when set (the second
 grouping dimension).
-\item Hierarchical ARD adds \code{soc}, \code{label}, \code{row_type} instead of
+\item Hierarchical ARD adds \code{soc}, \code{term}, \code{row_type} instead of
 \code{variable}.
 }
 
@@ -301,41 +307,6 @@ explicitly-supplied \code{statistic} matches no context at all,
    \code{cardx::ard_continuous_ci()} \tab \code{continuous_ci} \cr
 }
 
-}
-
-\subsection{Zero-suppression (always-on default)}{
-
-A row whose \code{n} value equals zero renders the whole cell as the
-bare \code{n} value instead of fully interpolating the format string.
-For a categorical level with \code{n = 0}, the cell shows \code{"0"}, not
-\code{"0 (0.0\%)"}. This is clinical convention — empty cells should
-read as a single zero, not advertise a meaningless rate.
-
-\strong{How the default fires (chain of events).} During cell assembly,
-before format-string interpolation, the engine checks the row's
-\code{n} stat. If it is zero, the engine short-circuits and returns the
-formatted \code{n} value (\code{"0"}) as the entire cell — \code{{p}} is never
-substituted, so the \verb{(0.0\%)} half of the format string is dropped.
-
-\strong{How to opt out: supply a custom \code{fmt$n}.} Setting any function
-under \code{fmt$n} is the engine's signal that the user owns the \code{n}
-rendering. The short-circuit is disabled for the whole table; for
-every row the full format string interpolates, so \code{{n}} becomes
-your formatter's output and \code{{p}} becomes the standard percentage.
-For \code{n = 0}, that's \code{"0 (0.0\%)"}.
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Force "0 (0.0\%)" for n = 0 rows by attaching a custom n formatter.
-# The body of fmt$n can be the default integer rendering — its
-# presence alone is what disables the zero-suppression branch.
-pivot_across(
-  cdisc_saf_demo_ard,
-  statistic = list(
-    continuous  = "\{mean\} (\{sd\})",
-    categorical = "\{n\} (\{p\}\%)"
-  ),
-  fmt = list(n = function(x) sprintf("\%d", as.integer(x)))
-)
-}\if{html}{\out{</div>}}
 }
 
 \subsection{Pharma rounding (always-on default)}{
@@ -413,11 +384,11 @@ cdisc_saf_demo_ard |>
 #
 # Hierarchical `cards::ard_stack_hierarchical()` output threaded
 # through `pivot_across()`. The hierarchical ARD emits a
-# (soc, label, row_type) triple plus one stat row per (arm, SOC, PT);
+# (soc, term, row_type) triple plus one stat row per (arm, SOC, PT);
 # `pivot_across()` folds the arm dimension to columns and preserves
 # the hierarchy markers. Derive `indent_level` from `row_type` so
 # `cols(indent = "indent_level")` drives the SOC -> PT
-# indent on the `label` column.
+# indent on the `term` column.
 wide <- cdisc_saf_aesocpt_ard |>
   pivot_across(statistic = "{n} ({p}\%)")
 wide$indent_level <- as.integer(wide$row_type == "pt")
@@ -436,15 +407,15 @@ tabular(
 ) |>
   cols(
     label = c(
-      label = "SOC / PT",
+      term = "SOC / PT",
       Placebo = "Placebo",
       `Xanomeline Low Dose` = "Drug 50",
       `Xanomeline High Dose` = "Drug 100"
     )
   ) |>
-  cols(label, indent = "indent_level") |>
+  cols(term, indent = "indent_level") |>
   cols(c(soc, row_type), visible = FALSE) |>
-  cols(-c(soc, label, row_type, indent_level), align = "decimal") |>
+  cols(-c(soc, term, row_type, indent_level), align = "decimal") |>
   cols(big_n = n[names(n) != "Total"])
 
 # ---- Example 3: Hierarchical ARD (SOC / PT) ----
@@ -452,7 +423,7 @@ tabular(
 # `cdisc_saf_aesocpt_ard` carries an `ard_stack_hierarchical` shape with
 # two grouping variables (AEBODSYS / AEDECOD). `pivot_across()`
 # recognises the hierarchical structure and emits dedicated `soc`,
-# `label`, and `row_type` columns so the SOC -> PT nesting survives
+# `term`, and `row_type` columns so the SOC -> PT nesting survives
 # the pivot. The result is ready for `tabular()` plus `sort_rows()`.
 head(cdisc_saf_aesocpt_ard, 3)
 

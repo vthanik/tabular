@@ -132,7 +132,7 @@ pivot_across(
 
 ## Hierarchical SOC / PT
 
-A hierarchical ARD widens to a `soc` / `label` / `row_type` triple (not a single
+A hierarchical ARD widens to a `soc` / `term` / `row_type` triple (not a single
 `variable`), ready for an indented SOC ▸ PT layout:
 
 ```{r}
@@ -142,7 +142,7 @@ ae$indent_level <- as.integer(ae$row_type == "pt") # depth for cols(indent = "in
 head(ae, 6)
 ```
 
-(Turning `soc`/`label`/`indent_level` into the indented stub is in
+(Turning `soc`/`term`/`indent_level` into the indented stub is in
 [Structure](structure.html).)
 
 ## A two-variable `.by`

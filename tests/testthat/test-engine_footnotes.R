@@ -2,7 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc")
 }
 
@@ -108,7 +108,7 @@ test_that(".fn_append_sup builds a fresh ast from a non-ast input", {
 
 mk_hidden_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(label = c(term = "PT", Total = "Total")) |>
     cols(n_total, visible = FALSE) |>
     row_groups(by = "soc")
 }
@@ -159,7 +159,7 @@ test_that("markers are assigned in reading order (headers before body)", {
   # The header footnote is declared SECOND but headers (rank 3) precede
   # body (rank 6), so it is lettered "a"; the body footnote is "b".
   spec <- mk_fn_spec() |>
-    footnote("Body note.", rows = n_total >= 50, cols = label) |>
+    footnote("Body note.", rows = n_total >= 50, cols = term) |>
     footnote("Header note.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
@@ -171,7 +171,7 @@ test_that("markers are assigned in reading order (headers before body)", {
 
 test_that("the same id shares one marker and one block line", {
   spec <- mk_fn_spec() |>
-    footnote("Shared.", rows = n_total >= 50, cols = label) |>
+    footnote("Shared.", rows = n_total >= 50, cols = term) |>
     footnote("Shared.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
@@ -237,7 +237,7 @@ test_that("footnote_label template wraps the marker in the block line", {
 
 test_that("an anchor that matches nothing warns and is dropped", {
   spec <- mk_fn_spec() |>
-    footnote("Never.", rows = n_total > 1e9, cols = label)
+    footnote("Never.", rows = n_total > 1e9, cols = term)
   out <- withr::local_tempfile(fileext = ".html")
   expect_warning(suppressWarnings(emit(spec, out)), NA) # emit() itself is fine
   # the assign step is where the warning fires
@@ -251,7 +251,7 @@ test_that("an anchor that matches nothing warns and is dropped", {
 
 test_that("a title-anchored footnote marks the last title line", {
   spec <- tabular(cdisc_saf_aesocpt, titles = c("Table 1", "AE Table")) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc") |>
     footnote("Source: ADAE.", part = "title")
   out <- withr::local_tempfile(fileext = ".html")
@@ -336,7 +336,7 @@ test_that("a pinned symbol is reserved against a lower-ranked auto marker (#cr4)
   spec <- mk_fn_spec() |>
     preset(footnote_markers = "symbols") |>
     footnote("Header note.", cols = Total) |>
-    footnote("Body note.", rows = n_total >= 50, cols = label, symbol = "*")
+    footnote("Body note.", rows = n_total >= 50, cols = term, symbol = "*")
   groups <- tabular:::engine_subgroup_split(spec)
   reg <- tabular:::.engine_footnotes_assign(spec, groups)
   markers <- unlist(reg$markers)
@@ -353,7 +353,7 @@ test_that("two notes cannot share one symbol", {
       spec,
       "Body note.",
       rows = n_total >= 50,
-      cols = label,
+      cols = term,
       symbol = "*"
     )
   )
@@ -361,7 +361,7 @@ test_that("two notes cannot share one symbol", {
 
 test_that(".engine_footnotes_mark_body fills an NA target cell before stamping", {
   spec <- mk_fn_spec() |>
-    footnote("Body note.", cols = label, part = "body")
+    footnote("Body note.", cols = term, part = "body")
   groups <- tabular:::engine_subgroup_split(spec)
   reg <- tabular:::.engine_footnotes_assign(spec, groups)
 
@@ -378,7 +378,7 @@ test_that(".engine_footnotes_mark_body fills an NA target cell before stamping",
     tabular:::.spec_source(spec),
     names(spec@data)
   )
-  label_col <- match("label", names(spec@data))
+  label_col <- match("term", names(spec@data))
   stamped <- out[, label_col]
   expect_true(all(nzchar(stamped)))
   expect_false(any(grepl("NA", stamped, fixed = TRUE)))

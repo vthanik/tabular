@@ -4,6 +4,8 @@
 
 * Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `md()` and `html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
+* The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_across()` returns for a hierarchical ARD. `cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
+
 * `check_setup()` replaces `check_fonts()`, `check_latex()` and `check_typst()`: one report on the PDF engines and fonts of this computer, or on the fonts of one table with `check_setup(spec)`.
 
 * `cols()` has a new form: choose the columns, then name the properties, as in `cols(placebo:Total, align = "decimal")` or `cols(label = c(placebo = "Placebo", Total = "Total"))`. A later call changes only the properties it names. `col_spec()`, `cols_apply()`, `.hide`, `.default` and the `{.name}` label token are gone, and vertical alignment is set with `style(valign = )`.
@@ -26,7 +28,9 @@
 
 * `style(rows = )` numbers and conditions refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup. Header rows count up from the column labels.
 
-* Decimal alignment (`cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
+* Decimal alignment (`cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only.
+
+* `pivot_across()` no longer shortens an empty count such as `0 (0.0%)` to `0` unless you pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off and no longer has a say.
 
 * `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
 
@@ -45,6 +49,8 @@
 * `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
+
+* `preset()` gains `decimal_mark`, `"."` or `","`, for columns that do not show which mark separates decimals, such as `1,234`.
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
 

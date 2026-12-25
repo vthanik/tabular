@@ -130,14 +130,14 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "SOC / PT",
+#'       term = "SOC / PT",
 #'       placebo = "Placebo",
 #'       drug_50 = "Drug 50",
 #'       drug_100 = "Drug 100",
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(label, indent = "indent_level") |>
+#'   cols(term, indent = "indent_level") |>
 #'   cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
 #'   cols(placebo:Total, big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))

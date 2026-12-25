@@ -53,7 +53,7 @@ Wrap a pre-summarised wide data frame, a cards ARD, a plot, or an image into a
 spec.
 
 - `tabular`: Wrap a wide data frame into a `tabular_spec`
-- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape
+- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`)
 - `figure`: Wrap a ggplot, base plot, drawing function, or image into a `figure_spec`
 
 ### Column specification
@@ -88,7 +88,7 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
 - `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
-- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, ...)
+- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, ...)
 - `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec
 
@@ -127,12 +127,18 @@ of inventing toy data.
 - **Sort on a hidden numeric key, never display text** — `"217 (85.4)"` sorts
   lexically; derive an integer key, hide it with `cols(visible = FALSE)`,
   then `sort_rows(by = key)`.
-- **BigN goes inline in the label string**, not a field.
+- **BigN goes in `cols(big_n = n)`**, a vector named by column, never in the
+  label text.
+- **Text is used as typed.** Titles, notes and labels are not templates: build
+  them with `paste0()`. A single `{` or `}` is an error; double it to print one.
+  Only `subgroup(label = )`, `figure(meta = )` and the page bands fill in
+  `{name}`.
 - **`row_groups()` sections auto-indent their child rows** — don't
   also add `cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
-- Cosmetic knobs are named lists keyed by surface; per-surface specs are flat
-  `c(...)` vectors, validated strictly at call time.
+- Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
+  as in `fonts = list(title = c(size = 12))`; `alignment` keys are
+  `title_align`, `header_valign` and so on.
 
 ## Resources
 

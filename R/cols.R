@@ -95,7 +95,7 @@
 #'   cdisc_saf_aesocpt,
 #'   titles = c("Table 14.3.1", "Adverse Events by SOC and PT")
 #' ) |>
-#'   cols(label, label = "SOC / PT", indent = "indent_level") |>
+#'   cols(term, label = "SOC / PT", indent = "indent_level") |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   style(rows = row_type == "soc", bold = TRUE)

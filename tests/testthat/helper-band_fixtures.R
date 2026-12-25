@@ -1,6 +1,6 @@
 # helper-band_fixtures.R — shared per-scenario tabular_spec builders
 # for header-band rule-scope edge-case coverage. Six visible columns
-# (`label`, `soc_n`, `placebo`, `drug_50`, `drug_100`, `Total`) so
+# (`term`, `soc_n`, `placebo`, `drug_50`, `drug_100`, `Total`) so
 # positions are predictable across all backend snapshots.
 #
 # Scenarios A–J cover the cmidrule(lr) edge-case matrix; scenario G
@@ -18,7 +18,7 @@ band_fixture <- function(
   ) |>
     cols(
       label = c(
-        label = "SOC / PT",
+        term = "SOC / PT",
         soc_n = "SOC N",
         placebo = "Placebo",
         drug_50 = "Drug 50",
@@ -30,15 +30,15 @@ band_fixture <- function(
 
   switch(
     scenario,
-    A = headers(base, "Var" = "label"),
+    A = headers(base, "Var" = "term"),
     B = headers(base, "Sum" = "Total"),
     C = headers(base, "Arm" = "placebo"),
     D = headers(
       base,
-      "All" = c("label", "soc_n", "placebo", "drug_50", "drug_100", "Total")
+      "All" = c("term", "soc_n", "placebo", "drug_50", "drug_100", "Total")
     ),
     E = headers(base, "Right" = c("drug_50", "drug_100", "Total")),
-    F = headers(base, "Left" = c("label", "soc_n", "placebo")),
+    F = headers(base, "Left" = c("term", "soc_n", "placebo")),
     G = headers(base, "Active Treatment" = c("drug_50", "drug_100")),
     H = headers(
       base,

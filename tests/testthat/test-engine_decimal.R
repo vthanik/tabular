@@ -1681,3 +1681,18 @@ test_that("`align` places the decimal block of a column", {
     expect_true(all(diff(at) > 60))
   }
 })
+
+test_that("preset(decimal_mark = ) decides what a lone 1,234 means", {
+  cells <- function(...) {
+    grid <- tabular(data.frame(x = c("1,234", "3"))) |>
+      cols(x, align = "decimal") |>
+      preset(decimal_metrics = "chars", ...) |>
+      as_grid()
+    gsub("\u00a0", " ", unname(grid@pages[[1L]]$cells_text[, "x"]))
+  }
+  # Thousands: the units line up. Decimals: the whole numbers do.
+  expect_identical(cells(), c("1,234", "    3"))
+  expect_identical(cells(decimal_mark = "."), c("1,234", "    3"))
+  expect_identical(cells(decimal_mark = ","), c("1,234", "3    "))
+  expect_error(preset_spec(decimal_mark = ";"), "decimal_mark must be one of")
+})

@@ -33,6 +33,7 @@
   "na_text",
   "decimal_metrics",
   "decimal_markers",
+  "decimal_mark",
   "chrome_onscreen",
   "whitespace",
   "footnote_markers",
@@ -326,6 +327,12 @@
 #'       separators, `"NA"` is handled by `na_text`, and infinities
 #'       are real values. Set to `character(0)` to disable marker
 #'       handling.
+#'   *   **`decimal_mark`** — what separates decimals in
+#'       `cols(align = "decimal")`: `"."`, `","` or `"auto"` (default).
+#'       The other mark groups thousands. `"auto"` reads it from each
+#'       column, so `1,5` lines up on its comma, but a column that holds
+#'       only values such as `1,234` is read as thousands: set `","` when
+#'       it means 1.234. It never changes the text of a cell.
 #'   *   **`width_mode`** — table-level column-sizing policy. Mirrors
 #'       Word's Table Layout menu. `<character(1)>`. One of:
 #'
@@ -522,14 +529,14 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "SOC / PT",
+#'       term = "SOC / PT",
 #'       placebo = "Placebo",
 #'       drug_50 = "Drug 50",
 #'       drug_100 = "Drug 100",
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(label, indent = "indent_level") |>
+#'   cols(term, indent = "indent_level") |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   cols(placebo:Total, big_n = n) |>
 #'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>

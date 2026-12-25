@@ -406,7 +406,7 @@ any_total <- adae_trim |> distinct(USUBJID) |> nrow()
 any_row <- bind_cols(
   tibble(
     soc = "TOTAL SUBJECTS WITH AN EVENT",
-    label = "TOTAL SUBJECTS WITH AN EVENT",
+    term = "TOTAL SUBJECTS WITH AN EVENT",
     row_type = "overall"
   ),
   any_arm,
@@ -438,7 +438,7 @@ soc_total <- adae_trim |>
   )
 
 soc_wide <- left_join(soc_arm, soc_total, by = "AEBODSYS") |>
-  mutate(soc = AEBODSYS, label = AEBODSYS, row_type = "soc", .before = 1) |>
+  mutate(soc = AEBODSYS, term = AEBODSYS, row_type = "soc", .before = 1) |>
   select(-AEBODSYS)
 
 # PT level (one subject per SOC/PT)
@@ -465,7 +465,7 @@ pt_total <- adae_trim |>
 pt_wide <- pt_arm |>
   left_join(pt_total, by = c("AEBODSYS", "AEDECOD")) |>
   left_join(select(soc_total, AEBODSYS, soc_n), by = "AEBODSYS") |>
-  mutate(soc = AEBODSYS, label = AEDECOD, row_type = "pt", .before = 1) |>
+  mutate(soc = AEBODSYS, term = AEDECOD, row_type = "pt", .before = 1) |>
   select(-AEBODSYS, -AEDECOD)
 
 # Cards-style two-level hierarchical sort baked into the body:
@@ -485,13 +485,13 @@ cdisc_saf_aesocpt <- bind_rows(any_row, body_sorted) |>
 
 # Ship the canonical depth column so users do not reconstruct it in
 # every cdisc_saf_aesocpt example. Integer values: 0 on overall and SOC
-# rows, 1 on PT rows. Use as `cols(label, indent = "indent_level")`.
+# rows, 1 on PT rows. Use as `cols(term, indent = "indent_level")`.
 cdisc_saf_aesocpt$indent_level <- as.integer(
   cdisc_saf_aesocpt$row_type == "pt"
 )
 cdisc_saf_aesocpt <- cdisc_saf_aesocpt[, c(
   "soc",
-  "label",
+  "term",
   "row_type",
   "indent_level",
   "n_total",

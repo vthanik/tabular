@@ -2,7 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc")
 }
 
@@ -19,7 +19,7 @@ test_that("footnote() appends a record to @footnote_refs", {
 
 test_that("footnote() accumulates and carries the symbol", {
   spec <- mk_fn_spec() |>
-    footnote("a", cols = label, part = "body") |>
+    footnote("a", cols = term, part = "body") |>
     footnote("b", cols = Total, symbol = "*")
   expect_length(spec@footnote_refs, 2L)
   expect_equal(spec@footnote_refs[[2L]]$symbol, "*")
@@ -27,7 +27,7 @@ test_that("footnote() accumulates and carries the symbol", {
 
 test_that("footnote() accepts md() / html() text", {
   spec <- mk_fn_spec() |>
-    footnote(md("*italic* note"), cols = label, part = "body")
+    footnote(md("*italic* note"), cols = term, part = "body")
   expect_s3_class(spec@footnote_refs[[1L]]$text, "from_markdown")
 })
 

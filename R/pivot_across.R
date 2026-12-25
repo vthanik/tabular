@@ -181,7 +181,7 @@
 #'   `<character> | NULL: default NULL`. Named character vector
 #'   mapping variable names to display labels (e.g.
 #'   `c(AGE = "Age (years)", SEX = "Sex")`). Applies to
-#'   `variable`, `soc`, and `label` columns of the output. `NULL`
+#'   `variable`, `soc`, and `term` columns of the output. `NULL`
 #'   leaves the upstream variable names verbatim.
 #'
 #'   **Renaming the hierarchical "overall" row.** A
@@ -239,6 +239,11 @@
 #'   overrides built-ins and `decimals` for that stat. Useful for
 #'   p-value styling and other domain-specific formatting.
 #'
+#' @param shorten_zero *Print an empty count as a bare zero.*
+#'   `<logical(1)>: default FALSE`. With `TRUE`, a cell whose `n` is zero
+#'   shows only that count: `"0"` instead of `"0 (0.0%)"`. It applies to
+#'   formats that use `{n}`.
+#'
 #' @param aux *Auxiliary comparison columns from a second ARD.*
 #'   `<named list | NULL>: default NULL`. Each entry is a between-arm
 #'   statistic (difference, hazard ratio, p-value, ...) computed in its
@@ -288,41 +293,6 @@
 #' | `cardx::ard_categorical_ci()` | `proportion_ci` |
 #' | `cardx::ard_continuous_ci()` | `continuous_ci` |
 #'
-#' ## Zero-suppression (always-on default)
-#'
-#' A row whose `n` value equals zero renders the whole cell as the
-#' bare `n` value instead of fully interpolating the format string.
-#' For a categorical level with `n = 0`, the cell shows `"0"`, not
-#' `"0 (0.0%)"`. This is clinical convention — empty cells should
-#' read as a single zero, not advertise a meaningless rate.
-#'
-#' **How the default fires (chain of events).** During cell assembly,
-#' before format-string interpolation, the engine checks the row's
-#' `n` stat. If it is zero, the engine short-circuits and returns the
-#' formatted `n` value (`"0"`) as the entire cell — `{p}` is never
-#' substituted, so the `(0.0%)` half of the format string is dropped.
-#'
-#' **How to opt out: supply a custom `fmt$n`.** Setting any function
-#' under `fmt$n` is the engine's signal that the user owns the `n`
-#' rendering. The short-circuit is disabled for the whole table; for
-#' every row the full format string interpolates, so `{n}` becomes
-#' your formatter's output and `{p}` becomes the standard percentage.
-#' For `n = 0`, that's `"0 (0.0%)"`.
-#'
-#' ```r
-#' # Force "0 (0.0%)" for n = 0 rows by attaching a custom n formatter.
-#' # The body of fmt$n can be the default integer rendering — its
-#' # presence alone is what disables the zero-suppression branch.
-#' pivot_across(
-#'   cdisc_saf_demo_ard,
-#'   statistic = list(
-#'     continuous  = "{mean} ({sd})",
-#'     categorical = "{n} ({p}%)"
-#'   ),
-#'   fmt = list(n = function(x) sprintf("%d", as.integer(x)))
-#' )
-#' ```
-#'
 #' ## Pharma rounding (always-on default)
 #'
 #' A percentage that would otherwise round to `0` (when the value
@@ -358,7 +328,7 @@
 #'   *   `Total` (or whatever `overall` is set to) when applicable.
 #'   *   A leading column named after `row_group` when set (the second
 #'       grouping dimension).
-#'   *   Hierarchical ARD adds `soc`, `label`, `row_type` instead of
+#'   *   Hierarchical ARD adds `soc`, `term`, `row_type` instead of
 #'       `variable`.
 #'
 #'   Pass the result straight into [`tabular()`] to start the
@@ -412,11 +382,11 @@
 #' #
 #' # Hierarchical `cards::ard_stack_hierarchical()` output threaded
 #' # through `pivot_across()`. The hierarchical ARD emits a
-#' # (soc, label, row_type) triple plus one stat row per (arm, SOC, PT);
+#' # (soc, term, row_type) triple plus one stat row per (arm, SOC, PT);
 #' # `pivot_across()` folds the arm dimension to columns and preserves
 #' # the hierarchy markers. Derive `indent_level` from `row_type` so
 #' # `cols(indent = "indent_level")` drives the SOC -> PT
-#' # indent on the `label` column.
+#' # indent on the `term` column.
 #' wide <- cdisc_saf_aesocpt_ard |>
 #'   pivot_across(statistic = "{n} ({p}%)")
 #' wide$indent_level <- as.integer(wide$row_type == "pt")
@@ -435,15 +405,15 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "SOC / PT",
+#'       term = "SOC / PT",
 #'       Placebo = "Placebo",
 #'       `Xanomeline Low Dose` = "Drug 50",
 #'       `Xanomeline High Dose` = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(label, indent = "indent_level") |>
+#'   cols(term, indent = "indent_level") |>
 #'   cols(c(soc, row_type), visible = FALSE) |>
-#'   cols(-c(soc, label, row_type, indent_level), align = "decimal") |>
+#'   cols(-c(soc, term, row_type, indent_level), align = "decimal") |>
 #'   cols(big_n = n[names(n) != "Total"])
 #'
 #' # ---- Example 3: Hierarchical ARD (SOC / PT) ----
@@ -451,7 +421,7 @@
 #' # `cdisc_saf_aesocpt_ard` carries an `ard_stack_hierarchical` shape with
 #' # two grouping variables (AEBODSYS / AEDECOD). `pivot_across()`
 #' # recognises the hierarchical structure and emits dedicated `soc`,
-#' # `label`, and `row_type` columns so the SOC -> PT nesting survives
+#' # `term`, and `row_type` columns so the SOC -> PT nesting survives
 #' # the pivot. The result is ready for `tabular()` plus `sort_rows()`.
 #' head(cdisc_saf_aesocpt_ard, 3)
 #'
@@ -651,6 +621,7 @@ pivot_across <- function(
   overall = "Total",
   decimals = NULL,
   fmt = NULL,
+  shorten_zero = FALSE,
   aux = NULL
 ) {
   call <- rlang::caller_env()
@@ -663,6 +634,7 @@ pivot_across <- function(
   data <- .check_ard_data(data, call = call)
   statistic <- .resolve_statistic_arg(statistic, call = call)
   .check_fmt_arg(fmt, call = call)
+  .check_scalar_lgl(shorten_zero, arg = "shorten_zero", call = call)
   col_spec <- .parse_column_spec(column, call = call)
   aux <- .check_aux_arg(aux, call = call)
 
@@ -676,6 +648,7 @@ pivot_across <- function(
       overall = overall,
       decimals = decimals,
       fmt = fmt,
+      shorten_zero = shorten_zero,
       stat_explicit = stat_explicit,
       call = call
     )
@@ -689,6 +662,7 @@ pivot_across <- function(
       overall = overall,
       decimals = decimals,
       fmt = fmt,
+      shorten_zero = shorten_zero,
       stat_explicit = stat_explicit,
       warn = TRUE,
       call = call
@@ -723,6 +697,7 @@ pivot_across <- function(
   overall = "Total",
   decimals = NULL,
   fmt = NULL,
+  shorten_zero = FALSE,
   stat_explicit = TRUE,
   warn = TRUE,
   call = rlang::caller_env()
@@ -854,18 +829,13 @@ pivot_across <- function(
     row_group = row_group
   )
 
-  # Zero-suppression default: show "0" for n=0 rows. A user-supplied
-  # fmt$n means the user has taken responsibility for the cell content,
-  # so disable zero-suppression and let the full format interpolate.
-  pct_zero <- !is.null(fmt) && "n" %in% names(fmt)
-
   if (hierarchy$is_hierarchical) {
     wide <- .build_hierarchical_wide(
       df,
       statistic = statistic,
       hierarchy = hierarchy,
       column = column,
-      pct_zero = pct_zero,
+      shorten_zero = shorten_zero,
       call = call
     )
   } else {
@@ -873,7 +843,7 @@ pivot_across <- function(
       df,
       statistic = statistic,
       extra_groups = extra_groups,
-      pct_zero = pct_zero,
+      shorten_zero = shorten_zero,
       call = call
     )
   }
@@ -883,7 +853,7 @@ pivot_across <- function(
   # Always run: even with no user `label`, the map applies the registry
   # default for kept sentinels so a raw `..` name never reaches output. The
   # default keys only the sentinel string, so non-sentinel rows (and the flat
-  # path, which has no soc/label columns) are untouched.
+  # path, which has no soc/term columns) are untouched.
   wide <- .apply_label_map(wide, label = label)
 
   rownames(wide) <- NULL
@@ -918,6 +888,7 @@ pivot_across <- function(
   overall,
   decimals,
   fmt,
+  shorten_zero,
   stat_explicit,
   call
 ) {
@@ -982,6 +953,7 @@ pivot_across <- function(
       overall = overall,
       decimals = decimals,
       fmt = fmt,
+      shorten_zero = shorten_zero,
       stat_explicit = FALSE,
       warn = FALSE,
       call = call
@@ -1860,32 +1832,12 @@ pivot_across <- function(
 # Glue-ref parsing + format string interpolation (no glue dep)
 # ---------------------------------------------------------------------
 
-.parse_glue_refs <- function(fmt_str) {
-  cleaned <- gsub("\\{\\{[^}]*\\}\\}", "", fmt_str)
-  m <- gregexpr("\\{([^{}]+)\\}", cleaned)
-  refs <- regmatches(cleaned, m)[[1L]]
-  if (length(refs) == 0L) {
-    return(character())
-  }
-  gsub("^\\{|\\}$", "", refs)
-}
-
 .interpolate_format <- function(fmt_str, refs, values) {
-  out <- fmt_str
-  for (r in refs) {
+  values <- lapply(stats::setNames(refs, refs), function(r) {
     val <- values[[r]]
-    if (is.null(val) || is.na(val)) {
-      val <- ""
-    }
-    out <- gsub(
-      paste0("\\{", r, "\\}"),
-      val,
-      out,
-      fixed = FALSE,
-      perl = FALSE
-    )
-  }
-  out
+    if (is.null(val) || is.na(val)) "" else val
+  })
+  .fill_text(fmt_str, values)
 }
 
 # ---------------------------------------------------------------------
@@ -2006,7 +1958,7 @@ pivot_across <- function(
 }
 
 .validate_format_stats <- function(fmt_str, available_stats, var_name, call) {
-  refs <- .parse_glue_refs(fmt_str)
+  refs <- .placeholder_names(fmt_str)
   if (length(refs) == 0L) {
     return(invisible(NULL))
   }
@@ -2341,9 +2293,9 @@ pivot_across <- function(
   var_df,
   arm_levels,
   fmt_str,
-  pct_zero
+  shorten_zero
 ) {
-  refs <- .parse_glue_refs(fmt_str)
+  refs <- .placeholder_names(fmt_str)
   by_arm <- split(var_df, var_df$arm)
   vapply(
     arm_levels,
@@ -2353,11 +2305,14 @@ pivot_across <- function(
         return("")
       }
       stat_vec <- stats::setNames(subset$stat_fmt, subset$stat_name)
-      if (!pct_zero && "n" %in% names(stat_vec)) {
-        n_num <- suppressWarnings(as.numeric(stat_vec[["n"]]))
-        if (!is.na(n_num) && n_num == 0) {
-          return(stat_vec[["n"]])
-        }
+      n_at <- match("n", subset$stat_name)
+      if (
+        shorten_zero &&
+          "n" %in% refs &&
+          !is.na(n_at) &&
+          subset$stat_val[[n_at]] %in% 0
+      ) {
+        return(subset$stat_fmt[[n_at]])
       }
       .interpolate_format(fmt_str, refs, as.list(stat_vec))
     },
@@ -2369,7 +2324,13 @@ pivot_across <- function(
 # Build flat (non-hierarchical) wide output
 # ---------------------------------------------------------------------
 
-.build_flat_wide <- function(df, statistic, extra_groups, pct_zero, call) {
+.build_flat_wide <- function(
+  df,
+  statistic,
+  extra_groups,
+  shorten_zero,
+  call
+) {
   arm_levels <- unique(df$arm[!is.na(df$arm)])
   n_arms <- length(arm_levels)
 
@@ -2432,7 +2393,7 @@ pivot_across <- function(
           key_df,
           arm_levels,
           fmt_spec[[row_label]],
-          pct_zero
+          shorten_zero
         )
         add_chunk(var_name, row_label, cells, eg_values)
       }
@@ -2450,7 +2411,7 @@ pivot_across <- function(
           key_df,
           arm_levels,
           fmt_str,
-          pct_zero
+          shorten_zero
         )
         add_chunk(var_name, var_name, cells, eg_values)
       } else {
@@ -2465,7 +2426,7 @@ pivot_across <- function(
             lvl_df,
             arm_levels,
             fmt_str,
-            pct_zero
+            shorten_zero
           )
           add_chunk(var_name, lvl, cells, eg_values)
         }
@@ -2525,7 +2486,7 @@ pivot_across <- function(
   statistic,
   hierarchy,
   column,
-  pct_zero,
+  shorten_zero,
   call
 ) {
   arm_levels <- unique(df$arm[!is.na(df$arm)])
@@ -2581,9 +2542,9 @@ pivot_across <- function(
   }
 
   out_cols <- if (n_levels <= 2L) {
-    c("soc", "label")[seq_len(n_levels)]
+    c("soc", "term")[seq_len(n_levels)]
   } else {
-    c("soc", paste0("l", seq(2L, n_levels - 1L)), "label")
+    c("soc", paste0("l", seq(2L, n_levels - 1L)), "term")
   }
 
   df_by_var <- split(df, df$variable)
@@ -2610,7 +2571,7 @@ pivot_across <- function(
     # The cards overall row carries the internal
     # `..ard_hierarchical_overall..` sentinel as its variable name with no
     # human label (variable_level is just TRUE). Append it as a LENGTH-1
-    # level: `.hier_append_chunk()` then fills the leaf (`label`) and `soc`
+    # level: `.hier_append_chunk()` then fills the leaf (`term`) and `soc`
     # with the sentinel and leaves the intermediate nesting-key columns
     # (`l2`, `l3`, ...) NA -- the grand total has no SOC/PT ancestor.
     # `.apply_label_map()` resolves the sentinel to the registry default
@@ -2620,7 +2581,7 @@ pivot_across <- function(
       overall_df,
       arm_levels,
       fmt_str,
-      pct_zero
+      shorten_zero
     )
     .hier_append_chunk(
       state,
@@ -2642,7 +2603,7 @@ pivot_across <- function(
     arm_levels = arm_levels,
     n_levels = n_levels,
     out_cols = out_cols,
-    pct_zero = pct_zero,
+    shorten_zero = shorten_zero,
     gval_col_fn = gval_col
   )
 
@@ -2695,7 +2656,7 @@ pivot_across <- function(
   n <- length(cells)
   chunk <- vector("list", n_levels + 3L)
   names(chunk) <- c(out_cols, "row_type", "arm", "cell_text")
-  # The leaf column (out_cols[n_levels], "label") always shows THIS row's
+  # The leaf column (out_cols[n_levels], "term") always shows THIS row's
   # own deepest level value (the display stub); the intermediate
   # nesting-key columns hold the ancestor value at their depth, or NA for
   # depths below this row's level.
@@ -2728,7 +2689,7 @@ pivot_across <- function(
   arm_levels,
   n_levels,
   out_cols,
-  pct_zero,
+  shorten_zero,
   gval_col_fn
 ) {
   hv <- hier_vars[level]
@@ -2773,7 +2734,7 @@ pivot_across <- function(
       lv_subset,
       arm_levels,
       fmt_strs[[hv]],
-      pct_zero
+      shorten_zero
     )
     .hier_append_chunk(state, level_vals, rtype, cells, out_cols, n_levels)
     if (level < n_levels) {
@@ -2791,7 +2752,7 @@ pivot_across <- function(
         arm_levels,
         n_levels,
         out_cols,
-        pct_zero,
+        shorten_zero,
         gval_col_fn
       )
     }
@@ -2812,7 +2773,7 @@ pivot_across <- function(
   label <- c(label, defaults[setdiff(names(defaults), names(label))])
   label_from <- names(label)
   label_to <- unname(unlist(label))
-  for (col in intersect(c("variable", "soc", "label"), names(wide))) {
+  for (col in intersect(c("variable", "soc", "term"), names(wide))) {
     m <- match(wide[[col]], label_from)
     hit <- !is.na(m)
     if (any(hit)) {

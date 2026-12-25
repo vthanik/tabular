@@ -188,6 +188,7 @@ engine_decimal <- function(
   cols,
   sections = NULL,
   not_considered = character(),
+  mark = "auto",
   pad = .nbsp,
   edge_trim = TRUE,
   metrics = "chars",
@@ -209,6 +210,7 @@ engine_decimal <- function(
       cells_text[on, nm],
       sections = sections[on],
       not_considered = not_considered,
+      mark = mark,
       pad = pad,
       edge_trim = edge_trim,
       measure = measure
@@ -361,6 +363,7 @@ engine_decimal <- function(
   values,
   sections = NULL,
   not_considered = character(),
+  mark = "auto",
   pad = " ",
   edge_trim = TRUE,
   measure = NULL
@@ -384,6 +387,7 @@ engine_decimal <- function(
       unlist(lines),
       sections = sections[row],
       not_considered = not_considered,
+      mark = mark,
       pad = pad,
       edge_trim = edge_trim,
       measure = measure
@@ -407,7 +411,7 @@ engine_decimal <- function(
 
   # Everything below reads "." as the decimal mark, so a comma column is
   # swapped here and swapped back on the way out.
-  comma <- .is_decimal_comma(v[!na_mask])
+  comma <- mark == "," || (mark == "auto" && .is_decimal_comma(v[!na_mask]))
   swap <- function(x) if (comma) chartr(".,", ",.", x) else x
   v <- swap(v)
   not_considered <- swap(not_considered)

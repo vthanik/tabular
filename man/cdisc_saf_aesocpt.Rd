@@ -8,9 +8,9 @@
 A data frame with 61 rows and 10 columns:
 \describe{
 \item{\code{soc}}{System Organ Class label. Repeats across the SOC's
-PT rows; hide via \code{cols(visible = FALSE)} once \code{label}
+PT rows; hide via \code{cols(visible = FALSE)} once \code{term}
 carries the same SOC text on SOC rows.}
-\item{\code{label}}{The row's display label. Equal to \code{soc} on the
+\item{\code{term}}{The row's display text. Equal to \code{soc} on the
 overall and SOC-summary rows; equal to the preferred-term name
 on PT detail rows. Promoted to the primary display column —
 pair with \code{indent = "indent_level"} to drive the SOC -> PT
@@ -19,7 +19,7 @@ indent.}
 marker; hide via \code{cols(visible = FALSE)}.}
 \item{\code{indent_level}}{Integer depth (0 on overall and SOC rows,
 1 on PT rows). Consumed by \code{cols(indent = "indent_level")}
-on the \code{label} column; the engine auto-hides this column at
+on the \code{term} column; the engine auto-hides this column at
 resolve time.}
 \item{\code{n_total}}{Integer. The row's own subject count — overall
 TEAE count on the overall row, the SOC's count on each SOC row,
@@ -60,7 +60,7 @@ it in every script. The richer SOC × PT slice exercises
 on a realistic submission shell.
 }
 \examples{
-# 95\% safety pattern: SOC/PT table where `label` carries SOC text
+# 95\% safety pattern: SOC/PT table where `term` carries SOC text
 # on SOC rows and PT text on PT rows, indented by `indent_level`.
 # `soc` / `row_type` / `n_total` / `soc_n` ride along as hidden
 # partition + sort keys. `sort_rows(soc_n, n_total)` clusters PTs
@@ -77,14 +77,14 @@ tabular(
 ) |>
   cols(
     label = c(
-      label = "SOC / PT",
+      term = "SOC / PT",
       placebo = "Placebo",
       drug_50 = "Drug 50",
       drug_100 = "Drug 100",
       Total = "Total"
     )
   ) |>
-  cols(label, align = "left", indent = "indent_level") |>
+  cols(term, align = "left", indent = "indent_level") |>
   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(

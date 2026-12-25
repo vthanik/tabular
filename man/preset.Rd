@@ -220,6 +220,12 @@ preserved and slot-aligned. Excludes \code{"-"}, \code{"NA"}, and
 separators, \code{"NA"} is handled by \code{na_text}, and infinities
 are real values. Set to \code{character(0)} to disable marker
 handling.
+\item \strong{\code{decimal_mark}} — what separates decimals in
+\code{cols(align = "decimal")}: \code{"."}, \code{","} or \code{"auto"} (default).
+The other mark groups thousands. \code{"auto"} reads it from each
+column, so \verb{1,5} lines up on its comma, but a column that holds
+only values such as \verb{1,234} is read as thousands: set \code{","} when
+it means 1.234. It never changes the text of a cell.
 \item \strong{\code{width_mode}} — table-level column-sizing policy. Mirrors
 Word's Table Layout menu. \verb{<character(1)>}. One of:
 \itemize{
@@ -457,14 +463,14 @@ tabular(
 ) |>
   cols(
     label = c(
-      label = "SOC / PT",
+      term = "SOC / PT",
       placebo = "Placebo",
       drug_50 = "Drug 50",
       drug_100 = "Drug 100",
       Total = "Total"
     )
   ) |>
-  cols(label, indent = "indent_level") |>
+  cols(term, indent = "indent_level") |>
   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
   cols(placebo:Total, big_n = n) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>

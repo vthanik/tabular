@@ -166,14 +166,14 @@
 #' ) |>
 #'   cols(
 #'     label = c(
-#'       label = "SOC / PT",
+#'       term = "SOC / PT",
 #'       placebo = "Placebo",
 #'       drug_50 = "Drug 50",
 #'       drug_100 = "Drug 100",
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(label, indent = "indent_level") |>
+#'   cols(term, indent = "indent_level") |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
@@ -529,6 +529,7 @@ as_grid <- function(.spec) {
     cols = cols_named,
     sections = decimal_sections,
     not_considered = eff_preset@decimal_markers,
+    mark = eff_preset@decimal_mark,
     metrics = decimal_metrics,
     afm_name = afm_name,
     cells = decimal_cells
