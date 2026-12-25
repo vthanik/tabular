@@ -180,11 +180,36 @@ backend_docx <- function(grid, file) {
       entries[[rels_name]] <- rels
     }
   }
-  entries <- .docx_declare_images(entries)
+  entries <- .docx_number_drawings(.docx_declare_images(entries))
   # Word rejects a file whose first part is not `[Content_Types].xml`. The
   # rest go in alphabetical order, so that the same table gives the same file.
   ct_name <- "[Content_Types].xml"
   entries[c(ct_name, sort(setdiff(names(entries), ct_name)))]
+}
+
+# Number the drawings through the whole file, since Word wants no number
+# twice. Images in text come with number 0; a file with only figures is
+# numbered already.
+.docx_number_drawings <- function(entries) {
+  tag <- "<wp:docPr id=\""
+  drawn <- Filter(
+    \(x) is.character(x) && any(grepl(tag, x, fixed = TRUE)),
+    entries
+  )
+  if (!any(grepl(paste0(tag, "0\""), unlist(drawn), fixed = TRUE))) {
+    return(entries)
+  }
+  n <- 0L
+  for (part in names(drawn)) {
+    bits <- strsplit(drawn[[part]], tag, fixed = TRUE)[[1L]]
+    bits[-1L] <- paste0(
+      n + seq_len(length(bits) - 1L),
+      sub("^[0-9]+", "", bits[-1L])
+    )
+    n <- n + length(bits) - 1L
+    entries[[part]] <- paste(bits, collapse = tag)
+  }
+  entries
 }
 
 # Tell Word the type of the image files in `word/media/`.
@@ -663,7 +688,7 @@ backend_docx <- function(grid, file) {
 # One image as an inline DrawingML `<w:drawing>`. EMU = inches * 914400.
 # `media` is the image's file name in `word/media/`; `.docx_resolve_refs()`
 # gives it its relationship.
-.docx_figure_drawing <- function(media, draw_w_in, draw_h_in, idx) {
+.docx_figure_drawing <- function(media, draw_w_in, draw_h_in, idx, alt = "") {
   cx <- .docx_emu(draw_w_in)
   cy <- .docx_emu(draw_h_in)
   name <- sprintf("Figure %d", idx)
@@ -672,7 +697,16 @@ backend_docx <- function(grid, file) {
     "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
     sprintf("<wp:extent cx=\"%d\" cy=\"%d\"/>", cx, cy),
     "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>",
-    sprintf("<wp:docPr id=\"%d\" name=\"%s\"/>", idx, name),
+    sprintf(
+      "<wp:docPr id=\"%d\" name=\"%s\"%s/>",
+      idx,
+      name,
+      if (nzchar(alt)) {
+        sprintf(" descr=\"%s\"", .docx_escape_attr(alt))
+      } else {
+        ""
+      }
+    ),
     "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>",
     "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">",
     "<pic:pic>",
@@ -785,7 +819,9 @@ backend_docx <- function(grid, file) {
     ""
   }
 
-  entries <- c(
+  images <- .grid_images(grid)
+  names(images) <- sprintf("word/media/%s", names(images))
+  entries <- list(
     "[Content_Types].xml" = .docx_content_types(
       has_ph,
       has_footer
@@ -821,7 +857,7 @@ backend_docx <- function(grid, file) {
       cs = cs
     )
   }
-  entries
+  c(entries, images)
 }
 
 # Resolve the active preset, falling back to factory defaults when
@@ -1063,18 +1099,12 @@ backend_docx <- function(grid, file) {
       }
       paste0(
         sprintf("<w:p><w:pPr><w:pStyle w:val=\"%s\"/>", pstyle),
-        .docx_par_edges(
-          i,
-          n,
-          if (is.null(edges)) {
-            list(
-              top = .effective_border("top", surface_node),
-              bottom = .effective_border("bottom", surface_node)
-            )
-          } else {
-            edges
-          }
-        ),
+        if (surface == "title" || isTRUE(cs$own_cells)) {
+          own <- .chrome_line_borders(cs, surface, i, n)
+          .docx_par_edges(1L, 1L, own)
+        } else {
+          .docx_par_edges(i, n, edges)
+        },
         .docx_shd_from_style(surface_node),
         jc_override,
         "</w:pPr>",
@@ -1153,7 +1183,11 @@ backend_docx <- function(grid, file) {
       # Title border (block edges) + background from the title surface
       # node. No region channel for the title, so the surface node is the
       # only path; no double-emission.
-      tc_extra <- .docx_chrome_row_tc_extra(surface_node, i, n)
+      tc_extra <- if (isTRUE(cs$own_cells)) {
+        .docx_chrome_row_tc_extra(surface_node, 1L, 1L)
+      } else {
+        .docx_chrome_row_tc_extra(surface_node, i, n)
+      }
       .docx_full_width_row(total_twips, n_cols, para, tc_extra = tc_extra)
     },
     character(1L)
@@ -1174,7 +1208,8 @@ backend_docx <- function(grid, file) {
   total_twips,
   n_cols,
   content,
-  tc_extra = ""
+  tc_extra = "",
+  header = TRUE
 ) {
   span <- if (n_cols > 1L) {
     sprintf("<w:gridSpan w:val=\"%d\"/>", n_cols)
@@ -1182,7 +1217,9 @@ backend_docx <- function(grid, file) {
     ""
   }
   paste0(
-    "<w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc><w:tcPr>",
+    "<w:tr>",
+    if (header) "<w:trPr><w:tblHeader/></w:trPr>",
+    "<w:tc><w:tcPr>",
     sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", total_twips),
     span,
     tc_extra,
@@ -1251,6 +1288,33 @@ backend_docx <- function(grid, file) {
   )
 }
 
+# The notes of a table made from finished cells, one row each.
+.docx_note_rows <- function(footnotes_ast, width, preset, cs) {
+  rows <- vapply(
+    seq_along(footnotes_ast),
+    function(i) {
+      node <- .chrome_line_node(cs, "footer", i)
+      bare <- cs
+      # The row draws the borders and the fill, so its paragraph does not.
+      bare$lines <- list(
+        footer = list(style_layer(
+          location = .new_location("footnotes"),
+          style = .without_box(node)
+        ))
+      )
+      .docx_full_width_row(
+        width,
+        1L,
+        .docx_footnote_block(footnotes_ast[i], preset, bare),
+        .docx_chrome_row_tc_extra(node, 1L, 1L),
+        header = FALSE
+      )
+    },
+    character(1L)
+  )
+  .docx_note_table(rows, width)
+}
+
 # Build the footnote-section opening rule (`footnoterule`) as a
 # table-width single-cell `<w:tbl>` carrying a top border, placed just
 # above the footnote paragraphs. OFF by default (the body `bottomrule`
@@ -1267,21 +1331,23 @@ backend_docx <- function(grid, file) {
   ) {
     return(character())
   }
-  attrs <- .docx_border_attrs(triple)
+  rule <- sprintf(
+    "<w:tcBorders><w:top w:space=\"0\" %s/></w:tcBorders>",
+    .docx_border_attrs(triple)
+  )
+  .docx_note_table(
+    .docx_full_width_row(total_twips, 1L, "<w:p/>", rule, header = FALSE),
+    total_twips
+  )
+}
+
+# Full-width rows as a table of their own, placed as the main one is.
+.docx_note_table <- function(rows, total_twips) {
   paste0(
     "<w:tbl>",
-    "<w:tblPr><w:tblW w:w=\"",
-    total_twips,
-    "\" w:type=\"dxa\"/></w:tblPr>",
-    "<w:tblGrid><w:gridCol w:w=\"",
-    total_twips,
-    "\"/></w:tblGrid>",
-    "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"",
-    total_twips,
-    "\" w:type=\"dxa\"/>",
-    "<w:tcBorders><w:top w:space=\"0\" ",
-    attrs,
-    "/></w:tcBorders></w:tcPr><w:p/></w:tc></w:tr>",
+    .docx_tbl_pr(total_twips),
+    .docx_tbl_grid(total_twips),
+    paste(rows, collapse = ""),
     "</w:tbl>"
   )
 }
@@ -1321,15 +1387,17 @@ backend_docx <- function(grid, file) {
     cs = cs,
     edges = if (width > 0L) list() else edges
   )
+  # Word joins two tables that touch, and wants a paragraph after the last
+  # one: a line of 1pt keeps a table apart from what follows.
+  thin <- "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
+  if (isTRUE(cs$own_cells) && width > 0L) {
+    # Finished notes are rows: their borders and fills are their own.
+    paras <- c(thin, .docx_note_rows(footnotes, width, preset, cs), thin)
+  }
   rule_tbl <- .docx_foot_rule_table(edges$top, width)
   end_tbl <- .docx_foot_rule_table(edges$bottom, width)
   if (length(end_tbl) > 0L) {
-    # Word joins two tables that touch, and wants a paragraph after the
-    # last one: a line of 1pt keeps the rule apart from what follows.
-    end_tbl <- c(
-      end_tbl,
-      "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
-    )
+    end_tbl <- c(end_tbl, thin)
   }
   # Blank line(s) above the footnote block: the footer surface's
   # `blank_above` (`style(part = "footnote", blank_above = N)`) wins,
@@ -1517,17 +1585,19 @@ backend_docx <- function(grid, file) {
     body_borders = body_borders,
     preset = preset
   )
-  label_row <- .render_docx_col_labels_row(
-    hdr$col_labels_ast,
-    col_names_vis,
-    cols,
-    widths,
-    preset = preset,
-    cs = cs,
-    top_border = if (has_bands) "" else top_el,
-    bottom_border = mid_el,
-    body_borders = body_borders
-  )
+  label_row <- if (!isTRUE(cs$no_header)) {
+    .render_docx_col_labels_row(
+      hdr$col_labels_ast,
+      col_names_vis,
+      cols,
+      widths,
+      preset = preset,
+      cs = cs,
+      top_border = if (has_bands) "" else top_el,
+      bottom_border = mid_el,
+      body_borders = body_borders
+    )
+  }
   body_rows <- .render_docx_body_rows(
     pages,
     col_names_vis,
@@ -1563,7 +1633,7 @@ backend_docx <- function(grid, file) {
     title_rows,
     paste(banner_lead, collapse = ""),
     paste(band_rows, collapse = ""),
-    label_row,
+    paste(label_row, collapse = ""),
     paste(body_rows, collapse = ""),
     paste(empty_row, collapse = ""),
     "</w:tbl>"
@@ -1745,6 +1815,24 @@ backend_docx <- function(grid, file) {
     # row across the full table width, including blank flanking cells.
     is_first_depth <- d == depths[[1L]]
     runs <- .header_runs(headers, match(d, depths), col_names_vis, cs)
+    if (isTRUE(cs$own_cells)) {
+      out <- c(
+        out,
+        .render_docx_col_labels_row(
+          NULL,
+          col_names_vis,
+          list(),
+          widths_twips,
+          preset = preset,
+          cs = cs,
+          top_border = if (is_first_depth) top_border else "",
+          bottom_border = span_bottom,
+          body_borders = body_borders,
+          labels = runs
+        )
+      )
+      next
+    }
     cells <- character(length(runs))
     cursor <- 1L
     for (i in seq_along(runs)) {
@@ -1841,21 +1929,26 @@ backend_docx <- function(grid, file) {
   cs = NULL,
   top_border = "",
   bottom_border = "",
-  body_borders = NULL
+  body_borders = NULL,
+  labels = .label_runs(col_labels_ast, col_names_vis, cs)
 ) {
+  end <- cumsum(vapply(labels, `[[`, 0L, "length"))
   cells <- vapply(
-    seq_along(col_names_vis),
+    seq_along(labels),
     function(j) {
-      nm <- col_names_vis[[j]]
-      surface_node <- .header_node(cs, nm)
+      cell <- labels[[j]]
+      nm <- cell$col
+      surface_node <- cell$node
       # Column labels are bold unless their style turns bold off.
       hdr_rpr <- .docx_rPr_from_style(
         surface_node,
         preset = preset,
         bold_default = TRUE
       )
-      ast <- col_labels_ast[[nm]]
-      runs <- if (is_inline_ast(ast)) {
+      ast <- cell$ast
+      runs <- if (cell$down == 0L) {
+        ""
+      } else if (is_inline_ast(ast)) {
         .render_docx_inline(
           ast,
           default_rpr = hdr_rpr
@@ -1871,8 +1964,22 @@ backend_docx <- function(grid, file) {
         )
       }
       col <- cols[[nm]]
-      halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
-      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
+      halign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "halign",
+        NA_character_,
+        surface_node
+      )
+      valign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "valign",
+        "bottom",
+        surface_node
+      )
       side <- .turned_align(surface_node, halign, valign)
       jc <- .docx_align_token(side$halign)
       # textDirection stands right before vAlign in CT_TcPr.
@@ -1890,7 +1997,7 @@ backend_docx <- function(grid, file) {
       } else {
         ""
       }
-      right_border <- if (j == length(col_names_vis)) {
+      right_border <- if (j == length(labels)) {
         .docx_frame_edge("right", body_borders)
       } else {
         ""
@@ -1910,8 +2017,9 @@ backend_docx <- function(grid, file) {
       col_shd <- .docx_shd_from_style(surface_node)
       tc_mar <- .docx_tcMar_from_style(surface_node, preset)
       tc_pr <- sprintf(
-        "<w:tcPr><w:tcW w:w=\"%d\" w:type=\"dxa\"/>%s%s%s%s</w:tcPr>",
-        widths_twips[[j]],
+        "<w:tcPr><w:tcW w:w=\"%d\" w:type=\"dxa\"/>%s%s%s%s%s</w:tcPr>",
+        sum(widths_twips[seq(end[[j]] - cell$length + 1L, end[[j]])]),
+        .docx_span(cell$length, cell$down),
         tc_borders,
         col_shd,
         tc_mar,
@@ -1932,12 +2040,22 @@ backend_docx <- function(grid, file) {
   paste0(
     "<w:tr><w:trPr>",
     .docx_row_height(
-      .label_row_height(col_labels_ast, col_names_vis, cs, preset)
+      .label_row_height(labels, preset)
     ),
     "<w:tblHeader/></w:trPr>",
     paste(cells, collapse = ""),
     "</w:tr>"
   )
+}
+
+# How many columns and rows a cell covers.
+.docx_span <- function(span, down) {
+  size <- c(
+    if (span > 1L) sprintf("<w:gridSpan w:val=\"%d\"/>", span),
+    if (down > 1L) "<w:vMerge w:val=\"restart\"/>",
+    if (down == 0L) "<w:vMerge/>"
+  )
+  paste(size, collapse = "")
 }
 
 # Least height of a row, in points.
@@ -3254,14 +3372,9 @@ backend_docx <- function(grid, file) {
     parts,
     sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", width_twips)
   )
-  if (!is.na(gridspan) && gridspan > 1L) {
-    parts <- c(parts, sprintf("<w:gridSpan w:val=\"%d\"/>", gridspan))
-  }
-  if (down != 1L) {
-    parts <- c(
-      parts,
-      if (down > 1L) "<w:vMerge w:val=\"restart\"/>" else "<w:vMerge/>"
-    )
+  span <- .docx_span(if (is.na(gridspan)) 1L else gridspan, down)
+  if (nzchar(span)) {
+    parts <- c(parts, span)
   }
   if (is_style_node(style)) {
     # Per-side border resolution via the shared cascade helper —
@@ -3705,6 +3818,11 @@ backend_docx <- function(grid, file) {
         .docx_rPr_from_style(run$node)
       ),
       default_rpr
+    ),
+    image = paste0(
+      "<w:r>",
+      .docx_figure_drawing(run$name, run$width, run$height, 0L, run$alt),
+      "</w:r>"
     ),
     newline = "<w:r><w:br/></w:r>",
     .docx_run_plain(run$text %||% "", default_rpr)

@@ -55,6 +55,9 @@ engine_style <- function(spec) {
       col_names = col_names
     )
   }
+  if (.is_imported(spec)) {
+    grid <- .overlay_grid(grid, spec@imported$body)
+  }
   grid
 }
 

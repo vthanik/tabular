@@ -79,6 +79,7 @@ backend_latex <- function(grid, file) {
 # every other grid starts with commands that change to its own.
 .render_latex_doc <- function(grids, file = NULL) {
   grids <- .as_grids(grids)
+  .write_cell_images(grids, file, ".tex")
   first <- grids[[1L]]@metadata
   preamble <- .latex_preamble(
     preset = first$preset,
@@ -472,22 +473,13 @@ backend_latex <- function(grid, file) {
   if (length(titles_ast) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "title")
-  lines <- .latex_chrome_lines(
+  .latex_chrome_lines(
     titles_ast,
-    \(i) .chrome_line_node(cs, "title", i),
+    cs,
+    "title",
     default_halign = "center",
     bold = TRUE,
     ws_preserve = .preset_ws_preserve(preset)
-  )
-  # Title borders ride the block edges as full-width rules (top above the
-  # first line, bottom below the last). No region channel for the title,
-  # so the surface node is the only path. NULL / no border => no rule
-  # (byte-identical default).
-  c(
-    .latex_foot_rule_line(.effective_border("top", surface_node)),
-    lines,
-    .latex_foot_rule_line(.effective_border("bottom", surface_node))
   )
 }
 
@@ -504,7 +496,8 @@ backend_latex <- function(grid, file) {
   }
   rendered <- .latex_chrome_lines(
     footnotes_ast,
-    \(i) .chrome_line_node(cs, "footer", i),
+    cs,
+    "footer",
     default_halign = "left",
     bold = FALSE,
     ws_preserve = .preset_ws_preserve(preset)
@@ -520,15 +513,15 @@ backend_latex <- function(grid, file) {
   )
 }
 
-# Shared title/footnote per-line renderer: `line_node(i)` is the style of
-# line `i`. Each AST line resolves its
-# halign from it (falling back to
+# Shared title/footnote per-line renderer. Each line resolves its halign
+# from its own style (falling back to
 # `default_halign`), optionally wraps in `{\bfseries ...}` unless the
 # surface node explicitly sets `bold = FALSE`, threads the surface
 # text props, and emits one aligned paragraph group per line.
 .latex_chrome_lines <- function(
   ast,
-  line_node,
+  cs,
+  surface,
   default_halign,
   bold,
   ws_preserve
@@ -536,7 +529,7 @@ backend_latex <- function(grid, file) {
   unlist(lapply(
     seq_along(ast),
     function(i) {
-      surface_node <- line_node(i)
+      surface_node <- .chrome_line_node(cs, surface, i)
       halign <- .surface_halign(surface_node, default_halign)
       inner <- .render_latex_inline(ast[[i]], preserve = ws_preserve)
       if (
@@ -545,8 +538,31 @@ backend_latex <- function(grid, file) {
       ) {
         inner <- paste0("{\\bfseries ", inner, "}")
       }
-      body <- .latex_wrap_text_props(inner, surface_node)
-      .latex_aligned_paragraph(body = body, halign = halign)
+      body <- .latex_wrap_text_props(inner, .without_fill(surface_node))
+      if (is.na(surface_node@background)) {
+        body <- .latex_aligned_paragraph(body = body, halign = halign)
+      } else {
+        # The fill runs behind the whole line, not only its words.
+        body <- sprintf(
+          "\\noindent{\\fboxsep0pt\\colorbox[HTML]{%s}{\\parbox{\\linewidth}{%s}}\\par}",
+          .latex_hex6(surface_node@background),
+          .latex_aligned_paragraph(
+            body = paste0("\\strut ", body, "\\strut"),
+            halign = halign
+          )
+        )
+      }
+      edges <- .chrome_line_borders(cs, surface, i, length(ast))
+      # The rules touch the line they belong to.
+      c(
+        if (length(edges$top) > 0L) {
+          c(.latex_foot_rule_line(edges$top), "\\nointerlineskip")
+        },
+        body,
+        if (length(edges$bottom) > 0L) {
+          c("\\nointerlineskip", .latex_foot_rule_line(edges$bottom))
+        }
+      )
     }
   ))
 }
@@ -934,18 +950,22 @@ backend_latex <- function(grid, file) {
     cs,
     offset = head_offset,
     table_pad = table_pad,
-    cols = cols
+    cols = cols,
+    preset = meta$preset
   )
   band_rows <- bands$rows
-  label_row <- .render_latex_col_labels_row(
-    page_col_labels_ast,
-    col_names_vis,
-    cols,
-    cs,
-    preset = meta$preset,
-    table_pad = table_pad
-  )
-  rowhead <- head_offset + length(band_rows) + 1L
+  has_header <- !isTRUE(cs$no_header)
+  label_row <- if (has_header) {
+    .render_latex_col_labels_row(
+      page_col_labels_ast,
+      col_names_vis,
+      cols,
+      cs,
+      preset = meta$preset,
+      table_pad = table_pad
+    )
+  }
+  rowhead <- head_offset + length(band_rows) + length(label_row)
 
   # Header rules ride tabularray-native outer `hline{i}={1-N}{spec}`
   # directives (spliced into `outer_args` below), exactly like the
@@ -960,12 +980,14 @@ backend_latex <- function(grid, file) {
   # (`outer_bottom` -> `hline{nrow}` directive); the footnote-opening
   # rule (`footnoterule`, opt-in) rides the foot-template `\rule`. Both
   # are handled outside this block, so there is no in-table footer rule.
-  header_rule_dirs <- .latex_header_rule_directives(
-    nbands = length(band_rows),
-    n_cols = length(col_names_vis),
-    cs = cs,
-    offset = head_offset
-  )
+  header_rule_dirs <- if (has_header) {
+    .latex_header_rule_directives(
+      nbands = length(band_rows),
+      n_cols = length(col_names_vis),
+      cs = cs,
+      offset = head_offset
+    )
+  }
   # Banner block (blank, banner, blank) leads the rowhead, then the band.
   header_rules <- c(banner_block, band_rows, label_row)
   body_rows <- if (isTRUE(page$is_empty_page)) {
@@ -1037,14 +1059,16 @@ backend_latex <- function(grid, file) {
       gap_dirs,
       bands$band_hlines,
       # `leftpos` / `rightpos` undo the trim a spanner rule left behind.
-      .latex_cell_rules(
-        cs$header,
-        col_names_vis,
-        head_offset + 1L,
-        shared = meta$body_borders["cols"],
-        header = TRUE,
-        extra = ", leftpos=1, rightpos=1"
-      ),
+      if (has_header) {
+        .latex_cell_rules(
+          cs$header,
+          col_names_vis,
+          head_offset + 1L,
+          shared = meta$body_borders["cols"],
+          header = TRUE,
+          extra = ", leftpos=1, rightpos=1"
+        )
+      },
       if (!isTRUE(page$is_empty_page)) own_rules(src, rowhead + 1L)
     )),
     collapse = ", "
@@ -1339,6 +1363,8 @@ backend_latex <- function(grid, file) {
     .latex_hex6(.tabular_ink),
     .latex_hex6(.tabular_muted)
   )
+  lines <- unlist(unname(meta$chrome_style$lines), recursive = FALSE)
+  nodes <- c(nodes, lapply(lines, \(l) l@style))
   triples <- c(
     if (is.list(meta$chrome_style)) meta$chrome_style$borders else NULL,
     if (is.list(meta$body_borders)) meta$body_borders else NULL,
@@ -1594,7 +1620,8 @@ backend_latex <- function(grid, file) {
   cs = NULL,
   offset = 0L,
   table_pad = NULL,
-  cols = NULL
+  cols = NULL,
+  preset = NULL
 ) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(rows = character(), band_hlines = character()))
@@ -1609,6 +1636,18 @@ backend_latex <- function(grid, file) {
   # "none"`), so the band hline directive is skipped entirely.
   band_spec <- .latex_chrome_hline_spec(cs, "header_between")
   for (k in seq_along(depths)) {
+    if (isTRUE(cs$own_cells)) {
+      rows[[k]] <- .render_latex_col_labels_row(
+        NULL,
+        col_names_visible,
+        cols,
+        cs,
+        preset,
+        table_pad,
+        runs = .header_runs(headers, k, col_names_visible, cs)
+      )
+      next
+    }
     band <- .runs_to_band_row(
       .header_runs(headers, k, col_names_visible, cs),
       table_pad,
@@ -1736,27 +1775,41 @@ backend_latex <- function(grid, file) {
   cols,
   cs = NULL,
   preset = NULL,
-  table_pad = NULL
+  table_pad = NULL,
+  runs = .label_runs(col_labels_ast, col_names_visible, cs)
 ) {
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
-    col_names_visible,
-    function(nm) {
-      ast <- col_labels_ast[[nm]]
+    runs,
+    function(run) {
+      nm <- run$col
+      # The columns a merged cell covers still need their separators.
+      rest <- strrep(" & ", run$length - 1L)
+      if (run$down == 0L) {
+        return(rest)
+      }
+      ast <- run$ast
       raw <- if (is.null(ast)) {
         .latex_escape(nm)
       } else {
         .render_latex_inline(ast, preserve = ws_preserve)
       }
-      node <- .header_node(cs, nm)
+      node <- run$node
       body <- .latex_wrap_text_props(
         raw,
         .without_fill(node),
         bold_default = TRUE
       )
       col <- cols[[nm]]
-      halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
-      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
+      halign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "halign",
+        NA_character_,
+        node
+      )
+      valign <- .header_label_align(cs, nm, col, "valign", "bottom", node)
       parts <- sprintf("valign=%s", .latex_valign_letter(valign))
       body <- .latex_turn(
         .latex_brace_lines(body),
@@ -1771,19 +1824,22 @@ backend_latex <- function(grid, file) {
         # A label aligned like its column inherits that from the colspec.
         parts <- c(paste0("halign=", .latex_halign_letter(halign)), parts)
       }
-      parts <- paste(c(parts, .latex_fill_key(node)), collapse = ",")
+      parts <- c(parts, .latex_fill_key(node))
+      if (run$length > 1L) {
+        at <- match(nm, col_names_visible) + seq_len(run$length) - 1L
+        wide <- .latex_span_wd(col_names_visible[at], cols, table_pad)
+        parts <- c(parts, wide)
+      }
       body <- .latex_margin_wrap(
         body,
         .node_padding(node)[c("left", "right")] - table_pad
       )
-      sprintf("\\SetCell{%s} %s", parts, body)
+      paste0(.latex_setcell(parts, run$length, run$down), body, rest)
     },
     character(1L)
   )
   paste0(
-    .latex_row_padding(
-      lapply(col_names_visible, \(nm) .node_padding(.header_node(cs, nm)))
-    ),
+    .latex_row_padding(lapply(runs, \(run) .node_padding(run$node))),
     paste(cells, collapse = " & "),
     " \\\\"
   )
@@ -2462,6 +2518,12 @@ backend_latex <- function(grid, file) {
     # from swallowing a following `[...]` (e.g. a footnote marker like
     # `[1]` on the next line) as its optional `\\[<dimen>]` argument,
     # which would otherwise raise "Illegal unit of measure".
+    image = sprintf(
+      "\\includegraphics[width=%.3fin,height=%.3fin]{%s}",
+      run$width,
+      run$height,
+      run$name
+    ),
     newline = " \\\\{} ",
     .latex_escape_text_run(run$text %||% "", preserve, lead, trail)
   )

@@ -21,8 +21,10 @@
 #'   range `a:d`, `c(a, b)`, `-a` for all but `a`, or a character vector.
 #'   A column of the data wins over a variable of the same name.
 #'
-#' @param ... *Not used.* It catches a second bare column: write
-#'   `c(a, b)`.
+#' @param ... *Leave this empty.* To choose several columns, wrap them in
+#'   `c()`: `cols(spec, c(placebo, drug_50), align = "center")`. If you
+#'   forget the `c()`, the extra column lands here and you get an error that
+#'   shows the fix.
 #'
 #' @param label *Text of the column header.* `<character>`. Use `\n` for a
 #'   line break, [`md()`] or [`html()`] for formatting. A column without a
@@ -122,6 +124,7 @@ cols <- function(
 ) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
+  .check_not_imported(.spec, "cols", call)
   data_names <- names(.spec@data)
   .cols_check_dots(rlang::enquos(...), data_names, call = call)
   chosen <- .select_cols(rlang::enquo(.cols), data_names, ".cols", call)

@@ -118,6 +118,11 @@
   keep = \(layer) TRUE,
   defaults = list()
 ) {
+  # Finished cells bring all their rules, so the default ones are cleared.
+  # A rule left unset would be drawn by the writer.
+  if (length(defaults) > 0L && .is_imported(spec)) {
+    defaults <- .preset_rules_to_layers("none")
+  }
   sources <- defaults
   if (is_preset_spec(spec@preset)) {
     sources <- c(sources, spec@preset@style)
@@ -384,6 +389,19 @@ engine_chrome_borders <- function(spec, call = rlang::caller_env()) {
       col_rule = .drawn(.body_border_manifest(spec)$cols),
       call = call
     )
+  }
+  if (.is_imported(spec)) {
+    grid <- .overlay_grid(cs$header, spec@imported$header)
+    all_rows <- rep(TRUE, nrow(grid))
+    for (one in .merged_cells(attr(grid, "nodes"), unclass(grid), all_rows)) {
+      grid <- .clear_inner_borders(grid, one)
+    }
+    cs$header <- grid
+    # Every label is aligned by its own cell, not by its column.
+    all_cols <- colnames(cs$header)
+    attr(cs$header, "aligned") <- list(halign = all_cols, valign = all_cols)
+    cs$own_cells <- TRUE
+    cs$no_header <- spec@imported$no_header
   }
   cs
 }

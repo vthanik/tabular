@@ -50,6 +50,8 @@
 
 * `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
 
+* `new_tabular()` makes a table from cells that another package has already formatted: text in pieces with their own look, merged cells, images, and a style for every cell, title and note. It is meant for package authors.
+
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
 * `preset()` gains `decimal_mark`, `"."` or `","`, for columns that do not show which mark separates decimals, such as `1,234`.
@@ -82,6 +84,8 @@
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
 
+* Markdown files now print table text as it is: `*`, `_`, a backtick or an HTML tag in a value no longer changes how it looks.
+
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
 
 * PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, centre and right-align indented cells, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.
@@ -111,6 +115,8 @@
 * `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
 
 * `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
+
+* `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 
 * `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
 

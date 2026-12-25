@@ -180,6 +180,7 @@ style <- function(
 ) {
   call <- rlang::caller_env()
   check_renderable_spec(.spec, call = call)
+  .check_not_imported(.spec, "style", call)
   part <- .check_part(part, names(.style_parts), call)
   props <- Filter(
     Negate(is.null),

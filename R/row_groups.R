@@ -172,6 +172,7 @@
 row_groups <- function(.spec, by, display = "section", skip = TRUE) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
+  .check_not_imported(.spec, "row_groups", call)
   check_chr(by, call = call)
 
   if (length(by) == 0L) {

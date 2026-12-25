@@ -105,6 +105,10 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 - `emit`: Render the spec to a file (backend chosen by extension or `format=`)
 - `as_grid`: Resolve a spec to its finalized `tabular_grid` (the pre-backend IR)
 
+### For package authors
+
+- `new_tabular`: Build a table from cells that are already formatted (text pieces, merged cells, images, one style table); only `preset()`, `paginate()`, `footnote()`, `as_grid()` and `emit()` work on it
+
 ### Toolchain and font diagnostics
 
 - `check_setup`: Report whether this computer can make PDFs (Typst, LaTeX) and which fonts it has; pass a table to check the fonts of that table

@@ -248,7 +248,12 @@
     rich <- if (is.null(p$cells_ast)) FALSE else .rich_cells(p$cells_ast)
     c(list(p$subgroup_line_ast), unclass(p$cells_ast)[rich])
   })
-  .inline_nodes(c(chrome, cells, list(lapply(pages, `[[`, "col_labels_ast"))))
+  .inline_nodes(c(
+    chrome,
+    list(meta$headers$ast),
+    cells,
+    list(lapply(pages, `[[`, "col_labels_ast"))
+  ))
 }
 
 # ---------------------------------------------------------------------

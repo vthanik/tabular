@@ -328,6 +328,7 @@ subgroup <- function(
 ) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
+  .check_not_imported(.spec, "subgroup", call)
 
   if (
     !is.logical(keep_empty) ||

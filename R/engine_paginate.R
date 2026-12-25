@@ -466,6 +466,9 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # spanning-header tree. Returns 1L when the spec has no columns yet
 # (auto-header band of one line).
 .count_header_lines <- function(spec) {
+  if (.is_imported(spec)) {
+    return(spec@imported$header_lines)
+  }
   max_label_lines <- 1L
   cols <- spec@cols
   if (length(cols) > 0L) {

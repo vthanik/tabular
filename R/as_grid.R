@@ -584,7 +584,8 @@ as_grid <- function(.spec) {
     cols_override = spec_cols_post,
     cells_style = style_mat,
     chrome = chrome_style_mat,
-    headers = headers
+    headers = headers,
+    cells_ast = fmt$cells_ast
   )
 
   # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit
@@ -652,6 +653,9 @@ as_grid <- function(.spec) {
   # `\trkeep` / `\keepn`; doing it here keeps subgroups correct without an
   # out-of-bounds guard against the merged (first-subgroup-only) metadata
   # mask.
+  if (.is_imported(spec) && any(spec@imported$keep)) {
+    pag$keep_with_next <- pag$keep_with_next | spec@imported$keep
+  }
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
   pages <- .settle_merged_cells(pages, pag$rows_per_page)
 
@@ -706,7 +710,13 @@ as_grid <- function(.spec) {
   # loop emit the message row. Computed unconditionally so `as_grid()`
   # inspection always carries it; only consumed when a page is empty.
   empty_text_ast <- .parse_inline(
-    .resolve_empty_text(spec@empty_text, eff_preset),
+    # An empty table made from finished cells says what its source says,
+    # which may be nothing.
+    if (.is_imported(spec)) {
+      " "
+    } else {
+      .resolve_empty_text(spec@empty_text, eff_preset)
+    },
     call = call
   )
   if (nrow(spec@data) == 0L) {
@@ -825,32 +835,54 @@ as_grid <- function(.spec) {
 # that stay on one page. A merged cell over more than half a page may
 # break, or it would leave a large gap before it.
 .settle_merged_cells <- function(pages, rows_per_page) {
-  no_border <- function(side) {
-    \(node) {
-      S7::prop(node, paste0("border_", side, "_style")) <- "none"
-      node
-    }
-  }
-  lapply(pages, function(p) {
+  merged <- FALSE
+  pages <- lapply(pages, function(p) {
     grid <- .as_style_grid(p$cells_style)
     is_data <- !(p$is_header_row | p$is_blank_row)
     cells <- .merged_cells(attr(grid, "nodes"), unclass(grid), is_data)
     for (one in cells) {
       n <- length(one$rows)
-      m <- length(one$cols)
-      grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
-      grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
-      grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
-      grid <- .restyle(grid, one$rows, one$cols[-m], no_border("right"))
+      grid <- .clear_inner_borders(grid, one)
       if (n > 1L && n <= max(2, rows_per_page / 2)) {
         p$keep_with_next[one$rows[-n]] <- TRUE
       }
     }
     if (length(cells) > 0L) {
       p$cells_style <- grid
+      merged <<- TRUE
     }
     p
   })
+  if (!merged) {
+    return(pages)
+  }
+  # Panels of the same rows break alike, or a row would end up on a
+  # different page in each.
+  rows <- lapply(pages, `[[`, "row_indices")
+  lapply(pages, function(p) {
+    same <- vapply(rows, identical, NA, p$row_indices)
+    p$keep_with_next <- Reduce(
+      `|`,
+      lapply(pages[same], `[[`, "keep_with_next")
+    )
+    p
+  })
+}
+
+# Take the borders inside the merged cell `one` out of a style grid.
+.clear_inner_borders <- function(grid, one) {
+  no_border <- function(side) {
+    \(node) {
+      S7::prop(node, paste0("border_", side, "_style")) <- "none"
+      node
+    }
+  }
+  n <- length(one$rows)
+  m <- length(one$cols)
+  grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
+  grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
+  grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
+  .restyle(grid, one$rows, one$cols[-m], no_border("right"))
 }
 
 # Resolve the header band frame + column-label AST a backend should

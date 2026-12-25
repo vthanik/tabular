@@ -34,6 +34,9 @@
 #' @keywords internal
 #' @noRd
 engine_headers <- function(spec) {
+  if (.is_imported(spec)) {
+    return(spec@imported$headers)
+  }
   if (length(spec@headers) == 0L) {
     return(.empty_header_grid())
   }

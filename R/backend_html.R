@@ -848,7 +848,11 @@ backend_html <- function(grid, file) {
         surface_style,
         c(
           if (i == 1L) .html_border_decl("top", top),
-          .html_chrome_block_border_decls(surface_node, i, n, skip = skip)
+          if (isTRUE(cs$own_cells)) {
+            .html_chrome_block_border_decls(surface_node, 1L, 1L)
+          } else {
+            .html_chrome_block_border_decls(surface_node, i, n, skip = skip)
+          }
         )
       )
       sprintf(
@@ -1183,6 +1187,9 @@ backend_html <- function(grid, file) {
   cs = NULL,
   panel_spans = NULL
 ) {
+  if (isTRUE(cs$no_header) && is.null(panel_spans)) {
+    return(character())
+  }
   out <- "<thead>"
   # Panel-spanner note (continuous backends, multi-panel only): one cell
   # per panel over its data columns, blank over the stub. Sits ABOVE the
@@ -1191,10 +1198,13 @@ backend_html <- function(grid, file) {
     out,
     .render_html_panel_note_row(panel_spans, col_names_visible, cs)
   )
-  band_rows <- .render_html_header_bands(headers, col_names_visible, cs)
-  out <- c(out, band_rows)
-  out <- c(
-    out,
+  band_rows <- .render_html_header_bands(
+    headers,
+    col_names_visible,
+    cs,
+    preset
+  )
+  label_row <- if (!isTRUE(cs$no_header)) {
     .render_html_col_labels_row(
       col_labels_ast,
       col_names_visible,
@@ -1202,8 +1212,8 @@ backend_html <- function(grid, file) {
       preset = preset,
       cs = cs
     )
-  )
-  c(out, "</thead>")
+  }
+  c(out, band_rows, label_row, "</thead>")
 }
 
 # Render the panel-spanner note row for a collapsed continuous table.
@@ -1256,7 +1266,12 @@ backend_html <- function(grid, file) {
 # contiguous runs sharing the same band label (or no band); each
 # run emits one `<th colspan="N">`. Returns a character vector of
 # zero or more rows (zero when no bands exist).
-.render_html_header_bands <- function(headers, col_names_visible, cs = NULL) {
+.render_html_header_bands <- function(
+  headers,
+  col_names_visible,
+  cs = NULL,
+  preset = NULL
+) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(character())
   }
@@ -1264,6 +1279,16 @@ backend_html <- function(grid, file) {
     seq_along(unique(headers$depth)),
     function(k) {
       runs <- .header_runs(headers, k, col_names_visible, cs)
+      if (isTRUE(cs$own_cells)) {
+        return(.render_html_col_labels_row(
+          NULL,
+          col_names_visible,
+          list(),
+          preset,
+          cs,
+          runs
+        ))
+      }
       n_cols <- length(col_names_visible)
       pos <- 0L
       cells <- vapply(
@@ -1336,26 +1361,30 @@ backend_html <- function(grid, file) {
   col_names_visible,
   cols,
   preset = NULL,
-  cs = NULL
+  cs = NULL,
+  runs = .label_runs(col_labels_ast, col_names_visible, cs)
 ) {
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
-    col_names_visible,
-    function(nm) {
-      ast <- col_labels_ast[[nm]]
+    Filter(\(run) run$down > 0L, runs),
+    function(run) {
+      nm <- run$col
+      ast <- run$ast
       label <- if (is.null(ast)) {
         .html_escape(nm)
       } else {
         .render_html_inline(ast, preserve = ws_preserve)
       }
       col <- cols[[nm]]
-      node <- .header_node(cs, nm)
+      node <- run$node
       attr <- .html_cell_class_attr(
-        .header_label_align(cs, nm, col, "halign", NA_character_),
-        .header_label_align(cs, nm, col, "valign", NA_character_)
+        .header_label_align(cs, nm, col, "halign", NA_character_, node),
+        .header_label_align(cs, nm, col, "valign", NA_character_, node)
       )
       paste0(
         "<th",
+        if (run$length > 1L) sprintf(" colspan=\"%d\"", run$length),
+        if (run$down > 1L) sprintf(" rowspan=\"%d\"", run$down),
         attr,
         .html_header_style_attr(node),
         ">",
@@ -2111,6 +2140,14 @@ backend_html <- function(grid, file) {
       ),
       "</span>"
     ),
+    image = sprintf(
+      "<img alt=\"%s\" src=\"data:%s;base64,%s\" style=\"width:%.2fin; height:%.2fin;\">",
+      .html_escape(run$alt),
+      .image_mime(run$ext),
+      .base64_encode_raw(run$bytes),
+      run$width,
+      run$height
+    ),
     newline = "<br/>",
     .html_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
@@ -2480,9 +2517,9 @@ backend_html <- function(grid, file) {
     ".tabular-table td.text-left { text-align: left; }",
     ".tabular-table td.text-center { text-align: center; }",
     ".tabular-table td.text-right { text-align: right; }",
-    ".valign-top { vertical-align: top; }",
-    ".valign-middle { vertical-align: middle; }",
-    ".valign-bottom { vertical-align: bottom; }",
+    ".valign-top, .tabular-table td.valign-top, .tabular-table thead th.valign-top { vertical-align: top; }",
+    ".valign-middle, .tabular-table td.valign-middle, .tabular-table thead th.valign-middle { vertical-align: middle; }",
+    ".valign-bottom, .tabular-table td.valign-bottom, .tabular-table thead th.valign-bottom { vertical-align: bottom; }",
     sprintf(
       ".tabular-footnote { font-size: %gpt; color: #495057; margin: .25rem 0; }",
       fs
