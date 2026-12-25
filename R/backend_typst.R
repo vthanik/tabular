@@ -1118,21 +1118,19 @@ backend_typst <- function(grid, file) {
   }
   ncol_data <- ncol(cells_text)
   col_names_vis <- col_names_vis %||% rep(NA_character_, ncol_data)
-  if (is.null(cells_indent)) {
-    cells_indent <- matrix(0L, nrow = nrow_data, ncol = ncol_data)
-  }
-  is_header_row <- is_header_row %||% rep(FALSE, nrow_data)
-  is_blank_row <- is_blank_row %||% rep(FALSE, nrow_data)
-  indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
-  indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_pt_per_level <- .indent_native_pt_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
-  body <- .body_text(
+  body <- .body_layout(
     cells_text,
     cells_ast,
+    cols,
+    col_names_vis,
+    cells_style,
     cells_indent,
     is_header_row,
-    indent_unit
+    is_blank_row,
+    keep_with_next,
+    preset
   )
   rows_stroke <- .typst_stroke(rows_triple)
   # Per-column CONTENT width in pt (track width minus the horizontal
@@ -1175,49 +1173,44 @@ backend_typst <- function(grid, file) {
         rows_stroke
       )
     }
-    if (isTRUE(is_blank_row[[i]])) {
+    row <- body$rows[[i]]
+    first <- row$cells[[1L]]
+    if (row$kind == "blank") {
       # Blank separator row: one spanning cell whose hidden strut keeps
       # the row at exactly one text-line height. The stripe fill stamped
       # on the row's style nodes shades it (typst improves on the LaTeX
       # backend, whose text-colorbox stripe cannot reach an empty row).
-      bg <- if (!is.null(cells_style)) {
-        .typst_fill(cells_style[[i, 1L]])
-      } else {
-        NULL
-      }
-      first_node <- if (!is.null(cells_style)) cells_style[[i, 1L]] else NULL
       lines[[2L * i]] <- sprintf(
         "  %s%s,",
         row_leads[[i]],
         .typst_cell(
           "#hide[X]",
           colspan = if (ncol_data > 1L) ncol_data else NULL,
-          fill = bg,
-          stroke = .typst_cell_stroke(first_node)
+          fill = .typst_fill(first$node),
+          stroke = .typst_cell_stroke(first$node)
         )
       )
       next
     }
-    if (isTRUE(is_header_row[[i]])) {
+    if (row$kind == "group") {
       lines[[2L * i]] <- .typst_group_header_row(
+        first,
         body,
-        cells_style,
-        cells_indent,
         i,
-        ncol_data,
         indent_pt_per_level,
         body_valign,
         ws_preserve,
         row_lead = row_leads[[i]],
-        padding = if (!is.na(body$host[[i]])) {
-          own_padding(i, col_names_vis[[body$host[[i]]]])
+        padding = if (!is.na(first$col)) {
+          own_padding(i, col_names_vis[[first$col]])
         }
       )
       next
     }
     cells <- vapply(
-      seq_len(ncol_data),
-      function(j) {
+      row$cells,
+      function(cell) {
+        j <- cell$col
         raw <- cells_text[i, j]
         nm <- col_names_vis[[j]]
         own <- own_padding(i, nm)[c("left", "right", "top", "bottom")]
@@ -1234,12 +1227,7 @@ backend_typst <- function(grid, file) {
         )
         # Carry the depth as native left padding (`#pad(left:)` indents
         # wrapped continuation lines too, the SAS PADDINGLEFT contract).
-        depth <- cells_indent[i, j]
-        indent_pt <- if (isTRUE(depth > 0L) && !is.na(raw)) {
-          indent_pt_per_level * depth
-        } else {
-          0
-        }
+        indent_pt <- indent_pt_per_level * cell$depth
         raw <- body$text[i, j]
         rich <- body$rich[[i, j]]
         # Edge decimal padding (U+00A0 runs from `engine_decimal()`) is
@@ -1278,11 +1266,7 @@ backend_typst <- function(grid, file) {
           }
           .render_typst_inline(rich, preserve = ws_preserve)
         }
-        sn <- if (is.character(nm) && !is.na(nm)) {
-          .cell_style_at(cells_style, i, nm)
-        } else {
-          style_node()
-        }
+        sn <- cell$node
         wrapped <- .typst_wrap_text_props(text, sn)
         wrapped <- .typst_indent_wrap(wrapped, indent_pt)
         .typst_cell(
@@ -1343,48 +1327,34 @@ backend_typst <- function(grid, file) {
 # (stamped by `.stamp_group_headers()`): NA bold == bold (default),
 # `isFALSE` == off. Band-depth indent rides `#pad(left:)`.
 .typst_group_header_row <- function(
+  cell,
   body,
-  cells_style,
-  cells_indent,
   i,
-  ncol_data,
   indent_pt_per_level,
   body_valign,
   ws_preserve,
   row_lead = "",
   padding = NULL
 ) {
-  host_idx <- body$host[[i]]
-  header_indent_pt <- 0
-  if (!is.na(host_idx)) {
-    header_depth <- cells_indent[i, host_idx]
-    if (isTRUE(header_depth > 0L) && indent_pt_per_level > 0) {
-      header_indent_pt <- indent_pt_per_level * header_depth
-    }
-  }
-  host_node <- if (!is.null(cells_style) && !is.na(host_idx)) {
-    cells_style[[i, host_idx]]
-  } else {
-    NULL
-  }
-  label <- if (is.na(host_idx)) {
+  host_node <- cell$node
+  label <- if (is.na(cell$col)) {
     ""
-  } else if (is.null(body$rich[[i, host_idx]])) {
-    .typst_escape_cell(body$text[i, host_idx], preserve = ws_preserve)
+  } else if (is.null(body$rich[[i, cell$col]])) {
+    .typst_escape_cell(body$text[i, cell$col], preserve = ws_preserve)
   } else {
-    .render_typst_inline(body$rich[[i, host_idx]], preserve = ws_preserve)
+    .render_typst_inline(body$rich[[i, cell$col]], preserve = ws_preserve)
   }
-  if (!(is_style_node(host_node) && isTRUE(host_node@bold == FALSE))) {
+  if (!isFALSE(host_node@bold)) {
     label <- paste0("#text(weight: \"bold\")[", label, "]")
   }
   label <- .typst_wrap_text_props(label, host_node)
-  label <- .typst_indent_wrap(label, header_indent_pt)
+  label <- .typst_indent_wrap(label, indent_pt_per_level * cell$depth)
   sprintf(
     "  %s%s,",
     row_lead,
     .typst_cell(
       label,
-      colspan = if (ncol_data > 1L) ncol_data else NULL,
+      colspan = if (cell$span > 1L) cell$span else NULL,
       align = paste(
         .typst_halign(.surface_halign(host_node, "left")),
         "+",

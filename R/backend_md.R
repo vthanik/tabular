@@ -822,19 +822,19 @@ backend_md <- function(grid, file) {
     return(character())
   }
   ncols <- ncol(cells_text)
-  is_header_row <- is_header_row %||% rep(FALSE, nrow_data)
-  is_blank_row <- is_blank_row %||% rep(FALSE, nrow_data)
-  if (is.null(cells_indent)) {
-    cells_indent <- matrix(0L, nrow = nrow_data, ncol = ncols)
-  }
   indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
   indent_unit_text <- .indent_text_unit(indent_size)
   ws_preserve <- .preset_ws_preserve(preset)
   # GFM has no indent of its own, so the engine's spaces stay in the text.
-  body <- .body_text(
+  body <- .body_layout(
     cells_text,
     cells_ast,
+    col_names = colnames(cells_style),
+    cells_style = cells_style,
+    cells_indent = cells_indent,
     is_header_row = is_header_row,
+    is_blank_row = is_blank_row,
+    preset = preset,
     strip = FALSE
   )
   markup <- .cell_markup(
@@ -855,27 +855,18 @@ backend_md <- function(grid, file) {
       # prepend `&nbsp;` repeats BEFORE the bold markers so nested
       # bands render visibly nested in markdown -- the only backend
       # without native padding-left support.
-      if (isTRUE(is_blank_row[[i]])) {
+      row <- body$rows[[i]]
+      first <- row$cells[[1L]]
+      if (row$kind == "blank") {
         return(.md_pipe_row(rep("&nbsp;", ncols)))
       }
-      if (isTRUE(is_header_row[[i]])) {
-        host_idx <- body$host[[i]]
-        header_prefix <- ""
-        if (!is.na(host_idx) && nzchar(indent_unit_text)) {
-          header_depth <- cells_indent[i, host_idx]
-          if (isTRUE(header_depth > 0L)) {
-            header_prefix <- strrep(indent_unit_text, header_depth)
-          }
-        }
+      if (row$kind == "group") {
+        header_prefix <- strrep(indent_unit_text, first$depth)
         # Group-header weight + emphasis from the host cell's stamped
         # style_node: NA bold == bold (default `**`), `isFALSE` == off;
         # italic adds `*`. GFM cannot represent colour / background /
         # font, so those degrade with a one-shot fidelity warning.
-        host_node <- if (!is.null(cells_style) && !is.na(host_idx)) {
-          cells_style[[i, host_idx]]
-        } else {
-          NULL
-        }
+        host_node <- first$node
         .md_warn_dropped_text_props(host_node, "group header")
         # The indent prefix rides OUTSIDE the emphasis markers as
         # `&nbsp;`: whitespace directly inside `**` violates
@@ -887,20 +878,17 @@ backend_md <- function(grid, file) {
         first_cell <- paste0(
           header_prefix,
           .md_emphasize(
-            if (is.na(host_idx)) "" else markup[[i, host_idx]],
+            if (is.na(first$col)) "" else markup[[i, first$col]],
             host_node
           )
         )
         return(.md_pipe_row(c(first_cell, rep("&nbsp;", ncols - 1L))))
       }
-      cells <- markup[i, ]
-      if (.is_style_grid(cells_style)) {
-        cells <- vapply(
-          seq_len(ncols),
-          \(j) .md_emphasize(cells[[j]], cells_style[[i, j]], FALSE),
-          character(1L)
-        )
-      }
+      cells <- vapply(
+        row$cells,
+        \(cell) .md_emphasize(markup[[i, cell$col]], cell$node, FALSE),
+        character(1L)
+      )
       .md_pipe_row(cells)
     },
     character(1L)

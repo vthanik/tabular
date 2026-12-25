@@ -1715,43 +1715,24 @@ backend_latex <- function(grid, file) {
   }
   ncol_data <- ncol(cells_text)
   col_names_vis <- col_names_vis %||% rep(NA_character_, ncol_data)
-  # Default the indent sidecar + row-type flags to no-op shape so any
-  # caller that bypasses the engine still works.
-  if (is.null(cells_indent)) {
-    cells_indent <- matrix(0L, nrow = nrow_data, ncol = ncol_data)
-  }
-  is_header_row <- is_header_row %||% rep(FALSE, nrow_data)
-  is_blank_row <- is_blank_row %||% rep(FALSE, nrow_data)
-  # `keep_with_next[[i]]` TRUE -> glue row i to row i+1 with the `\\*`
-  # no-break terminator; FALSE -> plain `\\` (tabularray may break here).
-  # NULL default = all-FALSE, i.e. let tabularray paginate freely. This
-  # DIFFERS from the RTF backend's all-TRUE legacy fallback: under native
-  # pagination LaTeX must not glue every row (that would forbid every
-  # page break and overflow). The panel renderer supplies the engine's
-  # per-rendered-row keep mask.
-  keep_vec <- if (is.null(keep_with_next)) {
-    rep(FALSE, nrow_data)
-  } else {
-    vapply(
-      seq_len(nrow_data),
-      function(r) isTRUE(keep_with_next[[r]]),
-      logical(1L)
-    )
-  }
-  row_term <- function(i) if (isTRUE(keep_vec[[i]])) " \\\\*" else " \\\\"
+  # `\\*` glues the row to the next one; after `\\` tabularray may break
+  # the page.
+  row_term <- function(i) if (body$rows[[i]]$keep) " \\\\*" else " \\\\"
   # Per-level native padding in `pt` (LaTeX's tabularray takes pt for
-  # `leftsep+=`). `.indent_native_pt_per_level()` is the single source
-  # of truth shared with the leading-space strip below.
-  indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
-  indent_unit <- nchar(.indent_text_unit(indent_size))
+  # `leftsep+=`).
   indent_pt_per_level <- .indent_native_pt_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
-  body <- .body_text(
+  body <- .body_layout(
     cells_text,
     cells_ast,
+    cols,
+    col_names_vis,
+    cells_style,
     cells_indent,
     is_header_row,
-    indent_unit
+    is_blank_row,
+    keep_with_next,
+    preset
   )
   own_padding <- .own_padding(cells_style, preset)
   table_pad <- if (is_preset_spec(preset)) {
@@ -1769,11 +1750,11 @@ backend_latex <- function(grid, file) {
       # spanning cell mirroring the subgroup-banner shape — tabularray
       # requires (N-1) trailing `&` placeholders so the column count
       # stays consistent with the rest of the body.
-      if (isTRUE(is_blank_row[[i]])) {
+      row <- body$rows[[i]]
+      first <- row$cells[[1L]]
+      if (row$kind == "blank") {
         # The blank separator carries the stripe fill on its style.
-        fill <- if (!is.null(cells_style)) {
-          .latex_fill_key(cells_style[[i, 1L]])
-        }
+        fill <- .latex_fill_key(first$node)
         return(paste0(
           if (!is.null(fill)) {
             paste(rep(.latex_setcell(fill), ncol_data), collapse = " & ")
@@ -1785,36 +1766,19 @@ backend_latex <- function(grid, file) {
           row_term(i)
         ))
       }
-      if (isTRUE(is_header_row[[i]])) {
-        host_idx <- body$host[[i]]
+      if (row$kind == "group") {
+        host_idx <- first$col
         # Band-depth indent on the spanning cell via a `\leftskip`
         # group around the label (NOT `leftsep`, which is a column key
         # tabularray rejects inside `\SetCell` -> "Undefined color").
         # `\leftskip` indents wrapped continuation lines too (SAS
         # PADDINGLEFT contract). Band-1 (depth 0) gets the bare label.
-        header_indent_pt <- 0
-        if (!is.na(host_idx)) {
-          header_depth <- cells_indent[i, host_idx]
-          if (isTRUE(header_depth > 0L) && indent_pt_per_level > 0) {
-            header_indent_pt <- indent_pt_per_level * header_depth
-          }
-        }
         # Group-header weight + text props come from the host cell's
         # resolved style_node (stamped by `.stamp_group_headers()`):
         # NA bold == bold (default), `isFALSE` == off. Same idiom as the
         # subgroup banner above.
-        host_node <- if (!is.null(cells_style) && !is.na(host_idx)) {
-          cells_style[[i, host_idx]]
-        } else {
-          NULL
-        }
-        bold_open <- if (
-          is_style_node(host_node) && isTRUE(host_node@bold == FALSE)
-        ) {
-          ""
-        } else {
-          "\\textbf{"
-        }
+        host_node <- first$node
+        bold_open <- if (isFALSE(host_node@bold)) "" else "\\textbf{"
         bold_close <- if (identical(bold_open, "")) "" else "}"
         label <- .latex_wrap_text_props(
           paste0(
@@ -1824,7 +1788,7 @@ backend_latex <- function(grid, file) {
           ),
           .without_fill(host_node)
         )
-        label <- .latex_indent_wrap(label, header_indent_pt)
+        label <- .latex_indent_wrap(label, indent_pt_per_level * first$depth)
         padding <- if (is.na(host_idx)) {
           .node_padding(style_node())
         } else {
@@ -1859,30 +1823,23 @@ backend_latex <- function(grid, file) {
         ))
       }
       cells <- vapply(
-        seq_len(ncol_data),
-        function(j) {
+        row$cells,
+        function(cell) {
           # The indent rides a `\leftskip` group around the cell content, so
           # wrapped continuation lines are indented too (SAS PADDINGLEFT
           # contract); `\SetCell{leftsep+=}` is invalid tabularray and
           # breaks the PDF compile.
-          depth <- cells_indent[i, j]
-          indent_pt <- if (isTRUE(depth > 0L) && !is.na(cells_text[i, j])) {
-            indent_pt_per_level * depth
-          } else {
-            0
-          }
-          nm <- col_names_vis[[j]]
-          sn <- if (is.character(nm) && !is.na(nm)) {
-            .cell_style_at(cells_style, i, nm)
-          } else {
-            style_node()
-          }
-          wrapped <- .latex_wrap_text_props(markup[[i, j]], .without_fill(sn))
+          sn <- cell$node
+          wrapped <- .latex_wrap_text_props(
+            markup[[i, cell$col]],
+            .without_fill(sn)
+          )
           paste0(
             .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
             .latex_margin_wrap(
-              .latex_indent_wrap(wrapped, indent_pt),
-              own_padding(i, nm)[c("left", "right")] - table_pad
+              .latex_indent_wrap(wrapped, indent_pt_per_level * cell$depth),
+              own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
+                table_pad
             )
           )
         },

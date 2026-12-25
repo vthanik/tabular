@@ -1694,6 +1694,14 @@ backend_docx <- function(grid, file) {
   )
 }
 
+.docx_indent_token <- function(depth, twips_per_level) {
+  if (depth > 0L && twips_per_level > 0L) {
+    sprintf("<w:ind w:left=\"%d\"/>", twips_per_level * depth)
+  } else {
+    ""
+  }
+}
+
 # Render the body rows for every page in `grid@pages`. Returns a
 # character vector of `<w:tr>` strings. Cell text is the post-
 # engine_decimal flat string (`cells_text`). Per-cell alignment
@@ -1717,10 +1725,7 @@ backend_docx <- function(grid, file) {
   body_borders = NULL,
   emit_banner = TRUE
 ) {
-  col_specs <- lapply(col_names_vis, function(nm) cols[[nm]])
   n_cols_vis <- length(col_names_vis)
-  indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
-  indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_twips_per_level <- .indent_native_twips_per_level(preset)
   out <- list()
   prev_subgroup_index <- NULL
@@ -1752,23 +1757,22 @@ backend_docx <- function(grid, file) {
       prev_subgroup_index <- sg_index
     }
     ct <- page$cells_text
-    cs_mat <- page$cells_style
-    cells_indent <- page$cells_indent
     nrows <- nrow(ct)
     if (is.null(nrows) || nrows == 0L) {
       next
     }
-    if (is.null(cells_indent)) {
-      cells_indent <- matrix(0L, nrow = nrows, ncol = n_cols_vis)
-    }
-    is_header_row_vec <- page$is_header_row %||% rep(FALSE, nrows)
-    is_blank_row_vec <- page$is_blank_row %||% rep(FALSE, nrows)
-    body <- .body_text(
+    body <- .body_layout(
       ct,
       page$cells_ast,
-      cells_indent,
-      is_header_row_vec,
-      indent_unit
+      cols,
+      col_names_vis,
+      page$cells_style,
+      page$cells_indent,
+      page$is_header_row,
+      page$is_blank_row,
+      page$keep_with_next,
+      preset,
+      glue = TRUE
     )
     cell_runs <- function(i, j, rpr) {
       ast <- body$rich[[i, j]]
@@ -1783,7 +1787,9 @@ backend_docx <- function(grid, file) {
     span_total_twips <- sum(as.integer(widths_twips))
     page_rows <- vector("list", nrows)
     for (i in seq_len(nrows)) {
-      if (isTRUE(is_blank_row_vec[[i]])) {
+      row <- body$rows[[i]]
+      first <- row$cells[[1L]]
+      if (row$kind == "blank") {
         # Merged full-width cell: both frame edges ride this single cell,
         # plus the stripe fill stamped onto the row's node (so the zebra
         # band stays continuous across the gap). `<w:shd>` follows
@@ -1792,9 +1798,7 @@ backend_docx <- function(grid, file) {
           .docx_frame_edge("left", body_borders),
           .docx_frame_edge("right", body_borders)
         )
-        blank_shd <- .docx_shd_from_style(
-          tryCatch(cs_mat[[i, 1L]], error = function(e) NULL)
-        )
+        blank_shd <- .docx_shd_from_style(first$node)
         page_rows[[i]] <- c(
           paste0(
             "<w:tr><w:trPr><w:cantSplit/></w:trPr>",
@@ -1811,34 +1815,21 @@ backend_docx <- function(grid, file) {
         )
         next
       }
-      if (isTRUE(is_header_row_vec[[i]])) {
-        host_idx <- body$host[[i]]
+      if (row$kind == "group") {
+        host_idx <- first$col
         # Band-depth padding on the header paragraph via
         # `<w:ind w:left="N"/>` (twips) BEFORE `<w:jc>`. Band-1
         # (depth 0) emits no `<w:ind>`; band-2+ stamps the cell-side
         # left indent so the band-N header sits visibly nested under
         # band-(N-1).
-        header_ind_tok <- ""
-        if (!is.na(host_idx)) {
-          header_depth <- cells_indent[i, host_idx]
-          if (
-            isTRUE(header_depth > 0L) &&
-              indent_twips_per_level > 0L
-          ) {
-            header_ind_tok <- sprintf(
-              "<w:ind w:left=\"%d\"/>",
-              indent_twips_per_level * header_depth
-            )
-          }
-        }
+        header_ind_tok <- .docx_indent_token(
+          first$depth,
+          indent_twips_per_level
+        )
         # Group-header weight + text props from the host cell's stamped
         # style_node: NA bold == bold (default), `isFALSE` == off. The
         # run-property builder is shared with the subgroup banner.
-        host_node <- if (!is.null(page$cells_style) && !is.na(host_idx)) {
-          page$cells_style[[i, host_idx]]
-        } else {
-          NULL
-        }
+        host_node <- first$node
         rpr_inner <- .docx_rPr_from_style(
           host_node,
           preset,
@@ -1877,15 +1868,7 @@ backend_docx <- function(grid, file) {
         # .at = cells_group_headers())` lands on the host node; fall
         # back to "left" (the historical default) when unset. Mirrors
         # the subgroup-banner resolution below.
-        header_halign <- if (
-          is_style_node(host_node) &&
-            length(host_node@halign) == 1L &&
-            !is.na(host_node@halign)
-        ) {
-          host_node@halign
-        } else {
-          "left"
-        }
+        header_halign <- .surface_halign(host_node, "left")
         header_jc_tok <- .docx_align_token(header_halign)
         page_rows[[i]] <- c(
           paste0(
@@ -1918,29 +1901,15 @@ backend_docx <- function(grid, file) {
       # keep_together groups glue fully, section headers glue to their
       # following row, blanks break freely. Only those rows get the
       # token, so an un-paginated table flows and breaks naturally
-      # instead of Word forcing the whole body onto one page. Fallback
-      # (NULL mask, e.g. a hand-built grid) glues every row but the
-      # last, the legacy single-page behaviour.
-      kwn <- page$keep_with_next
-      keep_row <- if (is.null(kwn) || length(kwn) < i) {
-        i < nrows
-      } else {
-        isTRUE(kwn[[i]])
-      }
-      keep_next_tok <- if (keep_row) "<w:keepNext/>" else ""
+      # instead of Word forcing the whole body onto one page.
+      keep_next_tok <- if (row$keep) "<w:keepNext/>" else ""
       cells <- vapply(
-        seq_along(col_names_vis),
-        function(j) {
-          style <- if (is.matrix(cs_mat) || is.list(cs_mat)) {
-            tryCatch(cs_mat[[i, j]], error = function(e) NULL)
-          } else {
-            NULL
-          }
-          cs <- col_specs[[j]]
-          halign <- .effective_body_halign(style, cs)
-          valign <- .effective_body_valign(style, cs)
-          align_tok <- .docx_align_token(halign)
-          valign_tok <- .docx_valign_token(valign)
+        row$cells,
+        function(cell) {
+          j <- cell$col
+          style <- cell$node
+          align_tok <- .docx_align_token(cell$halign)
+          valign_tok <- .docx_valign_token(cell$valign)
           tc_pr <- .docx_tcPr_inject_valign(
             .docx_tcPr_from_style(
               style,
@@ -1963,19 +1932,7 @@ backend_docx <- function(grid, file) {
           # Per-cell native left indent: `<w:ind w:left="N"/>` inside
           # `<w:pPr>` BEFORE `<w:jc>`, so wrapped continuation lines align
           # with the indented baseline.
-          depth <- cells_indent[i, j]
-          ind_tok <- if (
-            isTRUE(depth > 0L) &&
-              indent_twips_per_level > 0L &&
-              !is.na(ct[i, j])
-          ) {
-            sprintf(
-              "<w:ind w:left=\"%d\"/>",
-              indent_twips_per_level * depth
-            )
-          } else {
-            ""
-          }
+          ind_tok <- .docx_indent_token(cell$depth, indent_twips_per_level)
           paste0(
             "<w:tc>",
             tc_pr,

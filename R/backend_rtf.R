@@ -1882,50 +1882,31 @@ backend_rtf <- function(grid, file) {
     return(character())
   }
 
-  col_specs <- lapply(col_names_vis, function(nm) cols[[nm]])
   trgaph <- .rtf_body_trgaph(cells_style, preset)
   cf_tok <- .rtf_body_cf_token(cells_style, colors)
-  # Engine sidecar + row-type flags default to no-op shape for any
-  # caller that bypasses as_grid.
   ncol_data <- length(col_names_vis)
-  if (is.null(cells_indent)) {
-    cells_indent <- matrix(0L, nrow = nrow_data, ncol = ncol_data)
-  }
-  is_header_row <- is_header_row %||% rep(FALSE, nrow_data)
-  is_blank_row <- is_blank_row %||% rep(FALSE, nrow_data)
-  indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
-  indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_twips_per_level <- .indent_native_twips_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
-  body <- .body_text(
+  # The keep mask (`.attach_keep_with_next()`) tells Word which rows must
+  # not break apart. A grid built by hand has none and glues every row.
+  body <- .body_layout(
     cells_text,
     cells_ast,
+    cols,
+    col_names_vis,
+    cells_style,
     cells_indent,
     is_header_row,
-    indent_unit
+    is_blank_row,
+    keep_with_next,
+    preset,
+    glue = TRUE
   )
   markup <- .cell_markup(
     body,
     \(x) .rtf_escape_cell(x, preserve = ws_preserve),
     \(ast) .render_rtf_inline(ast, ws_preserve, colors, fonts)
   )
-
-  # Group-aware keep mask (per rendered row). Under native pagination the
-  # `keep_with_next` vector (built in `.attach_keep_with_next`) is what
-  # tells Word which rows must NOT break apart: keep_together groups glue
-  # fully, oversized groups protect only their orphan/widow edges,
-  # section headers glue to their following row, blanks break freely.
-  # Fallback (NULL, e.g. a hand-built grid) glues every row but the last,
-  # the legacy single-page behaviour.
-  keep_vec <- if (is.null(keep_with_next)) {
-    c(rep(TRUE, max(0L, nrow_data - 1L)), FALSE)[seq_len(nrow_data)]
-  } else {
-    vapply(
-      seq_len(nrow_data),
-      function(r) isTRUE(keep_with_next[[r]]),
-      logical(1L)
-    )
-  }
 
   # Borderless prelude shared by synthesised section-header / blank rows.
   blank_prelude <- paste0(
@@ -1937,20 +1918,17 @@ backend_rtf <- function(grid, file) {
 
   out <- vector("list", nrow_data)
   for (r in seq_len(nrow_data)) {
-    keep_row <- keep_vec[[r]]
+    row <- body$rows[[r]]
+    first <- row$cells[[1L]]
+    keep_row <- row$keep
     keepn_tok <- if (keep_row) "\\keepn" else ""
 
-    if (isTRUE(is_blank_row[[r]])) {
+    if (row$kind == "blank") {
       # Blank-gap row: a full-width merged row so it keeps the body
       # column grid (a single trailing \cellx would desync the table).
       # The stripe fill stamped onto the row's node shades the merged
       # cell so the zebra band stays continuous across the gap.
-      blank_node <- if (!is.null(cells_style)) {
-        tryCatch(cells_style[[r, 1L]], error = function(e) NULL)
-      } else {
-        NULL
-      }
-      blank_shd <- .rtf_cell_shading(blank_node, colors)
+      blank_shd <- .rtf_cell_shading(first$node, colors)
       out[[r]] <- .rtf_merged_row(
         # `\plain` resets to the RTF 12pt default; re-emit the preset body
         # size so the blank-gap line matches the body height (mirrors the
@@ -1971,31 +1949,18 @@ backend_rtf <- function(grid, file) {
       )
       next
     }
-    if (isTRUE(is_header_row[[r]])) {
-      host_idx <- body$host[[r]]
+    if (row$kind == "group") {
+      host_idx <- first$col
       # Band-depth padding on the header-row paragraph via `\liN`
       # (twips). Band-1 (depth 0) -> no `\li`; band-2+ -> `\liN` BEFORE
       # the alignment token so RTF readers honour the cell-side indent.
-      header_li_tok <- ""
-      if (!is.na(host_idx)) {
-        header_depth <- cells_indent[r, host_idx]
-        if (isTRUE(header_depth > 0L) && indent_twips_per_level > 0L) {
-          header_li_tok <- sprintf(
-            "\\li%d",
-            indent_twips_per_level * header_depth
-          )
-        }
-      }
+      header_li_tok <- .rtf_indent_token(first$depth, indent_twips_per_level)
       # Group-header weight + text props from the host cell's stamped
       # style_node: NA bold == bold (default), `isFALSE` == off. Mirrors
       # the subgroup-banner idiom (chrome text props + cell shading);
       # `skip = "bold"` defers the weight to the explicit `bold_open`
       # gate so there is no double `\b`.
-      host_node <- if (!is.null(cells_style) && !is.na(host_idx)) {
-        cells_style[[r, host_idx]]
-      } else {
-        NULL
-      }
+      host_node <- first$node
       host_props <- .rtf_chrome_text_props(
         host_node,
         colors,
@@ -2049,13 +2014,11 @@ backend_rtf <- function(grid, file) {
     cell_bodies <- character(ncol_data)
     is_last_row <- (r == nrow_data)
     trkeep_tok <- if (keep_row) "\\trkeep" else ""
-    for (i in seq_along(col_names_vis)) {
-      sn <- .cell_style_at(cells_style, r, col_names_vis[[i]])
-      col <- col_specs[[i]]
-      halign <- .effective_body_halign(sn, col)
-      valign <- .effective_body_valign(sn, col)
-      align_tok <- .rtf_align_token(halign)
-      valign_tok <- .rtf_valign_token(valign)
+    for (cell in row$cells) {
+      i <- cell$col
+      sn <- cell$node
+      align_tok <- .rtf_align_token(cell$halign)
+      valign_tok <- .rtf_valign_token(cell$valign)
       # Backend default per-side borders for a body cell: top and left
       # and right are clear; bottom carries the closing solid rule only
       # on the table's final rendered row (the canonical
@@ -2081,16 +2044,7 @@ backend_rtf <- function(grid, file) {
       # the alignment token. RTF readers honour `\li` as the cell-side left
       # indent, so wrapped continuation lines inside a narrow column
       # align with the indented baseline.
-      depth <- cells_indent[r, i]
-      li_tok <- if (
-        isTRUE(depth > 0L) &&
-          indent_twips_per_level > 0L &&
-          !is.na(cells_text[r, i])
-      ) {
-        sprintf("\\li%d", indent_twips_per_level * depth)
-      } else {
-        ""
-      }
+      li_tok <- .rtf_indent_token(cell$depth, indent_twips_per_level)
       text_props <- .rtf_cell_text_props(sn, colors, fonts)
       cell_bodies[[i]] <- paste0(
         "\\pard\\plain\\intbl ",
@@ -2242,6 +2196,14 @@ backend_rtf <- function(grid, file) {
     }
   }
   paste(out, collapse = "")
+}
+
+.rtf_indent_token <- function(depth, twips_per_level) {
+  if (depth > 0L && twips_per_level > 0L) {
+    sprintf("\\li%d", twips_per_level * depth)
+  } else {
+    ""
+  }
 }
 
 .rtf_align_token <- function(align) {
