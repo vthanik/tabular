@@ -294,7 +294,7 @@ engine_group_display <- function(
     # One-row groups (single `section` band only). When the row's own label
     # says the same as the group, or nothing, heading and row merge into one
     # flush-left row that shows the group label and keeps any
-    # `cells_group_headers()` styling through `singleton_meta`. A row with
+    # `group` styling through `singleton_meta`. A row with
     # another label gets a heading like any group, so no text is lost.
     # An empty / NA group value prints no heading: its rows stay flush left
     # with their own labels.

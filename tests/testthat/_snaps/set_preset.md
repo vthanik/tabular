@@ -22,7 +22,7 @@
       set_preset(house, font_size = 8)
     Condition
       Error:
-      ! Pass `new` OR knobs / `.template` / `.style` / `.reset`, not both.
+      ! Pass `new` OR knobs / `.reset`, not both.
       i Wholesale install, `set_preset(spec)`.
       i Knob update, `set_preset(font_size = 10)`.
       i Restore saved, `set_preset(old)` after `old <- set_preset(...)`.

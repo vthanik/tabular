@@ -104,11 +104,9 @@ backend_html <- function(grid, file) {
   meta <- grid@metadata
   doc_title <- .html_doc_title(meta)
   cs <- meta$chrome_style %||% chrome_style()
-  # HTML is continuous (no separate footnote section), so it folds
-  # `footnoterule` into the `bottomrule`: whichever is active becomes
-  # the table's bottom edge. bottomrule wins; when it is off and
-  # footnoterule is on, footnoterule supplies the bottom rule so a
-  # closing rule still appears.
+  # HTML has no page foot, so a table without a bottom rule takes the rule
+  # above the footnotes as its own. A table that has one keeps it, and the
+  # other rule is drawn on the footnotes.
   body_borders <- meta$body_borders %||% list()
   .bottom <- body_borders[["outer_bottom"]]
   .foot <- .chrome_border_at(cs, "footer_top")
@@ -118,11 +116,14 @@ backend_html <- function(grid, file) {
       !identical(.foot$style, "none")
   ) {
     body_borders[["outer_bottom"]] <- .foot
+    foot_top <- NULL
     # Stamp the folded rule onto the last data row's cells so the
     # per-cell inline border agrees with the `tbody tr:last-child` CSS
     # rule; otherwise the `bottomrule = "none"` clear leaves inline
     # `border-bottom: none`, and inline specificity defeats the fold.
     pages <- .html_stamp_last_row_bottom(pages, .foot)
+  } else {
+    foot_top <- .foot
   }
 
   # On-screen chrome — semantic HTML5 `<header>` above the document
@@ -190,12 +191,12 @@ backend_html <- function(grid, file) {
   footnote_block <- .render_html_footnote_block(
     meta$footnotes_ast,
     preset = preset,
-    cs = cs
+    cs = cs,
+    top = foot_top
   )
   # Blank line(s) above the footnotes: the footer surface's
-  # `blank_above` (via `style(.at = cells_footnotes())`) wins, else the
-  # `body_to_footnote` spacing gap. Stands in for the bottomrule when
-  # `preset_minimal()` drops it.
+  # `blank_above` (via `style(part = "footnote")`) wins, else the
+  # `body_to_footnote` spacing gap.
   if (length(footnote_block) > 0L) {
     foot_blank_above <- .chrome_blank_count(
       cs,
@@ -396,7 +397,12 @@ backend_html <- function(grid, file) {
 
   # Render the footnote block with its leading blank-line pad, or nothing.
   foot_block <- function(footnotes_ast) {
-    fn <- .render_html_footnote_block(footnotes_ast, preset = preset, cs = cs)
+    fn <- .render_html_footnote_block(
+      footnotes_ast,
+      preset = preset,
+      cs = cs,
+      top = .chrome_border_at(cs, "footer_top")
+    )
     if (length(fn) > 0L) {
       c(rep(blank_p, pad_foot_above), fn)
     } else {
@@ -536,7 +542,7 @@ backend_html <- function(grid, file) {
   # space-between) instead of reserving a blank centre third that wraps
   # the left content (Thread E). Per-slot alignment classes
   # (`-left/-center/-right`) are kept. Each populated slot also carries
-  # its own text-prop style from `cells_pagehead(slot = ...)` (Thread G).
+  # its own text-prop style from `style(cols =, part = "pagehead")` (Thread G).
   slot_divs <- character()
   for (slot_name in .page_band_slots) {
     slot_asts <- band[[slot_name]]
@@ -563,7 +569,7 @@ backend_html <- function(grid, file) {
       )
     )
   }
-  # Band rule: `style(border_bottom = brdr(), .at = cells_pagehead())`
+  # Band rule: `style(border_bottom = brdr(), part = "pagehead")`
   # (or `border_top` on the footer) draws a rule under the page header /
   # above the page footer, from the chrome border region (Thread G). Off
   # by default (galley parity), so the default band stays borderless.
@@ -740,19 +746,20 @@ backend_html <- function(grid, file) {
 .render_html_footnote_block <- function(
   footnotes_ast,
   preset = NULL,
-  cs = NULL
+  cs = NULL,
+  top = NULL
 ) {
-  # Footnote borders ride the block edges. `top` is already drawn by
-  # the `footer_top` region (the separator rule above the block), so
-  # it is skipped here to keep that side single-channel; `bottom` /
-  # `left` / `right` come from the surface node.
+  # The caller passes the rule above the block (`top`), or NULL when the
+  # table has taken it as its bottom rule. The other sides come from the
+  # surface node.
   .render_html_chrome_block(
     footnotes_ast,
     surface = "footer",
     class = "tabular-footnote",
     skip = "top",
     preset = preset,
-    cs = cs
+    cs = cs,
+    top = top
   )
 }
 
@@ -768,18 +775,19 @@ backend_html <- function(grid, file) {
   class,
   skip = character(),
   preset = NULL,
-  cs = NULL
+  cs = NULL,
+  top = NULL
 ) {
   n <- length(ast)
   if (n == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, surface)
-  surface_style <- .html_chrome_inline_style(surface_node)
   ws_preserve <- .preset_ws_preserve(preset)
   vapply(
     seq_len(n),
     function(i) {
+      surface_node <- .chrome_line_node(cs, surface, i)
+      surface_style <- .html_chrome_inline_style(surface_node)
       halign <- .surface_halign(surface_node)
       cls <- class
       if (length(halign) == 1L && !is.na(halign)) {
@@ -790,7 +798,10 @@ backend_html <- function(grid, file) {
       }
       line_style <- .html_merge_style_attr(
         surface_style,
-        .html_chrome_block_border_decls(surface_node, i, n, skip = skip)
+        c(
+          if (i == 1L) .html_border_decl("top", top),
+          .html_chrome_block_border_decls(surface_node, i, n, skip = skip)
+        )
       )
       sprintf(
         "<p class=\"%s\"%s>%s</p>",
@@ -938,7 +949,7 @@ backend_html <- function(grid, file) {
       page$subgroup_line_ast,
       n_cols = length(col_names_visible),
       preset = preset,
-      cs = cs,
+      cs = .subgroup_cs(cs, page),
       # No per-arm N row to carry the closing rule -> the banner carries it.
       closing = !has_bign
     )
@@ -1236,14 +1247,26 @@ backend_html <- function(grid, file) {
             } else {
               ""
             }
-            align <- .html_align_class(run$node@halign)
+            align <- c(
+              .html_align_class(run$node@halign),
+              .html_valign_class(run$node@valign)
+            )
+            align <- paste0(
+              " ",
+              align[nzchar(align)],
+              collapse = "",
+              recycle0 = TRUE
+            )
             sprintf(
               "<th colspan=\"%d\" class=\"tabular-band%s%s\"%s>%s</th>",
               span,
               modifier,
-              if (nzchar(align)) paste0(" ", align) else "",
+              align,
               surface_style,
-              .html_highlight(.html_escape(lbl), run$node)
+              .html_highlight(
+                .html_escape_cell(lbl, preserve = FALSE),
+                run$node
+              )
             )
           }
         },
@@ -1365,7 +1388,7 @@ backend_html <- function(grid, file) {
     surface_node
   )
   surface_style <- .html_chrome_inline_style(surface_node)
-  # `style(border_*, .at = cells_subgroup_labels())` lowers to the chrome
+  # `style(border_*, part = "subgroup")` lowers to the chrome
   # subgroup_top / subgroup_bottom regions (RTF reads these); fold their
   # decls into the banner cell's inline style.
   border_decls <- c(
@@ -2205,7 +2228,7 @@ backend_html <- function(grid, file) {
       ".tabular-table thead tr:first-child th",
       "top",
       # The outer-frame top rides the table top = the column-header band's
-      # top rule, so `style(.at = cells_table(side = "outer"))` thickens the
+      # top rule, so `style(part = "table")` thickens the
       # true top edge. Falls back to the chrome `header_top` rule when no
       # outer frame is set.
       (if (is.list(body_borders)) body_borders[["outer_top"]] else NULL) %||%
@@ -2456,7 +2479,7 @@ backend_html <- function(grid, file) {
   }
   page_rules <- .html_render_page_band_rules(pagehead_ast, pagefoot_ast)
   # Per-cell colour / background / padding ride on cells_style[r,c]
-  # now (set by `style(at = cells_body(), ...)` and the lowered
+  # now (set by `style(part = "body", ...)` and the lowered
   # `preset(colors = ..., padding = ...)` knobs). They land as inline
   # `style="..."` attributes on each `<td>` via `.html_cell_style_attr()`,
   # so the table-wide CSS block has nothing to emit on their behalf —

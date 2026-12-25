@@ -424,7 +424,7 @@ test_that("pagefoot chrome inherits preset font_size; family unaffected", {
 test_that("explicit style() on pagehead overrides the inherited preset size", {
   spec <- tabular(data.frame(x = 1:3)) |>
     preset(font_size = 8, pagehead = list(left = "Protocol")) |>
-    style(font_size = 14, .at = cells_pagehead(slot = "left"))
+    style(cols = left, part = "pagehead", font_size = 14)
   rtf <- .rtf_emit_text(spec)
   m <- regmatches(
     rtf,
@@ -767,7 +767,7 @@ test_that("an auto-numbered footnote survives pagination (marker + block)", {
     cols(n, visible = FALSE) |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate() |>
-    footnote("Last row note.", .at = cells_body(where = n >= 50, j = "label"))
+    footnote("Last row note.", rows = n >= 50, cols = label)
   expect_gt(length(as_grid(spec)@pages), 1L)
   out <- withr::local_tempfile(fileext = ".rtf")
   suppressWarnings(emit(spec, out))
@@ -834,16 +834,14 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .rtf snapshot", {
 })
 
 # ---------------------------------------------------------------------
-# chrome_style cascade — `style_template() |> style(.at = cells_*())`
+# chrome_style cascade — `style(part = )`
 # must propagate into the RTF output. Each test isolates one chrome
 # surface so a regression points at the exact surface that broke.
 # ---------------------------------------------------------------------
 
-test_that("style(.at = cells_headers(), bold = TRUE, color = ...) emits a chrome \\cf token on the header row", {
-  template <- style_template() |>
-    style(.at = cells_headers(), bold = TRUE, color = "#cc0000")
+test_that("style(part = 'header', bold = TRUE, color = ...) emits a chrome \\cf token on the header row", {
   spec <- tabular(data.frame(x = 1:2, y = 3:4)) |>
-    preset(.style = template)
+    style(part = "header", bold = TRUE, color = "#cc0000")
   rtf <- .rtf_emit_text(spec)
 
   # The user-set chrome color registers in the dynamic colortbl.
@@ -856,14 +854,12 @@ test_that("style(.at = cells_headers(), bold = TRUE, color = ...) emits a chrome
   expect_match(rtf, "\\\\cf[1-9][0-9]*", fixed = FALSE)
 })
 
-test_that("style(.at = cells_title(), halign = 'left') emits \\ql on the title paragraph", {
-  template <- style_template() |>
-    style(.at = cells_title(), halign = "left")
+test_that("style(part = 'title', align = 'left') emits \\ql on the title paragraph", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demographics"
   ) |>
-    preset(.style = template)
+    style(part = "title", align = "left")
   rtf <- .rtf_emit_text(spec)
   # The chrome surface halign overrides the default centre alignment for
   # the title, now rendered inside a \trhdr merged cell.
@@ -874,35 +870,29 @@ test_that("style(.at = cells_title(), halign = 'left') emits \\ql on the title p
   )
 })
 
-test_that("style(.at = cells_footnotes(), italic = TRUE) emits \\i on the footnote paragraph", {
-  template <- style_template() |>
-    style(.at = cells_footnotes(), italic = TRUE)
+test_that("style(part = 'footnote', italic = TRUE) emits \\i on the footnote paragraph", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = "Source: ADSL"
   ) |>
-    preset(.style = template)
+    style(part = "footnote", italic = TRUE)
   rtf <- .rtf_emit_text(spec)
   expect_match(rtf, "\\\\i.*Source: ADSL", fixed = FALSE)
 })
 
-test_that("style(.at = cells_headers(), border_top = brdr(1, 'double')) drives chrome \\brdrdb", {
-  template <- style_template() |>
-    style(.at = cells_headers(), border_top = brdr(1, "double", "#000000"))
+test_that("style(part = 'header', border_top = brdr(1, 'double')) drives chrome \\brdrdb", {
   spec <- tabular(data.frame(x = 1L)) |>
-    preset(.style = template)
+    style(part = "header", border_top = brdr(1, "double", "#000000"))
   rtf <- .rtf_emit_text(spec)
   expect_match(rtf, "\\\\clbrdrt\\\\brdrdb\\\\brdrw20", fixed = FALSE)
 })
 
-test_that("style(.at = cells_title(), blank_above = 3) overrides preset@title_pad_top", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L)
+test_that("style(part = 'title', blank_above = 3) overrides preset@title_pad_top", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L)
   rtf <- .rtf_emit_text(spec)
   # Repeating titles put their spacing inside the table as blank \trhdr
   # merged rows (empty `\pard\plain\intbl\fsN\cell`), so the gap repeats
@@ -919,11 +909,9 @@ test_that("style(.at = cells_title(), blank_above = 3) overrides preset@title_pa
 # ---------------------------------------------------------------------
 
 test_that("a body cell color and a chrome color both register in the dynamic colortbl", {
-  template <- style_template() |>
-    style(.at = cells_headers(), color = "#cc0000")
   spec <- tabular(data.frame(x = c("a", "b"))) |>
-    preset(.style = template) |>
-    style(color = "#0000cc", .at = cells_body(where = x == "a"))
+    style(part = "header", color = "#cc0000") |>
+    style(rows = x == "a", color = "#0000cc")
   rtf <- .rtf_emit_text(spec)
   # Both unique colors land in the colortbl.
   expect_match(rtf, "\\\\red204\\\\green0\\\\blue0;", fixed = FALSE)
@@ -931,10 +919,8 @@ test_that("a body cell color and a chrome color both register in the dynamic col
 })
 
 test_that("a body cell font_family registers as \\f2+ in the dynamic fonttbl", {
-  template <- style_template() |>
-    style(.at = cells_headers(), font_family = "Inter")
   spec <- tabular(data.frame(x = 1L)) |>
-    preset(.style = template)
+    style(part = "header", font_family = "Inter")
   rtf <- .rtf_emit_text(spec)
   # \f0 is body; \f1 is mono; Inter registers at index 2 or above.
   expect_match(rtf, "\\{\\\\f[2-9][^{]*Inter", fixed = FALSE)
@@ -1282,7 +1268,7 @@ test_that("RTF backend renders inline sup / sub / code / link markup", {
 
 test_that("RTF backend collects + emits per-cell colours", {
   spec <- tabular(data.frame(x = c("a", "b"))) |>
-    style(color = "#FF0000", background = "#00FF00", .at = cells_body())
+    style(color = "#FF0000", background = "#00FF00")
   txt <- .rtf_emit_text(spec)
   # Colour table + a foreground colour token on the coloured cells.
   expect_match(txt, "\\\\colortbl")
@@ -1328,10 +1314,10 @@ test_that("RTF backend renders pagehead + pagefoot bands with page tokens", {
 test_that("RTF backend renders styled multi-level headers with per-column valign", {
   spec <- tabular(data.frame(a = "x", b = "y")) |>
     cols(label = c(a = "A", b = "B")) |>
-    style(valign = "top", .at = cells_headers(j = "a")) |>
-    style(valign = "bottom", .at = cells_headers(j = "b")) |>
+    style(cols = a, part = "header", valign = "top") |>
+    style(cols = b, part = "header", valign = "bottom") |>
     headers("Treatment Group" = c("a", "b")) |>
-    style(bold = TRUE, halign = "center", .at = cells_headers())
+    style(part = "header", bold = TRUE, align = "center")
   txt <- .rtf_emit_text(spec)
   expect_match(txt, "Treatment Group", fixed = TRUE)
 })
@@ -1363,7 +1349,7 @@ test_that("column header defaults to bottom valign (\\clvertalb)", {
 test_that("a header set to the top keeps top, not the bottom default", {
   spec <- tabular(data.frame(x = "a")) |>
     cols(x, label = "X") |>
-    style(valign = "top", .at = cells_headers(j = "x"))
+    style(cols = x, part = "header", valign = "top")
   txt <- .rtf_emit_text(spec)
   # The column-label row carries \clvertalt, not the bottom default.
   lines <- strsplit(txt, "\n")[[1L]]
@@ -1489,7 +1475,7 @@ test_that("cells_pagehead band border adds \\clbrdrb on the RTF header band (#th
   # The band-border knob adds a `\clbrdrb\brdrs` segment per band cell
   # (the body table already carries its own bottom rules, so compare
   # counts rather than presence).
-  ruled <- base |> style(border_bottom = brdr("thin"), .at = cells_pagehead())
+  ruled <- base |> style(part = "pagehead", border_bottom = brdr("thin"))
   out1 <- withr::local_tempfile(fileext = ".rtf")
   suppressWarnings(emit(ruled, out1))
   rtf1 <- paste(readLines(out1, warn = FALSE), collapse = "\n")
@@ -1503,10 +1489,11 @@ test_that("RTF pagehead slot honors color / font_family / background (#page-chro
     cols(x, label = "X") |>
     preset(pagehead = list(left = "PH")) |>
     style(
+      cols = left,
+      part = "pagehead",
       color = "#FF0000",
       font_family = "Times New Roman",
-      background = "#FFFF00",
-      .at = cells_pagehead(slot = "left")
+      background = "#FFFF00"
     )
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
@@ -1531,9 +1518,9 @@ test_that("RTF applies text color to pagefoot / title / footnote chrome (#page-c
   ) |>
     cols(x, label = "X") |>
     preset(pagefoot = list(left = "PF")) |>
-    style(color = "#00AA00", .at = cells_pagefoot()) |>
-    style(color = "#0000FF", .at = cells_title()) |>
-    style(color = "#CC00CC", .at = cells_footnotes())
+    style(part = "pagefoot", color = "#00AA00") |>
+    style(part = "title", color = "#0000FF") |>
+    style(part = "footnote", color = "#CC00CC")
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
   rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -1571,12 +1558,7 @@ test_that("RTF applies text color to pagefoot / title / footnote chrome (#page-c
 test_that("RTF body cells emit per-side padding via clpad (#cell-padding)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
     cols(x, label = "X") |>
-    style(
-      padding_top = 15,
-      padding_bottom = 15,
-      padding_left = 15,
-      .at = cells_body()
-    )
+    style(padding = c(top = 15, bottom = 15, left = 15))
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
   rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -1590,10 +1572,7 @@ test_that("RTF body cells emit per-side padding via clpad (#cell-padding)", {
 test_that("RTF emits brdrcf for a coloured body-cell border (#border-color)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
     cols(x, label = "X") |>
-    style(
-      border_bottom = brdr(width = "thick", color = "#FF0000"),
-      .at = cells_body()
-    )
+    style(border_bottom = brdr(width = "thick", color = "#FF0000"))
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
   rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")

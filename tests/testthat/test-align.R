@@ -220,7 +220,7 @@ test_that("preset() alignment appends layers across successive calls", {
   spec <- tabular(data.frame(x = 1)) |>
     preset(alignment = list(body_halign = "right")) |>
     preset(alignment = list(body_valign = "middle"))
-  # Two cells_body() layers appended in call order.
+  # Two body layers appended in call order.
   surfaces <- vapply(
     spec@preset@style,
     function(l) l@location$surface,
@@ -255,11 +255,7 @@ test_that("preset() later alignment call overrides earlier per attribute", {
 
 test_that("style() accepts halign and valign", {
   spec <- tabular(data.frame(x = 1:3)) |>
-    style(
-      halign = "right",
-      valign = "middle",
-      .at = cells_body(where = x > 1)
-    )
+    style(rows = x > 1, align = "right", valign = "middle")
   pred <- spec@styles@layers[[1L]]
   expect_identical(pred@style@halign, "right")
   expect_identical(pred@style@valign, "middle")
@@ -271,7 +267,7 @@ test_that("style() accepts halign and valign", {
 #
 # After the slot cut, body alignment from `preset(alignment = list(
 # body_halign = ...))` lands on cells_style[r,c]@halign via the
-# lowered cells_body() layer. `.effective_body_halign` reads
+# lowered body layer. `.effective_body_halign` reads
 # cell_style@halign first, then col_spec, then falls through to NA.
 
 test_that(".effective_body_halign cascade: predicate > col_spec > NA", {
@@ -362,7 +358,7 @@ test_that("preset(alignment = header_valign = ...) surfaces in HTML <th>", {
 
 test_that("style(halign=) predicate surfaces on HTML body cell", {
   spec <- tabular(data.frame(x = c(1, 2))) |>
-    style(halign = "right", .at = cells_body(where = x == 2))
+    style(rows = x == 2, align = "right")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -418,7 +414,7 @@ test_that("preset(alignment = body_valign = ...) surfaces in RTF \\clvertal", {
 
 test_that("style(halign=) predicate emits per-cell \\SetCell in LaTeX", {
   spec <- tabular(data.frame(x = c(1, 2))) |>
-    style(halign = "right", .at = cells_body(where = x == 2))
+    style(rows = x == 2, align = "right")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -454,14 +450,14 @@ test_that("preset(alignment = title_halign = ...) drives LaTeX title alignment",
 
 # ---- header halign surface fallback, LaTeX parity (#header-halign) ----
 
-test_that("style(halign=, .at=cells_headers()) drives header alignment on every backend (#header-halign)", {
+test_that("style(halign=, part = 'header') drives header alignment on every backend (#header-halign)", {
   # A column with no per-column align: the chrome surface header halign
   # drives the header alignment (a col_spec align would win if set, by
   # design). HTML/RTF/DOCX already honor the surface; LaTeX must too.
   d <- data.frame(x = c("1", "2"), stringsAsFactors = FALSE)
   spec <- tabular(d) |>
     cols(x, label = "X") |>
-    style(halign = "right", .at = cells_headers())
+    style(part = "header", align = "right")
   fh <- withr::local_tempfile(fileext = ".html")
   emit(spec, fh)
   html <- paste(readLines(fh, warn = FALSE), collapse = "\n")

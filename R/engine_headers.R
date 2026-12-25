@@ -192,7 +192,7 @@ engine_headers <- function(spec) {
         text[[pos]] <- rec$text
       }
     } else if (identical(rec$kind, "band")) {
-      hit <- which(headers$label == rec$name)
+      hit <- which(.fn_peel(headers$label)$base == rec$name)
       if (length(hit) == 0L) {
         next
       }

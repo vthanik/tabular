@@ -35,9 +35,9 @@ combined_spec <- function() {
     group_rows(by = c("arm", "cohort")) |>
     headers("Arms" = c("placebo", "drug_50", "drug_100")) |>
     sort_rows(by = c("arm", "helper_sort")) |>
-    style(bold = TRUE, .at = cells_body(where = n > 50)) |>
+    style(rows = n > 50, bold = TRUE) |>
     subgroup("cohort", label = "Cohort: {cohort}") |>
-    style(border = brdr("medium"), .at = cells_table(side = "outer")) |>
+    style(part = "table", border = brdr("medium")) |>
     preset(
       alignment = list(title_halign = "left"),
       rules = list(rowrule = brdr("hairline")),
@@ -148,8 +148,8 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
       pagehead = list(left = md("**Protocol** ABC"), right = "Page {page}"),
       pagefoot = list(left = "Program: t_dm.R")
     ) |>
-    style(bold = TRUE, .at = cells_pagehead(slot = "left")) |>
-    style(border_bottom = brdr("thin"), .at = cells_pagehead())
+    style(cols = left, part = "pagehead", bold = TRUE) |>
+    style(part = "pagehead", border_bottom = brdr("thin"))
 
   # HTML: emits without error, frame edge present, page-band markup rich.
   html <- withr::local_tempfile(fileext = ".html")

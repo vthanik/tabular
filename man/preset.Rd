@@ -4,7 +4,7 @@
 \alias{preset}
 \title{Override the render preset on a spec}
 \usage{
-preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
+preset(.spec, ..., .reset = FALSE)
 }
 \arguments{
 \item{.spec}{\emph{The spec to attach the preset to.}
@@ -18,10 +18,9 @@ partial argument matching cannot accidentally bind a knob name in
 (\code{alignment} / \code{fonts} / \code{colors} / \code{padding}) that target its chrome
 surfaces, the titles and footnotes, e.g.
 \code{fonts = list(titles = c(size = 14))}. A cosmetic knob that targets a
-table-only surface (\code{body} / \code{header} / \code{subgroup}), a \code{rules} knob
-(the rules sit on the header band a figure lacks), and the
-\code{.template} / \code{.style} style templates are rejected, since a figure
-has no such surfaces.}
+table-only surface (\code{body} / \code{header} / \code{subgroup}) and a \code{rules} knob
+(the rules sit on the header band a figure lacks) are rejected,
+since a figure has no such surfaces.}
 
 \item{...}{\emph{Named preset knobs.} Any subset of the preset knobs the
 \code{preset_spec} class carries. Knob values are validated against
@@ -157,19 +156,13 @@ their default, and the bare string \code{"none"} drops one.
 \code{rules = list(rowrule = brdr())} reproduces the old
 \code{hlines = "all"}.
 
-\strong{\code{bottomrule} vs \code{footnoterule}.} These are mutually
-exclusive: exactly one rule sits at the data -> footnote
-boundary. The default is \code{bottomrule} (the table's bottom
-edge); \code{footnoterule} (a table-width rule opening the
-footnote section) is OFF by default. As a distinct
-footnote-section rule, \code{footnoterule} is drawn only by the
-paginated backends — \strong{RTF, LaTeX / PDF, and DOCX}. The
-\strong{HTML} backend is continuous (non-paginated) and has no
-separate footnote section, so it folds both into one rule:
-whichever of \code{bottomrule} / \code{footnoterule} is active becomes
-the table's bottom edge (\code{bottomrule} wins when both are
-set). Setting \code{footnoterule} therefore still draws a closing
-rule on HTML — rendered as the \code{bottomrule}.
+\strong{\code{bottomrule} vs \code{footnoterule}.} One rule is enough
+between the data and the footnotes, so set the other to
+\code{"none"}. The default is \code{bottomrule} (the table's bottom
+edge); \code{footnoterule} (a table-width rule above the
+footnotes) is off. HTML has no page foot, so with
+\code{bottomrule = "none"} it draws the \code{footnoterule} as the
+bottom edge of the table.
 \item \strong{\code{spacing}} — region-keyed blank-line control. A named list
 keyed by \code{title} / \code{body} / \code{subgroup} / \code{footnote}, each a
 named numeric \code{c(above = , below = )} (footnote: \code{above}
@@ -309,7 +302,7 @@ cell margin, so measured and rendered widths agree.
 
 \strong{Interaction:} A body per-side padding override
 (\code{preset(padding = list(body = ...))} or
-\code{style(.at = cells_body(), padding = ...)}) takes precedence at
+\code{style(padding = ...)}) takes precedence at
 both measurement and render.
 
 \strong{Note:} DOCX and LaTeX render left / right exactly; RTF
@@ -325,22 +318,6 @@ preset(
   margins     = c(0.75, 0.5, 0.75, 0.5)
 )
 }\if{html}{\out{</div>}}}
-
-\item{.template}{\emph{A \code{preset_spec} to bulk-apply before \code{...}.}
-\verb{<preset_spec | NULL>: default NULL}. When supplied, every knob
-the template has set away from its factory default feeds in as
-the base layer; user-supplied \code{...} knobs then merge on top.
-List-valued knobs (\code{rules}, \code{fonts}, \code{colors}, \code{padding},
-\code{alignment}) shallow-merge per key; scalars replace. Use this
-to layer a house-style \code{preset_spec} onto a chain without
-restating its knobs.}
-
-\item{.style}{\emph{A \code{style_template()} to layer onto the cascade.}
-\verb{<style_template | NULL>: default NULL}. When supplied, every
-layer the template has accumulated via \code{\link[=style]{style()}} is replayed
-in order at engine time, after the per-spec \code{\link[=style]{style()}} layers
-on \code{.spec}. Use this to attach a sponsor's reusable house style
-to a chain without restating every per-region rule.}
 
 \item{.reset}{\emph{Discard the spec's existing preset before applying
 \code{...}.} \verb{<logical(1)>: default FALSE}. When \code{TRUE}, the spec's
@@ -502,7 +479,7 @@ set_preset(.reset = TRUE)
 
 }
 \seealso{
-\strong{Session-scope partners:} \code{\link[=set_preset]{set_preset()}}, \code{\link[=get_preset]{get_preset()}}.
+\strong{For the whole session:} \code{\link[=set_preset]{set_preset()}}.
 
 \strong{Render-geometry consumer:} \code{\link[=paginate]{paginate()}} derives the per-page
 row budget from the active preset's paper, orientation, margins,

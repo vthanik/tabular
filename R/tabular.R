@@ -301,7 +301,7 @@ tabular <- function(
     data = data,
     titles = titles_val,
     footnotes = footnotes_val,
-    preset = get_preset()
+    preset = .tabular_session$preset
   )
 
   # empty_text NULL = inherit the slot default ("No data available to

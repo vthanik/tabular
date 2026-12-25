@@ -25,14 +25,14 @@ bold_red_spec <- function() {
     ) |>
     group_rows(by = "variable") |>
     style(
+      rows = stat_label == "Mean (SD)",
       bold = TRUE,
       italic = TRUE,
       underline = TRUE,
       color = "#cc0000",
       background = "#ffeedd",
       font_family = "Helvetica",
-      font_size = 11,
-      .at = cells_body(where = stat_label == "Mean (SD)")
+      font_size = 11
     )
 }
 

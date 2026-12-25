@@ -345,7 +345,7 @@ test_that("LaTeX colspec width correction honours per-cell body padding (#fig-bl
     cols(a, width = 2) |>
     cols(b, width = 3)
   padded <- base |>
-    style(.at = cells_body(), padding_left = 20, padding_right = 20)
+    style(padding = c(left = 20, right = 20))
   wd_of <- function(spec) {
     txt <- render_tex(spec)
     as.numeric(sub(
@@ -529,7 +529,7 @@ test_that("col_spec width percent -> resolved against available content width", 
 
 test_that("a valign surfaces as a tabularray valign token (end-to-end)", {
   spec <- tabular(data.frame(a = c("x", "y"))) |>
-    style(valign = "top", .at = cells_body(j = "a"))
+    style(cols = a, valign = "top")
   txt <- render_tex(spec)
   expect_match(txt, "valign=h", fixed = TRUE)
 })
@@ -816,11 +816,9 @@ test_that("column headers render bold by default on LaTeX (header-bold parity)",
   expect_match(out, "\\textbf{n}", fixed = TRUE)
 })
 
-test_that("style(.at = cells_headers(), bold = FALSE) overrides the header-bold default", {
-  template <- style_template() |>
-    style(.at = cells_headers(), bold = FALSE)
+test_that("style(part = 'header', bold = FALSE) overrides the header-bold default", {
   spec <- tabular(data.frame(Apple = 1:2)) |>
-    preset(.style = template)
+    style(part = "header", bold = FALSE)
   tex <- render_tex(spec)
   # The explicit bold = FALSE wins over the bold_default, so the column
   # label is NOT wrapped in \textbf.
@@ -972,54 +970,46 @@ test_that("running footer sets a tightened \\footskip", {
 })
 
 # ---------------------------------------------------------------------
-# chrome_style cascade — `style_template() |> style(.at = cells_*())`
+# chrome_style cascade — `style(part = )`
 # must propagate into the LaTeX output. Each test isolates one chrome
 # surface so a regression points at the exact surface that broke.
 # ---------------------------------------------------------------------
 
-test_that("style(.at = cells_headers(), color = ...) wraps header band in \\textcolor", {
-  template <- style_template() |>
-    style(.at = cells_headers(), color = "#cc0000")
+test_that("style(part = 'header', color = ...) wraps header band in \\textcolor", {
   spec <- tabular(data.frame(x = 1:2)) |>
-    preset(.style = template)
+    style(part = "header", color = "#cc0000")
   tex <- render_tex(spec)
   expect_match(tex, "\\\\textcolor\\[HTML\\]\\{CC0000\\}", fixed = FALSE)
 })
 
-test_that("style(.at = cells_title(), halign = 'left') left-aligns the title", {
-  template <- style_template() |>
-    style(.at = cells_title(), halign = "left")
+test_that("style(part = 'title', align = 'left') left-aligns the title", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demographics"
   ) |>
-    preset(.style = template)
+    style(part = "title", align = "left")
   tex <- render_tex(spec)
   # Left alignment via a glue-free `{\raggedright ...}` group (not the
   # `flushleft` list environment, which added vertical gaps).
   expect_match(tex, "\\{\\\\raggedright .*Demographics", fixed = FALSE)
 })
 
-test_that("style(.at = cells_footnotes(), italic = TRUE) wraps footnote in \\textit", {
-  template <- style_template() |>
-    style(.at = cells_footnotes(), italic = TRUE)
+test_that("style(part = 'footnote', italic = TRUE) wraps footnote in \\textit", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = "Source: ADSL"
   ) |>
-    preset(.style = template)
+    style(part = "footnote", italic = TRUE)
   tex <- render_tex(spec)
   expect_match(tex, "\\\\textit\\{Source: ADSL\\}", fixed = FALSE)
 })
 
-test_that("style(.at = cells_title(), blank_above = 3) emits three blank lines before the title", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L)
+test_that("style(part = 'title', blank_above = 3) emits three blank lines before the title", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L)
   tex <- render_tex(spec)
   # Three full-height strut paragraphs pad above the title block
   # (empty strings would collapse to zero height under \parskip=0pt).
@@ -1829,12 +1819,8 @@ test_that("preset(padding=list(header=...)) emits \\SetRow rowsep (#thread-C)", 
 test_that("cells_pagehead band border drives headrulewidth + per-slot props in LaTeX (#thread-G)", {
   spec <- tabular(cdisc_saf_demo) |>
     preset(pagehead = list(center = "Draft")) |>
-    style(
-      bold = TRUE,
-      color = "#cc0000",
-      .at = cells_pagehead(slot = "center")
-    ) |>
-    style(border_bottom = brdr("thin"), .at = cells_pagehead())
+    style(cols = center, part = "pagehead", bold = TRUE, color = "#cc0000") |>
+    style(part = "pagehead", border_bottom = brdr("thin"))
   out <- withr::local_tempfile(fileext = ".tex")
   suppressWarnings(emit(spec, out))
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1852,7 +1838,7 @@ test_that("cells_pagehead band border drives headrulewidth + per-slot props in L
 test_that("LaTeX body honors padding_bottom independently via belowsep (#cell-padding)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
     cols(x, label = "X") |>
-    style(padding_bottom = 20, .at = cells_body())
+    style(padding = c(bottom = 20))
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
   tex <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -1937,7 +1923,7 @@ test_that("LaTeX italicises a styled chrome surface and sizes a page band (#cov)
   spec <- tabular(data.frame(x = c("1", "2")), titles = "T") |>
     cols(x, label = "X") |>
     preset(pagehead = list(left = "Protocol: X")) |>
-    style(.at = cells_title(), italic = TRUE)
+    style(part = "title", italic = TRUE)
   txt <- render_tex(spec)
   expect_match(txt, "\\textit{", fixed = TRUE)
   expect_match(txt, "\\fancyhead", fixed = TRUE)
@@ -2033,7 +2019,7 @@ test_that("an indented cell keeps its alignment in both PDF engines", {
   spec <- tabular(data.frame(g = "Age", a = c("Mean", "Median"), v = "1")) |>
     cols(a, label = "Stat", width = 3) |>
     group_rows(by = "g")
-  tex <- render_tex(style(spec, halign = "center", .at = cells_body(j = "a")))
+  tex <- render_tex(style(spec, cols = a, align = "center"))
   # A plain `\leftskip=` would drop the stretch that centres the text.
   expect_match(tex, "{\\advance\\leftskip by 12pt\\relax Mean}", fixed = TRUE)
 
@@ -2043,7 +2029,7 @@ test_that("an indented cell keeps its alignment in both PDF engines", {
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   x <- function(halign, engine) {
     f <- withr::local_tempfile(fileext = ".pdf")
-    style(spec, halign = halign, .at = cells_body(j = "a")) |>
+    style(spec, cols = a, align = halign) |>
       emit(f, format = engine)
     words <- pdftools::pdf_data(f)[[1L]]
     words$x[words$text == "Mean"] - words$x[words$text == "Stat"]
@@ -2095,7 +2081,7 @@ test_that("a plain group heading on two lines stays in its cell", {
     v = "1"
   )) |>
     group_rows(by = "g") |>
-    style(bold = FALSE, .at = cells_group_headers())
+    style(part = "group", bold = FALSE)
   expect_match(render_tex(spec), "{Age \\\\{} (years)}", fixed = TRUE)
 })
 
@@ -2139,6 +2125,6 @@ test_that("spanners sit at the bottom of their row unless styled", {
   }
   expect_match(band(spec), "\\SetCell[c=2]{c,valign=f", fixed = TRUE)
   expect_match(band(spec), "& \\SetCell{halign=c,valign=f", fixed = TRUE)
-  top <- spec |> style(valign = "top", .at = cells_headers(level = 1))
+  top <- spec |> style(rows = 2, part = "header", valign = "top")
   expect_match(band(top), "\\SetCell[c=2]{c,valign=h", fixed = TRUE)
 })

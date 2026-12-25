@@ -4,11 +4,17 @@
 
 * Braces in titles, footnotes, labels, and band labels hold a name (`{n}`) or one element of it (`{n['placebo']}`) and are never run as R code: work out `{sum(n)}` first and give the result a name. A key that does not exist is now an error, not `NA`.
 
-* `cells_body(i = )` numbers and every `where` condition now refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup.
-
 * `cols()` has a new form: choose the columns, then name the properties, as in `cols(placebo:Total, align = "decimal")` or `cols(label = c(placebo = "Placebo", Total = "Total"))`. A later call changes only the properties it names. `col_spec()`, `cols_apply()`, `.hide`, `.default` and the `{.name}` label token are gone, and vertical alignment is set with `style(valign = )`.
 
+* `footnote()` marks what `rows`, `cols` and `part` choose, instead of a `cells_*()` location: `cols` alone marks the column header, `rows` alone the first visible column, and text alone is a plain line under the table. Notes with the same text share one marker, so `id` is gone, and one `symbol` for two notes is an error.
+
+* `preset(.template =, .style =)`, `preset_minimal()`, `style_template()` and `get_preset()` are gone: `preset()` and `set_preset()` set the same looks, and `set_preset()` returns the previous preset.
+
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
+
+* `style()` chooses `rows`, `cols` and `part`, then sets named properties, as in `style(rows = row_type == "soc", bold = TRUE)` or `style(part = "header", color = "navy")`. The nine `cells_*()` helpers are gone. `halign` is now `align`, the `padding_*` arguments are now `padding = c(left = 4)`, border widths and colours go through `brdr()`, `pretext` and `posttext` are gone, and an unknown property or column is an error at the call.
+
+* `style(rows = )` numbers and conditions refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup. Header rows count up from the column labels.
 
 * Decimal alignment (`cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
 
@@ -23,6 +29,8 @@
 * `cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
 
 * `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
+
+* `footnote()` can now mark spanners, group headings and subgroup banners.
 
 * `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
 
@@ -40,7 +48,9 @@
 
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
 
-* `style()` gains `halign = "justify"`, `line_height`, `row_height`, and `wrap` for body cells, and `rotate` for body cells and column labels.
+* `style()` gains `align = "justify"`, `align = "decimal"`, `line_height`, `row_height`, and `wrap` for body cells, and `rotate` for body cells and column labels.
+
+* `style()` can now style one line of the titles or footnotes, as in `style(rows = 2, part = "title", bold = FALSE)`.
 
 * `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 
@@ -75,6 +85,10 @@
 * PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
 
 * PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
+
+* `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
+
+* `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
 
 * `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
 
@@ -113,6 +127,10 @@
 * `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 
 * `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row (#47).
+
+* `style(part = "footnote")` borders now appear above and below the notes in every format and under figures, and a `"double"` one is no longer invisible in PDFs made with LaTeX.
+
+* `style(part = "header", valign = )` now moves spanners in RTF, DOCX and HTML, which sit at the bottom of their row by default.
 
 # tabular 0.3.2
 

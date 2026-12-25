@@ -31,9 +31,8 @@ Build a small immutable record describing one border line —
 width, style, and colour. A \code{brdr()} value is the stroke you hand
 to the \code{\link[=preset]{preset()}} \code{rules} knob (one entry per rule name, e.g.
 \code{rules = list(midrule = brdr(width = 0.75))}) or to \code{\link[=style]{style()}}'s
-border arguments (\code{style(border_top = brdr(...), .at = cells_table(side = "rows"))}). Successive \code{\link[=preset]{preset()}} calls layer
-cleanly, so a one-off override composes onto a house-style template
-without disturbing the other rules.
+border arguments (\code{style(part = "table", border = brdr())}). Successive
+\code{\link[=preset]{preset()}} calls add up, so a one-off rule leaves the others alone.
 }
 \details{
 \strong{Surface.} A single \code{tabular_brdr} value is a length-3 named
@@ -148,12 +147,10 @@ lapply(
   function(s) brdr(style = s)
 )
 
-# ---- Example 4: A full grid via the body-edge style() path ----
+# ---- Example 4: A frame and column separators ----
 #
-# The `rules` knob covers the named booktabs anatomy; for the body
-# outer frame and inter-column separators, hand brdr() to
-# `style(.at = cells_table(side = ...))`. Here a medium outer frame
-# plus hairline column separators on a demographics table.
+# `style(part = "table")` draws the four outer edges. The `rules`
+# knob of `preset()` draws the lines between all rows or columns.
 tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
   cols(
     label = c(
@@ -167,8 +164,8 @@ tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
   ) |>
   cols(placebo:Total, align = "decimal") |>
   group_rows(by = "variable") |>
-  style(border = brdr(width = "medium"), .at = cells_table(side = "outer")) |>
-  style(border_left = brdr("hairline"), .at = cells_table(side = "cols"))
+  style(part = "table", border = brdr("medium")) |>
+  preset(rules = list(colrule = brdr("hairline")))
 
 }
 \seealso{

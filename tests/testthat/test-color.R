@@ -41,7 +41,7 @@ test_that("an unknown colour is an error at the call that wrote it", {
   }
   expect_error(brdr(color = "rde"), class = "tabular_error_input")
   expect_error(
-    style(tabular(cdisc_saf_demo), color = "rde", .at = cells_body()),
+    style(tabular(cdisc_saf_demo), color = "rde"),
     class = "tabular_error_input"
   )
   expect_snapshot(error = TRUE, brdr(color = "rde"))

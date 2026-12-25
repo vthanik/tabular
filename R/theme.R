@@ -105,12 +105,9 @@
 # off) through the `rules` knob. When drawn, `footnoterule` matches the
 # `toprule` width (table/content width), NOT the full page width.
 #
-# `footnoterule` is drawn as a distinct footnote-section rule only by
-# the PAGINATED backends: RTF, LaTeX / PDF, and DOCX. HTML is continuous
-# (no separate footnote section), so it FOLDS both into one rule:
-# whichever of `bottomrule` / `footnoterule` is active becomes the
-# table's bottom edge (bottomrule wins when both are set). `rowrule` and
-# the three verticals are OFF.
+# HTML has no page foot, so a table without a `bottomrule` draws the
+# `footnoterule` as its bottom edge there. `rowrule` and the three
+# verticals are OFF.
 .tabular_rule_booktabs <- function() {
   list(
     toprule = .rule_ink(),

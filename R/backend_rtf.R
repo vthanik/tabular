@@ -470,9 +470,8 @@ backend_rtf <- function(grid, file) {
   trailing_footnotes <- has_footnotes && !isTRUE(rep_footnotes)
   footer_active <- has_pf || footer_footnotes
   # Blank line(s) above the footnotes: the footer surface's
-  # `blank_above` (via `style(.at = cells_footnotes())`) wins, else the
-  # `body_to_footnote` spacing gap. Stands in for the bottomrule when
-  # `preset_minimal()` drops it.
+  # `blank_above` (via `style(part = "footnote")`) wins, else the
+  # `body_to_footnote` spacing gap.
   foot_pad <- rep(
     # `\plain` resets to the RTF 12pt default; re-emit the preset body
     # size so the blank spacer line matches the body height (mirrors the
@@ -607,7 +606,7 @@ backend_rtf <- function(grid, file) {
     first$subgroup_line_ast,
     cellx = cellx,
     preset = preset,
-    cs = cs,
+    cs = .subgroup_cs(cs, first),
     colors = colors,
     fonts = fonts,
     trhdr = rep_headers,
@@ -866,22 +865,16 @@ backend_rtf <- function(grid, file) {
   if (n == 0L || length(cellx) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "title")
-  surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
-  bold_open <- if (
-    is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE)
-  ) {
-    ""
-  } else {
-    "{\\b "
-  }
-  bold_close <- if (identical(bold_open, "")) "" else "}"
   rows <- vector("list", n)
   # Honour preset(whitespace=) on this default (trhdr) title path too;
   # the sibling .render_rtf_title_block already threads it, so without
   # this `collapse` is silently a no-op on repeated page titles.
   ws_preserve <- .preset_ws_preserve(preset)
   for (i in seq_len(n)) {
+    surface_node <- .chrome_line_node(cs, "title", i)
+    surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
+    bold_open <- if (isFALSE(surface_node@bold)) "" else "{\\b "
+    bold_close <- if (identical(bold_open, "")) "" else "}"
     halign <- .surface_halign(surface_node, "center")
     inner <- .render_rtf_inline(titles_ast[[i]], ws_preserve, colors, fonts)
     if (i == 1L && isTRUE(mark_continuation) && length(continuation) > 0L) {
@@ -1153,7 +1146,7 @@ backend_rtf <- function(grid, file) {
     ast <- row_slots_ast[[s]]
     if (is_inline_ast(ast) && length(ast@runs) > 0L) {
       # Per-slot text props (bold/italic/color/font) from
-      # cells_pagehead(slot = s) (Thread G). Pagehead/pagefoot slots own
+      # `style(cols = s, part = "pagehead")`. Pagehead/pagefoot slots own
       # their halign via slot position, so the surface halign is not
       # applied here.
       slot_node <- if (!is.null(surface)) {
@@ -1180,8 +1173,7 @@ backend_rtf <- function(grid, file) {
   printable <- paper$width - margins$left - margins$right
   per_cell <- as.integer(printable %/% length(cells))
 
-  # Band rule (Thread G): `style(border_bottom = brdr(), .at =
-  # cells_pagehead())` draws a rule on the page-header band's bottom edge;
+  # Band rule (Thread G): `style(border_bottom = brdr(), part = "pagehead")` draws a rule on the page-header band's bottom edge;
   # `border_top` on the footer band's top edge. Read from the chrome
   # border region (`pagehead_bottom` / `pagefoot_top`); the other three
   # edges and the default (no region) stay borderless.
@@ -1228,7 +1220,7 @@ backend_rtf <- function(grid, file) {
         # `\plain` resets to the RTF default 12pt; re-emit the preset body
         # size so page chrome matches the table (mirrors the title / footnote
         # / body surfaces). `c$props` follows, so an explicit
-        # `style(.at = cells_pagehead())` font override still wins (last-wins).
+        # `style(part = "pagehead")` font override still wins (last-wins).
         .rtf_body_fs(preset),
         " ",
         c$align,
@@ -1276,7 +1268,7 @@ backend_rtf <- function(grid, file) {
 
 # Title block: each title line emits as a paragraph whose alignment
 # and text properties cascade from `chrome_style$surfaces$title`
-# (set by `style(at = cells_title(), ...)`) down to
+# (set by `style(part = "title", ...)`) down to
 # `chrome_style$surfaces$title@halign` (legacy theme layer). Bold by
 # default; the cascade-default alignment is centre when nothing
 # overrides.
@@ -1314,26 +1306,27 @@ backend_rtf <- function(grid, file) {
   if (n == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "title")
-  surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
   ws_preserve <- .preset_ws_preserve(preset)
   vapply(
     seq_len(n),
     function(i) {
+      surface_node <- .chrome_line_node(cs, "title", i)
+      surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
       halign <- .surface_halign(surface_node, "center")
       align_tok <- .rtf_align_token(halign)
-      bold_open <- if (
-        is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE)
-      ) {
-        ""
-      } else {
-        "{\\b "
-      }
+      bold_open <- if (isFALSE(surface_node@bold)) "" else "{\\b "
       bold_close <- if (identical(bold_open, "")) "" else "}"
       paste0(
         "\\pard\\plain",
         .rtf_body_fs(preset),
         align_tok,
+        .rtf_par_edges(
+          i,
+          n,
+          .effective_border("top", surface_node),
+          .effective_border("bottom", surface_node),
+          colors
+        ),
         .rtf_cell_shading(surface_node, colors, "cbpat"),
         surface_props,
         " ",
@@ -1350,7 +1343,7 @@ backend_rtf <- function(grid, file) {
 # Footnote block: each footnote line emits as a paragraph whose
 # alignment and text props cascade from
 # `chrome_style$surfaces$footer` (set by
-# `style(at = cells_footnotes(), ...)`) down to
+# `style(part = "footnote", ...)`) down to
 # `chrome_style$surfaces$footer@halign` (legacy theme layer).
 # Slightly smaller font size by default; the cascade default
 # halign is left.
@@ -1366,38 +1359,35 @@ backend_rtf <- function(grid, file) {
   if (n == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "footer")
   ws_preserve <- .preset_ws_preserve(preset)
-  # Footer font size cascade: chrome_style@font_size > body font_size.
-  # Footnotes default to the SAME size as the body (uniform typography);
-  # a per-surface override still wins.
-  fs_pt <- if (
-    is_style_node(surface_node) &&
-      length(surface_node@font_size) == 1L &&
-      !is.na(surface_node@font_size)
-  ) {
-    as.numeric(surface_node@font_size)
-  } else {
-    .effective_font_size(preset)
-  }
-  fs_half <- as.integer(round(fs_pt * 2))
-  # Strip the font_size token from surface_props since we emit it
-  # explicitly on the paragraph; .rtf_chrome_text_props drops it
-  # when we override below.
-  surface_props_no_fs <- .rtf_chrome_text_props(
-    surface_node,
-    colors,
-    fonts,
-    skip = "font_size"
-  )
+  top <- .chrome_border_at(cs, "footer_top")
+  bottom <- .chrome_border_at(cs, "footer_bottom")
+  # Beside a table the lines are as wide as the table, so they are rows of
+  # their own. Without one, under a figure, they belong to the paragraphs.
+  par_edges <- length(cellx) == 0L
   paras <- vapply(
     seq_len(n),
     function(i) {
+      surface_node <- .chrome_line_node(cs, "footer", i)
+      # Notes have the size of the body unless a style says otherwise; the
+      # size goes on the paragraph, so it is left out of the text tokens.
+      size <- surface_node@font_size
+      if (is.na(size)) {
+        size <- .effective_font_size(preset)
+      }
+      fs_half <- as.integer(round(size * 2))
+      surface_props_no_fs <- .rtf_chrome_text_props(
+        surface_node,
+        colors,
+        fonts,
+        skip = "font_size"
+      )
       halign <- .surface_halign(surface_node, "left")
       align_tok <- .rtf_align_token(halign)
       paste0(
         "\\pard\\plain",
         align_tok,
+        if (par_edges) .rtf_par_edges(i, n, top, bottom) else "",
         .rtf_cell_shading(surface_node, colors, "cbpat"),
         sprintf("\\fs%d ", fs_half),
         surface_props_no_fs,
@@ -1416,13 +1406,30 @@ backend_rtf <- function(grid, file) {
   # border to the full page text column (margin to margin), which is the
   # page-width defect. The merged row is sized to the table `\cellx`
   # grid, so the rule matches the toprule / bottomrule width.
-  foot_triple <- .chrome_border_at(cs, "footer_top")
-  rule_row <- .rtf_foot_rule_row(foot_triple, cellx, preset)
-  c(rule_row, paras)
+  c(
+    .rtf_foot_rule_row(top, cellx, preset),
+    paras,
+    .rtf_foot_rule_row(bottom, cellx, preset)
+  )
 }
 
-# Build the table-width footnote-opening rule as a merged-cell row with
-# a top border. NULL / "none" triple, or no resolved `\cellx` grid ->
+# Borders of line `i` of `n` in a block of paragraphs: the top one on the
+# first line, the bottom one on the last.
+.rtf_par_edges <- function(i, n, top, bottom, colors = NULL) {
+  edge <- function(letter, brd) {
+    if (is.null(brd) || identical(brd$style, "none")) {
+      return("")
+    }
+    paste0("\\brdr", letter, .rtf_line(brd, colors), "\\brsp20")
+  }
+  paste0(
+    if (i == 1L) edge("t", top) else "",
+    if (i == n) edge("b", bottom) else ""
+  )
+}
+
+# Build the table-width rule above or below the footnotes as an empty
+# merged-cell row with a top border. NULL / "none" triple, or no resolved `\cellx` grid ->
 # no rule (character(0)).
 .rtf_foot_rule_row <- function(triple, cellx, preset) {
   if (
@@ -1498,7 +1505,7 @@ backend_rtf <- function(grid, file) {
   # Subgroup banner chrome rules: chrome_style$borders takes priority
   # over the backend default. The banner now sits above the header band
   # set off by blank rows, so the default is borderless (no boxed look);
-  # an explicit cells_subgroup_labels() border still applies.
+  # an explicit subgroup border still applies.
   top_tok <- .rtf_chrome_border_seg(cs, "subgroup_top", "top", "none")
   bot_tok <- .rtf_chrome_border_seg(cs, "subgroup_bottom", "bottom", "none")
   shading <- .rtf_cell_shading(surface_node, colors)
@@ -1640,7 +1647,7 @@ backend_rtf <- function(grid, file) {
 
 # Effective RTF top-border fragment for the topmost header row: the
 # outer-frame `outer_top` triple wins over the chrome `header_top` rule,
-# so `cells_table(side = "outer")` thickens the true table top (above the
+# so `style(part = "table")` thickens the true table top (above the
 # column-header band) rather than the first body row.
 .rtf_header_top_seg <- function(cs, body_borders) {
   ot <- if (is.list(body_borders)) body_borders[["outer_top"]] else NULL
@@ -1714,6 +1721,7 @@ backend_rtf <- function(grid, file) {
     top_tok_i <- if (isTRUE(outer_top)) top_tok else "\\clbrdrt\\brdrnone"
     bot_tok_i <- if (is_band) bot_tok else "\\clbrdrb\\brdrnone"
     prelude <- paste0(
+      .rtf_valign_token(.surface_valign(node, "bottom")),
       .rtf_header_edges(node, top_tok_i, bot_tok_i, colors),
       .rtf_cell_shading(node, colors),
       .rtf_cell_padding(node)
@@ -1726,13 +1734,7 @@ backend_rtf <- function(grid, file) {
         surface_props,
         " ",
         bold_open,
-        # Convert embedded newlines to RTF `\line` so a multi-line band
-        # label (e.g. a per-page BigN `\n(N=x)` suffix) breaks inside the
-        # cell instead of closing it. A label with no `\n` is unchanged,
-        # so every existing single-line band stays byte-identical. Not
-        # `.rtf_escape_cell` here, which also peels footnote sentinels
-        # and rewrites significant whitespace on band labels.
-        gsub("\n", "\\line ", .rtf_escape(run$value), fixed = TRUE),
+        .rtf_escape_cell(run$value, preserve = FALSE),
         bold_close,
         "\\cell"
       )
@@ -2895,9 +2897,9 @@ backend_rtf <- function(grid, file) {
     ))
   })
   if (is.list(cs) && is.list(cs$surfaces)) {
-    nodes <- unlist(
-      lapply(cs$surfaces, .rtf_surface_nodes),
-      recursive = FALSE
+    nodes <- c(
+      unlist(lapply(cs$surfaces, .rtf_surface_nodes), recursive = FALSE),
+      lapply(unlist(cs$lines), \(layer) layer@style)
     )
     buf[[length(buf) + 1L]] <- .rtf_valid_props(lapply(
       nodes,
@@ -2950,9 +2952,9 @@ backend_rtf <- function(grid, file) {
     ))
   })
   if (is.list(cs) && is.list(cs$surfaces)) {
-    nodes <- unlist(
-      lapply(cs$surfaces, .rtf_surface_nodes),
-      recursive = FALSE
+    nodes <- c(
+      unlist(lapply(cs$surfaces, .rtf_surface_nodes), recursive = FALSE),
+      lapply(unlist(cs$lines), \(layer) layer@style)
     )
     buf[[length(buf) + 1L]] <- .rtf_valid_props(lapply(
       nodes,

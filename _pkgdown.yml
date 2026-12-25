@@ -84,26 +84,19 @@ reference:
   - subgroup
 
 - title: Styling
-  desc: A single `style()` verb, paired with one of the `cells_*()`
-        location helpers, drives every visual rule — body cells,
-        headers, footnotes, page chrome, table edges. Build a
-        reusable house style with `style_template()` and attach it
-        to `preset()` so every downstream table inherits the look.
+  desc: One verb for the look of cells, headers, titles, notes, page
+        bands and table edges. Choose rows, columns and a part, then
+        set properties.
   contents:
   - style
-  - cells
-  - style_template
   - brdr
 
 - title: Presets and theming
   desc: Page geometry and cosmetic defaults. `preset()` overrides per
-        spec in the pipe; `set_preset()` sets a session default;
-        `preset_minimal()` applies a stripped-down look.
+        spec in the pipe; `set_preset()` sets a session default.
   contents:
   - preset
   - set_preset
-  - get_preset
-  - preset_minimal
 
 - title: Inline markup
   desc: Mark label and cell text as Markdown or HTML.
@@ -112,9 +105,9 @@ reference:
   - html
 
 - title: Footnotes
-  desc: Attach an auto-numbered footnote to any `cells_*()` location. The
-        engine assigns the marker once, in reading order, deduped by id,
-        and byte-identical across every backend and page.
+  desc: Add a note and mark the cells, headers, headings or title it is
+        about. Markers are assigned in reading order and are the same in
+        every format and on every page.
   contents:
   - footnote
 

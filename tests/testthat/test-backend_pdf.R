@@ -284,13 +284,10 @@ test_that("emit(.pdf) compiles footnote markers (letters + symbol glyphs) and ti
   spec <- tabular(df, titles = "Footnote glyphs + ties") |>
     cols(label = c(label = "PT", Total = "Total", Active = "Active")) |>
     cols(n, visible = FALSE) |>
-    footnote(
-      "Auto letter.",
-      .at = cells_body(where = n >= 50, j = "label")
-    ) |>
-    footnote("Section.", .at = cells_headers(j = "Total"), symbol = "§") |>
-    footnote("Pilcrow.", .at = cells_headers(j = "Active"), symbol = "¶") |>
-    footnote("Double-vert.", .at = cells_title(), symbol = "‖")
+    footnote("Auto letter.", rows = n >= 50, cols = label) |>
+    footnote("Section.", cols = Total, symbol = "§") |>
+    footnote("Pilcrow.", cols = Active, symbol = "¶") |>
+    footnote("Double-vert.", part = "title", symbol = "‖")
   out <- withr::local_tempfile(fileext = ".pdf")
   result <- tryCatch(suppressWarnings(emit(spec, out)), error = function(e) e)
   if (inherits(result, "error")) {

@@ -14,7 +14,7 @@ Length-1 character vector. \code{NA} is rejected.}
 \emph{A length-1 character vector classed
 \code{c("from_html", "character")}.} Pass it directly into any
 string-bearing slot (\code{\link[=tabular]{tabular()}} titles / footnotes,
-\code{\link[=cols]{cols()}} label, \code{\link[=style]{style()}} pretext / posttext); the
+\code{\link[=cols]{cols()}} label, \code{\link[=footnote]{footnote()}} text); the
 resolve engine calls \code{.parse_inline()} internally and backends
 walk the resulting \code{inline_ast}.
 }
@@ -86,8 +86,8 @@ tabular(
 case.
 
 \strong{String slots that consume the wrapper:} \code{\link[=tabular]{tabular()}}
-(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=style]{style()}}
-(\code{pretext}, \code{posttext}).
+(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
+(\code{text}).
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

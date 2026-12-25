@@ -331,7 +331,7 @@ backend_typst <- function(grid, file) {
   surface_node <- .chrome_surface_at(cs, "title")
   lines <- .typst_chrome_lines(
     titles_ast,
-    surface_node,
+    \(i) .chrome_line_node(cs, "title", i),
     default_halign = "center",
     bold = TRUE,
     ws_preserve = .preset_ws_preserve(preset)
@@ -359,7 +359,7 @@ backend_typst <- function(grid, file) {
   }
   lines <- .typst_chrome_lines(
     footnotes_ast,
-    .chrome_surface_at(cs, "footer"),
+    \(i) .chrome_line_node(cs, "footer", i),
     default_halign = "left",
     bold = FALSE,
     ws_preserve = .preset_ws_preserve(preset)
@@ -368,23 +368,29 @@ backend_typst <- function(grid, file) {
   # (10pt -> 9pt). The `#[ ... ]` content block SCOPES the `#set` — at
   # the document top level (figure / empty-state pages) an unscoped set
   # would shrink everything after it.
+  # A little air keeps the rules off the letters.
+  above <- .typst_rule_line(.chrome_border_at(cs, "footer_top"))
+  below <- .typst_rule_line(.chrome_border_at(cs, "footer_bottom"))
   c(
+    if (length(above) > 0L) c(above, "#v(2pt)"),
     "#[",
     "#set text(size: 0.9em)",
     lines,
-    "]"
+    "]",
+    if (length(below) > 0L) c("#v(2pt)", below)
   )
 }
 
-# Shared title/footnote per-line renderer: each AST line resolves its
-# halign from the surface node's cascade (falling back to
+# Shared title/footnote per-line renderer: `line_node(i)` is the style of
+# line `i`. Each AST line resolves its
+# halign from it (falling back to
 # `default_halign`), optionally wraps in bold unless the
 # surface node explicitly sets `bold = FALSE`, threads the surface
 # text props, and groups same-alignment runs via
 # `.typst_aligned_lines()`.
 .typst_chrome_lines <- function(
   ast,
-  surface_node,
+  line_node,
   default_halign,
   bold,
   ws_preserve
@@ -392,7 +398,10 @@ backend_typst <- function(grid, file) {
   n <- length(ast)
   haligns <- character(n)
   bodies <- character(n)
+  fills <- rep(NA_character_, n)
   for (i in seq_len(n)) {
+    surface_node <- line_node(i)
+    fills[[i]] <- .typst_fill(surface_node) %||% NA_character_
     haligns[[i]] <- .surface_halign(surface_node, default_halign)
     inner <- .typst_box_words(
       .render_typst_inline(ast[[i]], preserve = ws_preserve)
@@ -405,12 +414,22 @@ backend_typst <- function(grid, file) {
     }
     bodies[[i]] <- .typst_wrap_text_props(inner, surface_node)
   }
-  lines <- .typst_aligned_lines(bodies, haligns)
-  fill <- .typst_fill(surface_node)
-  if (is.null(fill)) {
-    return(lines)
-  }
-  c(sprintf("#block(width: 100%%, fill: %s)[", fill), lines, "]")
+  # A fill covers the full width, so lines that share one share a block.
+  runs <- rle(ifelse(is.na(fills), "", fills))
+  ends <- cumsum(runs$lengths)
+  unlist(Map(
+    function(fill, from, to) {
+      lines <- .typst_aligned_lines(bodies[from:to], haligns[from:to])
+      if (!nzchar(fill)) {
+        return(lines)
+      }
+      c(sprintf("#block(width: 100%%, fill: %s)[", fill), lines, "]")
+    },
+    runs$values,
+    ends - runs$lengths + 1L,
+    ends,
+    USE.NAMES = FALSE
+  ))
 }
 
 # Group consecutive same-alignment lines into single `#align()` blocks
@@ -831,7 +850,7 @@ backend_typst <- function(grid, file) {
     page$subgroup_line_ast,
     n_cols = n_cols,
     meta = meta,
-    cs = cs,
+    cs = .subgroup_cs(cs, page),
     row_lead = row_lead,
     cells_style = cells_style
   )
@@ -1023,7 +1042,7 @@ backend_typst <- function(grid, file) {
         next
       }
       lbl <- .typst_wrap_text_props(
-        .typst_escape(run$value),
+        .typst_escape_cell(run$value, preserve = FALSE),
         surface_node,
         bold_default = TRUE
       )
@@ -1179,11 +1198,13 @@ backend_typst <- function(grid, file) {
     .meta_gap(meta, "body_to_footnote", 0L)
   )
   blank_line <- .typst_blank_line(meta$preset)
-  rule <- .typst_rule_line(.chrome_border_at(cs, "footer_top"))
   # Newline-joined: the footnote block opens with a scoped `#set`,
   # which needs a line break before the following markup.
   content <- paste(
-    c(rep(blank_line, pad_above), rule, fn),
+    c(
+      rep(blank_line, pad_above),
+      fn
+    ),
     collapse = "\n"
   )
   c(

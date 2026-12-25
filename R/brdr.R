@@ -79,10 +79,8 @@
 #' width, style, and colour. A `brdr()` value is the stroke you hand
 #' to the [`preset()`] `rules` knob (one entry per rule name, e.g.
 #' `rules = list(midrule = brdr(width = 0.75))`) or to [`style()`]'s
-#' border arguments (`style(border_top = brdr(...), .at =
-#' cells_table(side = "rows"))`). Successive [`preset()`] calls layer
-#' cleanly, so a one-off override composes onto a house-style template
-#' without disturbing the other rules.
+#' border arguments (`style(part = "table", border = brdr())`). Successive
+#' [`preset()`] calls add up, so a one-off rule leaves the others alone.
 #'
 #' @details
 #'
@@ -219,12 +217,10 @@
 #'   function(s) brdr(style = s)
 #' )
 #'
-#' # ---- Example 4: A full grid via the body-edge style() path ----
+#' # ---- Example 4: A frame and column separators ----
 #' #
-#' # The `rules` knob covers the named booktabs anatomy; for the body
-#' # outer frame and inter-column separators, hand brdr() to
-#' # `style(.at = cells_table(side = ...))`. Here a medium outer frame
-#' # plus hairline column separators on a demographics table.
+#' # `style(part = "table")` draws the four outer edges. The `rules`
+#' # knob of `preset()` draws the lines between all rows or columns.
 #' tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
 #'   cols(
 #'     label = c(
@@ -238,8 +234,8 @@
 #'   ) |>
 #'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = "variable") |>
-#'   style(border = brdr(width = "medium"), .at = cells_table(side = "outer")) |>
-#'   style(border_left = brdr("hairline"), .at = cells_table(side = "cols"))
+#'   style(part = "table", border = brdr("medium")) |>
+#'   preset(rules = list(colrule = brdr("hairline")))
 #'
 #' @seealso
 #' **Where to attach:** [`preset()`]'s `rules` knob (one brdr() per

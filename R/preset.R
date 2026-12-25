@@ -119,10 +119,9 @@
 #'   (`alignment` / `fonts` / `colors` / `padding`) that target its chrome
 #'   surfaces, the titles and footnotes, e.g.
 #'   `fonts = list(titles = c(size = 14))`. A cosmetic knob that targets a
-#'   table-only surface (`body` / `header` / `subgroup`), a `rules` knob
-#'   (the rules sit on the header band a figure lacks), and the
-#'   `.template` / `.style` style templates are rejected, since a figure
-#'   has no such surfaces.
+#'   table-only surface (`body` / `header` / `subgroup`) and a `rules` knob
+#'   (the rules sit on the header band a figure lacks) are rejected,
+#'   since a figure has no such surfaces.
 #'
 #' @param ... *Named preset knobs.* Any subset of the preset knobs the
 #'   `preset_spec` class carries. Knob values are validated against
@@ -262,19 +261,13 @@
 #'       `rules = list(rowrule = brdr())` reproduces the old
 #'       `hlines = "all"`.
 #'
-#'       **`bottomrule` vs `footnoterule`.** These are mutually
-#'       exclusive: exactly one rule sits at the data -> footnote
-#'       boundary. The default is `bottomrule` (the table's bottom
-#'       edge); `footnoterule` (a table-width rule opening the
-#'       footnote section) is OFF by default. As a distinct
-#'       footnote-section rule, `footnoterule` is drawn only by the
-#'       paginated backends — **RTF, LaTeX / PDF, and DOCX**. The
-#'       **HTML** backend is continuous (non-paginated) and has no
-#'       separate footnote section, so it folds both into one rule:
-#'       whichever of `bottomrule` / `footnoterule` is active becomes
-#'       the table's bottom edge (`bottomrule` wins when both are
-#'       set). Setting `footnoterule` therefore still draws a closing
-#'       rule on HTML — rendered as the `bottomrule`.
+#'       **`bottomrule` vs `footnoterule`.** One rule is enough
+#'       between the data and the footnotes, so set the other to
+#'       `"none"`. The default is `bottomrule` (the table's bottom
+#'       edge); `footnoterule` (a table-width rule above the
+#'       footnotes) is off. HTML has no page foot, so with
+#'       `bottomrule = "none"` it draws the `footnoterule` as the
+#'       bottom edge of the table.
 #'   *   **`spacing`** — region-keyed blank-line control. A named list
 #'       keyed by `title` / `body` / `subgroup` / `footnote`, each a
 #'       named numeric `c(above = , below = )` (footnote: `above`
@@ -415,7 +408,7 @@
 #'
 #'       **Interaction:** A body per-side padding override
 #'       (`preset(padding = list(body = ...))` or
-#'       `style(.at = cells_body(), padding = ...)`) takes precedence at
+#'       `style(padding = ...)`) takes precedence at
 #'       both measurement and render.
 #'
 #'       **Note:** DOCX and LaTeX render left / right exactly; RTF
@@ -431,22 +424,6 @@
 #'     margins     = c(0.75, 0.5, 0.75, 0.5)
 #'   )
 #'   ```
-#'
-#' @param .template *A `preset_spec` to bulk-apply before `...`.*
-#'   `<preset_spec | NULL>: default NULL`. When supplied, every knob
-#'   the template has set away from its factory default feeds in as
-#'   the base layer; user-supplied `...` knobs then merge on top.
-#'   List-valued knobs (`rules`, `fonts`, `colors`, `padding`,
-#'   `alignment`) shallow-merge per key; scalars replace. Use this
-#'   to layer a house-style `preset_spec` onto a chain without
-#'   restating its knobs.
-#'
-#' @param .style *A `style_template()` to layer onto the cascade.*
-#'   `<style_template | NULL>: default NULL`. When supplied, every
-#'   layer the template has accumulated via [`style()`] is replayed
-#'   in order at engine time, after the per-spec [`style()`] layers
-#'   on `.spec`. Use this to attach a sponsor's reusable house style
-#'   to a chain without restating every per-region rule.
 #'
 #' @param .reset *Discard the spec's existing preset before applying
 #'   `...`.* `<logical(1)>: default FALSE`. When `TRUE`, the spec's
@@ -565,7 +542,7 @@
 #' set_preset(.reset = TRUE)
 #'
 #' @seealso
-#' **Session-scope partners:** [`set_preset()`], [`get_preset()`].
+#' **For the whole session:** [`set_preset()`].
 #'
 #' **Render-geometry consumer:** [`paginate()`] derives the per-page
 #' row budget from the active preset's paper, orientation, margins,
@@ -581,8 +558,6 @@
 preset <- function(
   .spec,
   ...,
-  .template = NULL,
-  .style = NULL,
   .reset = FALSE
 ) {
   call <- rlang::caller_env()
@@ -592,12 +567,11 @@ preset <- function(
   knobs <- rlang::list2(...)
   prior <- .spec@preset
   base <- if (.reset || !is_preset_spec(prior)) preset_spec() else prior
-  # A figure takes only page-geometry knobs; the cosmetic surface knobs
-  # and style templates target table cells a figure does not have. The
-  # hook runs after knob validation, before template extraction.
+  # A figure takes only page-geometry knobs and those that style its
+  # titles, notes and page bands. The hook runs after knob validation.
   check_knobs <- if (is_figure_spec(.spec)) {
     function() {
-      .check_figure_preset_knobs(knobs, .template, .style, call = call)
+      .check_figure_preset_knobs(knobs, call = call)
     }
   } else {
     NULL
@@ -605,8 +579,6 @@ preset <- function(
   new_preset <- .compose_preset(
     base,
     knobs,
-    .template = .template,
-    .style = .style,
     call = call,
     check_knobs = check_knobs
   )
@@ -627,9 +599,8 @@ preset <- function(
 # padding) is allowed on a figure only when EVERY surface it lowers to is a
 # figure chrome surface; a knob that touches a table-only surface is
 # rejected rather than stored as an inert layer that silently never
-# renders. Style templates (.template / .style) target table cells, so
-# they remain rejected outright.
-.check_figure_preset_knobs <- function(knobs, template, style, call) {
+# renders.
+.check_figure_preset_knobs <- function(knobs, call) {
   cosmetic <- intersect(names(knobs), .preset_lowered_knob_names)
   bad <- character()
   for (knob in cosmetic) {
@@ -649,16 +620,6 @@ preset <- function(
         "Preset knob{?s} {.val {bad}} cannot target a figure's table surfaces.",
         "i" = "On a figure, cosmetic knobs may target titles, footnotes, or the page header / footer only.",
         "i" = "e.g. {.code fonts = list(title = c(size = 14))} or {.code colors = list(footnotes = c(text = \"red\"))}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  if (!is.null(template) || !is.null(style)) {
-    cli::cli_abort(
-      c(
-        "{.arg .template} and {.arg .style} do not apply to a figure.",
-        "i" = "Style templates target table cells and surfaces; a figure carries none."
       ),
       class = "tabular_error_input",
       call = call
@@ -713,10 +674,9 @@ preset <- function(
 #'   the session preset in one call without touching knobs. The
 #'   primary use is the save/restore round-trip
 #'   (`old <- set_preset(...); set_preset(old)`) — `new` accepts any
-#'   `preset_spec` previously returned by `set_preset()` or
-#'   [`get_preset()`].
+#'   `preset_spec` previously returned by `set_preset()`.
 #'
-#'   Mutually exclusive with `...`, `.template`, `.style`, `.reset`:
+#'   Mutually exclusive with `...` and `.reset`:
 #'   passing any of those alongside a non-`NULL` `new` raises
 #'   `tabular_error_input`.
 #'
@@ -724,18 +684,6 @@ preset <- function(
 #'   that verb for the full list of recognised knobs. Unknown
 #'   names raise `tabular_error_input`. Mutually exclusive with
 #'   a non-`NULL` `new`.
-#'
-#' @param .template *A `preset_spec` to bulk-apply before `...`.*
-#'   `<preset_spec | NULL>: default NULL`. Same semantics as
-#'   [`preset()`]'s `.template`: every knob set away from its factory
-#'   default feeds in as the base layer; user-supplied `...` knobs
-#'   then merge on top with shallow-merge per list-valued knob.
-#'
-#' @param .style *A `style_template()` to layer into the session
-#'   default.* `<style_template | NULL>: default NULL`. Same
-#'   semantics as [`preset()`]'s `.style`: the template's accumulated
-#'   layers feed in as session-default style, layered before any
-#'   per-spec [`style()`] calls.
 #'
 #' @param .reset *Discard the existing session preset before applying
 #'   `...`.* `<logical(1)>: default FALSE`. With no knobs, clears
@@ -792,7 +740,6 @@ preset <- function(
 #' # single `set_preset(.reset = TRUE, ...)` resets the cascade before
 #' # the second batch starts.
 #' set_preset(font_size = 9, paper_size = "letter")
-#' get_preset()@font_size # 9
 #'
 #' set_preset(
 #'   .reset = TRUE,
@@ -800,7 +747,6 @@ preset <- function(
 #'   orientation = "landscape",
 #'   paper_size = "a4"
 #' )
-#' get_preset()@orientation # "landscape"
 #'
 #' # Reset the session default so subsequent examples / R sessions
 #' # are not affected.
@@ -819,28 +765,7 @@ preset <- function(
 #'   orientation = "landscape"
 #' )
 #' # ... one renegade render ...
-#' if (is.null(old)) {
-#'   set_preset(.reset = TRUE) # was no prior — clear
-#' } else {
-#'   set_preset(old) # round-trip via the positional `new` arg
-#' }
-#' get_preset()@paper_size # "letter" — restored
-#'
-#' # ---- Example 4: Snapshot current preset, mutate, restore ----
-#' #
-#' # Capture whatever the session preset is right now (may be NULL),
-#' # let a downstream helper mutate it, then put it back when done.
-#' set_preset(font_size = 9, paper_size = "letter")
-#' snapshot <- get_preset()
-#'
-#' # Simulate downstream code mutating session state.
-#' set_preset(font_size = 11, orientation = "landscape")
-#'
-#' # Restore. The wholesale-install path of `set_preset(new)`
-#' # accepts any `preset_spec` returned by `get_preset()` /
-#' # `set_preset()`.
-#' set_preset(snapshot)
-#' get_preset()@font_size # 9 — restored
+#' set_preset(old) # back to portrait letter at 9pt
 #'
 #' # Reset for subsequent examples / R sessions.
 #' set_preset(.reset = TRUE)
@@ -849,8 +774,6 @@ preset <- function(
 #' **Per-spec partner:** [`preset()`] — overrides the session
 #' default on one chain.
 #'
-#' **Inspect:** [`get_preset()`].
-#'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
 #'
@@ -858,8 +781,6 @@ preset <- function(
 set_preset <- function(
   new = NULL,
   ...,
-  .template = NULL,
-  .style = NULL,
   .reset = FALSE
 ) {
   call <- rlang::caller_env()
@@ -885,15 +806,10 @@ set_preset <- function(
       )
     }
     knobs <- rlang::list2(...)
-    if (
-      length(knobs) > 0L ||
-        !is.null(.template) ||
-        !is.null(.style) ||
-        isTRUE(.reset)
-    ) {
+    if (length(knobs) > 0L || isTRUE(.reset)) {
       cli::cli_abort(
         c(
-          "Pass {.arg new} OR knobs / {.arg .template} / {.arg .style} / {.arg .reset}, not both.",
+          "Pass {.arg new} OR knobs / {.arg .reset}, not both.",
           "i" = "Wholesale install, {.code set_preset(spec)}.",
           "i" = "Knob update, {.code set_preset(font_size = 10)}.",
           "i" = "Restore saved, {.code set_preset(old)} after {.code old <- set_preset(...)}."
@@ -913,8 +829,6 @@ set_preset <- function(
   new_preset <- .compose_preset(
     base,
     knobs,
-    .template = .template,
-    .style = .style,
     call = call
   )
   if (is.null(new_preset)) {
@@ -930,131 +844,25 @@ set_preset <- function(
   invisible(old)
 }
 
-# Shared composition body for `preset()` / `set_preset()`. Validates
-# the knob set, extracts the `.template` / `.style` surfaces, and
-# layers everything onto `base` (the prior preset, or a fresh
-# `preset_spec()` under `.reset`). Returns the composed `preset_spec`,
-# or NULL when there is nothing to compose (no knobs, no template
-# knobs or layers, no style layers) so each verb can apply its own
-# empty-call semantics. `call` is the calling verb's caller env,
-# threaded into every validator so cli messages keep their context.
-# `check_knobs` is an optional zero-arg hook run after knob validation
-# and before template extraction (`preset()` uses it for the
-# figure-surface check).
-.compose_preset <- function(
-  base,
-  knobs,
-  .template,
-  .style,
-  call,
-  check_knobs = NULL
-) {
+# Shared body of `preset()` and `set_preset()`: check the knobs and lay
+# them over `base`. The five cosmetic knobs become `@style` layers, the
+# rest are properties of the preset. Returns NULL for a call without knobs
+# so that each verb can decide what that means. `check_knobs` runs after
+# the shape checks (`preset()` uses it for figures).
+.compose_preset <- function(base, knobs, call, check_knobs = NULL) {
   .check_preset_knob_names(knobs, call = call)
   .validate_lowered_knobs(knobs, call = call)
   if (!is.null(check_knobs)) {
     check_knobs()
   }
-  template_knobs <- .extract_template_knobs(.template, call = call)
-  template_style_layers <- .extract_template_style_layers(.template)
-  style_layers <- .extract_style_template_layers(.style, call = call)
-
-  if (
-    length(knobs) == 0L &&
-      length(template_knobs) == 0L &&
-      length(template_style_layers) == 0L &&
-      length(style_layers) == 0L
-  ) {
+  if (length(knobs) == 0L) {
     return(NULL)
   }
-
-  # After the Task 4/5 slot cut, only the 15 scalar preset_spec
-  # properties (font_size / paper_size / margins / pagehead / …)
-  # survive as slots. The five named-list knobs (`alignment` /
-  # `borders` / `fonts` / `colors` / `padding`) flow exclusively
-  # through `.preset_args_to_layers()` and land on `@style` as
-  # ordered `style_layer` records — there is no slot-side state to
-  # merge anymore. Template knobs lower first so user knobs land
-  # later and win per attribute (layer order is precedence within
-  # the cascade).
-  scalar_template_knobs <- .split_preset_knobs(template_knobs)$scalar
-  scalar_user_knobs <- .split_preset_knobs(knobs)$scalar
-  if (length(scalar_template_knobs) > 0L) {
-    base <- .apply_preset_knobs(base, scalar_template_knobs, call = call)
+  scalar <- .split_preset_knobs(knobs)$scalar
+  if (length(scalar) > 0L) {
+    base <- .apply_preset_knobs(base, scalar, call = call)
   }
-  new_preset <- if (length(scalar_user_knobs) > 0L) {
-    .apply_preset_knobs(base, scalar_user_knobs, call = call)
-  } else {
-    base
-  }
-  lowered <- c(
-    .preset_args_to_layers(template_knobs),
-    .preset_args_to_layers(knobs)
-  )
-  appended <- c(template_style_layers, lowered, style_layers)
-  if (length(appended) > 0L) {
-    new_preset <- S7::set_props(
-      new_preset,
-      style = c(new_preset@style, appended)
-    )
-  }
-  new_preset
-}
-
-#' Get the active session-default preset
-#'
-#' Return the `preset_spec` last attached via [`set_preset()`], or
-#' `NULL` when no session default has been set. [`tabular()`]
-#' calls this internally; users call it for diagnostics ("what will my
-#' next table inherit?") or to copy the active default into a
-#' per-spec override via [`preset()`].
-#'
-#' @return *A `preset_spec`*, or `NULL` when no session default is
-#'   active.
-#'
-#' @examples
-#' # ---- Example 1: Inspect after setting a session default ----
-#' #
-#' # `get_preset()` returns NULL before any session default has been
-#' # attached, then returns the `preset_spec` after `set_preset()`.
-#' get_preset()  # NULL
-#'
-#' set_preset(font_size = 8, orientation = "landscape")
-#'
-#' active <- get_preset()
-#' is_preset_spec(active)     # TRUE
-#' active@font_size            # 8
-#' active@orientation          # "landscape"
-#'
-#' # ---- Example 2: Copy the session default into a per-spec override ----
-#' #
-#' # Read the session preset, tweak one knob for a single table, and
-#' # attach as a per-spec override without disturbing the session.
-#' set_preset(font_size = 9, paper_size = "letter")
-#'
-#' # Read-tweak-attach without mutating the session default.
-#' base_knobs <- get_preset()
-#' tabular(cdisc_saf_n) |>
-#'   preset(
-#'     font_size   = base_knobs@font_size,
-#'     paper_size  = base_knobs@paper_size,
-#'     orientation = "landscape"
-#'   )
-#'
-#' # Reset the session default so subsequent examples / R sessions
-#' # are not affected.
-#' set_preset(.reset = TRUE)
-#'
-#' @seealso
-#' **Session-scope setter:** [`set_preset()`].
-#'
-#' **Per-spec partner:** [`preset()`].
-#'
-#' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
-#' [`as_grid()`].
-#'
-#' @export
-get_preset <- function() {
-  .tabular_session$preset
+  S7::set_props(base, style = c(base@style, .preset_args_to_layers(knobs)))
 }
 
 # ---------------------------------------------------------------------
@@ -1173,95 +981,6 @@ get_preset <- function() {
   invisible()
 }
 
-# Convert a `preset_spec` template (or NULL) into a named-list of
-# scalar knob values that DIFFER from `preset_spec()` factory
-# defaults. This is what makes `preset(template = ...)`
-# non-destructive: only the template author's deliberate overrides
-# feed into the cascade; factory-default knobs on the template
-# (e.g. `font_size = 9` when the user never customised it) leave
-# the prior preset's value alone.
-#
-# After the Task 4/5 slot cut, the five named-list knobs
-# (`alignment` / `borders` / `fonts` / `colors` / `padding`) have
-# no slot on `preset_spec` to extract from — their template-side
-# state lives entirely on `@style` (one `style_layer` per knob
-# argument) and is propagated by `.extract_template_style_layers()`.
-#
-# Comparison memoises the factory `preset_spec()` once in the
-# session env so we don't reconstruct it on every preset call.
-.extract_template_knobs <- function(template, call) {
-  if (is.null(template)) {
-    return(list())
-  }
-  if (!is_preset_spec(template)) {
-    cli::cli_abort(
-      c(
-        "{.arg template} must be a {.cls preset_spec} or {.code NULL}.",
-        "x" = "You supplied {.obj_type_friendly {template}}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  factory <- .preset_factory_default_spec()
-  scalar_names <- setdiff(.preset_knob_names, .preset_lowered_knob_names)
-  out <- list()
-  for (nm in scalar_names) {
-    v <- S7::prop(template, nm)
-    f <- S7::prop(factory, nm)
-    if (!identical(v, f)) {
-      out[[nm]] <- v
-    }
-  }
-  out
-}
-
-# Extract a template `preset_spec`'s `@style` layers — already-lowered
-# `style_layer` records carrying its named-list knob state and any
-# attached `style_template()`. Returns an empty list for NULL.
-# Callers append these onto the prior preset's `@style` before the
-# user's own `...` knobs lower; that ordering preserves the
-# "template defaults, user knobs win" semantics.
-.extract_template_style_layers <- function(template) {
-  if (is.null(template) || !is_preset_spec(template)) {
-    return(list())
-  }
-  template@style
-}
-
-# Extract a list of `style_layer` records from a
-# `tabular_style_template` (built by [`style_template()`]). Returns
-# an empty list when `style` is NULL; aborts otherwise on a
-# non-template input. Used by `preset()` and `set_preset()` to flow
-# house-style layers into `preset_spec@style`.
-.extract_style_template_layers <- function(style, call) {
-  if (is.null(style)) {
-    return(list())
-  }
-  if (!is_style_template(style)) {
-    cli::cli_abort(
-      c(
-        "{.arg style} must be a {.cls tabular_style_template} or {.code NULL}.",
-        "x" = "You supplied {.obj_type_friendly {style}}.",
-        "i" = "Build one with {.fn style_template} then chain through {.fn style}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  style$layers
-}
-
-# Memoised factory preset_spec — used by `.extract_template_knobs`
-# to decide which template knobs are deliberate overrides.
-.preset_factory_defaults_env <- new.env(parent = emptyenv())
-.preset_factory_default_spec <- function() {
-  if (is.null(.preset_factory_defaults_env$preset)) {
-    .preset_factory_defaults_env$preset <- preset_spec()
-  }
-  .preset_factory_defaults_env$preset
-}
-
 # ---------------------------------------------------------------------
 # Table-wide font defaults read from the scalar `preset_spec` slots.
 # After the Task 4/5 cut, surface-specific font / colour / padding
@@ -1291,34 +1010,17 @@ get_preset <- function() {
 # `padding`) to a list of `style_layer` records that flow through the
 # unified `engine_style` / `engine_chrome_borders`
 # cascade. Used by `preset()` / `set_preset()` to compose theme-level
-# defaults into the same layer surface as `style(at = cells_*())`
+# defaults into the same layer surface as `style()`
 # without parallel storage on `preset_spec`.
 #
 # Mapping summary (one layer per non-NULL entry; per-cell scope unless
 # noted):
 #
-#   alignment$title_halign       -> cells_title()          halign
-#   alignment$footnote_halign    -> cells_footnotes()      halign
-#   alignment$subgroup_halign    -> cells_subgroup_labels()halign
-#   alignment$header_halign      -> cells_headers()        halign
-#   alignment$body_halign        -> cells_body()           halign
-#   (same shape for *_valign)
-#   borders$outer*               -> cells_table(side=...)  border_*_*
-#   borders$body_top|body_bottom -> cells_table(side="outer_top|outer_bottom")
-#   borders$body_rows            -> cells_table(side="rows")
-#   borders$body_cols            -> cells_table(side="cols")
-#   borders$pagehead_bottom      -> cells_pagehead()       border_bottom
-#   borders$header_top|bottom    -> cells_headers()        border_top|bottom
-#   borders$header_between       -> cells_headers()        border_top (alias)
-#   borders$subgroup_top|bottom  -> cells_subgroup_labels()border_top|bottom
-#   borders$subgroup (alias)     -> cells_subgroup_labels()border_bottom
-#   borders$footer_top|bottom    -> cells_footnotes()      border_top|bottom
-#   borders$pagefoot_top         -> cells_pagefoot()       border_top
-#   fonts[<surface>]$family|size -> cells_<surface>()      font_family|font_size
-#   colors$text                  -> cells_body()           color
-#   colors$background            -> cells_body()           background
-#   colors$border                -> cells_table(side="outer") + ("rows") + ("cols")
-#   padding[<surface>]           -> cells_<surface>()      padding (scalar only)
+#   alignment$<part>_halign   -> that part, halign (same for valign)
+#   rules$<rule>              -> see `.preset_rules_to_layers()`
+#   fonts$<part>              -> that part, font_family / font_size / bold
+#   colors$<part>             -> that part, color / background
+#   padding$<part>            -> that part, padding on each side
 #
 # Per-side padding (`padding = list(body = c(top = 1, ...))`) lowers
 # each named side to the matching `style_node@padding_<side>` scalar
@@ -1346,7 +1048,7 @@ get_preset <- function() {
   layers
 }
 
-# Surface -> `cells_*()` constructor for the per-surface knobs
+# Surface -> location for the per-surface knobs
 # (fonts / padding). Keys mirror `.preset_font_surfaces` /
 # `.preset_padding_surfaces` from `R/aaa_class.R`: body / header /
 # titles / footnotes / subgroup. Alignment routes via its own
@@ -1354,11 +1056,11 @@ get_preset <- function() {
 .preset_surface_to_location <- function(surface) {
   switch(
     surface,
-    body = cells_body(),
-    header = cells_headers(),
-    titles = cells_title(),
-    footnotes = cells_footnotes(),
-    subgroup = cells_subgroup_labels(),
+    body = .new_location("body"),
+    header = .new_location("headers"),
+    titles = .new_location("title"),
+    footnotes = .new_location("footnotes"),
+    subgroup = .new_location("subgroup_labels"),
     NULL
   )
 }
@@ -1443,11 +1145,11 @@ get_preset <- function() {
     surface <- surface_for_key[[key]]
     location <- switch(
       surface,
-      title = cells_title(),
-      footer = cells_footnotes(),
-      subgroup = cells_subgroup_labels(),
-      header = cells_headers(),
-      body = cells_body()
+      title = .new_location("title"),
+      footer = .new_location("footnotes"),
+      subgroup = .new_location("subgroup_labels"),
+      header = .new_location("headers"),
+      body = .new_location("body")
     )
     attr <- if (endsWith(key, "_halign")) "halign" else "valign"
     layer <- .preset_layer_one(location, attr, al[[key]])
@@ -1467,15 +1169,15 @@ get_preset <- function() {
 # injected booktabs baseline (`.default_rule_layers()`).
 #
 # Rule -> (location, edge):
-#   toprule      -> cells_headers   header_top      (border_top)
-#   midrule      -> cells_headers   header_bottom   (border_bottom)
-#   spanrule     -> cells_headers   header_between  (border_top)
-#   footnoterule -> cells_footnotes footer_top      (border_top)
-#   bottomrule   -> cells_table(outer_bottom)       (border_bottom)
-#   rowrule      -> cells_table(rows)               (border_top)
-#   leftrule     -> cells_table(outer_left)         (border_left)
-#   rightrule    -> cells_table(outer_right)        (border_right)
-#   colrule      -> cells_table(cols)               (border_left)
+#   toprule      -> headers         header_top      (border_top)
+#   midrule      -> headers         header_bottom   (border_bottom)
+#   spanrule     -> headers         header_between  (border_top)
+#   footnoterule -> footnotes       footer_top      (border_top)
+#   bottomrule   -> table (outer_bottom)        (border_bottom)
+#   rowrule      -> table (rows)                (border_top)
+#   leftrule     -> table (outer_left)          (border_left)
+#   rightrule    -> table (outer_right)         (border_right)
+#   colrule      -> table (cols)                (border_left)
 .preset_rules_to_layers <- function(ru, clear_off = TRUE) {
   resolved <- resolve_rules(ru)
   layers <- list()
@@ -1501,7 +1203,7 @@ get_preset <- function() {
       r
     }
   }
-  # Body rules (cells_table edges / separators).
+  # Body rules (table edges / separators).
   add(.preset_layer_table_border("outer_bottom", triple_of("bottomrule")))
   add(.preset_layer_table_border("rows", triple_of("rowrule")))
   add(.preset_layer_table_border("outer_left", triple_of("leftrule")))
@@ -1556,7 +1258,7 @@ get_preset <- function() {
   .preset_rules_to_layers("booktabs", clear_off = FALSE)
 }
 
-# Build one `cells_table(side = ...)` layer carrying a per-side
+# Build one `table` layer carrying a per-side
 # border triple. The location surface uses the per-side `side` key
 # (`outer_top` / `outer_bottom` / `outer_left` / `outer_right` /
 # `rows` / `cols`) so `.apply_table_layer()` knows
@@ -1581,16 +1283,15 @@ get_preset <- function() {
     return(NULL)
   }
   .preset_layer_border(
-    location = cells_table(side = side),
+    location = .new_location("table", side = side),
     side = scalar_side,
     triple = triple
   )
 }
 
 # fonts named-list -> per-surface font_family / font_size layers.
-# `weight` is mapped to bold = TRUE when the value is "bold"; other
-# weight keywords are dropped silently (style_node has no general
-# weight slot).
+# `weight` is "bold" or "normal"; "normal" takes away the bold that
+# titles and headers have by default.
 .preset_fonts_to_layers <- function(fn) {
   if (!is.list(fn)) {
     return(list())
@@ -1636,16 +1337,9 @@ get_preset <- function() {
     if (!is.null(sz_layer)) {
       layers <- c(layers, list(sz_layer))
     }
-    if (
-      is.character(weight) &&
-        length(weight) == 1L &&
-        !is.na(weight) &&
-        identical(tolower(weight), "bold")
-    ) {
-      bold_layer <- .preset_layer_one(location, "bold", TRUE)
-      if (!is.null(bold_layer)) {
-        layers <- c(layers, list(bold_layer))
-      }
+    if (length(weight) == 1L && !is.na(weight)) {
+      bold <- identical(tolower(weight), "bold")
+      layers <- c(layers, list(.preset_layer_one(location, "bold", bold)))
     }
   }
   layers
@@ -1656,7 +1350,7 @@ get_preset <- function() {
 # spec is a named character vector:
 # `colors = list(body = c(text = , background = ), header = c(...),
 # titles = , footnotes = , subgroup = )`. Each surface lowers its
-# `text` -> `color` and `background` to a `cells_<surface>()` layer.
+# `text` -> `color` and `background` to a per-part layer.
 .preset_colors_to_layers <- function(co) {
   if (!is.list(co)) {
     return(list())

@@ -801,17 +801,18 @@ backend_docx <- function(grid, file) {
   preset = NULL,
   cs = NULL,
   surface,
-  pstyle
+  pstyle,
+  edges = NULL
 ) {
   n <- length(ast)
   if (n == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, surface)
-  surface_rpr <- .docx_line_rpr(surface_node, preset)
   vapply(
     seq_len(n),
     function(i) {
+      surface_node <- .chrome_line_node(cs, surface, i)
+      surface_rpr <- .docx_line_rpr(surface_node, preset)
       runs <- .render_docx_inline(
         ast[[i]],
         hyperlinks,
@@ -826,6 +827,18 @@ backend_docx <- function(grid, file) {
       }
       paste0(
         sprintf("<w:p><w:pPr><w:pStyle w:val=\"%s\"/>", pstyle),
+        .docx_par_edges(
+          i,
+          n,
+          if (is.null(edges)) {
+            list(
+              top = .effective_border("top", surface_node),
+              bottom = .effective_border("bottom", surface_node)
+            )
+          } else {
+            edges
+          }
+        ),
         .docx_shd_from_style(surface_node),
         jc_override,
         "</w:pPr>",
@@ -835,6 +848,23 @@ backend_docx <- function(grid, file) {
     },
     character(1L)
   )
+}
+
+# Borders of line `i` of `n` in a block of paragraphs: the top one on the
+# first line, the bottom one on the last.
+.docx_par_edges <- function(i, n, edges) {
+  edge <- function(side) {
+    brd <- edges[[side]]
+    if (is.null(brd) || identical(brd$style, "none")) {
+      return("")
+    }
+    sprintf("<w:%s w:space=\"1\" %s/>", side, .docx_border_attrs(brd))
+  }
+  out <- paste0(
+    if (i == 1L) edge("top") else "",
+    if (i == n) edge("bottom") else ""
+  )
+  if (nzchar(out)) paste0("<w:pBdr>", out, "</w:pBdr>") else ""
 }
 
 # Render the title block as merged full-width table rows for the
@@ -861,11 +891,11 @@ backend_docx <- function(grid, file) {
     return("")
   }
   blank_row <- .docx_full_width_row(total_twips, n_cols, "<w:p/>")
-  surface_node <- .chrome_surface_at(cs, "title")
-  title_rpr <- .docx_line_rpr(surface_node, preset)
   title_rows <- vapply(
     seq_len(n),
     function(i) {
+      surface_node <- .chrome_line_node(cs, "title", i)
+      title_rpr <- .docx_line_rpr(surface_node, preset)
       # Reuse the TabularTitle paragraph style (centred + bold) so the
       # repeating title rows render identically to the paragraph path
       # (`.docx_title_block`); the per-line halign cascade overrides it.
@@ -975,7 +1005,11 @@ backend_docx <- function(grid, file) {
   hyperlinks,
   rid_map = NULL,
   preset = NULL,
-  cs = NULL
+  cs = NULL,
+  edges = list(
+    top = .chrome_border_at(cs, "footer_top"),
+    bottom = .chrome_border_at(cs, "footer_bottom")
+  )
 ) {
   .docx_chrome_block(
     footnotes_ast,
@@ -984,7 +1018,8 @@ backend_docx <- function(grid, file) {
     preset = preset,
     cs = cs,
     surface = "footer",
-    pstyle = "TabularFoot"
+    pstyle = "TabularFoot",
+    edges = edges
   )
 }
 
@@ -1024,40 +1059,55 @@ backend_docx <- function(grid, file) {
 }
 
 # Build the footnote section as one XML string: an optional
-# table-width separator rule (chrome `footer_top`, opt-in) above the
-# footnote paragraphs. "" when no footnotes. The SAME section lands in
+# table-width rule above and below (chrome `footer_top` and
+# `footer_bottom`, opt-in) the footnote paragraphs. "" when no footnotes. The SAME section lands in
 # the body (`trailing_footnotes`) or in `footer1.xml`
 # (`footer_footnotes`), so both placements render identically. Mirrors
 # RTF's `.render_rtf_footnote_block`.
 #
 .docx_footnote_section <- function(grid, preset, hyperlinks, rid_map, cs) {
   meta <- grid@metadata
-  paras <- .docx_footnote_block(
-    meta$footnotes_ast %||% list(),
-    hyperlinks,
-    rid_map,
-    preset = preset,
-    cs = cs
-  )
-  if (length(paras) == 0L) {
+  footnotes <- meta$footnotes_ast %||% list()
+  if (length(footnotes) == 0L) {
     return("")
   }
+  edges <- list(
+    top = .chrome_border_at(cs, "footer_top"),
+    bottom = .chrome_border_at(cs, "footer_bottom")
+  )
   pages <- grid@pages
-  rule_tbl <- character()
-  if (length(pages) > 0L) {
-    foot_triple <- .chrome_border_at(cs, "footer_top")
-    widths <- .docx_col_widths_twips(
+  width <- if (length(pages) > 0L) {
+    sum(.docx_col_widths_twips(
       pages[[1L]]$col_names,
       meta$cols %||% list(),
       preset
+    ))
+  } else {
+    0L
+  }
+  # Beside a table the lines are as wide as the table, so they are tables
+  # of their own. Without one they belong to the paragraphs.
+  paras <- .docx_footnote_block(
+    footnotes,
+    hyperlinks,
+    rid_map,
+    preset = preset,
+    cs = cs,
+    edges = if (width > 0L) list() else edges
+  )
+  rule_tbl <- .docx_foot_rule_table(edges$top, width)
+  end_tbl <- .docx_foot_rule_table(edges$bottom, width)
+  if (length(end_tbl) > 0L) {
+    # Word joins two tables that touch, and wants a paragraph after the
+    # last one: a line of 1pt keeps the rule apart from what follows.
+    end_tbl <- c(
+      end_tbl,
+      "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
     )
-    rule_tbl <- .docx_foot_rule_table(foot_triple, sum(widths))
   }
   # Blank line(s) above the footnote block: the footer surface's
-  # `blank_above` (set via `style(blank_above = N, .at =
-  # cells_footnotes())`) wins, else the `body_to_footnote` spacing gap.
-  # Lets `preset_minimal()` separate the footnotes from the body once
-  # the bottomrule is gone.
+  # `blank_above` (`style(part = "footnote", blank_above = N)`) wins,
+  # else the `body_to_footnote` spacing gap.
   blank_above <- .chrome_blank_count(
     cs,
     "footer",
@@ -1067,7 +1117,8 @@ backend_docx <- function(grid, file) {
   paste0(
     paste(rep("<w:p/>", blank_above), collapse = ""),
     paste(rule_tbl, collapse = ""),
-    paste(paras, collapse = "")
+    paste(paras, collapse = ""),
+    paste(end_tbl, collapse = "")
   )
 }
 
@@ -1172,7 +1223,7 @@ backend_docx <- function(grid, file) {
   # block; the midrule (`header_bottom`) closes the column-label band.
   # Both default solid and are suppressed only on an explicit "none".
   # The outer-frame `outer_top` triple wins over the chrome `header_top`
-  # rule, so `cells_table(side = "outer")` thickens the column-header band's
+  # rule, so `style(part = "table")` thickens the column-header band's
   # top (the table top) rather than a body row.
   outer_top_triple <- if (is.list(body_borders)) {
     body_borders[["outer_top"]]
@@ -1215,7 +1266,7 @@ backend_docx <- function(grid, file) {
       widths_twips = widths,
       page_break_before = FALSE,
       preset = preset,
-      cs = cs,
+      cs = .subgroup_cs(cs, first_page),
       body_borders = body_borders
     )
     # Blank rows above and below the banner (anatomy). `.docx_full_width_row`
@@ -1523,43 +1574,15 @@ backend_docx <- function(grid, file) {
         tc_borders,
         band_shd,
         tc_mar,
+        .docx_valign_token(.surface_valign(header_surface, "bottom")),
         "</w:tcPr>"
       )
       content <- if (is.na(label)) {
         "<w:p/>"
       } else {
-        # Split on embedded newlines so a multi-line band label (e.g. a
-        # per-page BigN `\n(N=x)` suffix) breaks inside the cell via
-        # `<w:br/>`. A single-line label yields exactly one run, byte-
-        # identical to the prior output (and footnote-sentinel-agnostic,
-        # unlike `.docx_body_runs`).
-        parts <- strsplit(
-          gsub("\r\n", "\n", label, fixed = TRUE),
-          "\n",
-          fixed = TRUE
-        )[[1L]]
-        if (length(parts) == 0L) {
-          parts <- ""
-        }
-        # NB: not named `runs` — the enclosing band loop owns a `runs`
-        # list it iterates via `runs[[i]]`.
-        label_runs <- paste0(
-          vapply(
-            parts,
-            function(p) {
-              paste0(
-                "<w:r><w:rPr>",
-                band_rpr,
-                "</w:rPr>",
-                "<w:t xml:space=\"preserve\">",
-                .docx_escape(p),
-                "</w:t></w:r>"
-              )
-            },
-            character(1L),
-            USE.NAMES = FALSE
-          ),
-          collapse = "<w:r><w:br/></w:r>"
+        label_runs <- .docx_body_runs(
+          label,
+          paste0("<w:rPr>", band_rpr, "</w:rPr>")
         )
         paste0(
           "<w:p><w:pPr>",
@@ -1777,7 +1800,7 @@ backend_docx <- function(grid, file) {
         widths_twips = widths_twips,
         page_break_before = page_break_before,
         preset = preset,
-        cs = cs,
+        cs = .subgroup_cs(cs, page),
         body_borders = body_borders
       )
       if (length(banner_row) > 0L) {
@@ -1869,7 +1892,7 @@ backend_docx <- function(grid, file) {
           bold_default = TRUE
         )
         # Merged full-width group-header cell: the host node's per-side
-        # borders (from `style(border_*, .at = cells_group_headers())`)
+        # borders (from `style(border_*, part = "group")`)
         # ride it, composing with the outer frame edges. A user border
         # wins over the frame on left / right; top / bottom come from the
         # host node only (the row has no region channel). An explicit
@@ -1898,7 +1921,7 @@ backend_docx <- function(grid, file) {
         )
         group_shd <- .docx_shd_from_style(host_node)
         # Group-header halign cascade: an explicit `style(halign,
-        # .at = cells_group_headers())` lands on the host node; fall
+        # part = "group")` lands on the host node; fall
         # back to "left" (the historical default) when unset. Mirrors
         # the subgroup-banner resolution below.
         header_halign <- .surface_halign(host_node, "left")
@@ -2071,7 +2094,7 @@ backend_docx <- function(grid, file) {
   # surface background (RTF parity). `<w:tcBorders>` then `<w:shd>` then
   # `<w:vAlign>` in CT_TcPr order.
   # Frame L/R edges plus the subgroup top / bottom rules from
-  # `style(border_*, .at = cells_subgroup_labels())` (chrome subgroup_top /
+  # `style(border_*, part = "subgroup")` (chrome subgroup_top /
   # subgroup_bottom regions, RTF parity). CT_TcBorders order: top, left,
   # bottom, right.
   merged_edges <- .docx_tcborders(
@@ -2357,7 +2380,7 @@ backend_docx <- function(grid, file) {
     ast <- row_slots_ast[[s]]
     if (is_inline_ast(ast) && length(ast@runs) > 0L) {
       # Per-slot text props (bold/italic/color/font) from
-      # cells_pagehead(slot = s) ride as the cell runs' default rPr
+      # `style(cols = s, part = "pagehead")` ride as the cell runs' default rPr
       # (Thread G); .render_docx_inline merges + canonically orders them.
       slot_node <- if (!is.null(surface)) {
         .chrome_surface_at_slot(cs, surface, slot = s)
@@ -2396,8 +2419,7 @@ backend_docx <- function(grid, file) {
   printable <- paper$width - margins$left - margins$right
   per_cell <- as.integer(printable %/% length(cells_data))
 
-  # Band rule (Thread G): `style(border_bottom = brdr(), .at =
-  # cells_pagehead())` draws a rule on the header band's bottom edge
+  # Band rule (Thread G): `style(border_bottom = brdr(), part = "pagehead")` draws a rule on the header band's bottom edge
   # (`border_top` on the footer's top edge), from the chrome border
   # region. The other three edges, and the default (no region), stay nil.
   band_edge <- if (identical(surface, "pagefoot")) "top" else "bottom"
@@ -3275,7 +3297,7 @@ backend_docx <- function(grid, file) {
     parts <- c(parts, "<w:strike/>")
   }
   # After the Task 4/5 cut, the lowered `preset(colors = list(text = ...))`
-  # knob stamps `@color` onto every body cell via the cells_body()
+  # knob stamps `@color` onto every body cell via the body
   # layer cascade. So `style@color` already carries the theme
   # default — no preset slot to fall through to.
   if (!is.na(style@color) && nzchar(style@color)) {
@@ -3315,7 +3337,7 @@ backend_docx <- function(grid, file) {
 # Emit a `<w:tcMar>` block from the cell's per-side padding. Word's
 # tcMar uses twentieths-of-a-point (dxa) per side. Per-cell
 # `padding_<side>` overrides (lowered from `preset(padding =
-# list(body = ...))` / `style(at = cells_body(), padding = ...)`) win;
+# list(body = ...))` / `style(part = "body", padding = ...)`) win;
 # unset sides fall back to the `preset@cell_padding` shorthand. A
 # default-zero vertical margin is omitted (Word's own default applies),
 # so the common case emits only left / right and matches the measured

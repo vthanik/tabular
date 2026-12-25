@@ -1660,13 +1660,13 @@ test_that("engine: collapse reduces transitions, stamps provenance + indent", {
   expect_equal(unname(p$cells_indent[death, host]), 0L)
 })
 
-test_that("cells_group_headers() cascade lands on the collapsed row (header parity)", {
+test_that("group headings cascade lands on the collapsed row (header parity)", {
   spec <- .collapse_spec() |>
     style(
+      part = "group",
       background = "#EEEEEE",
       color = "#123456",
-      bold = TRUE,
-      .at = cells_group_headers()
+      bold = TRUE
     )
   p <- as_grid(spec)@pages[[1L]]
   host <- match("label", p$col_names)
@@ -1683,21 +1683,15 @@ test_that("cells_group_headers() cascade lands on the collapsed row (header pari
   expect_true(is.na(p$cells_style[[body, host]]@background))
 })
 
-test_that("cells_group_headers(where=) targets the collapsed row by source row", {
+test_that("group headings (where=) targets the collapsed row by source row", {
   host <- match("label", as_grid(.collapse_spec())@pages[[1L]]$col_names)
   hit <- as_grid(
     .collapse_spec() |>
-      style(
-        background = "#AABBCC",
-        .at = cells_group_headers(where = grp == "Death")
-      )
+      style(rows = grp == "Death", part = "group", background = "#AABBCC")
   )@pages[[1L]]
   miss <- as_grid(
     .collapse_spec() |>
-      style(
-        background = "#AABBCC",
-        .at = cells_group_headers(where = grp == "Severity")
-      )
+      style(rows = grp == "Severity", part = "group", background = "#AABBCC")
   )@pages[[1L]]
   expect_equal(
     hit$cells_style[[.collapse_host_row(hit, "Death"), host]]@background,
@@ -1708,15 +1702,15 @@ test_that("cells_group_headers(where=) targets the collapsed row by source row",
   ))
 })
 
-test_that("cells_group_headers(j=) scopes the cascade by group column", {
+test_that("group headings (j=) scopes the cascade by group column", {
   host <- match("label", as_grid(.collapse_spec())@pages[[1L]]$col_names)
   ok <- as_grid(
     .collapse_spec() |>
-      style(background = "#0F0F0F", .at = cells_group_headers(j = "grp"))
+      style(cols = grp, part = "group", background = "#0F0F0F")
   )@pages[[1L]]
   no <- as_grid(
     .collapse_spec() |>
-      style(background = "#0F0F0F", .at = cells_group_headers(j = "label"))
+      style(cols = label, part = "group", background = "#0F0F0F")
   )@pages[[1L]]
   expect_equal(
     ok$cells_style[[.collapse_host_row(ok, "Death"), host]]@background,
@@ -1727,21 +1721,10 @@ test_that("cells_group_headers(j=) scopes the cascade by group column", {
   ))
 })
 
-test_that("preset_minimal() group-header styling reaches the collapsed row", {
-  p <- as_grid(.collapse_spec() |> preset_minimal())@pages[[1L]]
-  host <- match("label", p$col_names)
-  death <- .collapse_host_row(p, "Death")
-  hdr <- which(p$is_header_row)
-  # preset_minimal sets bold = FALSE on group headers (spec-preset tier);
-  # it must land on the collapsed row too, with parity to the real header.
-  expect_equal(p$cells_style[[death, host]]@bold, FALSE)
-  expect_equal(p$cells_style[[hdr, host]]@bold, FALSE)
-})
-
 test_that("collapsed row is a data row for stripes; explicit group bg wins", {
   spec <- .collapse_spec() |>
     preset(stripe = "#F5F5F5") |>
-    style(background = "#0000FF", .at = cells_group_headers())
+    style(part = "group", background = "#0000FF")
   p <- as_grid(spec)@pages[[1L]]
   host <- match("label", p$col_names)
   death <- .collapse_host_row(p, "Death")
@@ -1753,7 +1736,7 @@ test_that("collapsed row is a data row for stripes; explicit group bg wins", {
 
 test_that("collapsed-row styling renders across backends without header chrome", {
   spec <- .collapse_spec() |>
-    style(background = "#EEEEEE", .at = cells_group_headers())
+    style(part = "group", background = "#EEEEEE")
 
   # HTML: Death cell carries the cascade background, in a plain <tr>
   # (no group-header class, no default <strong> header bold).

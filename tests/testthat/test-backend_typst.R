@@ -292,12 +292,12 @@ test_that("per-cell style overrides emit align / fill / text props", {
   spec <- tabular(data.frame(v = c("a", "b"))) |>
     cols(v, label = "V") |>
     style(
+      rows = 1,
       bold = TRUE,
       italic = TRUE,
       color = "#ff0000",
       background = "#eeeeee",
-      halign = "right",
-      .at = cells_body(i = 1)
+      align = "right"
     )
   txt <- render_typ(spec)
   expect_match(
@@ -313,10 +313,7 @@ test_that("per-cell style overrides emit align / fill / text props", {
 test_that("per-cell borders render natively as cell strokes", {
   spec <- tabular(data.frame(v = c("a", "b"))) |>
     cols(v, label = "V") |>
-    style(
-      border_top = brdr(width = 1, color = "#00ff00"),
-      .at = cells_body(i = 2)
-    )
+    style(rows = 2, border_top = brdr(width = 1, color = "#00ff00"))
   txt <- render_typ(spec)
   expect_match(txt, "stroke: (top: 1pt + rgb(\"#00ff00\")", fixed = TRUE)
 })
@@ -664,7 +661,7 @@ test_that("header background and padding reach the column-label cells", {
   # The band spanner cells already carry `fill:`; the column-label row
   # dropped both the header surface background and its padding, so
   # `preset(colors = list(header = ...))` / `padding = list(header = ...)`
-  # (and the equivalent style() at cells_headers()) were silent no-ops
+  # (and the equivalent style(part = "header")) were silent no-ops
   # on typst while RTF / HTML / LaTeX / DOCX honoured them.
   spec <- tabular(data.frame(v = "1")) |>
     cols(v, label = "V") |>
@@ -921,8 +918,9 @@ test_that("a Typst spanner keeps its bottom padding above its rule", {
   expect_match(render_typ(spec), "[Active]] #v(2pt) #line(", fixed = TRUE)
   own <- style(
     spec,
-    padding_bottom = 7,
-    .at = cells_headers(labels = "Active")
+    rows = "Active",
+    part = "header",
+    padding = c(bottom = 7)
   )
   expect_match(render_typ(own), "[Active]] #v(7pt) #line(", fixed = TRUE)
 })
@@ -1054,7 +1052,7 @@ test_that("the two PDF engines break a long subgroup table at the same rows", {
 test_that("a spanner's own vertical alignment moves its text, not its rule", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
     headers("One" = c("a", "b"), "Two\nlines" = "c") |>
-    style(valign = "top", .at = cells_headers(level = 1))
+    style(rows = 2, part = "header", valign = "top")
   f <- withr::local_tempfile(fileext = ".typ")
   emit(spec, f)
   one <- grep("[One]", readLines(f), value = TRUE, fixed = TRUE)
@@ -1121,19 +1119,19 @@ test_that("row heights and header alignment match in both PDF engines", {
   # Larger text makes its rows taller.
   same(
     tabular(df, footnotes = "Note") |>
-      style(font_size = 18, .at = cells_body())
+      style(font_size = 18)
   )
   # A label set to the top of its row starts beside the first line.
   top <- same(
     tabular(df) |>
       cols(label = c(g = "Group", x = "First\nsecond")) |>
-      style(valign = "top", .at = cells_headers(j = "g"))
+      style(cols = g, part = "header", valign = "top")
   )
   expect_equal(top[["Group"]], top[["First"]])
   # In the body, a value set to the bottom sits beside the last line.
   low <- same(
     tabular(data.frame(a = "top", b = "low", x = "First\nsecond")) |>
-      style(valign = "bottom", .at = cells_body(j = "b"))
+      style(cols = b, valign = "bottom")
   )
   expect_equal(low[["low"]], low[["second"]])
   # A gap before the last row is not repeated under it.
@@ -1169,13 +1167,10 @@ test_that("Typst draws the first row's own top border and full subgroup rules", 
   spec <- tabular(data.frame(p = "Pulse", a = c("one", "two"), b = 1:2)) |>
     subgroup(by = "p") |>
     style(
-      border_bottom = brdr("thin", "solid", "#CC0000"),
-      .at = cells_subgroup_labels()
+      part = "subgroup",
+      border_bottom = brdr("thin", "solid", "#CC0000")
     ) |>
-    style(
-      border_top = brdr("thin", "solid", "#0000CC"),
-      .at = cells_body(i = 1, j = "b")
-    )
+    style(rows = 1, cols = b, border_top = brdr("thin", "solid", "#0000CC"))
   f <- withr::local_tempfile(fileext = ".typ")
   emit(spec, f)
   typ <- readLines(f)

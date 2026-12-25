@@ -10,9 +10,9 @@
 #      (the only two alignment slots surviving the Task 4/5 cut).
 #   3. `chrome_style$surfaces[<surface>]@halign / @valign` — the
 #      lowered `preset(alignment = list(...))` knob (or
-#      `style(at = cells_<surface>(), halign = ...)`) lands here
-#      via `engine_chrome_borders()`. Body alignment lowers to
-#      `cells_body()` layers and stamps `cells_style[r,c]@halign`
+#      `style(part = , align = )`) lands here via
+#      `engine_chrome_borders()`. Body alignment lowers to
+#      `body` layers and stamps `cells_style[r,c]@halign`
 #      directly (skipping the chrome path).
 #   4. `col_spec@align` (per-column override, body +
 #      header cell scope only).
@@ -105,7 +105,7 @@
 #                       >  NA (backend default takes over)
 #
 # Body alignment from `preset(alignment = list(body_halign = ...))`
-# stamps `cells_style[r,c]@halign` via the lowered cells_body()
+# stamps `cells_style[r,c]@halign` via the lowered body
 # layer, so the top of the cascade reads it.
 .effective_body_halign <- function(cell_style, col_spec) {
   if (
@@ -138,7 +138,7 @@
 #   style_node@valign  >  NA (backend default)
 #
 # Body valign from `preset(alignment = list(body_valign = ...))`
-# stamps `cells_style[r,c]@valign` via the lowered cells_body()
+# stamps `cells_style[r,c]@valign` via the lowered body
 # layer, so the top of the cascade reads it.
 .effective_body_valign <- function(cell_style) {
   if (

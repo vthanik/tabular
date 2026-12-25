@@ -415,7 +415,7 @@ test_that("x-tabular pagination mirrors paginate plan", {
 
 test_that("x-tabular styles captures declared predicates", {
   spec <- tabular(data.frame(x = c(1L, 2L, 3L))) |>
-    style(bold = TRUE, .at = cells_body(where = x > 1))
+    style(rows = x > 1, bold = TRUE)
   grid <- as_grid(spec)
   m <- tabular:::.build_manifest(
     spec = spec,
@@ -524,7 +524,7 @@ test_that("the audit manifest includes footnote() refs, not only manual footnote
     footnotes = "Source: ADSL."
   ) |>
     cols(label = c(x = "X", y = "Y")) |>
-    footnote("Safety population.", .at = cells_headers(j = "x"))
+    footnote("Safety population.", cols = x)
   grid <- as_grid(spec)
   m <- tabular:::.build_manifest(
     spec = spec,

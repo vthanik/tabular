@@ -117,7 +117,7 @@
 # The `preset(colors = list(...))` knob is region-keyed: one entry per
 # surface, each a named list of the two tokens below. Lowers through
 # `.preset_args_to_layers()` to `color` / `background` attributes on
-# the matching `cells_<surface>()` location.
+# the matching per-part location.
 .preset_color_surfaces <- c(
   "body",
   "header",
@@ -582,8 +582,6 @@ style_node <- S7::new_class(
     padding_left = S7::new_property(S7::class_numeric, default = NA_real_),
     blank_above = S7::new_property(S7::class_integer, default = NA_integer_),
     blank_below = S7::new_property(S7::class_integer, default = NA_integer_),
-    pretext = S7::new_property(S7::class_character, default = NA_character_),
-    posttext = S7::new_property(S7::class_character, default = NA_character_),
     halign = S7::new_property(S7::class_character, default = NA_character_),
     valign = S7::new_property(S7::class_character, default = NA_character_),
     # `line_height` multiplies the height of a line; `row_height` is the
@@ -919,8 +917,8 @@ preset_spec <- S7::new_class(
     # `margins` length rule. SINGLE SOURCE OF TRUTH for column-width
     # measurement (`.compute_col_width` adds left + right) and for
     # every backend's cell-margin emitter. A body per-side `padding_*`
-    # override (`preset(padding = list(body = N))` / `style(at =
-    # cells_body(), padding = N)`) wins at both surfaces, so
+    # override (`preset(padding = list(body = N))` /
+    # `style(padding = N)`) wins at both surfaces, so
     # measurement and render always agree. Default `c(0, 5.4)`:
     # vertical 0 (preserves the prior row height), horizontal 5.4pt
     # (matches Word's ~0.075in default and RTF's legacy `\trgaph 108`).
@@ -929,13 +927,10 @@ preset_spec <- S7::new_class(
       default = quote(c(0, 5.4))
     ),
     # @style — ordered list of `style_layer` records that flow into
-    # every spec rendered against this preset. Populated by:
-    #   * `preset()` / `set_preset()` named-list knobs (`alignment` /
+    # every spec rendered against this preset. Filled by the
+    #     `preset()` / `set_preset()` named-list knobs (`alignment` /
     #     `borders` / `fonts` / `colors` / `padding`), lowered through
     #     `.preset_args_to_layers()` at call time.
-    #   * `preset(spec, style = style_template())` /
-    #     `set_preset(style = …)`, which appends a user-built
-    #     reusable house-style template.
     # The engine cascade applies these layers BEFORE per-spec
     # `style()` layers, so a house style sets defaults that an
     # individual table can still override per attribute.

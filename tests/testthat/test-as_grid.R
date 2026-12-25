@@ -177,7 +177,7 @@ test_that("as_grid() carries the resolved header band grid in metadata", {
 
 test_that("as_grid() emits a populated style grid when a predicate fires", {
   d <- data.frame(x = c(1L, 2L, 3L), y = c(10L, 20L, 30L))
-  spec <- tabular(d) |> style(bold = TRUE, .at = cells_body(where = x > 1))
+  spec <- tabular(d) |> style(rows = x > 1, bold = TRUE)
   g <- as_grid(spec)
   styles <- g@pages[[1L]]$cells_style
   expect_true(isTRUE(styles[[2L, 1L]]@bold))
@@ -233,7 +233,7 @@ test_that("stripe never overwrites an explicit per-cell background", {
   g <- as_grid(
     tabular(d) |>
       preset(stripe = "#eeeeee") |>
-      style(background = "#ff0000", .at = cells_body())
+      style(background = "#ff0000")
   )
   st <- g@pages[[1L]]$cells_style
   # Row 2 would be the even (filled) row, but the explicit red wins.
@@ -270,13 +270,13 @@ test_that("stripe fills synthesised group-header + blank rows (look-ahead parity
   )
 })
 
-test_that("explicit cells_group_headers(background=) beats the stripe fill", {
+test_that("explicit group headings (background=) beats the stripe fill", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff")) |>
-    style(background = "#abcdef", .at = cells_group_headers())
+    style(part = "group", background = "#abcdef")
   page <- as_grid(spec)@pages[[1L]]
   st <- page$cells_style
   first_hdr <- which(page$is_header_row)[[1L]]
@@ -326,7 +326,7 @@ test_that("the spacing knob changes the rendered title blank lines (HTML)", {
 test_that("a per-surface style() blank count overrides the spacing knob", {
   spec <- tabular(data.frame(x = 1L), titles = "T") |>
     preset(spacing = list(title = c(above = 3))) |>
-    style(blank_above = 0L, .at = cells_title())
+    style(part = "title", blank_above = 0L)
   f <- withr::local_tempfile(fileext = ".html")
   emit(spec, f)
   high <- tabular(data.frame(x = 1L), titles = "T") |>
@@ -375,9 +375,9 @@ test_that("the stamp leaves header-row bold NA when no group_headers layer is se
   }
 })
 
-test_that("cells_group_headers(bold = FALSE) stamps bold = FALSE on header-row cells", {
+test_that("group headings (bold = FALSE) stamps bold = FALSE on header-row cells", {
   p <- as_grid(
-    mk_band_spec() |> style(bold = FALSE, .at = cells_group_headers())
+    mk_band_spec() |> style(part = "group", bold = FALSE)
   )@pages[[1L]]
   hdr <- which(p$is_header_row)
   for (r in hdr) {
@@ -391,7 +391,7 @@ test_that("cells_group_headers(bold = FALSE) stamps bold = FALSE on header-row c
 test_that("the stamp sets only the requested field, never clobbering other cell attrs", {
   # A group_headers layer that sets ONLY italic must leave bold NA.
   p <- as_grid(
-    mk_band_spec() |> style(italic = TRUE, .at = cells_group_headers())
+    mk_band_spec() |> style(part = "group", italic = TRUE)
   )@pages[[1L]]
   r <- which(p$is_header_row)[[1L]]
   expect_true(isTRUE(p$cells_style[[r, 1L]]@italic))
@@ -399,10 +399,10 @@ test_that("the stamp sets only the requested field, never clobbering other cell 
   expect_true(is.na(p$cells_style[[r, 1L]]@background))
 })
 
-test_that("cells_group_headers(j = ) restricts the override to the matching band", {
+test_that("group headings (j = ) restricts the override to the matching band", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(j = "soc"))
+      style(cols = soc, part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p$is_header_row)) {
     # Every header row in this spec is a `soc` band, so all match.
@@ -411,17 +411,17 @@ test_that("cells_group_headers(j = ) restricts the override to the matching band
   # A j that matches no band leaves every header row untouched.
   p2 <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(j = "placebo"))
+      style(cols = placebo, part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p2$is_header_row)) {
     expect_true(is.na(p2$cells_style[[r, 1L]]@bold))
   }
 })
 
-test_that("cells_group_headers(where = ) selects header rows by source data row", {
+test_that("group headings (where = ) selects header rows by source data row", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(where = soc == "Cardiac"))
+      style(rows = soc == "Cardiac", part = "group", bold = FALSE)
   )@pages[[1L]]
   hdr <- which(p$is_header_row)
   for (r in hdr) {
@@ -434,97 +434,34 @@ test_that("cells_group_headers(where = ) selects header rows by source data row"
   }
 })
 
-test_that("a non-logical cells_group_headers(where = ) raises tabular_error_input", {
+test_that("a non-logical group headings (where = ) raises tabular_error_input", {
   expect_error(
     as_grid(
       mk_band_spec() |>
-        style(bold = FALSE, .at = cells_group_headers(where = soc))
+        style(rows = soc, part = "group", bold = FALSE)
     ),
     class = "tabular_error_input"
   )
 })
 
-test_that("a length-1 cells_group_headers(where = ) recycles to every header row", {
+test_that("a length-1 group headings (where = ) recycles to every header row", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(where = TRUE))
+      style(part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p$is_header_row)) {
     expect_identical(p$cells_style[[r, 1L]]@bold, FALSE)
   }
 })
 
-test_that("a wrong-length cells_group_headers(where = ) raises tabular_error_input", {
+test_that("a wrong-length group headings (where = ) raises tabular_error_input", {
   expect_error(
     as_grid(
       mk_band_spec() |>
-        style(bold = FALSE, .at = cells_group_headers(where = c(TRUE, FALSE)))
+        style(rows = c(TRUE, FALSE), part = "group", bold = FALSE)
     ),
     class = "tabular_error_input"
   )
-})
-
-# ---- pretext / posttext affixes (cross-backend) -------------------------
-
-mk_affix_spec <- function() {
-  d <- data.frame(
-    grp = c("Age", "Age"),
-    stat = c("Mean", "SD"),
-    a = c("75.2", "8.59"),
-    stringsAsFactors = FALSE
-  )
-  tabular(d) |>
-    cols(label = c(grp = "C", stat = "Stat", a = "A")) |>
-    cols(c(grp, stat), align = "left") |>
-    cols(a, align = "right") |>
-    group_rows(by = "grp", display = "collapse", skip = "grp") |>
-    style(pretext = "PFX ", .at = cells_body(j = "stat")) |>
-    style(posttext = " SFX", .at = cells_body(j = "a"))
-}
-
-test_that("pretext/posttext wrap cell text and AST (#affixes)", {
-  g <- as_grid(mk_affix_spec())@pages[[1L]]
-  # The affix lands on the resolved cells_text matrix.
-  expect_true(any(grepl("PFX Mean", g$cells_text, fixed = TRUE)))
-  expect_true(any(grepl("75.2 SFX", g$cells_text, fixed = TRUE)))
-  # And on the parsed AST so AST-driven backends see it too.
-  stat_ast <- g$cells_ast[[
-    which(g$cells_text[, "stat"] == "PFX Mean"),
-    "stat"
-  ]]
-  ast_text <- paste(
-    vapply(stat_ast@runs, function(r) r$text %||% "", character(1L)),
-    collapse = ""
-  )
-  expect_true(grepl("PFX Mean", ast_text, fixed = TRUE))
-})
-
-test_that("pretext/posttext render on every paged + continuous backend (#affixes)", {
-  spec <- mk_affix_spec()
-  for (ext in c("html", "tex", "rtf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    emit(spec, f)
-    txt <- paste(readLines(f, warn = FALSE), collapse = "\n")
-    expect_true(
-      grepl("PFX Mean", txt, fixed = TRUE),
-      label = paste(ext, "pretext")
-    )
-    expect_true(
-      grepl("75.2 SFX", txt, fixed = TRUE),
-      label = paste(ext, "posttext")
-    )
-  }
-  # DOCX: assert against the unzipped document.xml.
-  fz <- withr::local_tempfile(fileext = ".docx")
-  emit(spec, fz)
-  dir <- withr::local_tempdir()
-  utils::unzip(fz, exdir = dir)
-  docx <- paste(
-    readLines(file.path(dir, "word", "document.xml"), warn = FALSE),
-    collapse = "\n"
-  )
-  expect_true(grepl("PFX Mean", docx, fixed = TRUE))
-  expect_true(grepl("75.2 SFX", docx, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------

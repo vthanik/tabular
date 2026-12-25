@@ -1,7 +1,7 @@
 # test-style-connectivity.R — style-surface connectivity guard.
 #
 # Locks the chrome-surface border wiring established by the style audit
-# (issue #5): a `style(border_*, .at = cells_<surface>())` layer must
+# (issue #5): a `style(part = , border_* = )` layer must
 # reach that surface's element in HTML, and must do so through EXACTLY
 # ONE channel (no region + surface-node double-emission). Single-instance
 # fixtures (one group, one subgroup partition) keep the occurrence count
@@ -45,21 +45,21 @@ count_tok <- function(txt) {
 
 test_that("chrome-surface borders reach HTML exactly once (#issue5, no double-channel)", {
   cases <- list(
-    headers = list(spec = mk_one(), loc = cells_headers()),
+    headers = list(spec = mk_one(), part = "header"),
     group_headers = list(
       spec = mk_one(group = TRUE),
-      loc = cells_group_headers()
+      part = "group"
     ),
-    title = list(spec = mk_one(), loc = cells_title()),
-    footnotes = list(spec = mk_one(), loc = cells_footnotes()),
+    title = list(spec = mk_one(), part = "title"),
+    footnotes = list(spec = mk_one(), part = "footnote"),
     subgroup_labels = list(
       spec = mk_one(sub = TRUE),
-      loc = cells_subgroup_labels()
+      part = "subgroup"
     )
   )
   for (nm in names(cases)) {
     cs <- cases[[nm]]
-    styled <- style(cs$spec, border_bottom = BORDER(), .at = cs$loc)
+    styled <- style(cs$spec, part = cs$part, border_bottom = BORDER())
     txt <- render_html(styled)
     n <- count_tok(txt)
     # Reached the surface ...
@@ -77,8 +77,8 @@ test_that("border default colour resolves to ink in HTML, not currentColor (#iss
   # A recoloured header with a default-colour rule: text red, rule ink,
   # decoupled (the currentColor coupling is gone).
   spec <- mk_one() |>
-    style(color = "#ff1133", .at = cells_headers()) |>
-    style(border_bottom = brdr(), .at = cells_headers())
+    style(part = "header", color = "#ff1133") |>
+    style(part = "header", border_bottom = brdr())
   txt <- render_html(spec)
   expect_false(grepl("currentColor", txt))
   expect_true(grepl("#212529", txt))

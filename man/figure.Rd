@@ -115,7 +115,7 @@ R's cairo device works. No raster work happens until
 \strong{Styling the chrome.} A figure carries the same chrome surfaces as a
 table, so \code{\link[=style]{style()}} and the \code{\link[=preset]{preset()}} cosmetic knobs reach its
 titles, footnotes, and page header / footer — e.g.
-\code{style(fig, font_size = 14, .at = cells_title())} or
+\code{style(fig, part = "title", font_size = 14)} or
 \code{preset(fig, colors = list(footnotes = c(text = "grey40")))}. A figure
 has no body, column headers, or subgroup banner, so styling those
 surfaces is an error. Inter-section spacing follows the preset \code{spacing}

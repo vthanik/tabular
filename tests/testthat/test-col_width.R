@@ -250,7 +250,7 @@ test_that(".compute_col_width adds the total horizontal padding (padding SSOT)",
 
 test_that(".resolve_col_widths measures with body padding override (padding SSOT)", {
   # A body @padding override (preset(padding = list(body = N)) or
-  # style(at = cells_body(), padding = N)) must drive measurement, not just
+  # style(padding = N)) must drive measurement, not just
   # render. `.resolve_col_widths` reads the resolved cells_style padding so
   # auto widths track the rendered cell margin.
   spec <- tabular(data.frame(grp = c("A", "B"), n = c("10", "20"))) |>
@@ -267,12 +267,7 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
 
   none <- tabular:::.resolve_col_widths(spec, cells_text, labels)
 
-  padded <- style(
-    spec,
-    padding_left = 20,
-    padding_right = 20,
-    .at = cells_body()
-  )
+  padded <- style(spec, padding = c(left = 20, right = 20))
   widened <- tabular:::.resolve_col_widths(
     spec,
     cells_text,
@@ -296,7 +291,7 @@ test_that("one padded cell widens its column only when its text needs it", {
   }
   plain <- widths(spec)
   pad <- function(i) {
-    widths(style(spec, padding_left = 25.4, .at = cells_body(i = i, j = "a")))
+    widths(style(spec, rows = i, cols = a, padding = c(left = 25.4)))
   }
   expect_identical(pad(2), plain)
   expect_equal(pad(1) - plain, c(a = 20 / 72, b = 0), tolerance = 1e-9)
@@ -424,7 +419,7 @@ test_that("a header cell with its own margin widens its column only", {
   }
   spec <- tabular(data.frame(aa = "1", bb = "2")) |>
     cols(label = c(aa = "Heading", bb = "Heading"))
-  padded <- style(spec, padding_left = 20, .at = cells_headers(j = "aa"))
+  padded <- style(spec, cols = aa, part = "header", padding = c(left = 20))
   gain <- width_of(padded) - width_of(spec)
   expect_equal(gain[["aa"]], (20 - 5.4) / 72, tolerance = 1e-6)
   expect_equal(gain[["bb"]], 0)
@@ -437,19 +432,19 @@ test_that("a column is measured in the font its cells and header are set in", {
       style(...)
     as_grid(spec)@metadata$cols$a@width - 10.8 / 72
   }
-  plain <- width(italic = TRUE, .at = cells_body())
+  plain <- width(italic = TRUE)
   expect_equal(
-    width(font_size = 20, .at = cells_body(i = 1)),
+    width(rows = 1, font_size = 20),
     2 * plain,
     tolerance = 1e-6
   )
   # Only the wide cell counts: the short one may be large.
-  expect_equal(width(font_size = 20, .at = cells_body(i = 2)), plain)
+  expect_equal(width(rows = 2, font_size = 20), plain)
   # A proportional font needs less room than the fixed-pitch default.
-  expect_lt(width(font_family = "Times", .at = cells_body()), plain)
+  expect_lt(width(font_family = "Times"), plain)
   # The header is bold Courier, one character of 0.6 em.
   expect_equal(
-    width(font_size = 200, .at = cells_headers()),
+    width(part = "header", font_size = 200),
     0.6 * 200 / 72,
     tolerance = 1e-6
   )

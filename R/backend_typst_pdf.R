@@ -364,7 +364,7 @@ check_typst <- function(quiet = FALSE) {
   }
   fonts <- .typst_fonts(bin)
   chain <- .resolve_font_stack(
-    .effective_font_family(get_preset()),
+    .effective_font_family(.tabular_session$preset),
     "typst"
   )
   available <- if (is.null(fonts)) {

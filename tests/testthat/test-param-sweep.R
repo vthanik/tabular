@@ -230,60 +230,59 @@ test_that("subgroup(by = character()) clears the partition", {
 # style() — every recognised attribute
 # ---------------------------------------------------------------------
 
-test_that("style() accepts every cells_body() filter shape", {
+test_that("style() accepts rows and cols", {
   df <- data.frame(x = 1:3)
   # `where = <pred>` predicate (replaces old .scope = "row" path)
   expect_silent(
-    tabular(df) |> style(bold = TRUE, .at = cells_body(where = x == 1))
+    tabular(df) |> style(rows = x == 1, bold = TRUE)
   )
   # `i = <int>` row index (covers numeric / integer rows)
   expect_silent(
-    tabular(df) |> style(bold = TRUE, .at = cells_body(i = 1L))
+    tabular(df) |> style(rows = 1L, bold = TRUE)
   )
   # `j = <col>` column scoping
   expect_silent(
-    tabular(df) |> style(bold = TRUE, .at = cells_body(j = "x"))
+    tabular(df) |> style(cols = x, bold = TRUE)
   )
 })
 
 test_that("style() accepts every bool attribute toggle", {
   df <- data.frame(x = 1:2)
   expect_silent(
-    tabular(df) |> style(bold = TRUE, .at = cells_body(where = x == 1))
+    tabular(df) |> style(rows = x == 1, bold = TRUE)
   )
   expect_silent(
-    tabular(df) |> style(italic = TRUE, .at = cells_body(where = x == 1))
+    tabular(df) |> style(rows = x == 1, italic = TRUE)
   )
   expect_silent(
-    tabular(df) |> style(underline = TRUE, .at = cells_body(where = x == 1))
+    tabular(df) |> style(rows = x == 1, underline = TRUE)
   )
 })
 
-test_that("style() accepts halign / valign enum values", {
+test_that("style() accepts align / valign enum values", {
   df <- data.frame(x = 1:2)
   # Per-cell halign is left / center / right only — decimal alignment is
   # a column-level surface that lives on col_spec via the engine_decimal
   # pre-padding phase and is not addressable per cell.
   for (h in c("left", "center", "right")) {
     expect_silent(
-      tabular(df) |> style(halign = h, .at = cells_body(where = x == 1))
+      tabular(df) |> style(rows = x == 1, align = h)
     )
   }
   for (v in c("top", "middle", "bottom")) {
     expect_silent(
-      tabular(df) |> style(valign = v, .at = cells_body(where = x == 1))
+      tabular(df) |> style(rows = x == 1, valign = v)
     )
   }
 })
 
-test_that("style() accepts every border style attribute", {
+test_that("style() accepts a border on every side", {
   df <- data.frame(x = 1:2)
-  loc <- cells_body(i = 1L) # built upfront; equivalent to where = x == 1
   for (side in c("top", "bottom", "left", "right")) {
-    arg <- stats::setNames(list("solid"), paste0("border_", side, "_style"))
+    arg <- stats::setNames(list(brdr()), paste0("border_", side))
     expect_silent(do.call(
       style,
-      c(list(tabular(df)), arg, list(.at = loc))
+      c(list(tabular(df), rows = 1), arg)
     ))
   }
 })

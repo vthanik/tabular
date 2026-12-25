@@ -102,8 +102,8 @@
 #' Mark a string as Markdown for inline formatting
 #'
 #' Wrap a length-1 character vector so [`tabular()`], [`cols()`],
-#' [`style()`] pretext / posttext, and similar string slots interpret
-#' it as CommonMark Markdown at render time. Supports the
+#' [`footnote()`], and similar string slots interpret it as CommonMark
+#' Markdown at render time. Supports the
 #' GitHub-flavoured plus Pandoc-style superscript (`^sup^`) and
 #' subscript (`~sub~`) extensions; raw HTML inside Markdown passes
 #' through to the constrained tag set documented under [`html()`].
@@ -142,7 +142,7 @@
 #' @return *A length-1 character vector classed
 #'   `c("from_markdown", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`style()`] pretext / posttext); the
+#'   [`cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -216,8 +216,8 @@
 #' HTML when Markdown cannot express the formatting.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`style()`]
-#' (`pretext`, `posttext`).
+#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
@@ -265,7 +265,7 @@ md <- function(text) {
 #' @return *A length-1 character vector classed
 #'   `c("from_html", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`style()`] pretext / posttext); the
+#'   [`cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -309,8 +309,8 @@ md <- function(text) {
 #' case.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`style()`]
-#' (`pretext`, `posttext`).
+#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
@@ -329,8 +329,7 @@ html <- function(text) {
 
 # Convert a string (plain, `md()`-wrapped, or `html()`-wrapped) into
 # an `inline_ast`. Called by engine_format for every string-bearing
-# spec slot (titles, footnotes, col_spec.label, style pretext /
-# posttext, derived-cell text). Accepts NULL / NA / "" gracefully
+# spec slot (titles, footnotes, column labels, cell text). Accepts NULL / NA / "" gracefully
 # (empty AST).
 #
 # @param x A length-1 character (possibly classed `from_markdown`

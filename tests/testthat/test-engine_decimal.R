@@ -1611,7 +1611,7 @@ test_that("decimal padding is measured in the font of the column's cells", {
   }
   times <- text(tabular(data) |> preset(font_family = "Times"))
   styled <- text(
-    tabular(data) |> style(font_family = "Times", .at = cells_body())
+    tabular(data) |> style(font_family = "Times")
   )
   expect_false(identical(times, text(tabular(data))))
   expect_identical(styled, times)
@@ -1622,7 +1622,7 @@ test_that("decimal padding is measured in the font of the column's cells", {
   f <- withr::local_tempfile(fileext = ".pdf")
   spec <- tabular(data) |>
     cols(a, align = "decimal", label = "A") |>
-    style(font_family = "Times", .at = cells_body())
+    style(font_family = "Times")
   emit(spec, f, format = "typst")
   w <- pdftools::pdf_data(f)[[1L]]
   w <- w[grepl("^[0-9.]+$", w$text), ]
@@ -1635,7 +1635,7 @@ test_that("decimal padding is measured in the font of the column's cells", {
 test_that("single cells can join or leave the decimal alignment", {
   # No verb sets this yet; `decimal` goes on the style by hand.
   decimal_cells <- function(spec, i, j, on, ...) {
-    spec <- style(spec, ..., .at = cells_body(i = i, j = j))
+    spec <- style(spec, ..., rows = i, cols = j)
     layers <- spec@styles@layers
     n <- length(layers)
     node <- S7::set_props(layers[[n]]@style, decimal = on)
@@ -1647,19 +1647,19 @@ test_that("single cells can join or leave the decimal alignment", {
   mark <- function(x) regexpr(".", x, fixed = TRUE)[1:2]
 
   # A plain column: only the chosen cells are lined up.
-  some <- text(decimal_cells(tabular(df), 1:2, "a", TRUE, halign = "right"))
+  some <- text(decimal_cells(tabular(df), 1:2, "a", TRUE, align = "right"))
   expect_equal(diff(mark(some)), 0)
   expect_equal(nchar(some[[1L]]), nchar(some[[2L]]))
   expect_identical(some[3:4], df$a[3:4])
 
   # A decimal column: the chosen cells stay as they are typed.
   decimal <- tabular(df) |> cols(a, align = "decimal")
-  rest <- text(decimal_cells(decimal, 3, "a", FALSE, halign = "left"))
+  rest <- text(decimal_cells(decimal, 3, "a", FALSE, align = "left"))
   expect_equal(diff(mark(rest)), 0)
   expect_identical(rest[[3L]], "a word")
 })
 
-test_that("`halign` places the decimal block of a column", {
+test_that("`align` places the decimal block of a column", {
   skip_on_cran()
   skip_if_not_installed("pdftools")
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
@@ -1668,7 +1668,7 @@ test_that("`halign` places the decimal block of a column", {
     cols(a, align = "decimal", width = 3, label = "x")
   left <- function(halign, engine) {
     f <- withr::local_tempfile(fileext = ".pdf")
-    style(spec, halign = halign, .at = cells_body(j = "a")) |>
+    style(spec, cols = a, align = halign) |>
       emit(f, format = engine)
     words <- pdftools::pdf_data(f)[[1L]]
     x <- words$x[match(c("1.25", "10.5"), words$text)]

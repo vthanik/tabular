@@ -7,7 +7,7 @@
 # alignment
 # ---------------------------------------------------------------------
 
-test_that(".preset_args_to_layers() lowers alignment$title_halign to cells_title()", {
+test_that(".preset_args_to_layers() lowers alignment$title_halign to the title", {
   layers <- tabular:::.preset_args_to_layers(list(
     alignment = list(title_halign = "left")
   ))
@@ -42,7 +42,7 @@ test_that(".preset_args_to_layers() routes every alignment key to its surface", 
 # direct-helper coverage we still pass scalars only.
 
 # ---------------------------------------------------------------------
-# rules — the nine rules lower to cells_table() + chrome layers
+# rules — the nine rules lower to table + chrome layers
 # ---------------------------------------------------------------------
 
 test_that(".preset_args_to_layers() lowers every rule (booktabs) to a layer", {
@@ -128,7 +128,7 @@ test_that(".preset_args_to_layers() splits fonts$body family + size into separat
   expect_true(10 %in% sizes)
 })
 
-test_that(".preset_args_to_layers() lowers fonts$header to cells_headers()", {
+test_that(".preset_args_to_layers() lowers fonts$header to the header", {
   layers <- tabular:::.preset_args_to_layers(list(
     fonts = list(header = c(size = 11))
   ))
@@ -302,13 +302,17 @@ test_that(".preset_padding_to_layers() skips NULL / unknown-surface padding valu
 
 test_that(".preset_layer_one() returns NULL for NULL location / value", {
   expect_null(tabular:::.preset_layer_one(NULL, "color", "#000"))
-  expect_null(tabular:::.preset_layer_one(cells_body(), "color", NULL))
+  expect_null(tabular:::.preset_layer_one(
+    tabular:::.new_location("body"),
+    "color",
+    NULL
+  ))
 })
 
 test_that(".preset_layer_border() returns NULL for NULL location / triple", {
   expect_null(tabular:::.preset_layer_border(NULL, "top", NULL))
   expect_null(tabular:::.preset_layer_border(
-    cells_table(side = "outer_top"),
+    tabular:::.new_location("table", side = "outer_top"),
     "top",
     NULL
   ))
@@ -326,7 +330,7 @@ test_that("set_preset() lowers named-list knobs onto the session-default @style"
     alignment = list(title_halign = "left"),
     fonts = list(body = c(family = "Inter"))
   )
-  session <- get_preset()
+  session <- session_preset()
   expect_true(length(session@style) >= 2L)
   surfaces <- vapply(
     session@style,
@@ -340,7 +344,7 @@ test_that("set_preset() lowers named-list knobs onto the session-default @style"
 test_that("set_preset(.reset = TRUE) clears lowered layers along with the session default", {
   withr::defer(set_preset(.reset = TRUE))
   set_preset(alignment = list(title_halign = "left"))
-  expect_true(length(get_preset()@style) >= 1L)
+  expect_true(length(session_preset()@style) >= 1L)
   set_preset(.reset = TRUE)
-  expect_null(get_preset())
+  expect_null(session_preset())
 })

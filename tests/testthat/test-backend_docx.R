@@ -121,7 +121,7 @@ test_that("an auto-numbered footnote survives pagination (marker in body, block 
     cols(n, visible = FALSE) |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate() |>
-    footnote("Last row note.", .at = cells_body(where = n >= 50, j = "label"))
+    footnote("Last row note.", rows = n >= 50, cols = label)
   expect_gt(length(as_grid(spec)@pages), 1L)
   out <- withr::local_tempfile(fileext = ".docx")
   suppressWarnings(emit(spec, out))
@@ -1453,7 +1453,7 @@ test_that("style(bold = TRUE) on a row predicate surfaces <w:b/> across the matc
   spec <- tabular(
     data.frame(arm = c("A", "B", "Total"), n = c("10", "12", "22"))
   ) |>
-    style(bold = TRUE, .at = cells_body(where = arm == "Total"))
+    style(rows = arm == "Total", bold = TRUE)
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -1478,7 +1478,7 @@ test_that("style(background = \"#...\") surfaces as <w:shd> on the matched cells
   spec <- tabular(
     data.frame(arm = c("A", "B"), n = c("10", "12"))
   ) |>
-    style(background = "#FFFF99", .at = cells_body(where = arm == "A"))
+    style(rows = arm == "A", background = "#FFFF99")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -1510,7 +1510,7 @@ test_that("emit(.docx) is byte-deterministic across repeated calls", {
       ),
       pagefoot = list(left = "Source: ADSL")
     ) |>
-    style(bold = TRUE, .at = cells_body(where = variable == "Sex, n (%)"))
+    style(rows = variable == "Sex, n (%)", bold = TRUE)
 
   a <- withr::local_tempfile(fileext = ".docx")
   b <- withr::local_tempfile(fileext = ".docx")
@@ -1666,7 +1666,7 @@ test_that("DOCX repeats the title block on every panel", {
 })
 
 # ---------------------------------------------------------------------
-# chrome_style cascade — `style_template() |> style(.at = cells_*())`
+# chrome_style cascade — `style(part = )`
 # must reach the DOCX output. Tests inspect the unzipped
 # word/document.xml so they survive across binary builds.
 # ---------------------------------------------------------------------
@@ -1684,26 +1684,22 @@ test_that("DOCX repeats the title block on every panel", {
   )
 }
 
-test_that("style(.at = cells_title(), halign = 'left') emits <w:jc w:val='left'/> on title pPr", {
-  template <- style_template() |>
-    style(.at = cells_title(), halign = "left")
+test_that("style(part = 'title', align = 'left') emits <w:jc w:val='left'/> on title pPr", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demographics"
   ) |>
-    preset(.style = template)
+    style(part = "title", align = "left")
   xml <- .docx_doc_xml(spec)
   expect_match(xml, "TabularTitle.*<w:jc w:val=\"left\"/>", fixed = FALSE)
 })
 
-test_that("style(.at = cells_footnotes(), halign = 'right') drives footnote jc=right", {
-  template <- style_template() |>
-    style(.at = cells_footnotes(), halign = "right")
+test_that("style(part = 'footnote', align = 'right') drives footnote jc=right", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = "Source: ADSL"
   ) |>
-    preset(.style = template)
+    style(part = "footnote", align = "right")
   # Footnotes ride footer1.xml by default; the cascade halign surfaces
   # there on the TabularFoot paragraph.
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1718,14 +1714,12 @@ test_that("style(.at = cells_footnotes(), halign = 'right') drives footnote jc=r
   expect_match(ftr, "TabularFoot.*<w:jc w:val=\"right\"/>", fixed = FALSE)
 })
 
-test_that("style(.at = cells_title(), blank_above = 3) emits three blank paragraphs", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L)
+test_that("style(part = 'title', blank_above = 3) emits three blank paragraphs", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L)
   xml <- .docx_doc_xml(spec)
   # Count <w:p/> empty paragraphs preceding the TabularTitle paragraph.
   pre_title <- sub("(.*?)<w:pStyle w:val=\"TabularTitle\"/>.*", "\\1", xml)
@@ -1955,23 +1949,18 @@ test_that("group-header rows are bold by default (#edge1)", {
   )
 })
 
-test_that("cells_group_headers(bold = FALSE) drops <w:b/> on section rows (#edge2)", {
+test_that("group headings (bold = FALSE) drops <w:b/> on section rows (#edge2)", {
   doc <- .docx_doc_xml(
-    .docx_group_spec() |> style(bold = FALSE, .at = cells_group_headers())
+    .docx_group_spec() |> style(part = "group", bold = FALSE)
   )
   seg <- regmatches(doc, regexpr("<w:r>.{0,60}?Infections", doc))
   expect_false(grepl("<w:b/>", seg, fixed = TRUE))
 })
 
-test_that("cells_group_headers() carries italic + colour onto section rows (#edge3)", {
+test_that("group headings carries italic + colour onto section rows (#edge3)", {
   doc <- .docx_doc_xml(
     .docx_group_spec() |>
-      style(
-        bold = FALSE,
-        italic = TRUE,
-        color = "#FF0000",
-        .at = cells_group_headers()
-      )
+      style(part = "group", bold = FALSE, italic = TRUE, color = "#FF0000")
   )
   seg <- regmatches(
     doc,
@@ -1982,14 +1971,14 @@ test_that("cells_group_headers() carries italic + colour onto section rows (#edg
   expect_false(grepl("<w:b/>", seg, fixed = TRUE))
 })
 
-test_that("subgroup banner weight follows cells_subgroup_labels() (#edge12)", {
+test_that("subgroup banner weight follows subgroup banner (#edge12)", {
   d <- data.frame(g = c("A", "A", "B", "B"), x = 1:4)
   nb <- function(xml) length(gregexpr("<w:b/>", xml, fixed = TRUE)[[1]])
   def <- .docx_doc_xml(tabular(d) |> subgroup("g"))
   off <- .docx_doc_xml(
     tabular(d) |>
       subgroup("g") |>
-      style(bold = FALSE, italic = TRUE, .at = cells_subgroup_labels())
+      style(part = "subgroup", bold = FALSE, italic = TRUE)
   )
   # Two banner rows (A, B) are bold by default; `bold = FALSE` de-bolds
   # both (the residual `<w:b/>` is the column-label header, untouched).
@@ -2241,15 +2230,11 @@ test_that("stripe + header background reach special rows in DOCX (#thread-B)", {
   expect_no_error(xml2::read_xml(file.path(unzipped, "word/document.xml")))
 })
 
-test_that("cells_pagehead(slot=) styles one slot + band border in DOCX (#thread-G)", {
+test_that("page header (slot=) styles one slot + band border in DOCX (#thread-G)", {
   spec <- tabular(cdisc_saf_demo) |>
     preset(pagehead = list(left = "L", center = "C")) |>
-    style(
-      bold = TRUE,
-      color = "#cc0000",
-      .at = cells_pagehead(slot = "center")
-    ) |>
-    style(border_bottom = brdr("thin"), .at = cells_pagehead())
+    style(cols = center, part = "pagehead", bold = TRUE, color = "#cc0000") |>
+    style(part = "pagehead", border_bottom = brdr("thin"))
   out <- withr::local_tempfile(fileext = ".docx")
   suppressWarnings(emit(spec, out))
   ud <- .unzip_docx(out)
@@ -2277,9 +2262,9 @@ test_that("DOCX title / footnote / header honor style() text overrides (#docx-ch
   spec <- tabular(d, titles = "MYTITLE", footnotes = "MYFOOT") |>
     cols(label = c(grp = "G", x = "MYHEADER")) |>
     group_rows(by = "grp", display = "collapse", skip = "grp") |>
-    style(color = "#FF0000", italic = TRUE, .at = cells_title()) |>
-    style(color = "#00FF00", .at = cells_footnotes()) |>
-    style(color = "#0000FF", .at = cells_headers())
+    style(part = "title", color = "#FF0000", italic = TRUE) |>
+    style(part = "footnote", color = "#00FF00") |>
+    style(part = "header", color = "#0000FF")
   f <- withr::local_tempfile(fileext = ".docx")
   emit(spec, f)
   dir <- withr::local_tempdir()
@@ -2308,7 +2293,7 @@ test_that("DOCX pagehead slot honors background shading (#page-chrome)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
     cols(x, label = "X") |>
     preset(pagehead = list(left = "PH")) |>
-    style(background = "#FFFF00", .at = cells_pagehead(slot = "left"))
+    style(cols = left, part = "pagehead", background = "#FFFF00")
   f <- withr::local_tempfile(fileext = ".docx")
   emit(spec, f)
   dir <- withr::local_tempdir()
@@ -2345,7 +2330,7 @@ test_that("DOCX group-header rows honor the halign cascade (#PAR2)", {
     ) |>
     cols(stat_label, indent = 1) |>
     group_rows(by = "group_label") |>
-    style(halign = "center", .at = cells_group_headers())
+    style(part = "group", align = "center")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -2596,9 +2581,9 @@ test_that("every Word cell lists its properties in schema order", {
     headers(Active = c("a", "b")) |>
     group_rows(by = "g") |>
     preset(rules = "grid") |>
-    style(background = "#eeeeee", valign = "middle", .at = cells_body()) |>
-    style(background = "#eeeeee", .at = cells_headers()) |>
-    style(background = "#eeeeee", .at = cells_group_headers()) |>
+    style(background = "#eeeeee", valign = "middle") |>
+    style(part = "header", background = "#eeeeee") |>
+    style(part = "group", background = "#eeeeee") |>
     footnote("Note")
   f <- withr::local_tempfile(fileext = ".docx")
   emit(spec, f)

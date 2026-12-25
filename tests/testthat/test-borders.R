@@ -103,10 +103,7 @@ test_that(".effective_borders returns the 4-slot map", {
 test_that("DOCX style(border_top_*) emits <w:top> with the right attrs", {
   spec <- tabular(data.frame(x = 1L)) |>
     style(
-      border_top_style = "dashed",
-      border_top_width = 1,
-      border_top_color = "#abcdef",
-      .at = cells_body(where = TRUE)
+      border_top = brdr(1, "dashed", "#abcdef")
     )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -125,7 +122,7 @@ test_that("DOCX style(border_top_*) emits <w:top> with the right attrs", {
 
 test_that("DOCX style(border_top = brdr()) emits the default single border", {
   spec <- tabular(data.frame(x = 1L)) |>
-    style(border_top = brdr(), .at = cells_body(where = TRUE))
+    style(border_top = brdr())
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -144,8 +141,7 @@ test_that("DOCX style(border_top = brdr()) emits the default single border", {
 test_that("DOCX explicit border_top_style='none' suppresses emission", {
   spec <- tabular(data.frame(x = 1L)) |>
     style(
-      border_top_style = "none",
-      .at = cells_body(where = TRUE)
+      border_top = "none"
     )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -192,9 +188,7 @@ test_that("RTF .rtf_border_seg explicit 'none' suppresses backend default", {
 test_that("RTF emit honours per-cell border on body cell", {
   spec <- tabular(data.frame(x = 1L)) |>
     style(
-      border_top_style = "dotted",
-      border_top_width = 0.75,
-      .at = cells_body(where = TRUE)
+      border_top = brdr(0.75, "dotted")
     )
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -239,15 +233,15 @@ test_that("default border colour is ink, decoupled from text colour (#issue6)", 
   # A recoloured header with a default border: the rule is ink, the
   # text is red, the two are independent in the emitted HTML.
   spec <- tabular(data.frame(x = 1L), titles = "T") |>
-    style(color = "#ff1133", .at = cells_headers()) |>
-    style(border_bottom = brdr(), .at = cells_headers())
+    style(part = "header", color = "#ff1133") |>
+    style(part = "header", border_bottom = brdr())
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_false(grepl("currentColor", txt))
 })
 
-test_that("cells_group_headers() border reaches HTML + DOCX (#issue5)", {
+test_that("group headings border reaches HTML + DOCX (#issue5)", {
   mk <- function() {
     tabular(
       data.frame(
@@ -259,8 +253,8 @@ test_that("cells_group_headers() border reaches HTML + DOCX (#issue5)", {
       cols(grp, label = "Group") |>
       group_rows(by = "grp") |>
       style(
-        border_bottom = brdr("thick", "dashed", "#ff1133"),
-        .at = cells_group_headers()
+        part = "group",
+        border_bottom = brdr("thick", "dashed", "#ff1133")
       )
   }
   # HTML: the merged group-header <td> carries the inline border.
@@ -283,10 +277,10 @@ test_that("cells_group_headers() border reaches HTML + DOCX (#issue5)", {
   expect_match(dx, "<w:bottom[^>]*w:val=\"dashed\"[^>]*w:color=\"FF1133\"")
 })
 
-test_that("cells_title() border reaches HTML + LaTeX + DOCX (#issue5)", {
+test_that("title border reaches HTML + LaTeX + DOCX (#issue5)", {
   mk <- function() {
     tabular(data.frame(x = 1L), titles = c("Line A", "Line B")) |>
-      style(border_bottom = brdr("medium"), .at = cells_title())
+      style(part = "title", border_bottom = brdr("medium"))
   }
   h <- withr::local_tempfile(fileext = ".html")
   emit(mk(), h)
@@ -306,10 +300,7 @@ test_that("cells_title() border reaches HTML + LaTeX + DOCX (#issue5)", {
 test_that("HTML emit injects style=... on body cell with border override", {
   spec <- tabular(data.frame(x = 1L)) |>
     style(
-      border_left_style = "solid",
-      border_left_width = 1,
-      border_left_color = "#123456",
-      .at = cells_body(where = TRUE)
+      border_left = brdr(1, "solid", "#123456")
     )
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -335,7 +326,7 @@ mk_thick_outer_spec <- function() {
     cols(c(a, b), align = "right") |>
     group_rows(by = "grp", display = "collapse", skip = "grp") |>
     headers("Grp" = c("a", "b")) |>
-    style(border = brdr(width = "thick"), .at = cells_table(side = "outer"))
+    style(part = "table", border = brdr(width = "thick"))
 }
 
 test_that("HTML outer-frame thick top rides the header band, not body row 1 (#frame-top)", {
@@ -382,7 +373,7 @@ test_that("RTF + DOCX outer-frame thick top rides the topmost header row (#frame
   expect_match(first_wtop, "w:sz=\"12\"")
 })
 
-# ---- cells_subgroup_labels() border (#subgroup-border) ------------------
+# ---- subgroup banner border (#subgroup-border) ------------------
 
 mk_subgroup_border_spec <- function() {
   d <- data.frame(
@@ -394,13 +385,10 @@ mk_subgroup_border_spec <- function() {
   tabular(d) |>
     cols(label = c(lab = "L", x = "X")) |>
     subgroup("pop") |>
-    style(
-      border_bottom = brdr(width = "thick"),
-      .at = cells_subgroup_labels()
-    )
+    style(part = "subgroup", border_bottom = brdr(width = "thick"))
 }
 
-test_that("cells_subgroup_labels() border renders on HTML + DOCX (#subgroup-border)", {
+test_that("subgroup banner border renders on HTML + DOCX (#subgroup-border)", {
   spec <- mk_subgroup_border_spec()
   fh <- withr::local_tempfile(fileext = ".html")
   emit(spec, fh)
@@ -426,14 +414,13 @@ test_that("only a whole-body colour becomes the body default (#cw4)", {
     tabular:::.grid_default(grid)@color
   }
   # Two cells of one colour used to recolour the whole table.
-  two <- style(base, color = "#FF0000", .at = cells_body(i = 1:2, j = "val"))
+  two <- style(base, rows = 1:2, cols = val, color = "#FF0000")
   expect_identical(body_color(two), NA_character_)
-  for (at in list(
-    cells_body(i = 1:2),
-    cells_body(j = "val"),
-    cells_body(where = g == "a")
+  for (part in list(
+    style(base, rows = 1:2, color = "#FF0000"),
+    style(base, cols = val, color = "#FF0000"),
+    style(base, rows = g == "a", color = "#FF0000")
   )) {
-    part <- style(base, color = "#FF0000", .at = at)
     expect_identical(body_color(part), NA_character_)
   }
   whole <- preset(base, colors = list(body = c(text = "#0000FF")))
@@ -445,8 +432,8 @@ test_that("a cell's own border wins over the rules of the table", {
   data <- data.frame(a = c("x", "y", "z"), b = c("1", "2", "3"))
   own <- function(spec) {
     spec |>
-      style(border_top = red, border_left = red, .at = cells_body(2, "b")) |>
-      style(border_bottom = red, .at = cells_body(3, "a"))
+      style(rows = 2, cols = b, border_top = red, border_left = red) |>
+      style(rows = 3, cols = a, border_bottom = red)
   }
   reds <- function(spec) {
     cells <- as_grid(spec)@pages[[1L]]$cells_style
@@ -466,7 +453,7 @@ test_that("a cell's own border wins over the rules of the table", {
   # Between two `style()` calls the later one wins.
   blue <- brdr("thin", "solid", "#0000CC")
   later <- own(tabular(data)) |>
-    style(border_top = blue, .at = cells_table(side = "rows"))
+    style(border_top = blue)
   expect_identical(reds(later)[[1L]], "#0000CC")
   # Every writer draws the border.
   spec <- own(preset(tabular(data), rules = "none"))
@@ -489,8 +476,8 @@ test_that("a double rule is two lines of the given width in every format", {
   spec <- data.frame(a = c("x", "y", "z"), b = c("1", "2", "3")) |>
     tabular(footnotes = "Note.") |>
     headers(Both = c("a", "b")) |>
-    style(border_bottom = blue, .at = cells_body(i = 1)) |>
-    style(border_left = blue, .at = cells_body(i = 3, j = "b")) |>
+    style(rows = 1, border_bottom = blue) |>
+    style(rows = 3, cols = b, border_left = blue) |>
     preset(rules = list(spanrule = blue, footnoterule = blue))
   text <- function(ext) {
     f <- withr::local_tempfile(fileext = ext)
@@ -518,7 +505,7 @@ test_that("a double rule is two lines of the given width in every format", {
   expect_match(tex, "rulesep=1.5pt", fixed = TRUE)
   expect_match(
     tex,
-    "\\hrule height 1.5pt\\kern 1.5pt\\hrule height 1.5pt",
+    "\\hrule width\\linewidth height 1.5pt\\kern 1.5pt\\hrule width\\linewidth height 1.5pt",
     fixed = TRUE
   )
   # tabularray would open a gap in the fill of every row for a second
@@ -548,7 +535,7 @@ test_that("a table with double rules compiles in both PDF engines", {
   skip_on_cran()
   spec <- data.frame(a = c("x", "y"), b = c("1", "2")) |>
     tabular(footnotes = "Note.") |>
-    style(border = brdr("thin", "double"), .at = cells_body(i = 2)) |>
+    style(rows = 2, border = brdr("thin", "double")) |>
     preset(rules = list(footnoterule = brdr("thick", "double", "#CC0000")))
   if (!is.null(tabular:::.typst_bin())) {
     f <- withr::local_tempfile(fileext = ".pdf")

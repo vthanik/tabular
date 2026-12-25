@@ -15,14 +15,14 @@ Length-1 character vector. \code{NA} is rejected; the empty string
 \emph{A length-1 character vector classed
 \code{c("from_markdown", "character")}.} Pass it directly into any
 string-bearing slot (\code{\link[=tabular]{tabular()}} titles / footnotes,
-\code{\link[=cols]{cols()}} label, \code{\link[=style]{style()}} pretext / posttext); the
+\code{\link[=cols]{cols()}} label, \code{\link[=footnote]{footnote()}} text); the
 resolve engine calls \code{.parse_inline()} internally and backends
 walk the resulting \code{inline_ast}.
 }
 \description{
 Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=cols]{cols()}},
-\code{\link[=style]{style()}} pretext / posttext, and similar string slots interpret
-it as CommonMark Markdown at render time. Supports the
+\code{\link[=footnote]{footnote()}}, and similar string slots interpret it as CommonMark
+Markdown at render time. Supports the
 GitHub-flavoured plus Pandoc-style superscript (\verb{^sup^}) and
 subscript (\verb{~sub~}) extensions; raw HTML inside Markdown passes
 through to the constrained tag set documented under \code{\link[=html]{html()}}.
@@ -124,8 +124,8 @@ tabular(
 HTML when Markdown cannot express the formatting.
 
 \strong{String slots that consume the wrapper:} \code{\link[=tabular]{tabular()}}
-(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=style]{style()}}
-(\code{pretext}, \code{posttext}).
+(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
+(\code{text}).
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

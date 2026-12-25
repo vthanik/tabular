@@ -15,7 +15,7 @@ clear_session_preset <- function(env = parent.frame()) {
 test_that("set_preset() stores a preset_spec in the session env", {
   clear_session_preset()
   set_preset(font_size = 8)
-  active <- get_preset()
+  active <- session_preset()
   expect_true(is_preset_spec(active))
   expect_identical(active@font_size, 8)
 })
@@ -24,7 +24,7 @@ test_that("set_preset() merges knobs across repeat calls", {
   clear_session_preset()
   set_preset(font_size = 8)
   set_preset(orientation = "landscape")
-  active <- get_preset()
+  active <- session_preset()
   expect_identical(active@font_size, 8)
   expect_identical(active@orientation, "landscape")
 })
@@ -33,7 +33,7 @@ test_that("set_preset(.reset = TRUE) replaces the session preset", {
   clear_session_preset()
   set_preset(font_size = 8, orientation = "portrait")
   set_preset(.reset = TRUE, font_size = 10)
-  active <- get_preset()
+  active <- session_preset()
   expect_identical(active@font_size, 10)
   # orientation reverts to factory default
   expect_identical(active@orientation, "landscape")
@@ -42,9 +42,9 @@ test_that("set_preset(.reset = TRUE) replaces the session preset", {
 test_that("set_preset(.reset = TRUE) with no knobs clears to NULL", {
   clear_session_preset()
   set_preset(font_size = 8)
-  expect_true(is_preset_spec(get_preset()))
+  expect_true(is_preset_spec(session_preset()))
   set_preset(.reset = TRUE)
-  expect_null(get_preset())
+  expect_null(session_preset())
 })
 
 test_that("set_preset() returns the prior session preset invisibly", {
@@ -73,7 +73,7 @@ test_that("set_preset(.reset = TRUE) returns the prior preset invisibly", {
   expect_true(is_preset_spec(ret))
   expect_identical(ret@font_size, 8)
   expect_identical(ret@orientation, "landscape")
-  expect_null(get_preset())
+  expect_null(session_preset())
 })
 
 test_that("set_preset() rejects unknown knob names", {
@@ -167,7 +167,7 @@ test_that("set_preset(<preset_spec>) installs the spec wholesale", {
   )
   prior <- set_preset(house)
   expect_null(prior)
-  expect_identical(get_preset(), house)
+  expect_identical(session_preset(), house)
 })
 
 test_that("set_preset(<preset_spec>) returns the prior session preset", {
@@ -177,14 +177,14 @@ test_that("set_preset(<preset_spec>) returns the prior session preset", {
   prior <- set_preset(house)
   expect_true(is_preset_spec(prior))
   expect_identical(prior@font_size, 8)
-  # And get_preset() now reflects the wholesale install.
-  expect_identical(get_preset(), house)
+  # And the session now reflects the wholesale install.
+  expect_identical(session_preset(), house)
 })
 
 test_that("set_preset() round-trips via the positional `new` arg", {
   clear_session_preset()
   set_preset(font_size = 8, paper_size = "letter")
-  baseline <- get_preset()
+  baseline <- session_preset()
 
   old <- set_preset(
     font_size = 10,
@@ -195,7 +195,7 @@ test_that("set_preset() round-trips via the positional `new` arg", {
 
   # Restore — `old` is a preset_spec so the positional path applies.
   set_preset(old)
-  expect_identical(get_preset(), baseline)
+  expect_identical(session_preset(), baseline)
 })
 
 test_that("set_preset(<preset_spec>, font_size = ...) errors mutex", {
@@ -203,16 +203,6 @@ test_that("set_preset(<preset_spec>, font_size = ...) errors mutex", {
   house <- preset_spec(font_size = 9)
   expect_error(
     set_preset(house, font_size = 8),
-    class = "tabular_error_input"
-  )
-})
-
-test_that("set_preset(<preset_spec>, .template = ...) errors mutex", {
-  clear_session_preset()
-  house <- preset_spec(font_size = 9)
-  base <- preset_spec(paper_size = "a4")
-  expect_error(
-    set_preset(house, .template = base),
     class = "tabular_error_input"
   )
 })
@@ -256,7 +246,7 @@ test_that("set_preset(old) restores a session that had no preset", {
   old <- set_preset(font_size = 8)
   expect_null(old)
   set_preset(old)
-  expect_null(get_preset())
+  expect_null(session_preset())
   expect_error(
     set_preset(NULL, font_size = 8),
     class = "tabular_error_input"

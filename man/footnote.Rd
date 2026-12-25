@@ -2,83 +2,66 @@
 % Please edit documentation in R/footnote.R
 \name{footnote}
 \alias{footnote}
-\title{Attach an auto-numbered footnote to a table location}
+\title{Add a footnote and mark what it belongs to}
 \usage{
-footnote(.spec, text, .at = cells_body(), id = NULL, symbol = NULL)
+footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
 }
 \arguments{
-\item{.spec}{\emph{The \code{tabular_spec} to annotate.} \verb{<tabular_spec>: required}.}
+\item{.spec}{\emph{The table to annotate.} \verb{<tabular_spec>: required}.}
 
-\item{text}{\emph{The footnote text.} \verb{<character(1)> | md() | html()}.
-Wrap in \code{\link[=md]{md()}} / \code{\link[=html]{html()}} for inline markup; plain strings are
-shown verbatim. In a plain string \code{{name}} and
-\code{{name['key']}} are replaced by the value of that variable, never
-run as code (double a brace for a literal one); an \code{md()} / \code{html()}
-value is left as it is.}
+\item{text}{\emph{The note.} \verb{<character(1)> | md() | html(): required}.}
 
-\item{.at}{\emph{Where the marker is placed.} \verb{<tabular_location>: default [}cells_body()\verb{]}. Any \verb{cells_*()} location: a body-cell predicate
-(\code{cells_body(where = ...)}), a column header (\code{cells_headers()}), a
-title line (\code{cells_title()}), and so on.
+\item{rows}{\emph{Which rows to mark.} \verb{<condition | integer>}. A condition
+on the data or row numbers of the input data, as in \code{\link[=style]{style()}}. With
+\code{part = "header"}, the label of a spanner or a header row number
+counted from the column labels up. With \code{part = "title"}, line
+numbers; the last line by default.}
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# data-driven body anchor: mark every high-frequency preferred term
-footnote(spec, "Includes events of any severity.",
-         .at = cells_body(where = n_total >= 50, j = "label"))
+\item{cols}{\emph{Which columns to mark.} \verb{<tidy selection>}. Bare names,
+\code{a:b}, \code{c(a, b)}, \code{-a} or a character vector.}
 
-# column-header anchor: mark the analysis-population denominator
-footnote(spec, "Safety population.",
-         .at = cells_headers(j = "Total"))
-}\if{html}{\out{</div>}}
+\item{part}{\emph{What to mark when it is not a cell or a column header.}
+\verb{<character(1)> | NULL: default NULL}. One of \code{"body"}, \code{"header"},
+\code{"group"}, \code{"subgroup"}, \code{"title"}.}
 
-\strong{Note:} the styling argument is \code{.at}, never \code{at}.}
-
-\item{id}{\emph{Stable identifier for sharing one marker across anchors.}
-\verb{<character(1)> | NULL}. Two \code{footnote()} calls with the same \code{id}
-share a single marker and a single note line. \code{NULL} (default)
-makes each call its own note.}
-
-\item{symbol}{\emph{Pin an explicit marker glyph.} \verb{<character(1)> | NULL}.
-Overrides the auto-allocated marker for this note (e.g. \code{"*"}). A
-pinned symbol is reserved and skipped by the auto-allocator, so it
-never collides. \code{NULL} (default) auto-allocates from the preset
-scheme.}
+\item{symbol}{\emph{A marker of your own.} \verb{<character(1)> | NULL}. The
+automatic markers skip it.}
 }
 \value{
-\emph{A \code{tabular_spec}.} Pipe it onward to more verbs or to
-\code{\link[=emit]{emit()}}.
+\emph{The updated table.} Continue with \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}
+or \code{\link[=emit]{emit()}}.
 }
 \description{
-Anchor a footnote to a cell, column header, title line, or any other
-\verb{cells_*()} location. The engine assigns the marker, places a
-superscript at every matching anchor, and emits the marked-footnote
-line at the foot of the table. Markers are assigned \strong{once}, in
-reading order, deduped by \code{id}, and are byte-identical across every
-backend (RTF / LaTeX / PDF / HTML / DOCX) and every page, so the
-marker at the anchor can never desynchronise from its note.
+Write the note once and say what it explains. The marker is assigned
+when the table is rendered, placed as a superscript, and repeated in
+front of the note under the table, so the two always agree.
 }
 \details{
-\strong{Engine-assigned, never hand-typed.} Unlike a literal \verb{^a^} typed
-into both a cell and the \code{footnotes} argument, a \code{footnote()} marker
-is allocated by the resolve engine after decimal alignment, so it
-never disturbs column alignment and never drifts out of sync. The
-scheme (\code{letters} / \code{numbers} / \code{symbols}) and the block-line format
-come from the active preset (\code{footnote_markers}, \code{footnote_label}).
+\strong{What gets the mark.}\tabular{ll}{
+   You give \tab What is marked \cr
+   only \code{text} \tab nothing: a plain line under the table \cr
+   \code{cols} \tab the column header \cr
+   \code{rows} \tab the first visible column of those rows \cr
+   \code{rows} and \code{cols} \tab those cells \cr
+   \code{part} \tab a header or spanner, a group heading, a subgroup banner, a title \cr
+}
 
-\strong{Dedup by id.} Give two anchors the same \code{id} to share one marker
-and one note line. Without an \code{id}, each \code{footnote()} call is its own
-note.
 
-\strong{Coexists with \code{footnotes}.} Manual \code{footnotes} lines render first;
-the auto-numbered block follows. The two systems do not cross-dedup,
-so do not mix a hand-typed marker with an engine one for the same note.
+\code{cols} alone means the header here, while in \code{\link[=style]{style()}} it means the
+body cells: a note about a column is written on its header.
+
+\strong{Markers.} Letters by default, in reading order; \code{preset( footnote_markers = )} switches to numbers or symbols. Two notes with the
+same text share one marker and one line.
+
+\strong{Order under the table.} Plain lines come first, marked notes follow.
 }
 \examples{
-# ---- Example 1: a denominator note on a column header ----
+# ---- Example 1: A note on a column header and a plain line ----
 #
-# AE-by-SOC/PT table whose Total column header carries the analysis-
-# population note. The engine drops a superscript "a" on the header
-# and prints "a <text>" beneath the table.
+# `cols` alone marks the header of the Total column. The second note
+# has no target, so it is printed without a marker.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
-tabular(cdisc_saf_aesocpt) |>
+ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
   cols(
     label = c(
       label = "SOC / PT",
@@ -90,41 +73,29 @@ tabular(cdisc_saf_aesocpt) |>
   ) |>
   cols(label, indent = "indent_level") |>
   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n) |>
-  footnote(
-    "Safety population: all randomised subjects who took study drug.",
-    .at = cells_headers(j = "Total")
-  )
+  cols(placebo:Total, big_n = n, align = "decimal")
+ae |>
+  footnote("All subjects who took study drug.", cols = Total) |>
+  footnote("Subjects are counted once per term.")
 
-# ---- Example 2: a data-driven note shared across cells ----
+# ---- Example 2: Notes on rows and on a spanner ----
 #
-# A single note marks every high-frequency preferred term (n >= 50 in
-# the Total column) in the SOC/PT stub. Sharing one `id` keeps it to
-# one marker and one line; the marker lands on each matching cell.
-tabular(cdisc_saf_aesocpt) |>
-  cols(
-    label = c(
-      label = "SOC / PT",
-      placebo = "Placebo",
-      drug_50 = "Drug 50",
-      drug_100 = "Drug 100",
-      Total = "Total"
-    )
-  ) |>
-  cols(label, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+# The condition marks the first visible column of every frequent term.
+# `part = "header"` with a label reaches the spanner.
+ae |>
+  headers("Xanomeline" = c("drug_50", "drug_100")) |>
   footnote(
-    md("Includes events of *any* severity."),
-    .at = cells_body(where = n_total >= 50, j = "label"),
-    id = "anysev"
-  )
+    md("Events of *any* severity."),
+    rows = row_type == "pt" & n_total >= 30
+  ) |>
+  footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
 
 }
 \seealso{
-\strong{Manual footnote lines:} the \code{footnotes} argument to \code{\link[=tabular]{tabular()}}.
+\strong{Plain lines for the whole table:} the \code{footnotes} argument of
+\code{\link[=tabular]{tabular()}}.
 
-\strong{Location helpers:} \code{\link[=cells_body]{cells_body()}}, \code{\link[=cells_headers]{cells_headers()}},
-\code{\link[=cells_title]{cells_title()}}.
+\strong{Choosing rows and columns:} \code{\link[=style]{style()}}.
 
 \strong{Inline markup:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.
 }

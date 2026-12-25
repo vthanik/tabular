@@ -204,7 +204,7 @@ test_that("a span can switch bold off inside bold text", {
 
 test_that("strike and highlight are cell styles in every writer", {
   s <- one_cell("v") |>
-    style(strike = TRUE, highlight = "yellow", .at = cells_body(j = "a"))
+    style(cols = a, strike = TRUE, highlight = "yellow")
   expect_match(render(s, "html"), "line-through", fixed = TRUE)
   expect_match(
     render(s, "html"),
@@ -227,7 +227,7 @@ test_that("a rich cell keeps its indent and its footnote mark", {
     cols(label = c(stat = "Stat", a = "A")) |>
     cols(stat, indent = "k") |>
     cols(k, visible = FALSE) |>
-    footnote("Note.", .at = cells_body(i = 2L, j = "stat"))
+    footnote("Note.", rows = 2L, cols = stat)
   expect_match(render(s, "html"), "><strong>Mean</strong><sup>a</sup>")
   expect_match(render(s, "html"), "padding-left: calc", fixed = TRUE)
   expect_match(

@@ -132,19 +132,17 @@ test_that("preset() snapshot errors", {
 
 # ---------------------------------------------------------------------
 # Title + body pad knobs — superseded. Title pad is now driven by
-# `style(.at = cells_title(), blank_above = N)`; body pad is no
+# `style(part = 'title', blank_above = N)`; body pad is no
 # longer a user-tunable surface (factory default 0 / 0 hardcoded
 # per backend).
 # ---------------------------------------------------------------------
 
-test_that("style(.at = cells_title(), blank_above = N) reaches the title pad pipeline", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L, blank_below = 2L)
+test_that("style(part = 'title', blank_above = N) reaches the title pad pipeline", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L, blank_below = 2L)
   expect_silent(as_grid(spec))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)

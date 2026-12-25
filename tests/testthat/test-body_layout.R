@@ -71,7 +71,7 @@ test_that(".body_layout() copes with a group row that has no label", {
 
 # No verb merges body cells yet; `merge` goes on the style by hand.
 merge_cells <- function(spec, i, j, id, ...) {
-  spec <- style(spec, ..., .at = cells_body(i = i, j = j))
+  spec <- style(spec, ..., rows = i, cols = j)
   layers <- spec@styles@layers
   n <- length(layers)
   node <- S7::set_props(layers[[n]]@style, merge = as.integer(id))
@@ -87,7 +87,7 @@ merged_spec <- function() {
   ) |>
     tabular() |>
     merge_cells(1:3, "g", 1, border = brdr("thin", "solid", "#CC0000")) |>
-    merge_cells(2:3, c("b", "c"), 2, halign = "center") |>
+    merge_cells(2:3, c("b", "c"), 2, align = "center") |>
     merge_cells(4, c("a", "b", "c"), 3, bold = TRUE)
 }
 emitted <- function(spec, ext) {
@@ -176,8 +176,8 @@ test_that("underline, strike and highlight leave the padding alone", {
   df <- data.frame(a = c("1.25", "100.5"), b = c("x", "y"))
   spec <- tabular(df) |>
     cols(a, align = "decimal") |>
-    style(underline = TRUE, bold = TRUE, .at = cells_body(j = "a")) |>
-    footnote("Note", .at = cells_body(i = 2, j = "a"))
+    style(cols = a, underline = TRUE, bold = TRUE) |>
+    footnote("Note", rows = 2, cols = a)
   page <- as_grid(spec)@pages[[1L]]
   body <- tabular:::.body_layout(
     page$cells_text,

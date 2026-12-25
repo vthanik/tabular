@@ -42,15 +42,14 @@ tabular(
   cols(arms, align = "decimal")
 ```
 
-For an **anchored** footnote (an auto-numbered superscript on a specific cell or
-header) use `footnote()` with a `cells_*()` location:
+To mark what a note is about, use `footnote()` and name the place. `cols` alone
+marks a column header, `rows` with `cols` marks cells, and `part` reaches
+spanners, group headings, subgroup banners and titles. The marker is numbered
+for you:
 
 ```{r}
 base |>
-  footnote(
-    "Excludes one subject withdrawn before dosing.",
-    .at = cells_headers(j = "Total")
-  )
+  footnote("Excludes one subject withdrawn before dosing.", cols = Total)
 ```
 
 ## The running page header / footer
@@ -86,31 +85,28 @@ emit(chrome, "demographics.pdf") # protocol + page x of y on every page
 
 ## Cell styling
 
-`style()` appends one location + attribute layer. Target a region with a
-`cells_*()` constructor; attributes include `bold`, `italic`, `underline`,
-`color`, `background`, and borders via `brdr()`:
+`style()` chooses rows and columns, then sets properties such as `bold`,
+`italic`, `color`, `background`, or a border made with `brdr()`. It styles the
+body cells unless `part` names another part of the table:
 
 ```{r}
 base |>
   # the column-header band is bold by default, so style it with colour /
   # background for a visible change rather than re-applying bold
-  style(color = "#1F3B5C", background = "#DBE4F0", .at = cells_headers()) |>
-  style(italic = TRUE, .at = cells_group_headers()) |> # italic section rows
-  style(background = "#F2F2F2", .at = cells_body(j = "Total")) # shade the Total column
+  style(part = "header", color = "#1F3B5C", background = "#DBE4F0") |>
+  style(part = "group", italic = TRUE) |> # italic section rows
+  style(cols = Total, background = "#F2F2F2") # shade the Total column
 ```
 
-Body filters live on `cells_body()`: `i =` (row index), `j =` (column name),
-`where =` (an expression over the data).
+`rows` takes a condition on the data, hidden columns included, or row numbers of
+the data you passed to `tabular()`. `cols` takes column names, as in `cols()`.
 
 A border attribute takes a `brdr()` value — width, line style, colour. Here a
 hairline rule separates the pooled Total column from the per-arm columns:
 
 ```{r}
 base |>
-  style(
-    border_left = brdr("hairline", "solid", "#ADB5BD"),
-    .at = cells_body(j = "Total")
-  )
+  style(cols = Total, border_left = brdr("hairline", "solid", "#ADB5BD"))
 ```
 
 `border` styles all four sides at once; `border_top` / `border_bottom` /

@@ -195,87 +195,12 @@ test_that("preset() appends font / color / padding layers across calls", {
 })
 
 # ---------------------------------------------------------------------
-# template arg
-# ---------------------------------------------------------------------
-
-test_that("preset(.template = preset_spec(...)) applies non-default scalar knobs", {
-  tmpl <- preset_spec(font_size = 8)
-  spec <- tabular(data.frame(x = 1)) |>
-    preset(.template = tmpl)
-  expect_identical(spec@preset@font_size, 8)
-})
-
-test_that("preset(.template = ..., scalar = ...) lets explicit kwargs win", {
-  tmpl <- preset_spec(font_size = 8)
-  spec <- tabular(data.frame(x = 1)) |>
-    preset(.template = tmpl, font_size = 11)
-  expect_identical(spec@preset@font_size, 11)
-})
-
-test_that("preset(.template = ...) propagates template @style layers", {
-  # The template's lowered layers (set via the template's own
-  # preset() rules call) carry through.
-  tmpl <- tabular(data.frame(z = 1)) |>
-    preset(rules = list(midrule = brdr("thick")))
-  template_preset <- tmpl@preset
-  spec <- tabular(data.frame(x = 1)) |>
-    preset(.template = template_preset) |>
-    preset(rules = list(rowrule = brdr("hairline")))
-  # Template's nine-rule layer set + the later nine-rule call = 18.
-  expect_length(spec@preset@style, 18L)
-})
-
-test_that("preset(.template = NULL) is the same as no template", {
-  spec <- tabular(data.frame(x = 1)) |>
-    preset(font_size = 10, .template = NULL)
-  expect_identical(spec@preset@font_size, 10)
-})
-
-test_that("preset(.template = ...) rejects non-preset input", {
-  expect_error(
-    tabular(data.frame(x = 1)) |> preset(.template = "not a preset"),
-    class = "tabular_error_input"
-  )
-})
-
-# ---------------------------------------------------------------------
-# set_preset(.template = ...)
-# ---------------------------------------------------------------------
-
-test_that("set_preset(.template = ...) feeds the session default", {
-  withr::defer(set_preset(.reset = TRUE))
-  set_preset(.template = preset_spec(font_size = 7))
-  expect_identical(get_preset()@font_size, 7)
-})
-
-# ---------------------------------------------------------------------
-# .extract_template_knobs filters out factory defaults
-# ---------------------------------------------------------------------
-
-test_that(".extract_template_knobs drops factory-default knobs", {
-  out <- tabular:::.extract_template_knobs(
-    preset_spec(),
-    call = environment()
-  )
-  expect_identical(length(out), 0L)
-})
-
-test_that(".extract_template_knobs picks up deliberate scalar overrides only", {
-  tmpl <- preset_spec(font_size = 8, paper_size = "a4")
-  out <- tabular:::.extract_template_knobs(tmpl, call = environment())
-  expect_setequal(names(out), c("font_size", "paper_size"))
-})
-
-# ---------------------------------------------------------------------
 # table rules — body-region layer stamping onto cells_style
 # ---------------------------------------------------------------------
 
 test_that("engine_style stamps outer bottom per-cell, top/L/R via manifest", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
-    style(
-      border = brdr("thin", "solid", "#000"),
-      .at = cells_table(side = "outer")
-    )
+    style(part = "table", border = brdr("thin", "solid", "#000"))
   grid <- as_grid(spec)
   page1 <- grid@pages[[1]]
   cs <- page1$cells_style
@@ -297,10 +222,7 @@ test_that("engine_style stamps outer bottom per-cell, top/L/R via manifest", {
 
 test_that("engine_style stamps row separators top between rows", {
   spec <- tabular(data.frame(x = c(1, 2, 3))) |>
-    style(
-      border_top = brdr("hairline", "dotted"),
-      .at = cells_table(side = "rows")
-    )
+    preset(rules = list(rowrule = brdr("hairline", "dotted")))
   grid <- as_grid(spec)
   cs <- grid@pages[[1]]$cells_style
   expect_identical(cs[[2, "x"]]@border_top_style, "dotted")
@@ -309,8 +231,8 @@ test_that("engine_style stamps row separators top between rows", {
 
 test_that("rules 'none' clears the structural outer_right edge", {
   spec <- tabular(data.frame(x = c(1, 2))) |>
-    style(border = brdr(), .at = cells_table(side = "outer")) |>
-    style(border_right = "none", .at = cells_table(side = "outer_right"))
+    style(part = "table", border = brdr()) |>
+    style(part = "table", border_right = "none")
   # The right edge is structural: the "none" clear lands in the manifest
   # (style "none" -> backends suppress emission). No per-cell stamp.
   man <- tabular:::.body_border_manifest(spec)
@@ -325,10 +247,7 @@ test_that("rules 'none' clears the structural outer_right edge", {
 
 test_that("style(cells_table) borders surface in HTML inline style", {
   spec <- tabular(data.frame(x = 1)) |>
-    style(
-      border = brdr("medium", "dashed", "#abcdef"),
-      .at = cells_table(side = "outer")
-    )
+    style(part = "table", border = brdr("medium", "dashed", "#abcdef"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -337,7 +256,7 @@ test_that("style(cells_table) borders surface in HTML inline style", {
 
 test_that("style(cells_table) borders surface in DOCX OOXML", {
   spec <- tabular(data.frame(x = 1)) |>
-    style(border = brdr("medium"), .at = cells_table(side = "outer"))
+    style(part = "table", border = brdr("medium"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -351,10 +270,7 @@ test_that("style(cells_table) borders surface in DOCX OOXML", {
 
 test_that("style(cells_table) borders surface in RTF", {
   spec <- tabular(data.frame(x = 1)) |>
-    style(
-      border = brdr("medium", "dashed"),
-      .at = cells_table(side = "outer")
-    )
+    style(part = "table", border = brdr("medium", "dashed"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -363,11 +279,8 @@ test_that("style(cells_table) borders surface in RTF", {
 
 test_that("style(cells_table) borders surface in LaTeX tabularray directives", {
   spec <- tabular(data.frame(x = "a", y = "b")) |>
-    style(border = brdr("medium"), .at = cells_table(side = "outer")) |>
-    style(
-      border_top = brdr("hairline", "dotted"),
-      .at = cells_table(side = "rows")
-    )
+    style(part = "table", border = brdr("medium")) |>
+    preset(rules = list(rowrule = brdr("hairline", "dotted")))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -525,16 +438,13 @@ test_that("engine_style stamps the booktabs bottomrule by default", {
 
 test_that("engine_style copes with a table without rows", {
   spec <- tabular(data.frame(x = numeric())) |>
-    style(border = brdr(), .at = cells_table(side = "outer"))
+    style(part = "table", border = brdr())
   expect_identical(nrow(tabular:::engine_style(spec)), 0L)
 })
 
 test_that("engine_style stamps col separators left between visible columns", {
   spec <- tabular(data.frame(a = 1, b = 2, c = 3)) |>
-    style(
-      border_left = brdr("thin", "solid", "#000"),
-      .at = cells_table(side = "cols")
-    )
+    preset(rules = list(colrule = brdr("thin", "solid", "#000")))
   grid <- as_grid(spec)
   cs <- grid@pages[[1]]$cells_style
   expect_true(is.na(cs[[1, "a"]]@border_left_style))
@@ -559,7 +469,7 @@ test_that(".visible_col_indices honours col_spec@visible", {
 test_that("engine_style stamps no rule when no columns are visible", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
     cols(c(x, y), visible = FALSE) |>
-    style(border = brdr(), .at = cells_table(side = "outer"))
+    style(part = "table", border = brdr())
   out <- tabular:::engine_style(spec)
   expect_true(is.na(out[[1L, "x"]]@border_bottom_style))
 })
@@ -601,7 +511,7 @@ test_that("HTML emit consumes preset(fonts) family", {
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  # Surface-specific fonts now ride on cells_body() layer stamps, so
+  # Surface-specific fonts now ride on body layer stamps, so
   # the per-cell <td> carries `font-family: Inter` in inline style.
   expect_true(grepl("Inter", txt, fixed = TRUE))
 })
@@ -760,7 +670,7 @@ test_that("preset_spec(margins = '50%') is rejected (percent not allowed)", {
 
 # Note: preset_spec@title_pad_* / @body_pad_* slots were dropped in
 # v0.1.0; their validator branches no longer exist. Title pad now
-# routes through `style(.at = cells_title(), blank_above = N)`; body
+# routes through `style(part = 'title', blank_above = N)`; body
 # pad is a hardcoded backend constant (0 / 0).
 #
 # preset_spec@alignment / @borders / @fonts / @colors / @padding

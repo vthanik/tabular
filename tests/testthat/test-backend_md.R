@@ -142,16 +142,8 @@ test_that("two footnotes on one body cell render as a single ^a,b^ superscript",
     cols(label = c(label = "PT", Total = "Total")) |>
     cols(n_total, visible = FALSE) |>
     group_rows(by = "soc") |>
-    footnote(
-      "First.",
-      .at = cells_body(where = n_total >= 50, j = "Total"),
-      id = "x"
-    ) |>
-    footnote(
-      "Second.",
-      .at = cells_body(where = n_total >= 50, j = "Total"),
-      id = "y"
-    )
+    footnote("First.", rows = n_total >= 50, cols = Total) |>
+    footnote("Second.", rows = n_total >= 50, cols = Total)
   out <- withr::local_tempfile(fileext = ".md")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -370,11 +362,11 @@ test_that("subgroup banner emits inline as a bold line before its row block", {
   expect_true(any(grepl("\\*\\*.+\\*\\*", lines)))
 })
 
-test_that("subgroup banner weight follows cells_subgroup_labels() (#edge12)", {
+test_that("subgroup banner weight follows subgroup banner (#edge12)", {
   d <- data.frame(g = c("A", "A", "B", "B"), x = 1:4)
   off <- tabular(d) |>
     subgroup("g") |>
-    style(bold = FALSE, .at = cells_subgroup_labels())
+    style(part = "subgroup", bold = FALSE)
   out <- withr::local_tempfile(fileext = ".md")
   emit(off, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -383,7 +375,7 @@ test_that("subgroup banner weight follows cells_subgroup_labels() (#edge12)", {
   # italic = TRUE adds single-`*` emphasis.
   ital <- tabular(d) |>
     subgroup("g") |>
-    style(bold = FALSE, italic = TRUE, .at = cells_subgroup_labels())
+    style(part = "subgroup", bold = FALSE, italic = TRUE)
   out2 <- withr::local_tempfile(fileext = ".md")
   emit(ital, out2)
   expect_match(paste(readLines(out2), collapse = "\n"), "\\*[^*]+\\*")
@@ -398,7 +390,7 @@ test_that("Markdown warns once per render when a group-header carries colour (#e
   spec <- tabular(d) |>
     cols(label, label = "PT") |>
     group_rows(by = "soc") |>
-    style(color = "#FF0000", .at = cells_group_headers())
+    style(part = "group", color = "#FF0000")
   out <- withr::local_tempfile(fileext = ".md")
   warns <- character()
   withCallingHandlers(
@@ -574,19 +566,17 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .md snapshot", {
 })
 
 # ---------------------------------------------------------------------
-# chrome_style cascade — `style_template() |> style(.at = cells_*())`
+# chrome_style cascade — `style(part = )`
 # must reach the MD output for the blank-line spacing knobs. (Pure
 # Markdown has no native chrome styling for fonts/colors.)
 # ---------------------------------------------------------------------
 
-test_that("style(.at = cells_title(), blank_above = 3) emits three blank lines above the title", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L)
+test_that("style(part = 'title', blank_above = 3) emits three blank lines above the title", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L)
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- paste(readLines(out, warn = FALSE), collapse = "\n")

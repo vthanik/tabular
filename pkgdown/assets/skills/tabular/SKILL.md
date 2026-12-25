@@ -87,33 +87,16 @@ Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
-- `style`: Apply styling to predicate-targeted locations (via `.at = cells_*()`)
-- `style_template`: Build a reusable named style template
+- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
 - `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, ...)
-- `preset_minimal`: The one bundled minimal theme helper
-- `set_preset`: Set session-wide cosmetic defaults
-- `get_preset`: Read the active preset
+- `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec
-
-### Location targeting
-
-Select precise table regions for `style(.at = ...)`.
-
-- `cells_body`
-- `cells_headers`
-- `cells_title`
-- `cells_footnotes`
-- `cells_group_headers`
-- `cells_subgroup_labels`
-- `cells_pagehead`
-- `cells_pagefoot`
-- `cells_table`
 
 ### Inline text and footnotes
 
 - `md`: Interpret label text as Markdown
 - `html`: Interpret label text as HTML
-- `footnote`: Attach a footnote (with an optional reference marker) to a location
+- `footnote`: Add a note and mark what it is about: `cols` alone marks the column header, `rows` the first visible column, both mark cells, `part` marks a spanner, group heading, subgroup banner or title; text alone is a plain line
 
 ### Rendering and export
 
@@ -132,8 +115,8 @@ Class checks for the spec types.
 
 - `is_tabular_spec`, `is_figure_spec`, `is_col_spec`, `is_header_node`
 - `is_row_group_spec`, `is_sort_spec`, `is_subgroup_spec`, `is_pagination_spec`
-- `is_preset_spec`, `is_style_spec`, `is_style_layer`, `is_style_node`, `is_style_template`
-- `is_brdr`, `is_inline_ast`, `is_tabular_grid`, `is_tabular_location`
+- `is_preset_spec`, `is_style_spec`, `is_style_layer`, `is_style_node`
+- `is_brdr`, `is_inline_ast`, `is_tabular_grid`
 
 ### Built-in datasets
 

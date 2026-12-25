@@ -48,7 +48,7 @@ test_that("2: inline colour and underline reach every writer", {
 
 test_that("3: two red cells colour two cells in RTF", {
   s <- tabular(core_df()) |>
-    style(color = "#FF0000", .at = cells_body(i = 1:2, j = "a"))
+    style(rows = 1:2, cols = a, color = "#FF0000")
   out <- render(s, "rtf")
   idx <- count(
     sub("\\{\\\\colortbl.*?\\}", "", out, perl = TRUE),
@@ -61,14 +61,14 @@ test_that("3: two red cells colour two cells in RTF", {
 
 test_that("4: styling one header leaves the others alone", {
   s <- tabular(core_df()) |>
-    style(color = "#FF0000", .at = cells_headers(j = "b"))
+    style(cols = b, part = "header", color = "#FF0000")
   x <- xml2::read_html(render(s, "html"))
   st <- xml2::xml_attr(xml2::xml_find_all(x, "//thead//th"), "style")
   expect_identical(sum(grepl("FF0000", st, ignore.case = TRUE)), 1L)
 })
 
 test_that("5: a colour name is the colour it names", {
-  s <- tabular(core_df()) |> style(color = "red", .at = cells_body(j = "a"))
+  s <- tabular(core_df()) |> style(cols = a, color = "red")
   expect_match(render(s, "rtf"), "\\red255\\green0\\blue0", fixed = TRUE)
   expect_no_match(render(s, "tex"), "[HTML]{red}", fixed = TRUE)
 })
@@ -78,7 +78,7 @@ test_that("6: style layers do not multiply the resolve time", {
   skip_on_covr()
   s <- tabular(core_df()[rep(1:3, 400), ])
   for (k in 1:5) {
-    s <- style(s, bold = TRUE, .at = cells_body())
+    s <- style(s, bold = TRUE)
   }
   # About 4 s when every layer rebuilt an object per cell.
   expect_lt(system.time(as_grid(s))[["elapsed"]], 1)
@@ -115,7 +115,7 @@ test_that("10: a row number is a row of the input data", {
   d <- rbind(cbind(sex = "F", core_df()), cbind(sex = "M", core_df()))
   s <- tabular(d) |>
     subgroup(by = "sex") |>
-    style(color = "#FF0000", .at = cells_body(i = 2, j = "a"))
+    style(rows = 2, cols = a, color = "#FF0000")
   expect_identical(
     count(render(s, "html"), "<td[^>]*ff0000", ignore.case = TRUE),
     1L

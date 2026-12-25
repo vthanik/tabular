@@ -1,4 +1,4 @@
-# cells_table() layer routing in engine_style(). Walks the same
+# table layer routing in engine_style(). Walks the same
 # 4-tier cascade as engine_style, but stamps per-side border triples
 # onto the body cells_style matrix.
 
@@ -8,10 +8,10 @@ build_grid <- function() {
   list(spec = spec, cells_style = tabular:::engine_style(spec))
 }
 
-test_that("cells_table(side = 'outer_top') is structural via the manifest, not per-cell", {
+test_that("table (side = 'outer_top') is structural via the manifest, not per-cell", {
   g <- build_grid()
   spec <- g$spec |>
-    style(border_top = brdr("thick"), .at = cells_table(side = "outer_top"))
+    style(part = "table", border_top = brdr("thick"))
   cs <- tabular:::engine_style(spec)
   # Outer top is drawn structurally at the header band's top rule (above
   # the body), which a per-cell body stamp cannot reach, so no per-cell
@@ -22,22 +22,19 @@ test_that("cells_table(side = 'outer_top') is structural via the manifest, not p
   expect_true(man$outer_top$width > 0)
 })
 
-test_that("cells_table(side = 'outer_bottom') stamps the last row's bottom border", {
+test_that("table (side = 'outer_bottom') stamps the last row's bottom border", {
   g <- build_grid()
   spec <- g$spec |>
-    style(
-      border_bottom = brdr("thin"),
-      .at = cells_table(side = "outer_bottom")
-    )
+    style(part = "table", border_bottom = brdr("thin"))
   cs <- tabular:::engine_style(spec)
   expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")
   expect_true(is.na(cs[[1L, 1L]]@border_bottom_style))
 })
 
-test_that("cells_table(side = 'outer') stamps bottom per-cell, top/L/R via manifest", {
+test_that("table (side = 'outer') stamps bottom per-cell, top/L/R via manifest", {
   g <- build_grid()
   spec <- g$spec |>
-    style(border = brdr("thin"), .at = cells_table(side = "outer"))
+    style(part = "table", border = brdr("thin"))
   cs <- tabular:::engine_style(spec)
   # Bottom is stamped per-cell (the last body row's bottom IS the table
   # bottom, coinciding with the chrome bottomrule).
@@ -54,52 +51,33 @@ test_that("cells_table(side = 'outer') stamps bottom per-cell, top/L/R via manif
   expect_identical(man$outer_right$style, "solid")
 })
 
-test_that("cells_table(side = 'rows') stamps every row except first on the top side", {
+test_that("table (side = 'rows') stamps every row except first on the top side", {
   g <- build_grid()
   spec <- g$spec |>
-    style(border_top = brdr("thin"), .at = cells_table(side = "rows"))
+    preset(rules = list(rowrule = brdr("thin")))
   cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, 1L]]@border_top_style))
   expect_identical(cs[[2L, 1L]]@border_top_style, "solid")
 })
 
-test_that("cells_table(side = 'cols') stamps every visible col except first on the left side", {
+test_that("table (side = 'cols') stamps every visible col except first on the left side", {
   g <- build_grid()
   spec <- g$spec |>
-    style(border_left = brdr("thin"), .at = cells_table(side = "cols"))
+    preset(rules = list(colrule = brdr("thin")))
   cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, 1L]]@border_left_style))
   expect_identical(cs[[1L, 2L]]@border_left_style, "solid")
 })
 
-test_that("cells_table() layers compose in cascade order (last write wins)", {
+test_that("table layers compose in cascade order (last write wins)", {
   g <- build_grid()
   # First layer says outer_top is "double"; the later layer overrides
   # to thin solid (layer order is precedence within the cascade).
   spec <- g$spec |>
-    style(
-      border_top = brdr("thick", "double"),
-      .at = cells_table(side = "outer_top")
-    ) |>
-    style(
-      border_top = brdr("thin", "solid"),
-      .at = cells_table(side = "outer_top")
-    )
+    style(part = "table", border_top = brdr("thick", "double")) |>
+    style(part = "table", border_top = brdr("thin", "solid"))
   # outer_top is manifest-routed; the later layer's "solid" wins.
   man <- tabular:::.body_border_manifest(spec)
-  expect_identical(man$outer_top$style, "solid")
-})
-
-test_that("session preset(.style = template) reaches the table rules", {
-  withr::defer(set_preset(.reset = TRUE))
-  tmpl <- style_template() |>
-    style(border = brdr("thin"), .at = cells_table(side = "outer"))
-  set_preset(.style = tmpl)
-  g <- build_grid()
-  cs <- tabular:::engine_style(g$spec)
-  # Bottom stamps per-cell; top rides the manifest.
-  expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")
-  man <- tabular:::.body_border_manifest(g$spec)
   expect_identical(man$outer_top$style, "solid")
 })
 

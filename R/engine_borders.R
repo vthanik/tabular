@@ -1,4 +1,4 @@
-# engine_borders.R — stamp `cells_table()` border layers onto the
+# engine_borders.R — stamp `table` border layers onto the
 # cells_style matrix. `engine_style()` applies them in cascade order with
 # the cell styles, so the later layer wins: the rules of a preset never
 # replace a border that `style()` put on a cell.
@@ -6,13 +6,13 @@
 # After the Task 4/5 slot cut, every theme-level border specification
 # enters through `preset(borders = list(...))` or `set_preset(borders
 # = list(...))`, gets lowered to `style_layer` records targeting
-# `cells_*()` locations by `.preset_args_to_layers()`, and lands on
+# part locations by `.preset_args_to_layers()`, and lands on
 # `preset@style`. The body-region half (locations whose
 # `loc$surface == "table"`) belongs to `.apply_table_layer()`; the
 # chrome half (header / subgroup / footer / pagehead / pagefoot) is
 # the engine_chrome_borders responsibility.
 #
-# Region semantics for body-region `cells_table(side = ...)` layers:
+# Region semantics for body-region `table` layers:
 #
 #   outer / outer_top / outer_bottom / outer_left / outer_right
 #       - The four outer edges of the body table. `outer` (or
@@ -358,7 +358,7 @@
 # value at a chrome key means "use the backend's built-in default
 # rule"; the explicit-clear sentinel (style = "none") suppresses the
 # default.
-engine_chrome_borders <- function(spec) {
+engine_chrome_borders <- function(spec, call = rlang::caller_env()) {
   cs <- chrome_style()
 
   # Walk preset -> per-spec layers. For each
@@ -376,11 +376,13 @@ engine_chrome_borders <- function(spec) {
   for (layer in layers) {
     cs <- .apply_chrome_layer(layer = layer, cs = cs)
   }
+  cs$lines <- .chrome_line_layers(layers)
   if (is_tabular_spec(spec)) {
     cs$header <- .header_style_grid(
       spec,
       layers,
-      col_rule = .drawn(.body_border_manifest(spec)$cols)
+      col_rule = .drawn(.body_border_manifest(spec)$cols),
+      call = call
     )
   }
   cs
@@ -402,6 +404,26 @@ engine_chrome_borders <- function(spec) {
     },
     defaults = .default_rule_layers()
   )
+}
+
+# The layers of each surface where some of them aim at single lines; see
+# `.chrome_line_node()`.
+.chrome_line_layers <- function(layers) {
+  out <- list()
+  for (key in c("title", "footer", "subgroup")) {
+    own <- Filter(
+      function(l) {
+        loc <- l@location
+        identical(.location_to_chrome_surface[[loc$surface]], key) &&
+          is.null(loc$chrome_region)
+      },
+      layers
+    )
+    if (any(!vapply(own, \(l) is.null(l@location$i), logical(1L)))) {
+      out[[key]] <- own
+    }
+  }
+  out
 }
 
 # Apply one chrome-surface layer to a chrome_style sidecar:
@@ -436,10 +458,15 @@ engine_chrome_borders <- function(spec) {
     return(cs)
   }
 
+  # Single lines and single subgroups: see `.chrome_line_node()`.
+  if (!is.null(loc$i)) {
+    return(cs)
+  }
+
   # Merge the layer's text/alignment properties onto the surface node.
   # Reuse engine_style's merge contract — non-NA overrides. The page
   # bands are slot-keyed: a layer with `loc$slot` targets that one slot;
-  # `loc$slot = NULL` (`cells_pagehead()` with no slot) broadcasts to all
+  # `loc$slot = NULL` (`pagehead` with no slot) broadcasts to all
   # three. Other surfaces are a single flat node.
   if (surface_key %in% c("pagehead", "pagefoot")) {
     slots <- if (is.null(loc$slot)) .location_band_slots else loc$slot

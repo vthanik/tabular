@@ -98,7 +98,7 @@
 #'   cols(label, label = "SOC / PT", indent = "indent_level") |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   style(bold = TRUE, .at = cells_body(where = row_type == "soc"))
+#'   style(rows = row_type == "soc", bold = TRUE)
 #'
 #' @seealso
 #' **Around the columns:** [`headers()`] for spanning headers,

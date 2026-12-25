@@ -258,10 +258,11 @@ test_that("tabular titles and footnotes are interpolated elementwise", {
 
 test_that("footnote() text is interpolated, md() untouched", {
   ref <- "RECIST 1.1"
-  spec <- tabular(cdisc_saf_demo) |> footnote("Per {ref}.")
+  spec <- tabular(cdisc_saf_demo) |> footnote("Per {ref}.", cols = variable)
   expect_identical(spec@footnote_refs[[1L]]$text, "Per RECIST 1.1.")
 
-  spec2 <- tabular(cdisc_saf_demo) |> footnote(md("Per {ref}."))
+  spec2 <- tabular(cdisc_saf_demo) |>
+    footnote(md("Per {ref}."), cols = variable)
   expect_s3_class(spec2@footnote_refs[[1L]]$text, "from_markdown")
 })
 

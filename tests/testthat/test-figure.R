@@ -194,10 +194,6 @@ test_that("preset() on a figure: geometry + chrome cosmetics, not table cosmetic
     preset(fig, fonts = list(subgroup = c(size = 9))),
     class = "tabular_error_input"
   )
-  expect_error(
-    preset(fig, .template = preset_spec()),
-    class = "tabular_error_input"
-  )
   # rules target the header band a figure lacks
   expect_snapshot(preset(fig, rules = list(midrule = "none")), error = TRUE)
 })
@@ -218,8 +214,7 @@ test_that("emit() rejects data_file for a figure", {
 # Chrome text color reaches every backend (#page-chrome)
 #
 # Guards the figure chrome-styling ungate (5ac864f): a figure carries
-# the same chrome surfaces as a table, and `style(color =, .at =
-# cells_*())` on each must land in the emitted bytes. The construction
+# the same chrome surfaces as a table, and `style(part =, color =)` on each must land in the emitted bytes. The construction
 # checks above (`expect_no_error(preset(fig, colors = ...))`) only prove
 # the knob is accepted, not that the colour reaches output -- this is the
 # output-level assertion that ungate should have shipped. Each surface
@@ -238,10 +233,10 @@ test_that("emit() rejects data_file for a figure", {
 .figure_chrome_color_spec <- function() {
   figure(function() plot(1:5), titles = "T", footnotes = "FN") |>
     preset(pagehead = list(left = "PH"), pagefoot = list(left = "PF")) |>
-    style(color = "#FF0000", .at = cells_pagehead(slot = "left")) |>
-    style(color = "#00AA00", .at = cells_pagefoot()) |>
-    style(color = "#0000FF", .at = cells_title()) |>
-    style(color = "#CC00CC", .at = cells_footnotes())
+    style(cols = left, part = "pagehead", color = "#FF0000") |>
+    style(part = "pagefoot", color = "#00AA00") |>
+    style(part = "title", color = "#0000FF") |>
+    style(part = "footnote", color = "#CC00CC")
 }
 
 test_that("figure chrome text color reaches RTF header/footer (#page-chrome)", {
@@ -521,4 +516,86 @@ test_that("table rows-per-page budgets the pagefoot slot rows (#figure-pagefoot-
       tabular:::.compute_rows_per_page(with_foot),
     1L
   )
+})
+
+test_that("borders of titles and notes reach a figure in every format", {
+  text <- function(spec, ext) {
+    f <- withr::local_tempfile(fileext = paste0(".", ext))
+    suppressMessages(emit(spec, f))
+    if (ext == "docx") {
+      d <- withr::local_tempdir()
+      utils::unzip(f, exdir = d)
+      f <- list.files(
+        d,
+        "^(document|footer1)\\.xml$",
+        recursive = TRUE,
+        full.names = TRUE
+      )
+    }
+    paste(unlist(lapply(f, readLines, warn = FALSE)), collapse = "\n")
+  }
+  count <- function(spec, ext, what) {
+    lengths(regmatches(x <- text(spec, ext), gregexpr(what, x)))
+  }
+  fig <- figure(
+    function() plot(1),
+    titles = c("T1", "T2"),
+    footnotes = c("One", "Two")
+  )
+  drawn <- function(side) {
+    c(
+      rtf = sprintf("\\\\brdr%s\\\\brdrs\\\\brdrw30", substr(side, 1, 1)),
+      docx = sprintf("<w:pBdr><w:%s [^>]*w:sz=\"12\"", side),
+      html = sprintf("border-%s: 1.5pt solid", side)
+    )
+  }
+  for (part in c("title", "footnote")) {
+    top <- style(fig, part = part, border_top = brdr("thick"))
+    bottom <- style(fig, part = part, border_bottom = brdr("thick"))
+    for (ext in c("rtf", "docx", "html")) {
+      expect_identical(count(top, ext, drawn("top")[[ext]]), 1L)
+      expect_identical(count(bottom, ext, drawn("bottom")[[ext]]), 1L)
+    }
+  }
+  for (spec in list(top, bottom)) {
+    expect_identical(count(spec, "tex", "\\\\rule\\{\\\\linewidth\\}"), 1L)
+    expect_identical(count(spec, "typ", "#line\\(length: 100%"), 1L)
+  }
+})
+
+test_that("the image leaves room for what style() adds around it", {
+  height <- function(spec) as_grid(spec)@pages[[1L]]$place$height_twips
+  fig <- figure(function() plot(1), titles = "T", footnotes = "F")
+  base <- height(fig)
+  row <- tabular:::.row_height_twips(10)
+  # Blank lines replace the usual ones: one above and one below a title.
+  expect_equal(
+    base - height(style(fig, part = "title", blank_above = 4)),
+    3 * row
+  )
+  expect_equal(
+    base - height(style(fig, part = "footnote", blank_above = 5)),
+    5 * row
+  )
+  expect_equal(
+    base - height(style(fig, part = "footnote", border_top = brdr())),
+    row
+  )
+  expect_equal(
+    base - height(style(fig, part = "title", font_size = 40)),
+    tabular:::.row_height_twips(40) - row
+  )
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  spec <- fig |>
+    style(part = "title", blank_above = 4, font_size = 40) |>
+    style(part = "footnote", border_top = brdr(), border_bottom = brdr())
+  for (engine in c("latex", "typst")) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(spec, f, format = engine))
+    expect_identical(pdftools::pdf_info(f)$pages, 1L, info = engine)
+  }
 })

@@ -417,12 +417,16 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # EACH element counts as at least one physical line -- including an empty
 # "" spacer element, which renders as a blank display line per the
 # one-element-one-display-line contract for titles / footnotes.
-.wrapped_line_count <- function(text, preset, avail_w_in) {
+.wrapped_line_count <- function(
+  text,
+  preset,
+  avail_w_in,
+  size_pt = .effective_font_size(preset)
+) {
   if (length(text) == 0L) {
     return(0L)
   }
   afm <- .resolve_afm_name(.effective_font_family(preset))
-  size_pt <- .effective_font_size(preset)
   w_in <- function(s) as.numeric(.text_width_em(s, afm)) / 1000 * size_pt / 72
   space_w <- w_in(" ")
   total <- 0L

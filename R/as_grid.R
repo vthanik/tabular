@@ -345,15 +345,17 @@ as_grid <- function(.spec) {
     base_labels <- .engine_footnotes_mark_ast(
       .parse_col_labels(base_cols, names(spec@data), call),
       NULL,
-      registry,
-      names(spec@data)
+      registry
     )$col_labels_ast
-    base_headers <- engine_headers(spec)
+    base_headers <- .engine_footnotes_mark_bands(
+      engine_headers(spec),
+      registry
+    )
   }
 
   # One look for the header in every subgroup, resolved before `(N = x)`
-  # joins the labels that `cells_headers(labels = )` matches.
-  chrome <- engine_chrome_borders(spec)
+  # joins the labels that `style(rows = , part = "header")` matches.
+  chrome <- engine_chrome_borders(spec, call = call)
   sub_grids <- lapply(groups, function(g) {
     .resolve_single_to_grid(
       g$spec,
@@ -395,7 +397,7 @@ as_grid <- function(.spec) {
   # metadata) shares this one lookup.
   eff_preset <- .effective_preset(spec)
 
-  headers <- engine_headers(spec)
+  headers <- .engine_footnotes_mark_bands(engine_headers(spec), registry)
   style_mat <- engine_style(spec)
   # Body-region border manifest (outer edges + row/col separators) —
   # one resolved triple per side. Backends like LaTeX consume this
@@ -404,8 +406,8 @@ as_grid <- function(.spec) {
   body_borders_mat <- .body_border_manifest(spec)
   # Chrome regions (header_*, subgroup_*, footer_*, pagehead_bottom,
   # pagefoot_top) live outside the body-cell matrix; populate the
-  # parallel sidecar from the lowered cells_*() chrome layers.
-  chrome_style_mat <- chrome %||% engine_chrome_borders(spec)
+  # parallel sidecar from the lowered part chrome layers.
+  chrome_style_mat <- chrome %||% engine_chrome_borders(spec, call = call)
   fmt <- engine_format(spec)
 
   # Footnotes — AST surfaces (column labels / titles) get a native
@@ -417,8 +419,7 @@ as_grid <- function(.spec) {
   fn_ast <- .engine_footnotes_mark_ast(
     fmt$col_labels_ast,
     fmt$titles_ast,
-    registry,
-    names(spec@data)
+    registry
   )
   fmt$col_labels_ast <- fn_ast$col_labels_ast
   fmt$titles_ast <- fn_ast$titles_ast
@@ -426,6 +427,7 @@ as_grid <- function(.spec) {
     fmt$footnotes_ast,
     registry
   )
+  .check_note_lines(chrome_style_mat, length(fmt$footnotes_ast), call)
 
   # Snapshot of formatted cells BEFORE any cosmetic mutation. The
   # `data_file` QC artefact reads from this — never from
@@ -434,13 +436,6 @@ as_grid <- function(.spec) {
   # alignment). One character row per source data row, every
   # column from `names(spec@data)`.
   data_cells_text <- fmt$cells_text
-
-  # Apply per-cell pretext / posttext literal decorations from the
-  # resolved style cascade. Done after the `data_file` snapshot (so the
-  # QC artefact stays decoration-free) and before engine_group_display
-  # (so the affix flows through repeat-suppression / indent / header
-  # injection and is measured by engine_decimal + column widths).
-  fmt <- .apply_affixes(fmt, style_mat, spec, call = call)
 
   # Apply the group_rows() plan. "section" mode splices
   # section-header rows above each grouping-key transition; "collapse"
@@ -549,7 +544,12 @@ as_grid <- function(.spec) {
     registry,
     source = .spec_source(spec),
     col_names = names(spec@data),
-    call = call
+    plan = gd$header_row_plan
+  )
+  gd$header_row_plan <- .engine_footnotes_mark_groups(
+    gd$header_row_plan,
+    registry,
+    .spec_source(spec)
   )
 
   # Rich cells now take the padding, indent and markers their plain text
@@ -599,6 +599,24 @@ as_grid <- function(.spec) {
   # Backends key on `page$subgroup_line_ast` to decide whether to
   # emit the centred banner row above the column-header rule.
   pages <- .stamp_subgroup_runtime(pages, runtime = runtime, call = call)
+  if (!is.null(runtime)) {
+    first <- utils::head(.spec_source(spec)$rows, 1L)
+    pages <- lapply(pages, function(page) {
+      page$subgroup_line_ast <- .engine_footnotes_mark_banner(
+        page$subgroup_line_ast,
+        registry,
+        first
+      )
+      if (!is.null(chrome_style_mat$lines$subgroup)) {
+        page$subgroup_node <- .chrome_line_node(
+          chrome_style_mat,
+          "subgroup",
+          first
+        )
+      }
+      page
+    })
+  }
 
   # Rules between columns run through the blank rows added above.
   if (!is.null(.drawn(body_borders_mat$cols))) {
@@ -639,17 +657,15 @@ as_grid <- function(.spec) {
     call = call
   )
 
-  # Group-header styling: route `cells_group_headers()` cascade layers
+  # Group-header styling: route `group` cascade layers
   # onto the synthesized section-header rows. Runs BEFORE the stripe so
-  # an explicit `cells_group_headers(background = ...)` is set first and
+  # a `style(part = "group", background = )` is set first and
   # the stripe's `is.na(bg)` guard then leaves it alone (explicit wins).
-  # `bold = FALSE` here is what `preset_minimal()` uses to render section
-  # labels in normal weight.
+  # `bold = FALSE` here renders section labels in normal weight.
   pages <- .stamp_group_headers(
     pages,
     .collect_group_header_layers(spec),
-    .spec_source(spec),
-    call = call
+    .spec_source(spec)
   )
 
   # Zebra striping: stamp the resolved stripe fill onto cell backgrounds
@@ -720,76 +736,6 @@ as_grid <- function(.spec) {
       subgroup_runtime = runtime
     )
   )
-}
-
-# Prepend `pretext` / append `posttext` to every cell whose resolved
-# style node carries one. Updates BOTH the character matrix (consumed by
-# every backend's plain-cell path + engine_decimal + col widths) and the
-# AST matrix (consumed when a cell carries md() / html() runs). Affixes
-# may themselves be md() / html()-wrapped: the text path strips the
-# inline marker so width / decimal measure the displayed glyphs, while
-# the AST path parses each affix to its own runs and splices them on.
-# `style_mat` is the engine_style matrix, index-aligned 1:1 with
-# `fmt$cells_text` / `fmt$cells_ast` (same shape + column dimnames).
-.apply_affixes <- function(fmt, style_mat, spec, call) {
-  ct <- fmt$cells_text
-  ca <- fmt$cells_ast
-  if (is.null(style_mat) || nrow(ct) == 0L || ncol(ct) == 0L) {
-    return(fmt)
-  }
-  # O(layers) gate: affixes reach cells_style only through style()
-  # layers (stripe / border engines never set them), so when no layer
-  # in the cascade carries pretext / posttext the per-cell scan below
-  # cannot find one. Skips the 2-prop S7 read on every cell for the
-  # overwhelmingly common no-affix table.
-  if (!.cascade_has_affixes(spec)) {
-    return(fmt)
-  }
-  plain <- \(x) .ast_flatten_text(.parse_inline(x, call = call))
-  for (j in seq_len(ncol(ct))) {
-    for (i in seq_len(nrow(ct))) {
-      sn <- style_mat[[i, j]]
-      if (!is_style_node(sn)) {
-        next
-      }
-      pre <- sn@pretext
-      post <- sn@posttext
-      has_pre <- length(pre) == 1L && !is.na(pre)
-      has_post <- length(post) == 1L && !is.na(post)
-      if (!has_pre && !has_post) {
-        next
-      }
-      if (has_pre) {
-        ct[i, j] <- paste0(plain(pre), ct[[i, j]])
-      }
-      if (has_post) {
-        ct[i, j] <- paste0(ct[[i, j]], plain(post))
-      }
-      runs <- ca[[i, j]]@runs
-      if (has_pre) {
-        runs <- c(.parse_inline(pre, call = call)@runs, runs)
-      }
-      if (has_post) {
-        runs <- c(runs, .parse_inline(post, call = call)@runs)
-      }
-      ca[[i, j]] <- inline_ast(runs = runs)
-    }
-  }
-  fmt$cells_text <- ct
-  fmt$cells_ast <- ca
-  fmt
-}
-
-# TRUE when any style layer in the cascade (preset, spec
-# styles) declares pretext / posttext. O(layers), so the
-# per-cell affix scan can be skipped for the common no-affix table.
-.cascade_has_affixes <- function(spec) {
-  layer_has <- function(layer) {
-    node <- layer@style
-    (length(node@pretext) == 1L && !is.na(node@pretext)) ||
-      (length(node@posttext) == 1L && !is.na(node@posttext))
-  }
-  any(vapply(.collect_cascade_layers(spec), layer_has, logical(1L)))
 }
 
 # Stamp per-group subgroup runtime onto every page in `pages` and
@@ -1245,7 +1191,7 @@ as_grid <- function(.spec) {
 # skipped; the odd / even parity counts data rows continuously across
 # pages. An explicit per-cell background (from the `colors` knob /
 # `style()`) is never overwritten -- the stripe is a default fill only.
-# Collect every `cells_group_headers()` style layer in the three-tier
+# Collect every `group` style layer in the three-tier
 # cascade, in priority order (preset -> per-spec
 # layers; later layers win per attribute). Mirrors
 # `.collect_chrome_layers()` in R/engine_borders.R but for the
@@ -1261,7 +1207,7 @@ as_grid <- function(.spec) {
   )
 }
 
-# Stamp the resolved `cells_group_headers()` cascade onto the synthetic
+# Stamp the resolved `group` cascade onto the synthetic
 # section-header rows. Header rows are injected at pagination with an
 # all-NA `style_node`; this is where their style override lands (the
 # backends then read the host cell's node, NA bold == bold, FALSE ==
@@ -1277,8 +1223,7 @@ as_grid <- function(.spec) {
 .stamp_group_headers <- function(
   pages,
   layers,
-  source,
-  call = rlang::caller_env()
+  source
 ) {
   if (length(layers) == 0L || length(pages) == 0L) {
     return(pages)
@@ -1287,21 +1232,8 @@ as_grid <- function(.spec) {
   # Pre-resolve every layer's column + row predicates once.
   resolved <- lapply(layers, function(layer) {
     loc <- layer@location
-    cols_mask <- if (is.null(loc$j)) {
-      NULL
-    } else {
-      col_names[.resolve_layer_cols(loc, col_names, call = call)]
-    }
-    where_mask <- if (is.null(loc$where)) {
-      NULL
-    } else {
-      .eval_row_mask(
-        loc$where,
-        source$data,
-        "cells_group_headers",
-        call = call
-      )[source$rows]
-    }
+    cols_mask <- loc$j
+    where_mask <- if (!is.null(loc$i)) source$rows %in% loc$i
     list(style = layer@style, cols_mask = cols_mask, where_mask = where_mask)
   })
 

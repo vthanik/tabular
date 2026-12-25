@@ -279,7 +279,7 @@
   available <- .available_content_width(preset)
 
   # Horizontal cell-padding SSOT: a resolved per-side body padding
-  # override (from preset(padding=list(body=)) / style(at=cells_body()))
+  # override (from preset(padding=list(body=)) / style(part = "body"))
   # drives measurement so auto widths track the rendered cell margin;
   # else the preset default. This is the SAME pair
   # `.resolve_cell_padding_lr()` returns to the backends at render time.
@@ -395,7 +395,7 @@
       pad <- .node_padding(run$node)[c("left", "right")]
       need <- .compute_col_width(
         character(0L),
-        run$value,
+        .fn_width_text(run$value),
         preset,
         max(pad_h, sum(ifelse(is.na(pad), base_pad, pad))),
         head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]

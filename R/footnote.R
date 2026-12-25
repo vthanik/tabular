@@ -1,77 +1,66 @@
-#' Attach an auto-numbered footnote to a table location
+# footnote.R: the `footnote()` verb.
+#
+# A call stores its text, an optional symbol and a location; the marker is
+# assigned when the table is rendered, in reading order
+# (R/engine_footnotes.R). A note without a target is a plain line and joins
+# `spec@footnotes`.
+
+#' Add a footnote and mark what it belongs to
 #'
-#' Anchor a footnote to a cell, column header, title line, or any other
-#' `cells_*()` location. The engine assigns the marker, places a
-#' superscript at every matching anchor, and emits the marked-footnote
-#' line at the foot of the table. Markers are assigned **once**, in
-#' reading order, deduped by `id`, and are byte-identical across every
-#' backend (RTF / LaTeX / PDF / HTML / DOCX) and every page, so the
-#' marker at the anchor can never desynchronise from its note.
+#' Write the note once and say what it explains. The marker is assigned
+#' when the table is rendered, placed as a superscript, and repeated in
+#' front of the note under the table, so the two always agree.
 #'
 #' @details
-#' **Engine-assigned, never hand-typed.** Unlike a literal `^a^` typed
-#' into both a cell and the `footnotes` argument, a `footnote()` marker
-#' is allocated by the resolve engine after decimal alignment, so it
-#' never disturbs column alignment and never drifts out of sync. The
-#' scheme (`letters` / `numbers` / `symbols`) and the block-line format
-#' come from the active preset (`footnote_markers`, `footnote_label`).
+#' **What gets the mark.**
 #'
-#' **Dedup by id.** Give two anchors the same `id` to share one marker
-#' and one note line. Without an `id`, each `footnote()` call is its own
-#' note.
+#' | You give | What is marked |
+#' |---|---|
+#' | only `text` | nothing: a plain line under the table |
+#' | `cols` | the column header |
+#' | `rows` | the first visible column of those rows |
+#' | `rows` and `cols` | those cells |
+#' | `part` | a header or spanner, a group heading, a subgroup banner, a title |
 #'
-#' **Coexists with `footnotes`.** Manual `footnotes` lines render first;
-#' the auto-numbered block follows. The two systems do not cross-dedup,
-#' so do not mix a hand-typed marker with an engine one for the same note.
+#' `cols` alone means the header here, while in [`style()`] it means the
+#' body cells: a note about a column is written on its header.
 #'
-#' @param .spec *The `tabular_spec` to annotate.* `<tabular_spec>: required`.
+#' **Markers.** Letters by default, in reading order; `preset(
+#' footnote_markers = )` switches to numbers or symbols. Two notes with the
+#' same text share one marker and one line.
 #'
-#' @param text *The footnote text.* `<character(1)> | md() | html()`.
-#'   Wrap in [`md()`] / [`html()`] for inline markup; plain strings are
-#'   shown verbatim. In a plain string `{name}` and
-#'   `{name['key']}` are replaced by the value of that variable, never
-#'   run as code (double a brace for a literal one); an `md()` / `html()`
-#'   value is left as it is.
+#' **Order under the table.** Plain lines come first, marked notes follow.
 #'
-#' @param .at *Where the marker is placed.* `<tabular_location>: default
-#'   [`cells_body()`]`. Any `cells_*()` location: a body-cell predicate
-#'   (`cells_body(where = ...)`), a column header (`cells_headers()`), a
-#'   title line (`cells_title()`), and so on.
+#' @param .spec *The table to annotate.* `<tabular_spec>: required`.
 #'
-#'   ```r
-#'   # data-driven body anchor: mark every high-frequency preferred term
-#'   footnote(spec, "Includes events of any severity.",
-#'            .at = cells_body(where = n_total >= 50, j = "label"))
+#' @param text *The note.* `<character(1)> | md() | html(): required`.
 #'
-#'   # column-header anchor: mark the analysis-population denominator
-#'   footnote(spec, "Safety population.",
-#'            .at = cells_headers(j = "Total"))
-#'   ```
+#' @param rows *Which rows to mark.* `<condition | integer>`. A condition
+#'   on the data or row numbers of the input data, as in [`style()`]. With
+#'   `part = "header"`, the label of a spanner or a header row number
+#'   counted from the column labels up. With `part = "title"`, line
+#'   numbers; the last line by default.
 #'
-#'   **Note:** the styling argument is `.at`, never `at`.
+#' @param cols *Which columns to mark.* `<tidy selection>`. Bare names,
+#'   `a:b`, `c(a, b)`, `-a` or a character vector.
 #'
-#' @param id *Stable identifier for sharing one marker across anchors.*
-#'   `<character(1)> | NULL`. Two `footnote()` calls with the same `id`
-#'   share a single marker and a single note line. `NULL` (default)
-#'   makes each call its own note.
+#' @param part *What to mark when it is not a cell or a column header.*
+#'   `<character(1)> | NULL: default NULL`. One of `"body"`, `"header"`,
+#'   `"group"`, `"subgroup"`, `"title"`.
 #'
-#' @param symbol *Pin an explicit marker glyph.* `<character(1)> | NULL`.
-#'   Overrides the auto-allocated marker for this note (e.g. `"*"`). A
-#'   pinned symbol is reserved and skipped by the auto-allocator, so it
-#'   never collides. `NULL` (default) auto-allocates from the preset
-#'   scheme.
+#' @param symbol *A marker of your own.* `<character(1)> | NULL`. The
+#'   automatic markers skip it.
 #'
-#' @return *A `tabular_spec`.* Pipe it onward to more verbs or to
-#'   [`emit()`].
+#' @return *The updated table.* Continue with [`style()`], [`paginate()`]
+#'   or [`emit()`].
 #'
 #' @examples
-#' # ---- Example 1: a denominator note on a column header ----
+#' # ---- Example 1: A note on a column header and a plain line ----
 #' #
-#' # AE-by-SOC/PT table whose Total column header carries the analysis-
-#' # population note. The engine drops a superscript "a" on the header
-#' # and prints "a <text>" beneath the table.
+#' # `cols` alone marks the header of the Total column. The second note
+#' # has no target, so it is printed without a marker.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
-#' tabular(cdisc_saf_aesocpt) |>
+#' ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
 #'   cols(
 #'     label = c(
 #'       label = "SOC / PT",
@@ -83,40 +72,28 @@
 #'   ) |>
 #'   cols(label, indent = "indent_level") |>
 #'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n) |>
-#'   footnote(
-#'     "Safety population: all randomised subjects who took study drug.",
-#'     .at = cells_headers(j = "Total")
-#'   )
+#'   cols(placebo:Total, big_n = n, align = "decimal")
+#' ae |>
+#'   footnote("All subjects who took study drug.", cols = Total) |>
+#'   footnote("Subjects are counted once per term.")
 #'
-#' # ---- Example 2: a data-driven note shared across cells ----
+#' # ---- Example 2: Notes on rows and on a spanner ----
 #' #
-#' # A single note marks every high-frequency preferred term (n >= 50 in
-#' # the Total column) in the SOC/PT stub. Sharing one `id` keeps it to
-#' # one marker and one line; the marker lands on each matching cell.
-#' tabular(cdisc_saf_aesocpt) |>
-#'   cols(
-#'     label = c(
-#'       label = "SOC / PT",
-#'       placebo = "Placebo",
-#'       drug_50 = "Drug 50",
-#'       drug_100 = "Drug 100",
-#'       Total = "Total"
-#'     )
-#'   ) |>
-#'   cols(label, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#' # The condition marks the first visible column of every frequent term.
+#' # `part = "header"` with a label reaches the spanner.
+#' ae |>
+#'   headers("Xanomeline" = c("drug_50", "drug_100")) |>
 #'   footnote(
-#'     md("Includes events of *any* severity."),
-#'     .at = cells_body(where = n_total >= 50, j = "label"),
-#'     id = "anysev"
-#'   )
+#'     md("Events of *any* severity."),
+#'     rows = row_type == "pt" & n_total >= 30
+#'   ) |>
+#'   footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
 #'
 #' @seealso
-#' **Manual footnote lines:** the `footnotes` argument to [`tabular()`].
+#' **Plain lines for the whole table:** the `footnotes` argument of
+#' [`tabular()`].
 #'
-#' **Location helpers:** [`cells_body()`], [`cells_headers()`],
-#' [`cells_title()`].
+#' **Choosing rows and columns:** [`style()`].
 #'
 #' **Inline markup:** [`md()`], [`html()`].
 #'
@@ -124,74 +101,94 @@
 footnote <- function(
   .spec,
   text,
-  .at = cells_body(),
-  id = NULL,
+  rows,
+  cols,
+  part = NULL,
   symbol = NULL
 ) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
   .check_inline_input(text, arg = "text", call = call)
   text <- .interp_one(text, env = call, call = call)
-  if (!is_tabular_location(.at)) {
+  .check_fn_symbol(symbol, call)
+
+  rows <- rlang::enquo(rows)
+  cols <- rlang::enquo(cols)
+  given <- !c(
+    rlang::quo_is_missing(rows) || rlang::quo_is_null(rows),
+    rlang::quo_is_missing(cols) || rlang::quo_is_null(cols)
+  )
+  if (is.null(part) && !any(given)) {
+    if (!is.null(symbol)) {
+      cli::cli_abort(
+        c(
+          "A note with a {.arg symbol} needs something to mark.",
+          "i" = "Add {.arg rows}, {.arg cols} or {.arg part}."
+        ),
+        class = "tabular_error_input",
+        call = call
+      )
+    }
+    return(S7::set_props(.spec, footnotes = c(.spec@footnotes, text)))
+  }
+  part <- if (is.null(part)) {
+    if (given[[1L]]) "body" else "header"
+  } else {
+    .check_part(part, c("body", "header", "group", "subgroup", "title"), call)
+  }
+  if (part %in% c("body", "header") && !any(given)) {
     cli::cli_abort(
-      c(
-        "{.arg .at} must be a {.fn cells_*} location.",
-        "i" = "e.g. {.code cells_body(where = grade == \"3\")} or {.code cells_headers(j = \"Total\")}."
-      ),
+      "Say which {part} cells to mark with {.arg rows} or {.arg cols}.",
       class = "tabular_error_input",
       call = call
     )
   }
-  .check_fn_location(.at, call = call)
-  .check_fn_opt(id, arg = "id", call = call)
-  .check_fn_opt(symbol, arg = "symbol", call = call)
-  rec <- list(text = text, id = id, symbol = symbol, location = .at)
-  S7::set_props(.spec, footnote_refs = c(.spec@footnote_refs, list(rec)))
+
+  location <- .part_location(.spec, part, rows, cols, call)
+  .check_fn_pairs(text, symbol, .spec@footnote_refs, call)
+  ref <- list(text = text, symbol = symbol, location = location)
+  S7::set_props(.spec, footnote_refs = c(.spec@footnote_refs, list(ref)))
 }
 
-# Validate the anchor location. A footnote marker can only be injected
-# on surfaces with a marker-injection path: body cells, a leaf column
-# header addressed by `j`, or a title line. Spanner band labels
-# (`cells_headers(labels=)`), header depth levels (`cells_headers(level=)`),
-# and group-header rows (`cells_group_headers()`) have no injection
-# surface yet, so reject them here at call time rather than silently
-# dropping the note at render with only a warning.
-#' @noRd
-.check_fn_location <- function(loc, call) {
-  surface <- loc$surface
-  ok <- surface %in%
-    c("body", "title") ||
-    (identical(surface, "headers") &&
-      !is.null(loc$j) &&
-      is.null(loc$labels) &&
-      is.null(loc$level))
-  if (!ok) {
+.check_fn_symbol <- function(symbol, call) {
+  if (is.null(symbol)) {
+    return()
+  }
+  if (
+    !is.character(symbol) ||
+      length(symbol) != 1L ||
+      is.na(symbol) ||
+      !nzchar(symbol)
+  ) {
     cli::cli_abort(
-      c(
-        "Footnote anchor {.arg .at} is not supported.",
-        "i" = "Anchor with {.code cells_body(...)}, {.code cells_headers(j = ...)}, or {.code cells_title()}.",
-        "x" = "Spanner labels, header levels, and group headers cannot carry a footnote marker."
-      ),
+      "{.arg symbol} must be one non-empty string or {.code NULL}.",
       class = "tabular_error_input",
       call = call
     )
   }
-  invisible(NULL)
 }
 
-# Validate an optional scalar-character footnote argument (id / symbol):
-# NULL, or a single non-NA, non-empty string.
-#' @noRd
-.check_fn_opt <- function(x, arg, call) {
-  if (is.null(x)) {
-    return(invisible(NULL))
+# One symbol belongs to one text, and one text to one symbol.
+.check_fn_pairs <- function(text, symbol, refs, call) {
+  if (is.null(symbol)) {
+    return()
   }
-  if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
-    cli::cli_abort(
-      "{.arg {arg}} must be a single non-empty string or {.code NULL}.",
-      class = "tabular_error_input",
-      call = call
-    )
+  for (ref in refs) {
+    same_text <- identical(as.character(ref$text), as.character(text))
+    same_symbol <- identical(ref$symbol, symbol)
+    if (!is.null(ref$symbol) && same_text != same_symbol) {
+      cli::cli_abort(
+        c(
+          if (same_text) {
+            "This note already has the symbol {.val {ref$symbol}}."
+          } else {
+            "Symbol {.val {symbol}} already marks another note."
+          },
+          "i" = "Use one symbol per note."
+        ),
+        class = "tabular_error_input",
+        call = call
+      )
+    }
   }
-  invisible(NULL)
 }

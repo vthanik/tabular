@@ -495,8 +495,8 @@ test_that("non-inch unit column widths pass through as CSS (end-to-end)", {
 
 test_that("a valign surfaces as CSS vertical-align (end-to-end)", {
   spec <- tabular(data.frame(a = c("x", "y"))) |>
-    style(valign = "top", .at = cells_body(j = "a")) |>
-    style(valign = "top", .at = cells_headers(j = "a"))
+    style(cols = a, valign = "top") |>
+    style(cols = a, part = "header", valign = "top")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1128,12 +1128,11 @@ test_that(".html_valign_class maps every valign value to its CSS class", {
 })
 
 test_that("cell border styling surfaces as inline style attribute on <td>", {
-  template <- style_template() |>
+  spec <- tabular(data.frame(x = 1:3)) |>
     style(
-      .at = cells_body(i = 1L),
+      rows = 1L,
       border_top = brdr(style = "solid", width = 1, color = "#cc0000")
     )
-  spec <- tabular(data.frame(x = 1:3)) |> preset(.style = template)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1536,30 +1535,26 @@ test_that("{page} / {npages} become counter(page) / counter(pages)", {
 })
 
 # ---------------------------------------------------------------------
-# chrome_style cascade — `style_template() |> style(.at = cells_*())`
+# chrome_style cascade — `style(part = )`
 # must reach the HTML output. Tests target the inline-style attribute
 # emitted on the surface element.
 # ---------------------------------------------------------------------
 
-test_that("style(.at = cells_headers(), color = ...) emits inline color on header band cells", {
-  template <- style_template() |>
-    style(.at = cells_headers(), color = "#cc0000")
+test_that("style(part = 'header', color = ...) emits inline color on header band cells", {
   spec <- tabular(data.frame(x = 1:2)) |>
-    preset(.style = template)
+    style(part = "header", color = "#cc0000")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(html, "color: #cc0000", fixed = TRUE)
 })
 
-test_that("style(.at = cells_title(), halign = 'left') drives title h1 alignment", {
-  template <- style_template() |>
-    style(.at = cells_title(), halign = "left")
+test_that("style(part = 'title', align = 'left') drives title h1 alignment", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demographics"
   ) |>
-    preset(.style = template)
+    style(part = "title", align = "left")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1567,28 +1562,24 @@ test_that("style(.at = cells_title(), halign = 'left') drives title h1 alignment
   expect_match(html, "tabular-title.*text-left.*Demographics", fixed = FALSE)
 })
 
-test_that("style(.at = cells_footnotes(), italic = TRUE) puts inline font-style on footnote", {
-  template <- style_template() |>
-    style(.at = cells_footnotes(), italic = TRUE)
+test_that("style(part = 'footnote', italic = TRUE) puts inline font-style on footnote", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = "Source: ADSL"
   ) |>
-    preset(.style = template)
+    style(part = "footnote", italic = TRUE)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(html, "font-style: italic", fixed = TRUE)
 })
 
-test_that("style(.at = cells_title(), blank_above = 3) emits three pad paragraphs", {
-  template <- style_template() |>
-    style(.at = cells_title(), blank_above = 3L)
+test_that("style(part = 'title', blank_above = 3) emits three pad paragraphs", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = "Demo"
   ) |>
-    preset(.style = template)
+    style(part = "title", blank_above = 3L)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2611,11 +2602,11 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
   expect_no_match(emit_str(base), "font-weight: normal", fixed = TRUE)
 
   # bold = FALSE on the header surface -> th cells carry inline normal.
-  hdr <- emit_str(base |> style(bold = FALSE, .at = cells_headers()))
+  hdr <- emit_str(base |> style(part = "header", bold = FALSE))
   expect_match(hdr, "<th style=\"font-weight: normal\"", fixed = TRUE)
 
   # bold = FALSE on the title surface -> the <p> carries inline normal.
-  ttl <- emit_str(base |> style(bold = FALSE, .at = cells_title()))
+  ttl <- emit_str(base |> style(part = "title", bold = FALSE))
   expect_match(
     ttl,
     "<p class=\"tabular-title\" style=\"font-weight: normal\"",
@@ -2802,15 +2793,11 @@ test_that("HTML page band emits only populated slots (#thread-E)", {
   )
 })
 
-test_that("cells_pagehead(slot=) styles one slot + band border in HTML (#thread-G)", {
+test_that("page header (slot=) styles one slot + band border in HTML (#thread-G)", {
   spec <- tabular(cdisc_saf_demo) |>
     preset(pagehead = list(left = "L", center = "C", right = "R")) |>
-    style(
-      bold = TRUE,
-      color = "#cc0000",
-      .at = cells_pagehead(slot = "center")
-    ) |>
-    style(border_bottom = brdr("thin"), .at = cells_pagehead())
+    style(cols = center, part = "pagehead", bold = TRUE, color = "#cc0000") |>
+    style(part = "pagehead", border_bottom = brdr("thin"))
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")

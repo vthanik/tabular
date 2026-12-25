@@ -7,28 +7,22 @@
 
 test_that("style() stores one style_layer per call", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(bold = TRUE, .at = cells_body(where = TRUE))
+    style(bold = TRUE)
   expect_true(is_style_spec(spec@styles))
   expect_length(spec@styles@layers, 1L)
   expect_true(is_style_layer(spec@styles@layers[[1]]))
 })
 
-test_that("style() captures `at` as a tabular_location", {
+test_that("style() without a part styles the body", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(bold = TRUE, .at = cells_body(where = TRUE))
+    style(bold = TRUE)
   loc <- spec@styles@layers[[1]]@location
-  expect_true(is_tabular_location(loc))
   expect_identical(loc$surface, "body")
 })
 
 test_that("style() builds a style_node from variadic attrs", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(
-      bold = TRUE,
-      color = "red",
-      font_size = 8,
-      .at = cells_body(where = TRUE)
-    )
+    style(bold = TRUE, color = "red", font_size = 8)
   node <- spec@styles@layers[[1]]@style
   expect_true(is_style_node(node))
   expect_identical(node@bold, TRUE)
@@ -40,8 +34,8 @@ test_that("style() builds a style_node from variadic attrs", {
 
 test_that("style() called twice accumulates layers", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(bold = TRUE, .at = cells_body(where = TRUE)) |>
-    style(italic = TRUE, .at = cells_body(where = TRUE))
+    style(bold = TRUE) |>
+    style(italic = TRUE)
   expect_length(spec@styles@layers, 2L)
 })
 
@@ -49,48 +43,157 @@ test_that("style() called twice accumulates layers", {
 
 test_that("style() errors when no attributes supplied", {
   expect_error(
-    tabular(cdisc_saf_demo) |> style(.at = cells_body(where = TRUE)),
+    tabular(cdisc_saf_demo) |> style(),
     class = "tabular_error_input"
   )
 })
 
-test_that("style() warns on an unknown attribute name", {
-  expect_warning(
-    tabular(cdisc_saf_demo) |>
-      style(jiggle = TRUE, .at = cells_body(where = TRUE)),
-    "jiggle",
-    class = "tabular_warning_input"
-  )
+test_that("style() rejects a property it does not know", {
+  spec <- tabular(cdisc_saf_demo)
+  expect_error(style(spec, colour = "red"), "unused argument")
+  # A property of another part is named, with what the part does take.
+  expect_snapshot(error = TRUE, style(spec, part = "title", rotate = 90))
+  expect_snapshot(error = TRUE, style(spec, part = "table", bold = TRUE))
+  expect_snapshot(error = TRUE, style(spec, part = "heading", bold = TRUE))
 })
 
-test_that("style() drops unknown attrs from the constructed node", {
-  withr::local_options(list(rlang_warning_verbosity = "quiet"))
-  suppressWarnings({
-    spec <- tabular(cdisc_saf_demo) |>
-      style(bold = TRUE, jiggle = TRUE, .at = cells_body(where = TRUE))
-  })
-  node <- spec@styles@layers[[1]]@style
-  expect_identical(node@bold, TRUE)
+test_that("style() resolves rows and columns when it is called", {
+  spec <- tabular(data.frame(a = c("x", "y", "z"), b = 1:3))
+  at <- function(...) {
+    style(spec, ..., bold = TRUE)@styles@layers[[1L]]@location
+  }
+  expect_identical(at(rows = b > 1)$i, 2:3)
+  expect_identical(at(rows = c(TRUE, FALSE, NA))$i, 1L)
+  expect_identical(at(rows = c(3, 1, 3))$i, c(3L, 1L))
+  # A condition that matches nothing is fine.
+  expect_identical(at(rows = b > 9)$i, integer())
+  expect_identical(at(cols = -a)$j, "b")
+  pick <- "a"
+  expect_identical(at(cols = pick)$j, "a")
+  expect_identical(at()[c("i", "j")], list(i = NULL, j = NULL))
 })
 
-test_that("style() rejects non-spec / non-template first argument", {
+test_that("style() rejects rows and columns that do not exist", {
+  spec <- tabular(data.frame(a = c("x", "y"), b = 1:2), titles = "T")
+  bad <- function(...) {
+    expect_error(style(spec, ..., bold = TRUE), class = "tabular_error_input")
+  }
+  bad(rows = 3)
+  bad(rows = 0)
+  bad(rows = 1.5)
+  bad(rows = NA_real_)
+  bad(rows = c(TRUE, FALSE, TRUE))
+  bad(rows = "x")
+  bad(rows = nope == 1)
+  bad(cols = nope)
+  bad(part = "title", rows = 2)
+  bad(part = "title", cols = a)
+  bad(part = "header", rows = 0)
+  bad(part = "pagehead", rows = 1)
+  bad(part = "pagehead", cols = middle)
+  bad(part = "table", rows = 1)
+  expect_snapshot(error = TRUE, style(spec, rows = nope == 1, bold = TRUE))
+})
+
+test_that("style() checks each value", {
+  spec <- tabular(data.frame(a = "x"))
+  bad <- function(...) {
+    expect_error(style(spec, ...), class = "tabular_error_input")
+  }
+  bad(bold = NA)
+  bad(italic = "yes")
+  bad(color = c("red", "blue"))
+  bad(color = "no such colour")
+  bad(font_size = 0)
+  bad(font_family = "")
+  bad(valign = "centre")
+  bad(padding = -1)
+  bad(padding = c(up = 1))
+  bad(border = "solid")
+  bad(rotate = 45)
+  bad(part = "title", blank_above = 1.5)
+})
+
+test_that("FALSE takes a property off again and unset leaves it alone", {
+  spec <- tabular(data.frame(a = c("x", "y"))) |>
+    style(bold = TRUE, color = "red") |>
+    style(rows = 2, bold = FALSE)
+  cells <- as_grid(spec)@pages[[1L]]$cells_style
+  expect_identical(cells[[2L, 1L]]@bold, FALSE)
+  expect_identical(cells[[2L, 1L]]@color, "#FF0000")
+})
+
+test_that("header rows count up from the column labels", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("Top" = list("Mid" = c("a", "b"), "Else" = "c")) |>
+    cols(label = c(a = "A", b = "B", c = "C"))
+  bold <- function(...) {
+    grid <- as_grid(style(spec, part = "header", ..., italic = TRUE))
+    node <- grid@metadata$chrome_style$header
+    on <- vapply(as.list(node), \(x) isTRUE(x@italic), NA)
+    which(rowSums(matrix(on, nrow(node))) > 0)
+  }
+  n <- 3L
+  expect_identical(bold(rows = 1), n)
+  expect_identical(bold(rows = "A"), n)
+  expect_identical(bold(rows = "Mid"), n - 1L)
+  expect_identical(bold(), seq_len(n))
+})
+
+test_that("half of a spanner is not styled, and says so", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("Span" = c("a", "b"))
+  part <- style(spec, rows = 2, cols = a, part = "header", bold = TRUE)
+  expect_error(as_grid(part), "Span", class = "tabular_error_input")
+  # Asking for both header rows reaches the label, so it is a warning.
+  some <- style(spec, rows = 1:2, cols = a, part = "header", bold = TRUE)
+  expect_warning(as_grid(some), "Span")
+})
+
+test_that("a title or note line can be styled on its own", {
+  spec <- tabular(
+    data.frame(a = "1"),
+    titles = c("One", "Two"),
+    footnotes = c("n1", "n2")
+  ) |>
+    style(rows = 2, part = "title", color = "#AA0000") |>
+    style(rows = 1, part = "footnote", color = "#00AA00")
+  for (ext in c(".html", ".rtf", ".tex", ".typ", ".docx")) {
+    f <- withr::local_tempfile(fileext = ext)
+    emit(spec, f)
+    con <- if (ext == ".docx") unz(f, "word/document.xml") else f
+    txt <- paste(readLines(con, warn = FALSE), collapse = " ")
+    # The colour stands between the plain line and the styled one.
+    red <- if (ext == ".rtf") "\\\\cf[1-9]" else "(?i)AA0000"
+    between <- sub(".*?One(.*?)Two.*", "\\1", txt, perl = TRUE)
+    expect_match(between, red, perl = TRUE, info = ext)
+  }
   expect_error(
-    style(data.frame(x = 1), bold = TRUE, .at = cells_body(where = TRUE)),
+    as_grid(style(spec, rows = 3, part = "footnote", bold = TRUE)),
+    class = "tabular_error_input"
+  )
+  # A line has no border or blank rows of its own.
+  expect_error(
+    style(spec, rows = 1, part = "title", blank_above = 1),
     class = "tabular_error_input"
   )
 })
 
-test_that("style() errors when .at is not a tabular_location", {
+test_that("style() rejects a first argument that is no table argument", {
   expect_error(
-    tabular(cdisc_saf_demo) |> style(bold = TRUE, .at = "not a location"),
+    style(data.frame(x = 1), bold = TRUE),
     class = "tabular_error_input"
   )
+})
+
+test_that("style() takes the text and columns of the old call as an error", {
+  expect_error(style(tabular(cdisc_saf_demo), bold = TRUE, .at = 1), "unused")
 })
 
 test_that("style() rejects unnamed attribute args", {
   expect_error(
     tabular(cdisc_saf_demo) |>
-      style(TRUE, .at = cells_body(where = TRUE)),
+      style(TRUE),
     class = "tabular_error_input"
   )
 })
@@ -100,24 +203,20 @@ test_that("style() rejects unnamed attribute args", {
 test_that("style() error snapshots", {
   expect_snapshot(
     error = TRUE,
-    tabular(cdisc_saf_demo) |> style(.at = cells_body(where = TRUE))
-  )
-  expect_snapshot(
-    error = TRUE,
-    tabular(cdisc_saf_demo) |> style(bold = TRUE, .at = "not a location")
+    tabular(cdisc_saf_demo) |> style()
   )
 })
 
 test_that("a whole-number double blank_above is coerced to integer", {
   spec <- tabular(cdisc_saf_demo, titles = "T") |>
-    style(blank_above = 2, .at = cells_title())
+    style(part = "title", blank_above = 2)
   node <- spec@styles@layers[[1L]]@style
   expect_identical(node@blank_above, 2L)
 })
 
 test_that("a scalar padding broadcasts to all four per-side fields", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(padding = 3, .at = cells_body())
+    style(padding = 3)
   node <- spec@styles@layers[[1L]]@style
   expect_identical(node@padding_top, 3)
   expect_identical(node@padding_right, 3)
@@ -127,7 +226,7 @@ test_that("a scalar padding broadcasts to all four per-side fields", {
 
 test_that("a named padding vector sets only the listed per-side fields", {
   spec <- tabular(cdisc_saf_demo) |>
-    style(padding = c(top = 1, left = 2), .at = cells_body())
+    style(padding = c(top = 1, left = 2))
   node <- spec@styles@layers[[1L]]@style
   expect_identical(node@padding_top, 1)
   expect_identical(node@padding_left, 2)
@@ -138,7 +237,7 @@ test_that("a named padding vector sets only the listed per-side fields", {
 test_that("style() rejects the legacy nested-list padding form (#knob-shape)", {
   expect_error(
     tabular(cdisc_saf_demo) |>
-      style(padding = list(top = 5, bottom = 3), .at = cells_body()),
+      style(padding = list(top = 5, bottom = 3)),
     class = "tabular_error_input"
   )
 })
@@ -149,11 +248,11 @@ test_that("style() rejects the legacy nested-list padding form (#knob-shape)", {
 
 test_that("style() accepts a figure at its chrome surfaces", {
   fig <- figure(function() plot(1), titles = "T", footnotes = "fn")
-  expect_no_error(style(fig, font_size = 12, .at = cells_title()))
-  expect_no_error(style(fig, color = "red", .at = cells_footnotes()))
-  expect_no_error(style(fig, bold = TRUE, .at = cells_pagehead()))
-  expect_no_error(style(fig, italic = TRUE, .at = cells_pagefoot()))
-  styled <- style(fig, font_size = 12, .at = cells_title())
+  expect_no_error(style(fig, part = "title", font_size = 12))
+  expect_no_error(style(fig, part = "footnote", color = "red"))
+  expect_no_error(style(fig, part = "pagehead", bold = TRUE))
+  expect_no_error(style(fig, part = "pagefoot", italic = TRUE))
+  styled <- style(fig, part = "title", font_size = 12)
   expect_true(is_figure_spec(styled))
   expect_true(is_style_spec(styled@styles))
 })
@@ -161,15 +260,15 @@ test_that("style() accepts a figure at its chrome surfaces", {
 test_that("style() rejects a figure at table-only surfaces", {
   fig <- figure(function() plot(1))
   expect_error(
-    style(fig, bold = TRUE, .at = cells_body()),
+    style(fig, bold = TRUE),
     class = "tabular_error_input"
   )
   expect_error(
-    style(fig, bold = TRUE, .at = cells_headers()),
+    style(fig, part = "header", bold = TRUE),
     class = "tabular_error_input"
   )
   expect_error(
-    style(fig, bold = TRUE, .at = cells_subgroup_labels()),
+    style(fig, part = "subgroup", bold = TRUE),
     class = "tabular_error_input"
   )
 })
@@ -178,7 +277,7 @@ test_that("a figure title style() reaches the rendered output", {
   fig <- figure(function() plot(1), titles = "Styled title")
   plain <- emit(fig, withr::local_tempfile(fileext = ".html"))
   styled <- emit(
-    style(fig, color = "#ff0000", .at = cells_title()),
+    style(fig, part = "title", color = "#ff0000"),
     withr::local_tempfile(fileext = ".html")
   )
   plain_txt <- paste(readLines(plain, warn = FALSE), collapse = "")
@@ -190,11 +289,11 @@ test_that("a figure title style() reaches the rendered output", {
 test_that("body cells take justified text, no-wrap, line and row height", {
   spec <- tabular(data.frame(a = "one two", b = "x")) |>
     style(
-      halign = "justify",
+      cols = a,
+      align = "justify",
       wrap = FALSE,
       line_height = 1.5,
-      row_height = 30,
-      .at = cells_body(j = "a")
+      row_height = 30
     )
   has <- function(ext, ...) {
     f <- withr::local_tempfile(fileext = ext)
@@ -232,7 +331,7 @@ test_that("line and row height and wrap reject values that make no sense", {
   spec <- tabular(data.frame(a = "x"))
   expect_error(style(spec, line_height = 0))
   expect_error(style(spec, row_height = -1))
-  expect_error(style(spec, halign = "justified"))
+  expect_error(style(spec, align = "justified"))
 })
 
 test_that("rotate turns header labels and body cells in every format", {
@@ -240,8 +339,8 @@ test_that("rotate turns header labels and body cells in every format", {
   base <- tabular(df) |>
     cols(a, label = "A long label")
   spec <- base |>
-    style(rotate = 90, .at = cells_headers(j = "a")) |>
-    style(rotate = 270, .at = cells_body(j = "a"))
+    style(cols = a, part = "header", rotate = 90) |>
+    style(cols = a, rotate = 270)
   has <- function(ext, ...) {
     f <- withr::local_tempfile(fileext = ext)
     emit(spec, f)
@@ -280,8 +379,8 @@ test_that("upright cells keep to the edge of a row with a turned cell", {
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = "Blood pressure", b = "upright")) |>
     cols(label = c(a = "Test", b = "A long label")) |>
-    style(rotate = 90, .at = cells_headers(j = "b")) |>
-    style(rotate = 270, .at = cells_body(j = "a"))
+    style(cols = b, part = "header", rotate = 90) |>
+    style(cols = a, rotate = 270)
   gap <- function(engine) {
     f <- withr::local_tempfile(fileext = ".pdf")
     emit(spec, f, format = engine)
@@ -306,4 +405,99 @@ test_that("line height and no-wrap work with a font size and formatted lines", {
   # The spaces are tied and the line break stays.
   out <- tex(style(spec, wrap = FALSE))
   expect_match(out, "one~two\\mbox{}\\\\{}\\mbox{}three~four", fixed = TRUE)
+})
+
+test_that("a spanner takes a vertical alignment in every format", {
+  text <- function(spec, ext) {
+    f <- withr::local_tempfile(fileext = paste0(".", ext))
+    emit(spec, f)
+    if (ext == "docx") {
+      f <- unz(f, "word/document.xml")
+      withr::defer(close(f))
+    }
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  # The labels under the spanner are at the top, so "middle" is the spanner's.
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    headers("Span" = c("a", "b")) |>
+    style(part = "header", rows = 1, valign = "top")
+  middle <- style(spec, part = "header", rows = 2, valign = "middle")
+  expect_match(text(middle, "rtf"), "\\clvertalc", fixed = TRUE)
+  expect_match(text(middle, "docx"), "<w:vAlign w:val=\"center\"/>")
+  expect_match(text(middle, "html"), "tabular-band[^\"]* valign-middle\"")
+  # Without a setting it sits at the bottom, as the labels do.
+  expect_match(text(spec, "rtf"), "\\clvertalb", fixed = TRUE)
+  expect_match(text(spec, "docx"), "<w:vAlign w:val=\"bottom\"/>")
+})
+
+test_that("the note block takes a border above and below in every format", {
+  text <- function(spec, ext) {
+    f <- withr::local_tempfile(fileext = paste0(".", ext))
+    emit(spec, f)
+    if (ext == "docx") {
+      d <- withr::local_tempdir()
+      utils::unzip(f, exdir = d)
+      f <- list.files(
+        d,
+        "^(document|footer1)\\.xml$",
+        recursive = TRUE,
+        full.names = TRUE
+      )
+    }
+    paste(unlist(lapply(f, readLines, warn = FALSE)), collapse = "\n")
+  }
+  count <- function(x, what) lengths(regmatches(x, gregexpr(what, x)))
+  spec <- tabular(data.frame(a = "1"), footnotes = c("One", "Two"))
+  line <- brdr("thick", color = "#AA0000")
+  above <- style(spec, part = "footnote", border_top = line)
+  below <- style(spec, part = "footnote", border_bottom = line)
+  drawn <- c(
+    rtf = "\\\\clbrdrt\\\\brdrs\\\\brdrw30",
+    docx = "<w:top [^>]*AA0000",
+    tex = "\\\\rule\\{\\\\linewidth\\}",
+    typ = "#line\\(length: 100%"
+  )
+  for (ext in names(drawn)) {
+    for (s in list(above, below)) {
+      expect_identical(count(text(s, ext), drawn[[ext]]), 1L, info = ext)
+    }
+    # Above the first note, and below the last one.
+    out <- text(below, ext)
+    expect_gt(regexpr(drawn[[ext]], out), regexpr("Two", out))
+    out <- text(above, ext)
+    expect_lt(regexpr(drawn[[ext]], out), regexpr("One", out))
+  }
+  notes <- function(spec) {
+    grep(
+      "<p class=\"tabular-footnote",
+      strsplit(text(spec, "html"), "\n")[[1L]],
+      value = TRUE
+    )
+  }
+  expect_identical(grepl("border-top", notes(above)), c(TRUE, FALSE))
+  expect_identical(grepl("border-bottom", notes(below)), c(FALSE, TRUE))
+})
+
+test_that("rules around the notes are visible in a PDF, double ones too", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  spec <- tabular(data.frame(a = "1"), footnotes = "A note") |>
+    style(
+      part = "footnote",
+      border_top = brdr("thick", color = "#FF0000"),
+      border_bottom = brdr("thick", "double", "#0000FF")
+    )
+  for (engine in c("latex", "typst")) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(spec, f, format = engine))
+    px <- pdftools::pdf_render_page(f, dpi = 144, numeric = TRUE)
+    rows <- function(r, g, b) {
+      which(rowSums(px[,, 1] == r & px[,, 2] == g & px[,, 3] == b) > 20)
+    }
+    expect_gt(length(rows(1, 0, 0)), 0)
+    # Two lines: the blue rows of the page have a gap between them.
+    expect_true(any(diff(rows(0, 0, 1)) > 1), info = engine)
+  }
 })

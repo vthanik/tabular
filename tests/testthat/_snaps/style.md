@@ -1,19 +1,47 @@
-# style() error snapshots
+# style() rejects a property it does not know
 
     Code
-      style(tabular(cdisc_saf_demo), .at = cells_body(where = TRUE))
+      style(spec, part = "title", rotate = 90)
     Condition
       Error:
-      ! Specify at least one style attribute.
-      i Pass attributes like `bold = TRUE` or `color = "red"`.
+      ! `rotate` does not apply to `part = "title"`.
+      i This part takes `bold`, `italic`, `underline`, `strike`, `color`, `background`, `highlight`, `font_family`, `font_size`, `align`, `border_top`, `border_bottom`, `blank_above`, and `blank_below`.
 
 ---
 
     Code
-      style(tabular(cdisc_saf_demo), bold = TRUE, .at = "not a location")
+      style(spec, part = "table", bold = TRUE)
     Condition
       Error:
-      ! `.at` must be a <tabular_location>.
-      x You supplied a string.
-      i Build one with `cells_body()` / `cells_headers()` / etc.
+      ! `bold` does not apply to `part = "table"`.
+      i This part takes `border_top`, `border_right`, `border_bottom`, and `border_left`.
+      i Leave `part` out to style the body cells.
+
+---
+
+    Code
+      style(spec, part = "heading", bold = TRUE)
+    Condition
+      Error:
+      ! `part` must be one of "body", "header", "group", "subgroup", "title", "footnote", "pagehead", "pagefoot", and "table".
+      x You supplied "heading".
+
+# style() rejects rows and columns that do not exist
+
+    Code
+      style(spec, rows = nope == 1, bold = TRUE)
+    Condition
+      Error:
+      ! Cannot evaluate `rows`.
+      Caused by error:
+      ! object 'nope' not found
+
+# style() error snapshots
+
+    Code
+      style(tabular(cdisc_saf_demo))
+    Condition
+      Error:
+      ! `style()` needs at least one property.
+      i For example `bold = TRUE` or `color = "red"`.
 
