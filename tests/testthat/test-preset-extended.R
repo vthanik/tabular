@@ -7,7 +7,7 @@
 # `preset()` / `set_preset()` and lowers to a `style_layer` on
 # `preset@style` via `.preset_args_to_layers()`. There is no slot
 # on `preset_spec` to inspect — the layer cascade is the source of
-# truth, consumed by engine_style / engine_borders / engine_chrome_borders
+# truth, consumed by engine_style / engine_chrome_borders
 # at resolve time.
 
 # ---------------------------------------------------------------------
@@ -267,10 +267,10 @@ test_that(".extract_template_knobs picks up deliberate scalar overrides only", {
 })
 
 # ---------------------------------------------------------------------
-# engine_borders — body-region layer stamping onto cells_style
+# table rules — body-region layer stamping onto cells_style
 # ---------------------------------------------------------------------
 
-test_that("engine_borders stamps outer bottom per-cell, top/L/R via manifest", {
+test_that("engine_style stamps outer bottom per-cell, top/L/R via manifest", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
     style(
       border = brdr("thin", "solid", "#000"),
@@ -295,7 +295,7 @@ test_that("engine_borders stamps outer bottom per-cell, top/L/R via manifest", {
   expect_identical(man$outer_right$style, "solid")
 })
 
-test_that("engine_borders stamps row separators top between rows", {
+test_that("engine_style stamps row separators top between rows", {
   spec <- tabular(data.frame(x = c(1, 2, 3))) |>
     style(
       border_top = brdr("hairline", "dotted"),
@@ -307,7 +307,7 @@ test_that("engine_borders stamps row separators top between rows", {
   expect_identical(cs[[3, "x"]]@border_top_style, "dotted")
 })
 
-test_that("engine_borders 'none' clears the structural outer_right edge", {
+test_that("rules 'none' clears the structural outer_right edge", {
   spec <- tabular(data.frame(x = c(1, 2))) |>
     style(border = brdr(), .at = cells_table(side = "outer")) |>
     style(border_right = "none", .at = cells_table(side = "outer_right"))
@@ -512,40 +512,24 @@ test_that(".preset_padding_shape_error accepts NULL and rejects bad side specs",
 })
 
 # ---------------------------------------------------------------------
-# engine_borders — early-return guards + visibility-aware stamping
+# table rules — early-return guards + visibility-aware stamping
 # ---------------------------------------------------------------------
 
-test_that("engine_borders short-circuits on non-matrix cells_style", {
-  spec <- tabular(data.frame(x = 1))
-  expect_null(tabular:::engine_borders(spec, NULL))
-  expect_identical(
-    tabular:::engine_borders(spec, "not a matrix"),
-    "not a matrix"
-  )
-})
-
-test_that("engine_borders stamps the booktabs bottomrule by default", {
+test_that("engine_style stamps the booktabs bottomrule by default", {
   # With no user rules, the injected booktabs baseline still stamps the
   # closing bottomrule on the last body row.
   spec <- tabular(data.frame(x = 1))
-  m <- matrix(
-    list(style_node()),
-    nrow = 1L,
-    ncol = 1L,
-    dimnames = list(NULL, "x")
-  )
-  out <- tabular:::engine_borders(spec, m)
+  out <- tabular:::engine_style(spec)
   expect_identical(out[[1, "x"]]@border_bottom_style, "solid")
 })
 
-test_that("engine_borders short-circuits on zero-row matrix", {
-  spec <- tabular(data.frame(x = 1)) |>
+test_that("engine_style copes with a table without rows", {
+  spec <- tabular(data.frame(x = numeric())) |>
     style(border = brdr(), .at = cells_table(side = "outer"))
-  empty <- matrix(list(), nrow = 0L, ncol = 1L, dimnames = list(NULL, "x"))
-  expect_identical(tabular:::engine_borders(spec, empty), empty)
+  expect_identical(nrow(tabular:::engine_style(spec)), 0L)
 })
 
-test_that("engine_borders stamps col separators left between visible columns", {
+test_that("engine_style stamps col separators left between visible columns", {
   spec <- tabular(data.frame(a = 1, b = 2, c = 3)) |>
     style(
       border_left = brdr("thin", "solid", "#000"),
@@ -571,17 +555,12 @@ test_that(".visible_col_indices honours col_spec@visible", {
   expect_identical(unname(idx), 1L)
 })
 
-test_that("engine_borders short-circuits when no columns are visible", {
+test_that("engine_style stamps no rule when no columns are visible", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
     cols(x = col_spec(visible = FALSE), y = col_spec(visible = FALSE)) |>
     style(border = brdr(), .at = cells_table(side = "outer"))
-  m <- matrix(
-    list(style_node(), style_node()),
-    nrow = 1L,
-    ncol = 2L,
-    dimnames = list(NULL, c("x", "y"))
-  )
-  expect_identical(tabular:::engine_borders(spec, m), m)
+  out <- tabular:::engine_style(spec)
+  expect_true(is.na(out[[1L, "x"]]@border_bottom_style))
 })
 
 # ---------------------------------------------------------------------

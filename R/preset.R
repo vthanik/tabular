@@ -1276,7 +1276,7 @@ get_preset <- function() {
 # .preset_args_to_layers — lower the five named-list `preset()` /
 # `set_preset()` args (`alignment`, `borders`, `fonts`, `colors`,
 # `padding`) to a list of `style_layer` records that flow through the
-# unified `engine_style` / `engine_borders` / `engine_chrome_borders`
+# unified `engine_style` / `engine_chrome_borders`
 # cascade. Used by `preset()` / `set_preset()` to compose theme-level
 # defaults into the same layer surface as `style(at = cells_*())`
 # without parallel storage on `preset_spec`.
@@ -1546,7 +1546,7 @@ get_preset <- function() {
 # Build one `cells_table(side = ...)` layer carrying a per-side
 # border triple. The location surface uses the per-side `side` key
 # (`outer_top` / `outer_bottom` / `outer_left` / `outer_right` /
-# `rows` / `cols`) so engine_borders' `.apply_table_layer()` knows
+# `rows` / `cols`) so `.apply_table_layer()` knows
 # which edge / separator family to stamp. The style_node carries
 # the matching `border_<scalar-side>_*` triple — the scalar side is
 # `top` / `bottom` / `left` / `right` (rows/cols decay to top/left).

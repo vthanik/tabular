@@ -1,4 +1,4 @@
-# engine_borders() — cells_table() layer routing. Walks the same
+# cells_table() layer routing in engine_style(). Walks the same
 # 4-tier cascade as engine_style, but stamps per-side border triples
 # onto the body cells_style matrix.
 
@@ -13,7 +13,6 @@ test_that("cells_table(side = 'outer_top') is structural via the manifest, not p
   spec <- g$spec |>
     style(border_top = brdr("thick"), .at = cells_table(side = "outer_top"))
   cs <- tabular:::engine_style(spec)
-  cs <- tabular:::engine_borders(spec, cs)
   # Outer top is drawn structurally at the header band's top rule (above
   # the body), which a per-cell body stamp cannot reach, so no per-cell
   # top stamp lands; the manifest carries the resolved triple.
@@ -30,7 +29,7 @@ test_that("cells_table(side = 'outer_bottom') stamps the last row's bottom borde
       border_bottom = brdr("thin"),
       .at = cells_table(side = "outer_bottom")
     )
-  cs <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+  cs <- tabular:::engine_style(spec)
   expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")
   expect_true(is.na(cs[[1L, 1L]]@border_bottom_style))
 })
@@ -39,7 +38,7 @@ test_that("cells_table(side = 'outer') stamps bottom per-cell, top/L/R via manif
   g <- build_grid()
   spec <- g$spec |>
     style(border = brdr("thin"), .at = cells_table(side = "outer"))
-  cs <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+  cs <- tabular:::engine_style(spec)
   # Bottom is stamped per-cell (the last body row's bottom IS the table
   # bottom, coinciding with the chrome bottomrule).
   expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")
@@ -59,7 +58,7 @@ test_that("cells_table(side = 'rows') stamps every row except first on the top s
   g <- build_grid()
   spec <- g$spec |>
     style(border_top = brdr("thin"), .at = cells_table(side = "rows"))
-  cs <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+  cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, 1L]]@border_top_style))
   expect_identical(cs[[2L, 1L]]@border_top_style, "solid")
 })
@@ -68,7 +67,7 @@ test_that("cells_table(side = 'cols') stamps every visible col except first on t
   g <- build_grid()
   spec <- g$spec |>
     style(border_left = brdr("thin"), .at = cells_table(side = "cols"))
-  cs <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+  cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, 1L]]@border_left_style))
   expect_identical(cs[[1L, 2L]]@border_left_style, "solid")
 })
@@ -91,13 +90,13 @@ test_that("cells_table() layers compose in cascade order (last write wins)", {
   expect_identical(man$outer_top$style, "solid")
 })
 
-test_that("session preset(.style = template) flows through engine_borders", {
+test_that("session preset(.style = template) reaches the table rules", {
   withr::defer(set_preset(.reset = TRUE))
   tmpl <- style_template() |>
     style(border = brdr("thin"), .at = cells_table(side = "outer"))
   set_preset(.style = tmpl)
   g <- build_grid()
-  cs <- tabular:::engine_borders(g$spec, tabular:::engine_style(g$spec))
+  cs <- tabular:::engine_style(g$spec)
   # Bottom stamps per-cell; top rides the manifest.
   expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")
   man <- tabular:::.body_border_manifest(g$spec)
@@ -106,7 +105,7 @@ test_that("session preset(.style = template) flows through engine_borders", {
 
 test_that("rules='frame' draws L/R structurally via the manifest, not per-cell (#frame-left)", {
   # `variable` is a section group host: engine_group_display() pulls it
-  # out of the body into synthesised section rows AFTER engine_borders()
+  # out of the body into synthesised section rows AFTER engine_style()
   # runs. The frame's vertical edges are drawn structurally by each
   # backend from the manifest (so they span the synthesised spanner /
   # blank / group-header rows), NOT as per-cell stamps that would only
@@ -122,7 +121,7 @@ test_that("rules='frame' draws L/R structurally via the manifest, not per-cell (
     ) |>
     group_rows(by = "variable") |>
     preset(rules = "frame")
-  cs <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+  cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, "stat_label"]]@border_left_style))
   expect_true(is.na(cs[[1L, "Total"]]@border_right_style))
   # The resolved L/R edges live in the manifest for the backends.

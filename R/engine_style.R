@@ -8,6 +8,9 @@
 #   1. The preset's @style layers: the session preset as it stood when
 #      the table was built, then those added via `preset(spec, ...)`
 #   2. Per-spec @styles@layers: set via `spec |> style(...)`
+# The default table rules come before both. `cells_table()` borders join
+# the same pass (see engine_borders.R), so a border on a cell outranks the
+# rules of a preset.
 #
 # Layers are applied in source-order within each tier; within one
 # style_node merge a non-NA field on the incoming style overrides
@@ -40,7 +43,13 @@ engine_style <- function(spec) {
   attr(grid, "default") <- .body_default_style(spec)
 
   source <- .spec_source(spec)
-  for (layer in .collect_cascade_layers(spec)) {
+  visible_idx <- .visible_col_indices(spec, col_names)
+  layers <- .collect_cascade_layers(spec, defaults = .default_rule_layers())
+  for (layer in layers) {
+    if (identical(layer@location$surface, "table")) {
+      grid <- .apply_table_layer(layer, grid, visible_idx)
+      next
+    }
     grid <- .apply_style_layer(
       layer = layer,
       grid = grid,

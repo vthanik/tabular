@@ -1,14 +1,14 @@
 # engine_borders.R — stamp `cells_table()` border layers onto the
-# resolved cells_style matrix. Runs AFTER `engine_style()` in the
-# resolve pipeline so per-cell predicate borders survive intact
-# alongside the table-region layers.
+# cells_style matrix. `engine_style()` applies them in cascade order with
+# the cell styles, so the later layer wins: the rules of a preset never
+# replace a border that `style()` put on a cell.
 #
 # After the Task 4/5 slot cut, every theme-level border specification
 # enters through `preset(borders = list(...))` or `set_preset(borders
 # = list(...))`, gets lowered to `style_layer` records targeting
 # `cells_*()` locations by `.preset_args_to_layers()`, and lands on
 # `preset@style`. The body-region half (locations whose
-# `loc$surface == "table"`) is the engine_borders responsibility; the
+# `loc$surface == "table"`) belongs to `.apply_table_layer()`; the
 # chrome half (header / subgroup / footer / pagehead / pagefoot) is
 # the engine_chrome_borders responsibility.
 #
@@ -32,54 +32,9 @@
 #
 # Visibility-aware: only `col_spec@visible` columns participate in
 # `cols` and `outer_left` / `outer_right`. The cells_style matrix
-# carries entries for every data column; engine_borders stamps
+# carries entries for every data column; the stamps put
 # borders on hidden columns harmlessly (backends iterate by visible
 # names and ignore the rest).
-
-#' Stamp `cells_table()` border layers onto the cells_style matrix
-#'
-#' Pure function. Called by the resolve engine after `engine_style()`
-#' so per-cell predicate borders survive intact alongside the
-#' table-region layers (predicates land first, table layers stamp
-#' over them — layer order is precedence within the cascade).
-#' Walks the preset → per-spec layer cascade
-#' and applies every layer whose location is a `cells_table`.
-#'
-#' @param spec A `tabular_spec`.
-#' @param cells_style The output of `engine_style(spec)` -- an
-#'   nrow x ncol list-matrix of `style_node` objects.
-#' @return The updated cells_style matrix (same shape, same column
-#'   names). Cells outside any region come through unchanged.
-#' @keywords internal
-#' @noRd
-engine_borders <- function(
-  spec,
-  cells_style,
-  layers = .collect_table_layers(spec)
-) {
-  if (!is.matrix(cells_style)) {
-    return(cells_style)
-  }
-  nrow_data <- nrow(cells_style)
-  ncol_data <- ncol(cells_style)
-  if (nrow_data == 0L || ncol_data == 0L) {
-    return(cells_style)
-  }
-  col_names <- colnames(cells_style)
-  visible_idx <- .visible_col_indices(spec, col_names)
-  if (length(visible_idx) == 0L) {
-    return(cells_style)
-  }
-  cells_style <- .as_style_grid(cells_style)
-  for (layer in layers) {
-    cells_style <- .apply_table_layer(
-      layer = layer,
-      cells_style = cells_style,
-      visible_idx = visible_idx
-    )
-  }
-  cells_style
-}
 
 #' Resolve body-region border triples for backend manifest emission
 #'
@@ -198,10 +153,7 @@ engine_borders <- function(
 #
 # Every cells_table layer force-writes — layer order IS precedence
 # within the cascade, so users compose layers expecting later writes
-# to win per attribute. Per-cell predicate borders on cells_style
-# survive UNTIL a later table-region layer in the cascade overlays
-# them; if you want a predicate border to win, declare the predicate
-# layer AFTER the table-region layer in the chain.
+# to win per attribute.
 .apply_table_layer <- function(layer, cells_style, visible_idx) {
   side <- layer@location$side
   node <- layer@style
@@ -556,7 +508,7 @@ engine_chrome_borders <- function(spec) {
   cols <- .finalize_col_specs(spec@cols)
   # section grouping keys are pulled OUT of the body into synthesised
   # section-header rows by engine_group_display(), and "none" keys are
-  # break-only; since engine_borders runs BEFORE that drop, their
+  # break-only; since engine_style runs BEFORE that drop, their
   # per-cell border stamps would land on a column that never renders.
   # Exclude them so outer_left / cols / outer_right target the
   # first/last true BODY column. (LaTeX is unaffected: it reads the

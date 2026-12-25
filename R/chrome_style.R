@@ -6,7 +6,7 @@
 # body-cell loop. Chrome surfaces — the page-head band, the column-
 # header block, the subgroup banner, the footnote block, the page-foot
 # band — live OUTSIDE that matrix, so they need their own sidecar so
-# `engine_borders()` and (in Phase 2) `engine_style()`'s `surface`
+# `engine_style()`'s `surface`
 # predicates can stamp them without warping the body matrix.
 #
 # Phase 1 scope — chrome_style$borders.

@@ -309,8 +309,8 @@ as_grid <- function(.spec) {
 .resolve_spec_to_grid <- function(spec, format, call) {
   # Finalize boundary (A): resolve the NA "unset" col_spec visible
   # sentinel to its concrete default on spec@cols before any engine
-  # phase or backend reads it. engine_borders and engine_paginate read
-  # spec@cols directly (with isTRUE / identical), and engine_borders
+  # phase or backend reads it. engine_style and engine_paginate read
+  # spec@cols directly (with isTRUE / identical), and engine_style
   # runs before the visibility merge-back, so a raw default col_spec
   # (visible = NA) must already read as TRUE here. Boundary (B) is
   # inside `.cols_by_name()` for the synthesized defaults of unlisted
@@ -402,19 +402,11 @@ as_grid <- function(.spec) {
 
   headers <- engine_headers(spec)
   style_mat <- engine_style(spec)
-  # engine_borders runs after engine_style so per-cell predicate
-  # borders (the user's highest-priority layer via `style(border_
-  # <side>_*)`) survive theme-side region stamping. Region values
-  # only apply where the predicate layer is silent.
-  # The table-surface cascade is collected once and shared by the
-  # per-cell stamping pass and the manifest resolution below.
-  table_layers <- .collect_table_layers(spec)
-  style_mat <- engine_borders(spec, style_mat, layers = table_layers)
   # Body-region border manifest (outer edges + row/col separators) —
   # one resolved triple per side. Backends like LaTeX consume this
   # to emit table-level `hline{i}={spec}` / `vline{j}={spec}`
   # directives without inferring from per-cell scalars on cells_style.
-  body_borders_mat <- .body_border_manifest(spec, layers = table_layers)
+  body_borders_mat <- .body_border_manifest(spec)
   # Chrome regions (header_*, subgroup_*, footer_*, pagehead_bottom,
   # pagefoot_top) live outside the body-cell matrix; populate the
   # parallel sidecar from the lowered cells_*() chrome layers.
@@ -742,7 +734,7 @@ as_grid <- function(.spec) {
 # may themselves be md() / html()-wrapped: the text path strips the
 # inline marker so width / decimal measure the displayed glyphs, while
 # the AST path parses each affix to its own runs and splices them on.
-# `style_mat` is the post-engine_borders matrix, index-aligned 1:1 with
+# `style_mat` is the engine_style matrix, index-aligned 1:1 with
 # `fmt$cells_text` / `fmt$cells_ast` (same shape + column dimnames).
 .apply_affixes <- function(fmt, style_mat, spec, call) {
   ct <- fmt$cells_text

@@ -428,7 +428,7 @@ test_that("cells_subgroup_labels() border renders on HTML + DOCX (#subgroup-bord
 test_that("only a whole-body colour becomes the body default (#cw4)", {
   base <- tabular(data.frame(g = c("a", "b", "c"), val = c("1", "2", "3")))
   body_color <- function(spec) {
-    grid <- tabular:::engine_borders(spec, tabular:::engine_style(spec))
+    grid <- tabular:::engine_style(spec)
     tabular:::.grid_default(grid)@color
   }
   # Two cells of one colour used to recolour the whole table.
@@ -444,4 +444,48 @@ test_that("only a whole-body colour becomes the body default (#cw4)", {
   }
   whole <- preset(base, colors = list(body = c(text = "#0000FF")))
   expect_identical(body_color(whole), "#0000FF")
+})
+
+test_that("a cell's own border wins over the rules of the table", {
+  red <- brdr("medium", "solid", "#CC0000")
+  data <- data.frame(a = c("x", "y", "z"), b = c("1", "2", "3"))
+  own <- function(spec) {
+    spec |>
+      style(border_top = red, border_left = red, .at = cells_body(2, "b")) |>
+      style(border_bottom = red, .at = cells_body(3, "a"))
+  }
+  reds <- function(spec) {
+    cells <- as_grid(spec)@pages[[1L]]$cells_style
+    color <- function(i, j, side) {
+      S7::prop(cells[[i, j]], paste0("border_", side, "_color"))
+    }
+    c(color(2, "b", "top"), color(2, "b", "left"), color(3, "a", "bottom"))
+  }
+  for (rules in list("none", "grid", "booktabs")) {
+    spec <- own(preset(tabular(data), rules = rules))
+    expect_identical(reds(spec), rep("#CC0000", 3L))
+    # The order of the two calls does not matter: a preset never outranks
+    # `style()`.
+    spec <- preset(own(tabular(data)), rules = rules)
+    expect_identical(reds(spec), rep("#CC0000", 3L))
+  }
+  # Between two `style()` calls the later one wins.
+  blue <- brdr("thin", "solid", "#0000CC")
+  later <- own(tabular(data)) |>
+    style(border_top = blue, .at = cells_table(side = "rows"))
+  expect_identical(reds(later)[[1L]], "#0000CC")
+  # Every writer draws the border.
+  spec <- own(preset(tabular(data), rules = "none"))
+  for (ext in c(".rtf", ".tex", ".typ", ".html", ".docx")) {
+    f <- withr::local_tempfile(fileext = ext)
+    emit(spec, f)
+    if (ext == ".docx") {
+      d <- withr::local_tempdir()
+      utils::unzip(f, "word/document.xml", exdir = d)
+      f <- file.path(d, "word", "document.xml")
+    }
+    text <- paste(readLines(f, warn = FALSE), collapse = "\n")
+    mark <- if (ext == ".rtf") "red204\\green0\\blue0" else "CC0000"
+    expect_true(grepl(mark, text, fixed = TRUE), info = ext)
+  }
 })
