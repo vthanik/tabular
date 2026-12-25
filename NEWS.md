@@ -80,6 +80,8 @@
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
+* DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
+
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
 
 * PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, centre and right-align indented cells, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.

@@ -392,48 +392,16 @@ test_that(".docx_root_rels points at word/document.xml + core + app properties",
   expect_match(rels, "Target=\"docProps/app.xml\"", fixed = TRUE)
 })
 
-test_that(".docx_doc_rels emits numeric rIds, conditional chrome, and hyperlink rels", {
-  rmap_none <- tabular:::.docx_rid_map(FALSE, FALSE, 0L)
-  none <- tabular:::.docx_doc_rels(character(), rmap_none)
-  expect_match(none, "Target=\"styles.xml\"", fixed = TRUE)
-  expect_match(none, "Target=\"settings.xml\"", fixed = TRUE)
-  expect_match(none, "Id=\"rId1\"", fixed = TRUE)
-  expect_match(none, "Id=\"rId5\"", fixed = TRUE)
-  expect_false(grepl("header1.xml", none, fixed = TRUE))
-  expect_false(grepl("footer1.xml", none, fixed = TRUE))
+test_that(".docx_doc_rels numbers the fixed parts, then header and footer", {
+  none <- tabular:::.docx_doc_rels(tabular:::.docx_rid_map(FALSE, FALSE))
+  expect_match(none, "Id=\"rId1\"[^>]*Target=\"styles.xml\"")
+  expect_match(none, "Id=\"rId5\"[^>]*Target=\"webSettings.xml\"")
+  expect_no_match(none, "header1.xml", fixed = TRUE)
+  expect_no_match(none, "footer1.xml", fixed = TRUE)
 
-  rmap_both <- tabular:::.docx_rid_map(TRUE, TRUE, 0L)
-  both <- tabular:::.docx_doc_rels(character(), rmap_both)
-  expect_match(both, "Target=\"header1.xml\"", fixed = TRUE)
-  expect_match(both, "Target=\"footer1.xml\"", fixed = TRUE)
-  # Header gets rId6, footer rId7 (with chrome present, hyperlinks
-  # start at rId8).
+  both <- tabular:::.docx_doc_rels(tabular:::.docx_rid_map(TRUE, TRUE))
   expect_match(both, "Id=\"rId6\"[^>]*Target=\"header1.xml\"")
   expect_match(both, "Id=\"rId7\"[^>]*Target=\"footer1.xml\"")
-
-  rmap_links <- tabular:::.docx_rid_map(FALSE, FALSE, 2L)
-  with_links <- tabular:::.docx_doc_rels(
-    c("https://a.example", "https://b.example"),
-    rmap_links
-  )
-  # No chrome -> hyperlinks start at rId6.
-  expect_match(with_links, "Id=\"rId6\"[^>]*Target=\"https://a.example\"")
-  expect_match(with_links, "Id=\"rId7\"[^>]*Target=\"https://b.example\"")
-  expect_match(with_links, "TargetMode=\"External\"", fixed = TRUE)
-})
-
-test_that(".docx_rid_map produces numeric rIds and shifts hyperlinks past chrome", {
-  m0 <- tabular:::.docx_rid_map(FALSE, FALSE, 0L)
-  expect_identical(m0$styles, "rId1")
-  expect_identical(m0$webSettings, "rId5")
-  expect_null(m0$header)
-  expect_null(m0$footer)
-  expect_identical(m0$hyperlinks, character())
-
-  m_both_links <- tabular:::.docx_rid_map(TRUE, TRUE, 2L)
-  expect_identical(m_both_links$header, "rId6")
-  expect_identical(m_both_links$footer, "rId7")
-  expect_identical(m_both_links$hyperlinks, c("rId8", "rId9"))
 })
 
 test_that(".docx_styles_xml pins the resolved preset font and emits named styles", {
@@ -531,7 +499,7 @@ test_that(".docx_section_pr inserts headerReference / footerReference only when 
   expect_false(grepl("w:headerReference", no_chrome, fixed = TRUE))
   expect_false(grepl("w:footerReference", no_chrome, fixed = TRUE))
 
-  rmap <- tabular:::.docx_rid_map(TRUE, TRUE, 0L)
+  rmap <- tabular:::.docx_rid_map(TRUE, TRUE)
   both <- tabular:::.docx_section_pr(preset, rmap)
   expect_match(both, "w:headerReference", fixed = TRUE)
   expect_match(both, "w:footerReference", fixed = TRUE)
@@ -1258,8 +1226,7 @@ test_that("newline / <br/> renders as <w:r><w:br/></w:r>", {
 test_that("link runs wrap in <w:hyperlink> with numeric rIds matching rels", {
   # Hyperlinks on a body surface (titles -> repeating table rows in
   # document.xml) so the relationships file correctly is
-  # document.xml.rels. (Footnote hyperlinks would land in footer1.xml,
-  # whose relationships belong in a separate footer1.xml.rels part.)
+  # document.xml.rels.
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
@@ -1310,30 +1277,134 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
   )
 })
 
-test_that(".docx_collect_hyperlinks walks titles / footnotes / col labels / cells", {
-  spec <- tabular(
-    data.frame(x = "row"),
-    titles = md("[t](https://t.example)"),
-    footnotes = md("[f](https://f.example)")
+# Every `r:id` and `r:embed` of a part, looked up in that part's own
+# relationships file; NA where it is not defined there.
+.docx_targets <- function(parts, part) {
+  xml <- parts[[part]]
+  ids <- regmatches(
+    xml,
+    gregexpr("(?<=r:id=\"|r:embed=\")[^\"]*", xml, perl = TRUE)
+  )
+  rels <- parts[[file.path(
+    dirname(part),
+    "_rels",
+    paste0(basename(part), ".rels")
+  )]]
+  vapply(
+    ids[[1L]],
+    \(id) {
+      hit <- regmatches(
+        rels %||% "",
+        regexec(
+          sprintf("Id=\"%s\"[^>]* Target=\"([^\"]*)\"", id),
+          rels %||% ""
+        )
+      )[[1L]]
+      if (length(hit) == 2L) hit[[2L]] else NA_character_
+    },
+    character(1L),
+    USE.NAMES = FALSE
+  )
+}
+
+.docx_xml_parts <- function(x) {
+  out <- withr::local_tempfile(fileext = ".docx")
+  emit(x, out)
+  dir <- .unzip_docx(out)
+  files <- list.files(
+    dir,
+    "[.](xml|rels)$",
+    recursive = TRUE,
+    all.files = TRUE
+  )
+  parts <- lapply(file.path(dir, files), \(f) {
+    paste(readLines(f, warn = FALSE), collapse = "")
+  })
+  stats::setNames(parts, files)
+}
+
+.linked_table <- function(name) {
+  link <- function(where) {
+    md(sprintf("[%s](https://%s.example/%s?a=1&b=2)", where, name, where))
+  }
+  tabular(
+    cdisc_eff_resp,
+    titles = link("title"),
+    footnotes = c(link("note"), link("title"))
   ) |>
-    cols(x, label = md("[c](https://c.example)"))
-  grid <- as_grid(spec)
-  urls <- tabular:::.docx_collect_hyperlinks(grid)
-  expect_in(
-    c("https://t.example", "https://f.example", "https://c.example"),
-    urls
+    cols(c(row_type, groupid, group_label), visible = FALSE) |>
+    cols(stat_label, label = link("label")) |>
+    preset(
+      pagehead = list(left = link("head")),
+      pagefoot = list(right = link("foot"))
+    )
+}
+
+.linked_figure <- function() {
+  figure(
+    \() plot(1),
+    titles = md("[t](https://fig.example/title)"),
+    footnotes = md("[n](https://fig.example/note)")
+  )
+}
+
+test_that("every part of a DOCX file defines the links it uses", {
+  parts <- .docx_xml_parts(.linked_table("one"))
+  expect_setequal(
+    grep("^https", .docx_targets(parts, "word/document.xml"), value = TRUE),
+    c(
+      "https://one.example/title?a=1&amp;b=2",
+      "https://one.example/label?a=1&amp;b=2"
+    )
+  )
+  expect_identical(
+    .docx_targets(parts, "word/header1.xml"),
+    "https://one.example/head?a=1&amp;b=2"
+  )
+  expect_identical(
+    .docx_targets(parts, "word/footer1.xml"),
+    sprintf("https://one.example/%s?a=1&amp;b=2", c("note", "title", "foot"))
+  )
+  # A web address has to be marked as outside the file.
+  expect_match(
+    parts[["word/_rels/footer1.xml.rels"]],
+    "Target=\"https://one.example/note[^>]*TargetMode=\"External\""
   )
 })
 
-test_that(".docx_collect_hyperlinks deduplicates repeated URLs preserving first-seen order", {
-  spec <- tabular(
-    data.frame(x = 1L),
-    titles = md("[a](https://a) and [a-again](https://a)"),
-    footnotes = md("[b](https://b) and [a-more](https://a)")
+test_that("a DOCX list defines the links of every item in the right part", {
+  parts <- .docx_xml_parts(list(
+    .linked_table("one"),
+    .linked_figure(),
+    .linked_table("two")
+  ))
+  expect_identical(
+    .docx_targets(parts, "word/footer3.xml"),
+    sprintf("https://two.example/%s?a=1&amp;b=2", c("note", "title", "foot"))
   )
-  grid <- as_grid(spec)
-  urls <- tabular:::.docx_collect_hyperlinks(grid)
-  expect_identical(urls, c("https://a", "https://b"))
+  targets <- .docx_targets(parts, "word/document.xml")
+  expect_false(anyNA(targets))
+  expect_in(
+    c(
+      "https://fig.example/title",
+      "https://fig.example/note",
+      "media/image1.png"
+    ),
+    targets
+  )
+  ids <- regmatches(
+    parts[["word/_rels/document.xml.rels"]],
+    gregexpr("Id=\"[^\"]*", parts[["word/_rels/document.xml.rels"]])
+  )[[1L]]
+  expect_identical(anyDuplicated(ids), 0L)
+})
+
+test_that("a DOCX subgroup line keeps its link", {
+  parts <- .docx_xml_parts(
+    tabular(data.frame(g = c("a", "b"), x = 1:2)) |>
+      subgroup("g", label = md("[{g}](https://sub.example)"))
+  )
+  expect_in("https://sub.example", .docx_targets(parts, "word/document.xml"))
 })
 
 test_that(".render_docx_inline returns '' for non-inline_ast input (defensive)", {
@@ -1343,12 +1414,12 @@ test_that(".render_docx_inline returns '' for non-inline_ast input (defensive)",
 
 test_that(".render_docx_run falls through to plain for unknown run types", {
   fake_run <- list(type = "unknown_type_xyz", text = "x & y")
-  out <- tabular:::.render_docx_run(fake_run, character(), "")
+  out <- tabular:::.render_docx_run(fake_run)
   # Unknown types fall through to plain rendering; & must be escaped.
   expect_match(out, "x &amp; y", fixed = TRUE)
 })
 
-test_that(".render_docx_link falls back to plain text when href is missing or unregistered", {
+test_that(".render_docx_link falls back to plain text when href is missing", {
   ast_missing <- list(
     type = "link",
     href = "",
@@ -1356,18 +1427,9 @@ test_that(".render_docx_link falls back to plain text when href is missing or un
       list(type = "plain", text = "anchor")
     )
   )
-  out_empty <- tabular:::.render_docx_run(ast_missing, character(), "")
+  out_empty <- tabular:::.render_docx_run(ast_missing)
   expect_match(out_empty, "anchor", fixed = TRUE)
   expect_false(grepl("<w:hyperlink", out_empty, fixed = TRUE))
-
-  ast_unreg <- list(
-    type = "link",
-    href = "https://unregistered.example",
-    children = list(list(type = "plain", text = "anchor"))
-  )
-  out_unreg <- tabular:::.render_docx_run(ast_unreg, character(), "")
-  expect_match(out_unreg, "anchor", fixed = TRUE)
-  expect_false(grepl("<w:hyperlink", out_unreg, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------
