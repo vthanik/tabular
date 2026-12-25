@@ -55,7 +55,8 @@ test_that("3: two red cells colour two cells in RTF", {
     "\\\\cf[1-9][0-9]*[^{}]{0,80}(10 \\(1\\.5\\)|1\\.25)"
   )
   expect_identical(idx, 2L)
-  expect_no_match(out, "\\\\cf[1-9][0-9]*[^{}]{0,80}22\\.5")
+  # "22.5" sits in the next cell, which must not carry the colour.
+  expect_match(out, "\\\\ql 22\\.5\\\\cell")
 })
 
 test_that("4: styling one header leaves the others alone", {

@@ -74,7 +74,7 @@ test_that("HTML body cells with no style overrides emit no inline style attribut
 # LaTeX body-cell cascade
 # ---------------------------------------------------------------------
 
-test_that("LaTeX body cells wrap text with bold/italic/underline/color/background/font_family/font_size macros", {
+test_that("LaTeX body cells carry bold/italic/underline/color/background/font_family/font_size", {
   spec <- bold_red_spec()
   out_one <- paste(
     tabular:::.render_latex_doc(as_grid(spec)),
@@ -84,7 +84,7 @@ test_that("LaTeX body cells wrap text with bold/italic/underline/color/backgroun
   expect_match(out_one, "\\textit{", fixed = TRUE)
   expect_match(out_one, "\\underline{", fixed = TRUE)
   expect_match(out_one, "\\textcolor[HTML]{CC0000}", fixed = TRUE)
-  expect_match(out_one, "\\colorbox[HTML]{FFEEDD}", fixed = TRUE)
+  expect_match(out_one, "\\SetCell{bg=tabularfillFFEEDD}", fixed = TRUE)
   expect_match(out_one, "\\fontfamily{Helvetica}", fixed = TRUE)
   expect_match(out_one, "\\fontsize{11}", fixed = TRUE)
 })

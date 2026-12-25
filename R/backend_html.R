@@ -1232,14 +1232,10 @@ backend_html <- function(grid, file) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_style <- .html_chrome_inline_style(surface_node)
-  depths <- sort(unique(headers$depth))
   vapply(
-    depths,
-    function(d) {
-      labels <- .band_labels_for_depth(headers, d, col_names_visible)
-      runs <- .group_contiguous_runs(labels)
+    seq_along(unique(headers$depth)),
+    function(k) {
+      runs <- .header_runs(headers, k, col_names_visible, cs)
       n_cols <- length(col_names_visible)
       pos <- 0L
       cells <- vapply(
@@ -1247,6 +1243,7 @@ backend_html <- function(grid, file) {
         function(run) {
           lbl <- run$value
           span <- run$length
+          surface_style <- .html_header_style_attr(run$node)
           start_col <- pos + 1L
           end_col <- pos + span
           pos <<- end_col
@@ -1270,12 +1267,14 @@ backend_html <- function(grid, file) {
             } else {
               ""
             }
+            align <- .html_align_class(run$node@halign)
             sprintf(
-              "<th colspan=\"%d\" class=\"tabular-band%s\"%s>%s</th>",
+              "<th colspan=\"%d\" class=\"tabular-band%s%s\"%s>%s</th>",
               span,
               modifier,
+              if (nzchar(align)) paste0(" ", align) else "",
               surface_style,
-              .html_escape(lbl)
+              .html_highlight(.html_escape(lbl), run$node)
             )
           }
         },
@@ -1299,8 +1298,6 @@ backend_html <- function(grid, file) {
   preset = NULL,
   cs = NULL
 ) {
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_style <- .html_chrome_inline_style(surface_node)
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
     col_names_visible,
@@ -1312,45 +1309,31 @@ backend_html <- function(grid, file) {
         .render_html_inline(ast, preserve = ws_preserve)
       }
       col <- cols[[nm]]
-      # col_spec wins over chrome surface for header halign (per-
-      # column override); fall back to chrome surface, then preset.
-      # `decimal` is the ONE carve-out: engine_decimal pads every body
-      # cell to a uniform column width with NBSP that aligns decimal
-      # points across rows, so BOTH the body block and its header centre
-      # in the column (rather than hugging the right edge) -- the dominant
-      # clinical-TFL convention, and parity with LaTeX / RTF / DOCX. Other
-      # body alignments (left / center / right) map straight through to the
-      # same value on the header.
-      halign <- if (
-        is_col_spec(col) &&
-          length(col@align) == 1L &&
-          !is.na(col@align)
-      ) {
-        if (col@align == "decimal") "center" else col@align
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@halign) == 1L &&
-          !is.na(surface_node@halign)
-      ) {
-        surface_node@halign
-      } else {
-        .effective_header_halign(col)
-      }
-      valign <- if (
-        is_col_spec(col) &&
-          length(col@valign) == 1L &&
-          !is.na(col@valign)
-      ) {
-        col@valign
-      } else {
-        .effective_header_valign(col)
-      }
-      attr <- .html_cell_class_attr(halign, valign)
-      paste0("<th", attr, surface_style, ">", label, "</th>")
+      node <- .header_node(cs, nm)
+      attr <- .html_cell_class_attr(
+        .header_label_align(cs, nm, col, "halign", NA_character_),
+        .header_label_align(cs, nm, col, "valign", NA_character_)
+      )
+      paste0(
+        "<th",
+        attr,
+        .html_header_style_attr(node),
+        ">",
+        .html_highlight(label, node),
+        "</th>"
+      )
     },
     character(1L)
   )
   paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+}
+
+# ` style="..."` of one header cell: text, fill, padding and its borders.
+.html_header_style_attr <- function(node) {
+  .html_merge_style_attr(
+    .html_chrome_inline_style(node),
+    .html_cell_border_decls(node)
+  )
 }
 
 # Look up the style_node for cell (row_idx, col_name) on a

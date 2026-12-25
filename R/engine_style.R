@@ -37,6 +37,8 @@ engine_style <- function(spec) {
 
   call <- rlang::caller_env()
 
+  attr(grid, "default") <- .body_default_style(spec)
+
   source <- .spec_source(spec)
   for (layer in .collect_cascade_layers(spec)) {
     grid <- .apply_style_layer(
@@ -53,6 +55,19 @@ engine_style <- function(spec) {
 # ---------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------
+
+# The look of the body as a whole: its layers without any filter, merged.
+.body_default_style <- function(spec) {
+  whole_body <- function(layer) {
+    loc <- layer@location
+    identical(loc$surface, "body") &&
+      is.null(loc$i) &&
+      is.null(loc$j) &&
+      is.null(loc$where)
+  }
+  layers <- .collect_cascade_layers(spec, keep = whole_body)
+  Reduce(.merge_style_node, lapply(layers, \(l) l@style), style_node())
+}
 
 # Apply one style_layer to the grid. Only body-surface layers
 # affect the per-cell style matrix; layers with any other surface

@@ -18,6 +18,8 @@
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
 
+* `style()` backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole cell, blank rows included, not only the space behind the text.
+
 * `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
 
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
@@ -35,6 +37,10 @@
 * `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
+
+* `style(.at = cells_headers(j =, level =, labels =))` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
+
+* `style(.at = cells_body(i =, j =))` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
 
 * `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 

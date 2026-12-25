@@ -199,13 +199,20 @@
   unname(c(s[["left"]], s[["right"]]))
 }
 
-# Render-time horizontal padding c(left, right) in pt: a per-side body
-# `padding_left` / `padding_right` override (from the resolved
-# `cells_style`) wins on its side; otherwise the configured
-# `cell_padding` horizontal pair. Backends call this so the rendered
-# margin matches the measured column width.
+# A style's own padding, c(top, right, bottom, left) in pt, NA where unset.
+.node_padding <- function(node) {
+  vapply(
+    c(top = "top", right = "right", bottom = "bottom", left = "left"),
+    \(s) as.numeric(S7::prop(node, paste0("padding_", s))),
+    numeric(1L)
+  )
+}
+
+# Table-wide horizontal padding c(left, right) in pt: what the style of
+# the whole body sets, else the preset's `cell_padding` pair. Backends call
+# this so the rendered margin matches the measured column width.
 .resolve_cell_padding_lr <- function(cells_style, preset) {
-  s <- .first_cell_padding_sides(cells_style)
+  s <- .node_padding(.grid_default(cells_style))
   base <- .cell_padding_lr(preset)
   l <- if (is.na(s[["left"]])) base[[1L]] else s[["left"]]
   r <- if (is.na(s[["right"]])) base[[2L]] else s[["right"]]
@@ -288,6 +295,7 @@
 
   widths <- vector("list", length(vis_names))
   names(widths) <- vis_names
+  extra <- .cell_extra_padding(cells_style, vis_names, preset)
   for (nm in vis_names) {
     w <- full_cols[[nm]]@width
     widths[[nm]] <- .classify_width(
@@ -298,6 +306,19 @@
       preset,
       pad_h
     )
+    # A cell with a wider margin of its own needs a wider column only if
+    # its text plus that margin does not fit already.
+    if (identical(widths[[nm]]$kind, "auto")) {
+      for (pt in setdiff(unique(extra[, nm]), 0)) {
+        own <- .compute_col_width(
+          cells_text[extra[, nm] == pt, nm],
+          "",
+          preset,
+          pad_h + pt
+        )
+        widths[[nm]]$value <- max(widths[[nm]]$value, own)
+      }
+    }
   }
 
   resolved <- .distribute_widths(widths, available, mode = preset@width_mode)
@@ -309,6 +330,46 @@
     )
   }
   full_cols
+}
+
+# Look-up of the padding a single cell sets for itself: `f(i, col_name)`
+# gives c(top, right, bottom, left) in pt, NA on a side that follows the
+# table. A side equal to the table-wide value counts as following it.
+.own_padding <- function(cells_style, preset) {
+  none <- .node_padding(style_node())
+  if (!.is_style_grid(cells_style) || !is_preset_spec(preset)) {
+    return(function(i, col_name) none)
+  }
+  table <- .node_padding(.grid_default(cells_style))
+  table[c("left", "right")] <- .resolve_cell_padding_lr(cells_style, preset)
+  own <- lapply(attr(cells_style, "nodes"), function(node) {
+    sides <- .node_padding(node)
+    sides[!is.na(table) & sides == table] <- NA
+    sides
+  })
+  ids <- unclass(cells_style)
+  function(i, col_name) {
+    if (col_name %in% colnames(ids)) own[[ids[[i, col_name]]]] else none
+  }
+}
+
+# Points of left + right margin each cell adds to the table-wide pair, as
+# a rows x `cols` matrix (0 for a cell with no margin of its own).
+.cell_extra_padding <- function(cells_style, cols, preset) {
+  if (is.null(cells_style)) {
+    return(matrix(0, 0L, length(cols), dimnames = list(NULL, cols)))
+  }
+  base <- .resolve_cell_padding_lr(cells_style, preset)
+  by_node <- vapply(
+    attr(cells_style, "nodes"),
+    function(node) {
+      own <- .node_padding(node)[c("left", "right")]
+      sum(ifelse(is.na(own), base, own) - base)
+    },
+    numeric(1L)
+  )
+  ids <- unclass(cells_style)[, cols, drop = FALSE]
+  matrix(by_node[ids], nrow(ids), length(cols), dimnames = list(NULL, cols))
 }
 
 # Classify a raw col_spec@width value into the (kind, value)

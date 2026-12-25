@@ -267,20 +267,17 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
 
   none <- tabular:::.resolve_col_widths(spec, cells_text, labels)
 
-  pad20 <- matrix(
-    list(
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20)
-    ),
-    nrow = 2
+  padded <- style(
+    spec,
+    padding_left = 20,
+    padding_right = 20,
+    .at = cells_body()
   )
   widened <- tabular:::.resolve_col_widths(
     spec,
     cells_text,
     labels,
-    cells_style = pad20
+    cells_style = tabular:::engine_style(padded)
   )
 
   # 20pt/side vs 5.4pt default -> each auto col gains 2 * (20 - 5.4) / 72 in.
@@ -289,6 +286,20 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
     2 * (20 - 5.4) / 72,
     tolerance = 1e-9
   )
+})
+
+test_that("one padded cell widens its column only when its text needs it", {
+  spec <- tabular(data.frame(a = c("a long value", "x"), b = c("y", "z")))
+  widths <- function(spec) {
+    cols <- as_grid(spec)@metadata$cols
+    vapply(cols, \(col) col@width, numeric(1L))
+  }
+  plain <- widths(spec)
+  pad <- function(i) {
+    widths(style(spec, padding_left = 25.4, .at = cells_body(i = i, j = "a")))
+  }
+  expect_identical(pad(2), plain)
+  expect_equal(pad(1) - plain, c(a = 20 / 72, b = 0), tolerance = 1e-9)
 })
 
 test_that(".distribute_widths is no-op when sum of pinned fits", {

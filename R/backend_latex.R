@@ -86,7 +86,10 @@ backend_latex <- function(grid, file) {
     preset = meta$preset,
     pagehead_ast = meta$pagehead_ast,
     pagefoot_ast = meta$pagefoot_ast,
-    border_color_defs = .latex_border_color_definitions(meta),
+    border_color_defs = c(
+      .latex_border_color_definitions(meta),
+      .latex_fill_definitions(grid)
+    ),
     cs = meta$chrome_style %||% chrome_style()
   )
   # The body font size is set right after \begin{document} (never in the
@@ -1344,7 +1347,6 @@ backend_latex <- function(grid, file) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(rows = character(), band_hlines = character()))
   }
-  surface_node <- .chrome_surface_at(cs, "header")
   depths <- sort(unique(headers$depth))
   rows <- character(length(depths))
   band_hlines <- character()
@@ -1355,9 +1357,7 @@ backend_latex <- function(grid, file) {
   # "none"`), so the band hline directive is skipped entirely.
   band_spec <- .latex_chrome_hline_spec(cs, "header_between")
   for (k in seq_along(depths)) {
-    labels <- .band_labels_for_depth(headers, depths[[k]], col_names_visible)
-    runs <- .group_contiguous_runs(labels)
-    band <- .runs_to_band_row(runs, surface_node)
+    band <- .runs_to_band_row(.header_runs(headers, k, col_names_visible, cs))
     rows[[k]] <- band$row
     if (length(band$ranges) > 0L && nzchar(band_spec)) {
       # One hline directive PER spanner range (not comma-joined). The
@@ -1416,7 +1416,7 @@ backend_latex <- function(grid, file) {
 # pages, where `\cmidrule` is no longer a live control sequence (->
 # `! Undefined control sequence` at `\end{longtblr}`). The outer hline
 # directive is pagination-aware and survives the replay.
-.runs_to_band_row <- function(runs, surface_node = NULL) {
+.runs_to_band_row <- function(runs) {
   cells <- character()
   ranges <- list()
   cursor <- 1L
@@ -1424,23 +1424,31 @@ backend_latex <- function(grid, file) {
     span <- run$length
     start <- cursor
     end <- cursor + span - 1L
+    fill <- .latex_fill_key(run$node)
     if (is.na(run$value)) {
-      cells <- c(cells, rep("", span))
+      cells <- c(cells, rep(.latex_setcell(fill), span))
     } else {
+      halign <- .surface_halign(run$node, "center")
+
       lbl <- .latex_wrap_text_props(
         .latex_escape(run$value),
-        surface_node,
+        .without_fill(run$node),
         bold_default = TRUE
       )
       # Multi-line spanner labels wrap so the `\\` breaks the line inside
       # the (merged) cell rather than ending the band row.
-      lbl <- .latex_linebreak_wrap(lbl, halign = "center", valign = "bottom")
+      lbl <- .latex_linebreak_wrap(lbl, halign = halign, valign = "bottom")
+      letter <- .latex_halign_letter(halign)
       if (span == 1L) {
-        cells <- c(cells, lbl)
+        # A spanner over one column keeps that column's alignment unless
+        # its own style sets one.
+        own <- if (!is.na(run$node@halign)) paste0("halign=", letter)
+        cells <- c(cells, paste0(.latex_setcell(c(own, fill)), lbl))
       } else {
+        keys <- paste(c(letter, fill), collapse = ",")
         cells <- c(
           cells,
-          sprintf("\\SetCell[c=%d]{c} %s", span, lbl),
+          sprintf("\\SetCell[c=%d]{%s} %s", span, keys, lbl),
           rep("", span - 1L)
         )
       }
@@ -1449,7 +1457,7 @@ backend_latex <- function(grid, file) {
     cursor <- end + 1L
   }
   row <- paste0(
-    .latex_surface_rowsep(surface_node),
+    .latex_row_padding(lapply(runs, \(r) .node_padding(r$node))),
     paste(cells, collapse = " & "),
     " \\\\"
   )
@@ -1466,7 +1474,6 @@ backend_latex <- function(grid, file) {
   cs = NULL,
   preset = NULL
 ) {
-  surface_node <- .chrome_surface_at(cs, "header")
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
     col_names_visible,
@@ -1477,83 +1484,39 @@ backend_latex <- function(grid, file) {
       } else {
         .render_latex_inline(ast, preserve = ws_preserve)
       }
-      body <- .latex_wrap_text_props(raw, surface_node, bold_default = TRUE)
+      node <- .header_node(cs, nm)
+      body <- .latex_wrap_text_props(
+        raw,
+        .without_fill(node),
+        bold_default = TRUE
+      )
       col <- cols[[nm]]
-      # Valign cascade (HTML parity): col_spec > surface > preset, then a
-      # bottom default so a wrapped multi-line header sits flush with
-      # single-line neighbours. Always emit `valign` (the longtblr row
-      # baseline is body_valign, so the header needs its own).
-      valign <- if (
-        is_col_spec(col) &&
-          length(col@valign) == 1L &&
-          !is.na(col@valign)
-      ) {
-        col@valign
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@valign) == 1L &&
-          !is.na(surface_node@valign)
-      ) {
-        surface_node@valign
-      } else {
-        .effective_header_valign(col)
-      }
-      if (is.na(valign)) {
-        valign <- "bottom"
-      }
+      halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
+      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
       parts <- sprintf("valign=%s", .latex_valign_letter(valign))
-      is_decimal <- is_col_spec(col) &&
-        length(col@align) == 1L &&
-        !is.na(col@align) &&
-        col@align == "decimal"
-      # Chrome surface header halign (from `style(.at = cells_headers())`),
-      # honored when no per-column align is set (parity with HTML/RTF/DOCX,
-      # where col_spec align wins and the surface fills in).
-      surf_halign <- if (
-        !(is_col_spec(col) && length(col@align) == 1L && !is.na(col@align)) &&
-          is_style_node(surface_node) &&
-          length(surface_node@halign) == 1L &&
-          !is.na(surface_node@halign)
-      ) {
-        surface_node@halign
-      } else {
-        NA_character_
-      }
       if (grepl("\\\\", body, fixed = TRUE)) {
         # Multi-line header: wrap so the in-cell `\\` is a line break, not
-        # a row separator. The parbox carries the halign (decimal centres,
-        # else the column's alignment, else the surface halign); the cell
-        # keeps only valign.
-        halign <- if (is_decimal) {
-          "center"
-        } else if (
-          is_col_spec(col) && length(col@align) == 1L && !is.na(col@align)
-        ) {
-          col@align
-        } else if (!is.na(surf_halign)) {
-          surf_halign
-        } else {
-          "left"
-        }
-        body <- .latex_linebreak_wrap(body, halign = halign, valign = valign)
-      } else if (is_decimal) {
-        # Single-line decimal header centres (HTML parity); other
-        # single-line headers inherit their `Q[...]` colspec alignment.
-        parts <- paste0("halign=c,", parts)
-      } else if (!is.na(surf_halign)) {
-        # No per-column align: honor the surface header halign explicitly
-        # (single-line headers otherwise inherit the `Q[...]` colspec).
-        parts <- paste0(
-          sprintf("halign=%s,", .latex_halign_letter(surf_halign)),
-          parts
+        # a row separator. The parbox then carries the halign.
+        body <- .latex_linebreak_wrap(
+          body,
+          halign = if (is.na(halign)) "left" else halign,
+          valign = valign
         )
+      } else if (
+        !is.na(halign) && !(is_col_spec(col) && identical(col@align, halign))
+      ) {
+        # A label aligned like its column inherits that from the colspec.
+        parts <- c(paste0("halign=", .latex_halign_letter(halign)), parts)
       }
+      parts <- paste(c(parts, .latex_fill_key(node)), collapse = ",")
       sprintf("\\SetCell{%s} %s", parts, body)
     },
     character(1L)
   )
   paste0(
-    .latex_surface_rowsep(surface_node),
+    .latex_row_padding(
+      lapply(col_names_visible, \(nm) .node_padding(.header_node(cs, nm)))
+    ),
     paste(cells, collapse = " & "),
     " \\\\"
   )
@@ -1664,6 +1627,10 @@ backend_latex <- function(grid, file) {
     is_header_row,
     indent_unit
   )
+  own_padding <- .own_padding(cells_style, preset)
+  table_pad <- if (is_preset_spec(preset)) {
+    .resolve_cell_padding_lr(cells_style, preset)
+  }
   markup <- .cell_markup(
     body,
     \(x) .latex_escape_cell(x, preserve = ws_preserve),
@@ -1677,17 +1644,14 @@ backend_latex <- function(grid, file) {
       # requires (N-1) trailing `&` placeholders so the column count
       # stays consistent with the rest of the body.
       if (isTRUE(is_blank_row[[i]])) {
-        # NOTE: the blank separator carries the stripe fill on its node,
-        # but the LaTeX stripe rides `\colorbox` around the cell TEXT
-        # (see `.latex_wrap_text_props`); an empty row has no text to box,
-        # so the fill cannot ride the existing mechanism. A full-row
-        # `\SetRow{bg=}` here would render a solid bar against the text-
-        # boxed data rows (visual mismatch). Continuous blank-row striping
-        # in LaTeX waits on the broader colorbox -> cellcolor refactor;
-        # HTML / RTF / DOCX colour the blank row directly. (Group-header
-        # rows DO stripe in LaTeX: their label text rides `\colorbox`.)
+        # The blank separator carries the stripe fill on its style.
+        fill <- if (!is.null(cells_style)) {
+          .latex_fill_key(cells_style[[i, 1L]])
+        }
         return(paste0(
-          if (ncol_data == 1L) {
+          if (!is.null(fill)) {
+            paste(rep(.latex_setcell(fill), ncol_data), collapse = " & ")
+          } else if (ncol_data == 1L) {
             " "
           } else {
             paste(rep(" &", ncol_data - 1L), collapse = "")
@@ -1732,15 +1696,24 @@ backend_latex <- function(grid, file) {
             if (!is.na(host_idx)) markup[[i, host_idx]],
             bold_close
           ),
-          host_node
+          .without_fill(host_node)
         )
         label <- .latex_indent_wrap(label, header_indent_pt)
+        fill <- .latex_fill_key(host_node)
         terminator <- row_term(i)
         if (ncol_data == 1L) {
-          return(paste0("\\SetCell{halign=l} ", label, terminator))
+          return(paste0(
+            .latex_setcell(c("halign=l", fill)),
+            label,
+            terminator
+          ))
         }
         return(paste0(
-          sprintf("\\SetCell[c=%d]{l} ", ncol_data),
+          sprintf(
+            "\\SetCell[c=%d]{%s} ",
+            ncol_data,
+            paste(c("l", fill), collapse = ",")
+          ),
           label,
           paste(rep(" &", ncol_data - 1L), collapse = ""),
           terminator
@@ -1765,16 +1738,25 @@ backend_latex <- function(grid, file) {
           } else {
             style_node()
           }
-          prefix <- .latex_setcell_alignment(sn)
-          wrapped <- .latex_wrap_text_props(markup[[i, j]], sn)
-          paste0(prefix, .latex_indent_wrap(wrapped, indent_pt))
+          wrapped <- .latex_wrap_text_props(markup[[i, j]], .without_fill(sn))
+          paste0(
+            .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
+            .latex_margin_wrap(
+              .latex_indent_wrap(wrapped, indent_pt),
+              own_padding(i, nm)[c("left", "right")] - table_pad
+            )
+          )
         },
         character(1L)
+      )
+      row_pad <- .latex_row_padding(
+        lapply(col_names_vis, \(nm) own_padding(i, nm)),
+        .grid_default(cells_style)
       )
       # `\\*` (no page break after) vs `\\` is decided per row by the
       # keep-with-next mask: tabularray paginates the body natively and
       # only the glued rows (group runs, section headers) stay together.
-      paste0(paste(cells, collapse = " & "), row_term(i))
+      paste0(row_pad, paste(cells, collapse = " & "), row_term(i))
     },
     character(1L)
   )
@@ -1882,29 +1864,10 @@ backend_latex <- function(grid, file) {
   col
 }
 
-# Build a `\SetCell{halign=l/c/r,valign=t/m/b}` prefix for one body
-# cell, but only when the style_node carries explicit halign /
-# valign overrides (predicate layer). Column-level alignment is
-# carried by the colspec; emitting `\SetCell` for every cell would
-# waste source and break tabularray's per-column wrapping. Returns
-# "" when the style is silent.
-#
-# Per-side cell border emission via tabularray is deferred to
-# Phase 6's brdr() integration: tabularray's per-cell border
-# surface (`hlines={...}`/`vlines={...}` at table level keyed by
-# row/col index) does not compose with a per-cell `\SetCell{}` and
-# would require building a richer table-level border manifest.
-# Phase 5 lands the cross-cutting surface (style_node scalars,
-# resolver, DOCX/RTF/HTML emission); LaTeX gains border emission
-# in Phase 6 when the `brdr()` constructor lets the table-level
-# manifest accumulate per-cell entries cleanly.
 # Emit tabularray `rowsep=Xpt` for the table-level `rows={...}` arg.
-# After the Task 4/5 cut, body padding rides on cells_style[r,c]@padding
-# — set by `style(at = cells_body(), padding = N)` or by the lowered
-# `preset(padding = list(body = N))`. We peek at the first body cell's
-# @padding as the canonical table-wide value; backends that need a
-# scalar table-level setting (tabularray's rowsep, RTF's \trgaph,
-# Word's tcMar) follow the same pattern.
+# The value is the padding of the body as a whole (`.grid_default()`); a
+# single cell's own padding goes through `.latex_row_padding()` and
+# `.latex_margin_wrap()`.
 #
 # Returns an empty character vector when no padding override is
 # active so the longtblr arg stays minimal.
@@ -1914,7 +1877,7 @@ backend_latex <- function(grid, file) {
   # (e.g. `padding_bottom` alone) emits `abovesep` / `belowsep` so the
   # bottom padding is no longer dropped. Default cell_padding leaves both
   # NA, so the arg is omitted (tabularray's own rowsep default applies).
-  sides <- .first_cell_padding_sides(cells_style)
+  sides <- .node_padding(.grid_default(cells_style))
   pt <- sides[["top"]]
   pb <- sides[["bottom"]]
   fmt <- function(v) format(v, trim = TRUE, scientific = FALSE)
@@ -1931,36 +1894,54 @@ backend_latex <- function(grid, file) {
   out
 }
 
-# tabularray `\SetRow{abovesep=, belowsep=}` prefix from a chrome
-# surface's vertical padding, for the header band and column-label rows
-# (lets `preset(padding = list(header = c(top = , bottom = )))` reach the
-# PDF). `\SetRow` sets the keys for the row it leads. Returns "" when the
-# surface sets no top / bottom padding so the row keeps the table
-# default. Horizontal padding is column-width-driven (leftsep / rightsep)
-# and not expressed per header row.
-.latex_surface_rowsep <- function(surface_node) {
-  if (!is_style_node(surface_node)) {
-    return("")
-  }
-  parts <- character()
-  pt <- S7::prop(surface_node, "padding_top")
-  pb <- S7::prop(surface_node, "padding_bottom")
-  if (length(pt) == 1L && !is.na(pt)) {
-    parts <- c(
-      parts,
-      sprintf("abovesep=%spt", format(pt, trim = TRUE, scientific = FALSE))
+# `\SetRow{abovesep=,belowsep=}` prefix for a row in which some cell sets
+# its own vertical padding, or "" when none does. `cells` holds one
+# `.node_padding()` vector per cell.
+# ponytail: tabularray spaces whole rows, so the tallest cell sets the
+# distance and its neighbours move with it.
+.latex_row_padding <- function(cells, table = style_node()) {
+  sides <- do.call(rbind, cells)
+  base <- .node_padding(table)
+  keys <- character()
+  for (side in c("top", "bottom")) {
+    own <- sides[!is.na(sides[, side]), side]
+    if (length(own) == 0L) {
+      next
+    }
+    if (length(own) < nrow(sides)) {
+      own <- c(own, if (is.na(base[[side]])) 2 else base[[side]])
+    }
+    keys <- c(
+      keys,
+      sprintf(
+        "%s=%spt",
+        c(top = "abovesep", bottom = "belowsep")[[side]],
+        format(max(own), trim = TRUE, scientific = FALSE)
+      )
     )
   }
-  if (length(pb) == 1L && !is.na(pb)) {
-    parts <- c(
-      parts,
-      sprintf("belowsep=%spt", format(pb, trim = TRUE, scientific = FALSE))
-    )
-  }
-  if (length(parts) == 0L) {
+  if (length(keys) == 0L) {
     return("")
   }
-  sprintf("\\SetRow{%s} ", paste(parts, collapse = ","))
+  sprintf("\\SetRow{%s} ", paste(keys, collapse = ","))
+}
+
+# Extra left / right margin of one cell, on top of the table's. `extra` is
+# c(left, right) in pt. `\advance` keeps the stretch that centres text.
+.latex_margin_wrap <- function(content, extra) {
+  skips <- c("leftskip", "rightskip")
+  moved <- !is.na(extra) & extra != 0
+  if (!any(moved)) {
+    return(content)
+  }
+  sprintf(
+    "{%s %s}",
+    paste0(
+      sprintf("\\advance\\%s by %gpt\\relax", skips[moved], extra[moved]),
+      collapse = ""
+    ),
+    content
+  )
 }
 
 # Emit tabularray table-level `leftsep=Lpt, rightsep=Rpt` from the
@@ -1986,21 +1967,61 @@ backend_latex <- function(grid, file) {
 }
 
 
-.latex_setcell_alignment <- function(style) {
-  if (!is_style_node(style)) {
+# `\SetCell{...}` prefix from tabularray keys, "" without any.
+.latex_setcell <- function(keys) {
+  if (length(keys) == 0L) {
     return("")
   }
-  parts <- character()
-  if (length(style@halign) == 1L && !is.na(style@halign)) {
-    parts <- c(parts, paste0("halign=", .latex_halign_letter(style@halign)))
+  paste0("\\SetCell{", paste(keys, collapse = ","), "} ")
+}
+
+# Alignment keys a cell sets for itself; its column's come from the colspec.
+.latex_align_keys <- function(style) {
+  c(
+    if (!is.na(style@halign)) {
+      paste0("halign=", .latex_halign_letter(style@halign))
+    },
+    if (!is.na(style@valign)) {
+      paste0("valign=", .latex_valign_letter(style@valign))
+    }
+  )
+}
+
+# Cell fill as a tabularray key. `bg=` takes a colour name only, so
+# `.latex_fill_definitions()` declares one name for each fill.
+.latex_fill_key <- function(style) {
+  if (is_style_node(style) && !is.na(style@background)) {
+    paste0("bg=tabularfill", .latex_hex6(style@background))
   }
-  if (length(style@valign) == 1L && !is.na(style@valign)) {
-    parts <- c(parts, paste0("valign=", .latex_valign_letter(style@valign)))
+}
+
+# In a table cell the fill belongs to the cell, not to its text.
+.without_fill <- function(style) {
+  if (!is_style_node(style) || is.na(style@background)) {
+    return(style)
   }
-  if (length(parts) == 0L) {
-    return("")
-  }
-  paste0("\\SetCell{", paste(parts, collapse = ","), "} ")
+  S7::set_props(style, background = NA_character_)
+}
+
+# Preamble `\definecolor` lines for every cell fill in the grid.
+.latex_fill_definitions <- function(grid) {
+  grids <- c(
+    lapply(grid@pages, `[[`, "cells_style"),
+    list(grid@metadata$chrome_style$header)
+  )
+  nodes <- unlist(
+    lapply(grids, \(g) {
+      if (.is_style_grid(g)) attr(g, "nodes") else as.list(g)
+    }),
+    recursive = FALSE
+  )
+  fills <- vapply(
+    Filter(is_style_node, nodes),
+    \(node) node@background,
+    character(1L)
+  )
+  hexes <- sort(unique(toupper(sub("^#", "", fills[!is.na(fills)]))))
+  sprintf("\\definecolor{tabularfill%s}{HTML}{%s}", hexes, hexes)
 }
 
 # halign / valign letter helpers for tabularray's `\SetCell{...}`

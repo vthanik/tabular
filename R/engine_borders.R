@@ -339,85 +339,6 @@ engine_borders <- function(
   )
 }
 
-# Read the first cell carrying any non-NA per-side padding from a
-# cells_style matrix; returns a named c(top, right, bottom, left)
-# (NA where unset), or all-NA when no override exists anywhere. The
-# lowered `preset(padding = list(body = ...))` knob stamps the same
-# per-side values on every body cell, so the first non-default cell is
-# canonical; the scan skips synthetic group-header / blank rows whose
-# injected style_nodes carry default NA padding.
-.first_cell_padding_sides <- function(cells_style) {
-  out <- c(
-    top = NA_real_,
-    right = NA_real_,
-    bottom = NA_real_,
-    left = NA_real_
-  )
-  if (!is.matrix(cells_style) || length(cells_style) == 0L) {
-    return(out)
-  }
-  for (i in seq_len(nrow(cells_style))) {
-    for (j in seq_len(ncol(cells_style))) {
-      node <- cells_style[[i, j]]
-      if (!is_style_node(node)) {
-        next
-      }
-      sides <- vapply(
-        c("top", "right", "bottom", "left"),
-        function(s) {
-          v <- S7::prop(node, paste0("padding_", s))
-          if (length(v) == 1L) as.numeric(v) else NA_real_
-        },
-        numeric(1L)
-      )
-      if (!all(is.na(sides))) {
-        return(sides)
-      }
-    }
-  }
-  out
-}
-
-# Scalar table-wide padding shim used by backends that take a single
-# representative value (RTF `\trgaph`, DOCX `<w:tcMar>` horizontal,
-# LaTeX `tabcolsep`). Returns the first cell's horizontal (left)
-# padding override, NA when none is set.
-.first_cell_padding <- function(cells_style) {
-  unname(.first_cell_padding_sides(cells_style)[["left"]])
-}
-
-# Read the table-wide body text colour from a cells_style matrix, for
-# backends that emit it as one token (e.g. RTF's `\cf<idx>` body token).
-# Returns the colour SHARED by more than one cell (the uniform colour
-# stamped by the lowered `preset(colors = list(body = ...))` knob), or
-# NA when no such shared colour exists. A lone per-cell `style(color =)`
-# override must NOT become the table-wide default: it is rendered
-# per-cell by `.rtf_cell_text_props()`, so promoting it would wrongly
-# recolour every other (uncoloured) cell.
-.first_cell_color <- function(cells_style) {
-  if (!is.matrix(cells_style) || length(cells_style) == 0L) {
-    return(NA_character_)
-  }
-  seen <- character(0L)
-  for (i in seq_len(nrow(cells_style))) {
-    for (j in seq_len(ncol(cells_style))) {
-      node <- cells_style[[i, j]]
-      if (!is_style_node(node)) {
-        next
-      }
-      col <- node@color
-      if (length(col) == 1L && !is.na(col) && nzchar(col)) {
-        seen <- c(seen, as.character(col))
-      }
-    }
-  }
-  if (length(seen) == 0L) {
-    return(NA_character_)
-  }
-  counts <- table(seen)
-  if (max(counts) > 1L) names(counts)[which.max(counts)] else NA_character_
-}
-
 # Set a style_node's per-side border scalars unconditionally. Used
 # by the force-stamp helpers above; every non-NA / non-NULL field in
 # `triple` writes through to the matching `border_<side>_*` scalar.
@@ -493,8 +414,12 @@ engine_chrome_borders <- function(spec) {
   # through this cascade via `.preset_args_to_layers()` in
   # `R/preset.R` — the lowering happens at `preset()` /
   # `set_preset()` call time so `preset@style` carries the layers.
-  for (layer in .collect_chrome_layers(spec)) {
+  layers <- .collect_chrome_layers(spec)
+  for (layer in layers) {
     cs <- .apply_chrome_layer(layer = layer, cs = cs)
+  }
+  if (is_tabular_spec(spec)) {
+    cs$header <- .header_style_grid(spec, layers)
   }
   cs
 }
@@ -541,6 +466,11 @@ engine_chrome_borders <- function(spec) {
     if (!is.null(triple)) {
       cs$borders[[loc$chrome_region]] <- triple
     }
+    return(cs)
+  }
+
+  # Part of the header only: `.header_style_grid()` handles it.
+  if (identical(loc$surface, "headers") && .header_is_filtered(loc)) {
     return(cs)
   }
 

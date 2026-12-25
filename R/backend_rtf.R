@@ -1601,11 +1601,9 @@ backend_rtf <- function(grid, file) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(character())
   }
-  depths <- sort(unique(headers$depth))
-  out <- vector("list", length(depths))
-  for (k in seq_along(depths)) {
-    labels <- .band_labels_for_depth(headers, depths[[k]], col_names_vis)
-    runs <- .group_contiguous_runs(labels)
+  out <- vector("list", length(unique(headers$depth)))
+  for (k in seq_along(out)) {
+    runs <- .header_runs(headers, k, col_names_vis, cs)
     # The first (topmost) band row carries the full-width header top rule.
     out[[k]] <- .rtf_band_row(
       runs,
@@ -1677,6 +1675,23 @@ backend_rtf <- function(grid, file) {
   .rtf_chrome_border_seg(cs, "header_top", "top", "solid")
 }
 
+# Four border tokens of a header cell: its own border on a side wins over
+# the rule the header draws there.
+.rtf_header_edges <- function(node, top, bottom, colors) {
+  rule <- c(
+    top = top,
+    bottom = bottom,
+    left = "\\clbrdrl\\brdrnone",
+    right = "\\clbrdrr\\brdrnone"
+  )
+  for (side in names(rule)) {
+    if (!is.null(.effective_border(side, node))) {
+      rule[[side]] <- .rtf_border_seg(side, node, "none", colors)
+    }
+  }
+  paste(rule, collapse = "")
+}
+
 # Emit one band row on the body `\cellx` grid. Each contiguous run of
 # columns sharing a band label becomes one merged cell (`\clmgf` on the
 # run's first column, `\clmrg` on the rest) carrying the label; a
@@ -1703,29 +1718,8 @@ backend_rtf <- function(grid, file) {
   if (ncol == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
-  shading <- .rtf_cell_shading(surface_node, colors)
   top_tok <- .rtf_header_top_seg(cs, body_borders)
   bot_tok <- .rtf_chrome_border_seg(cs, "header_bottom", "bottom", "solid")
-  halign <- if (
-    is_style_node(surface_node) &&
-      length(surface_node@halign) == 1L &&
-      !is.na(surface_node@halign)
-  ) {
-    surface_node@halign
-  } else {
-    "center"
-  }
-  align_tok <- .rtf_align_token(halign)
-  bold_open <- if (
-    is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE)
-  ) {
-    ""
-  } else {
-    "{\\b "
-  }
-  bold_close <- if (identical(bold_open, "")) "" else "}"
 
   cell_defs <- character(ncol)
   cell_bodies <- character(ncol)
@@ -1733,6 +1727,11 @@ backend_rtf <- function(grid, file) {
   for (run in runs) {
     run_len <- run$length
     is_band <- !is.na(run$value)
+    node <- run$node
+    surface_props <- .rtf_chrome_text_props(node, colors, fonts)
+    align_tok <- .rtf_align_token(.surface_halign(node, "center"))
+    bold_open <- if (isFALSE(node@bold)) "" else "{\\b "
+    bold_close <- if (identical(bold_open, "")) "" else "}"
     # Top rule is the full-width header rule, emitted only on the topmost
     # header row (across band AND flanking cells). The bottom rule is the
     # band's cmidrule(lr): only band cells carry it; flanking cells stay
@@ -1740,11 +1739,9 @@ backend_rtf <- function(grid, file) {
     top_tok_i <- if (isTRUE(outer_top)) top_tok else "\\clbrdrt\\brdrnone"
     bot_tok_i <- if (is_band) bot_tok else "\\clbrdrb\\brdrnone"
     prelude <- paste0(
-      top_tok_i,
-      bot_tok_i,
-      "\\clbrdrl\\brdrnone\\clbrdrr\\brdrnone",
-      shading,
-      .rtf_cell_padding(surface_node)
+      .rtf_header_edges(node, top_tok_i, bot_tok_i, colors),
+      .rtf_cell_shading(node, colors),
+      .rtf_cell_padding(node)
     )
     label_body <- if (is_band) {
       paste0(
@@ -1834,77 +1831,28 @@ backend_rtf <- function(grid, file) {
 ) {
   cellx_lines <- character(length(col_names_vis))
   cell_bodies <- character(length(col_names_vis))
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
-  shading <- .rtf_cell_shading(surface_node, colors)
   top_tok <- if (isTRUE(outer_top)) {
     .rtf_header_top_seg(cs, body_borders)
   } else {
     "\\clbrdrt\\brdrnone"
   }
   bot_tok <- .rtf_chrome_border_seg(cs, "header_bottom", "bottom", "solid")
-  bold_open <- if (
-    is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE)
-  ) {
-    ""
-  } else {
-    "{\\b "
-  }
-  bold_close <- if (identical(bold_open, "")) "" else "}"
   for (i in seq_along(col_names_vis)) {
     nm <- col_names_vis[[i]]
     col <- cols[[nm]]
-    # Per-column alignment wins over the chrome surface default —
-    # users picking `col_spec(align = "right")` expect the header
-    # cell to follow the column. Surface halign provides the
-    # cascade default when no col_spec sets one.
-    halign <- if (
-      is_col_spec(col) &&
-        length(col@align) == 1L &&
-        !is.na(col@align)
-    ) {
-      # A decimal column's header centres over the column (TFL centroid
-      # convention, HTML parity); the body stays decimal / right-aligned.
-      if (col@align == "decimal") "center" else col@align
-    } else if (
-      is_style_node(surface_node) &&
-        length(surface_node@halign) == 1L &&
-        !is.na(surface_node@halign)
-    ) {
-      surface_node@halign
-    } else {
-      .effective_header_halign(col)
-    }
-    valign <- if (
-      is_col_spec(col) &&
-        length(col@valign) == 1L &&
-        !is.na(col@valign)
-    ) {
-      col@valign
-    } else if (
-      is_style_node(surface_node) &&
-        length(surface_node@valign) == 1L &&
-        !is.na(surface_node@valign)
-    ) {
-      surface_node@valign
-    } else {
-      .effective_header_valign(col)
-    }
-    # Header cells default to bottom valign (HTML parity) only when
-    # nothing in the cascade set one, so a wrapped multi-line header sits
-    # flush with single-line neighbours.
-    if (is.na(valign)) {
-      valign <- "bottom"
-    }
+    node <- .header_node(cs, nm)
+    surface_props <- .rtf_chrome_text_props(node, colors, fonts)
+    bold_open <- if (isFALSE(node@bold)) "" else "{\\b "
+    bold_close <- if (identical(bold_open, "")) "" else "}"
+    halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
+    # Bottom by default, so a wrapped header sits flush with its neighbours.
+    valign <- .header_label_align(cs, nm, col, "valign", "bottom")
     align_tok <- .rtf_align_token(halign)
     valign_tok <- .rtf_valign_token(valign)
     cellx_lines[[i]] <- paste0(
-      top_tok,
-      bot_tok,
-      .rtf_border_seg("left", NULL, "none"),
-      .rtf_border_seg("right", NULL, "none"),
-      shading,
-      .rtf_cell_padding(surface_node),
+      .rtf_header_edges(node, top_tok, bot_tok, colors),
+      .rtf_cell_shading(node, colors),
+      .rtf_cell_padding(node),
       valign_tok,
       sprintf("\\cellx%d", as.integer(cellx[[i]]))
     )
@@ -2199,10 +2147,8 @@ backend_rtf <- function(grid, file) {
   unlist(out, use.names = FALSE)
 }
 
-# Resolve the body row's `\trgaph<halfWidth>` value (twips). Reads
-# the representative [1,1] body cell's @padding (set by the lowered
-# `preset(padding = list(body = N))` knob or `style(at =
-# cells_body(), padding = N)`) and converts pt -> twips (1pt = 20
+# Resolve the body row's `\trgaph<halfWidth>` value (twips) from the
+# padding of the body as a whole (`.grid_default()`) and convert pt -> twips (1pt = 20
 # twips). RTF's `\trgaph` is a single symmetric gap per row, so an
 # asymmetric `cell_padding_h = c(left, right)` is rendered as its
 # average; the TOTAL (left + right) still equals what the column was
@@ -2213,22 +2159,16 @@ backend_rtf <- function(grid, file) {
   lr <- if (is_preset_spec(preset)) {
     .resolve_cell_padding_lr(cells_style, preset)
   } else {
-    p <- .first_cell_padding(cells_style)
-    if (length(p) == 1L && !is.na(p)) c(p, p) else c(5.4, 5.4)
+    p <- .node_padding(.grid_default(cells_style))[["left"]]
+    if (is.na(p)) c(5.4, 5.4) else c(p, p)
   }
   as.integer(round(mean(lr) * 20))
 }
 
-# Body cell text color token. Empty string when no body-level text
-# color is set anywhere in the cascade; otherwise `\cf<idx> ` with
-# the dynamic-table index. Reads the representative [1,1] body
-# cell's @color (set by the lowered `preset(colors = list(text = ...))`
-# knob or `style(at = cells_body(), color = ...)`); the per-cell
-# layer cascade stamps the same value on every body cell, so reading
-# any one is canonical. The colortbl index is resolved via the
-# preamble-time `.rtf_collect_colors()` lookup.
+# Colour token of the body as a whole, `\cf<idx> `, or "" when none is
+# set. A single cell's own colour comes from `.rtf_cell_text_props()`.
 .rtf_body_cf_token <- function(cells_style, colors) {
-  text_color <- .first_cell_color(cells_style)
+  text_color <- .grid_default(cells_style)@color
   if (is.na(text_color) || !nzchar(text_color)) {
     return("")
   }
@@ -2956,8 +2896,8 @@ backend_rtf <- function(grid, file) {
 .rtf_collect_colors <- function(pages, cs, preset, spans = list()) {
   # One vector per page, unlisted + deduplicated once at the end (the
   # per-cell `c(buf, ...)` accumulation was quadratic on large tables).
-  buf <- lapply(pages, function(page) {
-    cell_styles <- page$cells_style
+  grids <- c(lapply(pages, `[[`, "cells_style"), list(cs$header))
+  buf <- lapply(grids, function(cell_styles) {
     if (is.null(cell_styles)) {
       return(character())
     }
@@ -3028,8 +2968,8 @@ backend_rtf <- function(grid, file) {
   # Seed body + mono first; collect cell + surface families once and
   # dedup preserving the seed order (the per-cell `c(values, ...)` append
   # was quadratic on large tables).
-  buf <- lapply(pages, function(page) {
-    cell_styles <- page$cells_style
+  grids <- c(lapply(pages, `[[`, "cells_style"), list(cs$header))
+  buf <- lapply(grids, function(cell_styles) {
     if (is.null(cell_styles)) {
       return(character())
     }

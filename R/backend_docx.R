@@ -1465,8 +1465,7 @@ backend_docx <- function(grid, file) {
     # Toprule (chrome `header_top`) rides every cell of the topmost band
     # row across the full table width, including blank flanking cells.
     is_first_depth <- d == depths[[1L]]
-    labels <- .band_labels_for_depth(headers, d, col_names_vis)
-    runs <- .group_contiguous_runs(labels)
+    runs <- .header_runs(headers, match(d, depths), col_names_vis, cs)
     cells <- character(length(runs))
     cursor <- 1L
     for (i in seq_along(runs)) {
@@ -1489,7 +1488,9 @@ backend_docx <- function(grid, file) {
       } else {
         ""
       }
-      tc_borders <- .docx_tcborders(
+      header_surface <- run$node
+      tc_borders <- .docx_header_borders(
+        header_surface,
         top_part,
         left_part,
         bottom_part,
@@ -1502,7 +1503,6 @@ backend_docx <- function(grid, file) {
       # base left / right margins every grid cell shares (RTF parity:
       # \trgaph applies to every row); the header padding override wins
       # per side.
-      header_surface <- .chrome_surface_at(cs, "header")
       band_shd <- .docx_shd_from_style(header_surface)
       band_rpr <- .docx_rPr_from_style(header_surface, bold_default = TRUE)
       tc_mar <- .docx_tcMar_from_style(header_surface, preset)
@@ -1552,7 +1552,9 @@ backend_docx <- function(grid, file) {
           collapse = "<w:r><w:br/></w:r>"
         )
         paste0(
-          "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr>",
+          "<w:p><w:pPr>",
+          .docx_align_token(.surface_halign(header_surface, "center")),
+          "</w:pPr>",
           label_runs,
           "</w:p>"
         )
@@ -1592,18 +1594,17 @@ backend_docx <- function(grid, file) {
   bottom_border = "",
   body_borders = NULL
 ) {
-  surface_node <- .chrome_surface_at(cs, "header")
-  # Column labels are bold by default; a `style(.at = cells_headers())`
-  # override adds colour / font / size and can turn bold off.
-  hdr_rpr <- .docx_rPr_from_style(
-    surface_node,
-    preset = preset,
-    bold_default = TRUE
-  )
   cells <- vapply(
     seq_along(col_names_vis),
     function(j) {
       nm <- col_names_vis[[j]]
+      surface_node <- .header_node(cs, nm)
+      # Column labels are bold unless their style turns bold off.
+      hdr_rpr <- .docx_rPr_from_style(
+        surface_node,
+        preset = preset,
+        bold_default = TRUE
+      )
       ast <- col_labels_ast[[nm]]
       runs <- if (is_inline_ast(ast)) {
         .render_docx_inline(
@@ -1623,46 +1624,8 @@ backend_docx <- function(grid, file) {
         )
       }
       col <- cols[[nm]]
-      # Per-column halign wins; surface halign fills in.
-      halign <- if (
-        is_col_spec(col) &&
-          length(col@align) == 1L &&
-          !is.na(col@align)
-      ) {
-        # Decimal column header centres over the column (HTML parity);
-        # the body stays decimal / right-aligned.
-        if (col@align == "decimal") "center" else col@align
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@halign) == 1L &&
-          !is.na(surface_node@halign)
-      ) {
-        surface_node@halign
-      } else {
-        .effective_header_halign(col)
-      }
-      # Valign cascade mirrors RTF: col_spec > surface > preset, then a
-      # bottom default (HTML parity) when nothing set one. (Adding the
-      # surface tier also closes a prior gap where
-      # `preset(alignment = list(header_valign = ...))` was ignored here.)
-      valign <- if (
-        is_col_spec(col) &&
-          length(col@valign) == 1L &&
-          !is.na(col@valign)
-      ) {
-        col@valign
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@valign) == 1L &&
-          !is.na(surface_node@valign)
-      ) {
-        surface_node@valign
-      } else {
-        .effective_header_valign(col)
-      }
-      if (is.na(valign)) {
-        valign <- "bottom"
-      }
+      halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
+      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
       jc <- .docx_align_token(halign)
       valign_tok <- .docx_valign_token(valign)
       # Toprule rides the label row only when no band rows preceded it
@@ -1680,7 +1643,8 @@ backend_docx <- function(grid, file) {
       } else {
         ""
       }
-      tc_borders <- .docx_tcborders(
+      tc_borders <- .docx_header_borders(
+        surface_node,
         top_border,
         left_border,
         bottom_border,
@@ -3184,6 +3148,23 @@ backend_docx <- function(grid, file) {
     return("")
   }
   paste0("<w:tcBorders>", paste(sides, collapse = ""), "</w:tcBorders>")
+}
+
+# `<w:tcBorders>` of a header cell: its own border on a side wins over the
+# rule the header draws there.
+.docx_header_borders <- function(node, top, left, bottom, right) {
+  rule <- c(top = top, left = left, bottom = bottom, right = right)
+  for (side in names(rule)) {
+    own <- .effective_border(side, node)
+    if (!is.null(own)) {
+      rule[[side]] <- if (own$style == "none") {
+        ""
+      } else {
+        sprintf("<w:%s %s/>", side, .docx_border_attrs(own))
+      }
+    }
+  }
+  .docx_tcborders(rule)
 }
 
 # Outer frame edge element (`<w:left>` / `<w:right>`) for a DOCX table-

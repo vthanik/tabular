@@ -192,6 +192,175 @@ chrome_style <- function() {
   if (is_style_node(n)) n else style_node()
 }
 
+# ---------------------------------------------------------------------
+# Header cells
+# ---------------------------------------------------------------------
+#
+# `cs$header` is one style grid for the whole column header: a row for
+# each band, top first, then the column labels, and a column for each data
+# column. Layers without a filter also land on `cs$surfaces$header` and
+# `cs$borders`, which hold what applies to the header as a whole.
+
+.header_is_filtered <- function(loc) {
+  !is.null(loc$j) || !is.null(loc$level) || !is.null(loc$labels)
+}
+
+# A layer reaches a band only when it selects every visible column the
+# band covers, so half a spanner is never painted.
+.header_style_grid <- function(spec, layers) {
+  col_names <- names(spec@data)
+  headers <- engine_headers(spec)
+  depths <- sort(unique(headers$depth))
+  n_rows <- length(depths) + 1L
+  grid <- .style_grid(n_rows, length(col_names), col_names)
+  shown <- col_names[.visible_col_indices(spec, col_names)]
+  # Label columns whose alignment a filtered layer sets; those win over
+  # `col_spec(align = )`, the header as a whole does not.
+  aligned <- list(halign = character(), valign = character())
+
+  for (layer in layers) {
+    loc <- layer@location
+    if (!identical(loc$surface, "headers") || !is.null(loc$chrome_region)) {
+      next
+    }
+    filtered <- .header_is_filtered(loc)
+    # Borders of the header as a whole are drawn as its outer rules.
+    node <- if (filtered) layer@style else .without_borders(layer@style)
+    for (r in .header_layer_rows(loc, n_rows)) {
+      cols <- if (r == n_rows) {
+        .header_label_cols(loc, spec, col_names)
+      } else {
+        .header_band_cols(
+          loc,
+          headers[headers$depth == depths[[r]], , drop = FALSE],
+          col_names,
+          shown
+        )
+      }
+      grid <- .restyle(grid, r, match(cols, col_names), function(old) {
+        .merge_style_node(old, node)
+      })
+      if (filtered && r == n_rows) {
+        for (side in names(aligned)) {
+          if (!is.na(S7::prop(node, side))) {
+            aligned[[side]] <- union(aligned[[side]], cols)
+          }
+        }
+      }
+    }
+  }
+  attr(grid, "aligned") <- aligned
+  grid
+}
+
+.without_borders <- function(node) {
+  borders <- grep("^border_", .style_node_fields, value = TRUE)
+  empty <- S7::props(style_node(), borders)
+  do.call(S7::set_props, c(list(node), empty))
+}
+
+# `level` counts from the top; -1 is the column labels.
+.header_layer_rows <- function(loc, n_rows) {
+  if (is.null(loc$level)) {
+    return(seq_len(n_rows))
+  }
+  row <- if (loc$level < 0L) n_rows + 1L + loc$level else loc$level
+  intersect(row, seq_len(n_rows))
+}
+
+.header_label_cols <- function(loc, spec, col_names) {
+  cols <- col_names[.resolve_layer_cols(loc, col_names, rlang::caller_env())]
+  if (is.null(loc$labels)) {
+    return(cols)
+  }
+  label <- vapply(
+    cols,
+    function(nm) {
+      cs <- spec@cols[[nm]]
+      if (is_col_spec(cs) && length(cs@label) == 1L && !is.na(cs@label)) {
+        as.character(cs@label)
+      } else {
+        nm
+      }
+    },
+    character(1L)
+  )
+  cols[label %in% loc$labels | cols %in% loc$labels]
+}
+
+.header_band_cols <- function(loc, bands, col_names, shown) {
+  picked <- col_names[.resolve_layer_cols(
+    loc,
+    col_names,
+    rlang::caller_env()
+  )]
+  spans <- lapply(bands$span_cols, intersect, y = shown)
+  hit <- vapply(
+    seq_along(spans),
+    function(k) {
+      all(spans[[k]] %in% picked) &&
+        (is.null(loc$labels) || bands$label[[k]] %in% loc$labels)
+    },
+    logical(1L)
+  )
+  blank <- if (is.null(loc$labels)) setdiff(picked, unlist(spans))
+  c(unlist(spans[hit]), blank)
+}
+
+# Style of one header cell; `row = NULL` is the column-label row. A `cs`
+# without a header grid (built by hand) has one style for every cell.
+.header_node <- function(cs, col_name, row = NULL) {
+  grid <- if (is.list(cs)) cs$header
+  if (is.null(grid) || !(col_name %in% colnames(grid))) {
+    return(.chrome_surface_at(cs, "header"))
+  }
+  grid[[row %||% nrow(grid), col_name]]
+}
+
+# One band row as runs of equal label and equal style, left to right.
+# `value` is NA over columns without a band.
+.header_runs <- function(headers, row, col_names_vis, cs) {
+  depth <- sort(unique(headers$depth))[[row]]
+  labels <- .band_labels_for_depth(headers, depth, col_names_vis)
+  look <- rep(1L, length(col_names_vis))
+  if (is.list(cs) && !is.null(cs$header)) {
+    look <- unclass(cs$header)[row, col_names_vis]
+  }
+  runs <- rle(paste(is.na(labels), labels, look))
+  Map(
+    function(end, n) {
+      list(
+        value = labels[[end]],
+        length = n,
+        node = .header_node(cs, col_names_vis[[end]], row)
+      )
+    },
+    cumsum(runs$lengths),
+    runs$lengths
+  )
+}
+
+# Alignment of a column label (`side` is "halign" or "valign"): a style
+# aimed at this header, then the column's own, then the header as a whole,
+# then `default`. A decimal column's header is centred over it.
+.header_label_align <- function(cs, col_name, col, side, default) {
+  node <- .header_node(cs, col_name)
+  own <- S7::prop(node, side)
+  aimed <- is.list(cs) &&
+    col_name %in% attr(cs$header, "aligned")[[side]]
+  col_value <- if (side == "halign") {
+    .effective_header_halign(col)
+  } else {
+    .effective_header_valign(col)
+  }
+  for (value in list(if (aimed) own, col_value, own)) {
+    if (length(value) == 1L && !is.na(value)) {
+      return(value)
+    }
+  }
+  default
+}
+
 # Halign / valign for a chrome surface: an explicit style-node value
 # wins, else the backend's baked default for that surface (NA when the
 # backend's markup layer supplies the default itself, e.g. HTML CSS).

@@ -893,18 +893,20 @@ backend_typst <- function(grid, file) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(lines = character(), n_rows = 0L))
   }
-  surface_node <- .chrome_surface_at(cs, "header")
   band_stroke <- .typst_chrome_stroke(cs, "header_between")
   depths <- sort(unique(headers$depth))
   lines <- character()
   for (k in seq_along(depths)) {
-    labels <- .band_labels_for_depth(headers, depths[[k]], col_names_visible)
-    runs <- .group_contiguous_runs(labels)
+    runs <- .header_runs(headers, k, col_names_visible, cs)
     cells <- character()
     for (run in runs) {
       span <- run$length
+      surface_node <- run$node
+      fill <- .typst_fill(surface_node)
+      stroke <- .typst_cell_stroke(surface_node)
       if (is.na(run$value)) {
-        cells <- c(cells, rep("[]", span))
+        blank <- .typst_cell("", fill = fill, stroke = stroke)
+        cells <- c(cells, rep(blank, span))
         next
       }
       lbl <- .typst_wrap_text_props(
@@ -912,21 +914,30 @@ backend_typst <- function(grid, file) {
         surface_node,
         bold_default = TRUE
       )
-      content <- sprintf("#align(center + bottom)[%s]", lbl)
-      inset <- NULL
+      align <- paste(
+        .typst_halign(.surface_halign(surface_node, "center")),
+        "+ bottom"
+      )
+      content <- sprintf("#align(%s)[%s]", align, lbl)
+      inset <- .typst_cell_inset(surface_node)
       if (!is.null(band_stroke)) {
         content <- paste0(
           content,
           sprintf(" #line(length: 100%%, stroke: %s)", band_stroke)
         )
-        inset <- "(bottom: 0pt)"
+        inset <- .typst_cell_inset(S7::set_props(
+          surface_node,
+          padding_bottom = 0
+        ))
       }
       cells <- c(
         cells,
         .typst_cell(
           content,
           colspan = if (span > 1L) span else NULL,
-          align = "center + bottom",
+          align = align,
+          fill = fill,
+          stroke = stroke,
           inset = inset
         )
       )
@@ -953,11 +964,11 @@ backend_typst <- function(grid, file) {
   preset = NULL,
   row_lead = ""
 ) {
-  surface_node <- .chrome_surface_at(cs, "header")
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
     col_names_visible,
     function(nm) {
+      surface_node <- .header_node(cs, nm)
       ast <- col_labels_ast[[nm]]
       raw <- if (is.null(ast)) {
         .typst_escape(nm)
@@ -966,45 +977,8 @@ backend_typst <- function(grid, file) {
       }
       body <- .typst_wrap_text_props(raw, surface_node, bold_default = TRUE)
       col <- cols[[nm]]
-      valign <- if (
-        is_col_spec(col) &&
-          length(col@valign) == 1L &&
-          !is.na(col@valign)
-      ) {
-        col@valign
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@valign) == 1L &&
-          !is.na(surface_node@valign)
-      ) {
-        surface_node@valign
-      } else {
-        .effective_header_valign(col)
-      }
-      if (is.na(valign)) {
-        valign <- "bottom"
-      }
-      col_align <- if (
-        is_col_spec(col) && length(col@align) == 1L && !is.na(col@align)
-      ) {
-        col@align
-      } else {
-        NA_character_
-      }
-      halign <- if (identical(col_align, "decimal")) {
-        # Decimal headers centre over the NBSP-padded block (HTML parity).
-        "center"
-      } else if (!is.na(col_align)) {
-        col_align
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@halign) == 1L &&
-          !is.na(surface_node@halign)
-      ) {
-        surface_node@halign
-      } else {
-        "left"
-      }
+      halign <- .header_label_align(cs, nm, col, "halign", "left")
+      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
       # Background and padding from the header surface node ride the
       # CELL (fill / partial inset), matching the band spanner cells —
       # the label row previously dropped both, making the header
@@ -1013,6 +987,7 @@ backend_typst <- function(grid, file) {
         body,
         align = paste(.typst_halign(halign), "+", .typst_valign(valign)),
         fill = .typst_fill(surface_node),
+        stroke = .typst_cell_stroke(surface_node),
         inset = .typst_cell_inset(surface_node)
       )
     },
@@ -1148,7 +1123,11 @@ backend_typst <- function(grid, file) {
   body_font_pt <- if (is_preset_spec(preset)) preset@font_size else NA_real_
   # Decimal-pad lowering: base horizontal inset + the width of one
   # U+00A0 pad unit in pt, for `.typst_split_edge_pad()` cells.
-  pad_lr <- .resolve_cell_padding_lr(cells_style, preset)
+  pad_lr <- stats::setNames(
+    .resolve_cell_padding_lr(cells_style, preset),
+    c("left", "right")
+  )
+  own_padding <- .own_padding(cells_style, preset)
   pad_unit_pt <- if (!is.null(body_afm) && is.finite(body_font_pt)) {
     .text_width_em(.nbsp, body_afm) / 1000 * body_font_pt
   } else {
@@ -1207,13 +1186,16 @@ backend_typst <- function(grid, file) {
       seq_len(ncol_data),
       function(j) {
         raw <- cells_text[i, j]
+        nm <- col_names_vis[[j]]
+        own <- own_padding(i, nm)[c("left", "right", "top", "bottom")]
         # The engine's fit decision, re-derived with the SAME AFM
         # machinery that sized the column — measured on the original
         # text (indent spaces still baked, matching what
         # `.compute_col_width` saw).
         no_wrap <- .typst_cell_fits(
           raw,
-          content_pt[[j]],
+          content_pt[[j]] -
+            sum((own - pad_lr[names(own)])[1:2], na.rm = TRUE),
           body_afm,
           body_font_pt
         )
@@ -1233,27 +1215,18 @@ backend_typst <- function(grid, file) {
         # lowered to extra per-cell inset instead. Interior NBSP becomes
         # the `~` shorthand inside `.typst_escape_cell()`.
         pad <- .typst_split_edge_pad(raw)
-        pad_inset <- NULL
+        inset <- own
         if ((pad$lead > 0L || pad$trail > 0L) && is.finite(pad_unit_pt)) {
           raw <- pad$body
           if (!is.null(rich)) {
             rich <- .ast_trim(rich, pad$lead, pad$trail)
           }
           sides <- c(
-            if (pad$lead > 0L) {
-              sprintf(
-                "left: %spt",
-                .typst_num(pad_lr[[1L]] + pad$lead * pad_unit_pt)
-              )
-            },
-            if (pad$trail > 0L) {
-              sprintf(
-                "right: %spt",
-                .typst_num(pad_lr[[2L]] + pad$trail * pad_unit_pt)
-              )
-            }
+            left = if (pad$lead > 0L) pad$lead * pad_unit_pt,
+            right = if (pad$trail > 0L) pad$trail * pad_unit_pt
           )
-          pad_inset <- sprintf("(%s)", paste(sides, collapse = ", "))
+          from <- ifelse(is.na(own), pad_lr[names(own)], own)
+          inset[names(sides)] <- from[names(sides)] + sides
         }
         # The engine sized the column so a `no_wrap` cell fits on ONE line;
         # non-breaking spaces (same advance width) remove every break
@@ -1272,7 +1245,6 @@ backend_typst <- function(grid, file) {
           }
           .render_typst_inline(rich, preserve = ws_preserve)
         }
-        nm <- col_names_vis[[j]]
         sn <- if (is.character(nm) && !is.na(nm)) {
           .cell_style_at(cells_style, i, nm)
         } else {
@@ -1285,7 +1257,7 @@ backend_typst <- function(grid, file) {
           align = .typst_cell_align(sn),
           fill = .typst_fill(sn),
           stroke = .typst_cell_stroke(sn),
-          inset = pad_inset
+          inset = .typst_inset(inset)
         )
       },
       character(1L)
@@ -1508,21 +1480,16 @@ backend_typst <- function(grid, file) {
   if (!is_style_node(style)) {
     return(NULL)
   }
-  vals <- c(
-    top = style@padding_top,
-    right = style@padding_right,
-    bottom = style@padding_bottom,
-    left = style@padding_left
-  )
-  set <- !is.na(vals)
-  if (!any(set)) {
+  .typst_inset(.node_padding(style))
+}
+
+# `inset:` dict from sides in pt; NULL when all are NA.
+.typst_inset <- function(sides) {
+  sides <- sides[!is.na(sides)]
+  if (length(sides) == 0L) {
     return(NULL)
   }
-  parts <- vapply(
-    which(set),
-    function(i) sprintf("%s: %spt", names(vals)[[i]], .typst_num(vals[[i]])),
-    character(1L)
-  )
+  parts <- sprintf("%s: %spt", names(sides), vapply(sides, .typst_num, ""))
   sprintf("(%s)", paste(parts, collapse = ", "))
 }
 
@@ -1712,7 +1679,7 @@ backend_typst <- function(grid, file) {
     return(character())
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
-  sides <- .first_cell_padding_sides(cells_style)
+  sides <- .node_padding(.grid_default(cells_style))
   top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
   bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
   sprintf(

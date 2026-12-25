@@ -7,7 +7,12 @@
 #
 # `dim()`, `nrow()` and `colnames()` work as on any matrix. `x[[i, j]]`
 # returns the cell's style_node, so readers need not know about ids.
-# Id 1 is always the default (all-NA) node.
+# Id 1 is always the empty (all-NA) node.
+#
+# The "default" attribute is the look asked for on the body as a whole, by
+# `preset()` or by a `style()` layer without a row or column filter. The
+# writers take table-wide settings (row spacing, cell margins, the body
+# colour) from it, never from what single cells happen to hold.
 
 .style_grid <- function(nrow, ncol, col_names = NULL) {
   structure(
@@ -16,6 +21,9 @@
     class = "style_grid"
   )
 }
+
+# Table-wide body style of a grid; the empty node when none was set.
+.grid_default <- function(x) attr(x, "default") %||% style_node()
 
 .grid_dimnames <- function(col_names) {
   if (is.null(col_names)) NULL else list(NULL, col_names)
@@ -80,12 +88,13 @@
 `[.style_grid` <- function(x, ...) {
   nodes <- attr(x, "nodes")
   ids <- unclass(x)
-  attr(ids, "nodes") <- NULL
+  default <- attr(x, "default")
+  attributes(ids) <- attributes(ids)[c("dim", "dimnames")]
   ids <- ids[...]
   if (is.null(dim(ids))) {
     return(stats::setNames(nodes[ids], names(ids)))
   }
-  structure(ids, nodes = nodes, class = "style_grid")
+  structure(ids, nodes = nodes, default = default, class = "style_grid")
 }
 
 #' @export
@@ -102,8 +111,8 @@ rbind.style_grid <- function(..., deparse.level = 1) {
   ))
   ids <- Map(
     function(p, n) {
-      attr(p, "nodes") <- NULL
-      unclass(p) + n
+      attributes(p) <- attributes(p)[c("dim", "dimnames")]
+      p + n
     },
     parts,
     before[seq_along(parts)]
@@ -111,6 +120,8 @@ rbind.style_grid <- function(..., deparse.level = 1) {
   structure(
     do.call(rbind, ids),
     nodes = unlist(lapply(parts, attr, "nodes"), recursive = FALSE),
+    # Pieces of one table share a default; padding rows carry none.
+    default = Reduce(`%||%`, lapply(parts, attr, "default")),
     class = "style_grid"
   )
 }

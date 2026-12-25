@@ -349,13 +349,17 @@ as_grid <- function(.spec) {
     base_headers <- engine_headers(spec)
   }
 
+  # One look for the header in every subgroup, resolved before `(N = x)`
+  # joins the labels that `cells_headers(labels = )` matches.
+  chrome <- engine_chrome_borders(spec)
   sub_grids <- lapply(groups, function(g) {
     .resolve_single_to_grid(
       g$spec,
       format = format,
       call = call,
       runtime = g$runtime,
-      registry = registry
+      registry = registry,
+      chrome = chrome
     )
   })
 
@@ -378,7 +382,8 @@ as_grid <- function(.spec) {
   format,
   call,
   runtime,
-  registry = NULL
+  registry = NULL,
+  chrome = NULL
 ) {
   spec <- engine_sort(spec)
 
@@ -406,7 +411,7 @@ as_grid <- function(.spec) {
   # Chrome regions (header_*, subgroup_*, footer_*, pagehead_bottom,
   # pagefoot_top) live outside the body-cell matrix; populate the
   # parallel sidecar from the lowered cells_*() chrome layers.
-  chrome_style_mat <- engine_chrome_borders(spec)
+  chrome_style_mat <- chrome %||% engine_chrome_borders(spec)
   fmt <- engine_format(spec)
 
   # Footnotes — AST surfaces (column labels / titles) get a native
@@ -1622,7 +1627,7 @@ as_grid <- function(.spec) {
   if (length(size) != 1L || !is.finite(size)) {
     size <- 10
   }
-  sides <- .first_cell_padding_sides(cells_style)
+  sides <- .node_padding(.grid_default(cells_style))
   top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
   bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
   size * .tabular_baseline_ratio + top + bottom
