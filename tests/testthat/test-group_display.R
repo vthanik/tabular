@@ -1682,25 +1682,33 @@ test_that("section renders an all-singleton table flush-left with no headers", {
   expect_false(any(p$is_header_row))
 })
 
-test_that("a collapsed singleton uses the GROUP value as its row label", {
-  df <- data.frame(
-    grp = c("AE", "AE", "DEATH"),
-    label = c("Headache", "Nausea", "Mortality"),
-    Total = c("10", "5", "3"),
-    stringsAsFactors = FALSE
-  )
-  spec <- tabular(df) |>
-    cols(
-      grp = col_spec(),
-      label = col_spec(align = "left"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "grp")
-  out <- withr::local_tempfile(fileext = ".md")
-  emit(spec, out)
-  md <- paste(readLines(out), collapse = "\n")
-  expect_true(grepl("DEATH", md, fixed = TRUE))
-  expect_false(grepl("Mortality", md, fixed = TRUE))
+test_that("a one-row group merges only when no label is lost", {
+  shown <- function(label) {
+    df <- data.frame(
+      grp = c("Cardiac", "Cardiac", "Nervous"),
+      label = c("Palpitations", "Tachycardia", label),
+      Total = c("10", "5", "3")
+    )
+    p <- as_grid(tabular(df) |> group_rows(by = "grp"))@pages[[1L]]
+    last <- which(p$is_blank_row)
+    list(
+      text = unname(p$cells_text[-seq_len(last), "label"]),
+      header = p$is_header_row[-seq_len(last)],
+      total = unname(p$cells_text[nrow(p$cells_text), "Total"])
+    )
+  }
+  # The row has a name of its own: heading, then the row under it.
+  own <- shown("Headache")
+  expect_identical(own$text, c("Nervous", "  Headache"))
+  expect_identical(own$header, c(TRUE, FALSE))
+  expect_identical(own$total, "3")
+  # The same name, blanks aside, or no name at all: one line.
+  for (label in c("Nervous", " Nervous\u00a0", "", NA)) {
+    one <- shown(label)
+    expect_identical(one$text, "Nervous", info = label)
+    expect_identical(one$header, FALSE, info = label)
+    expect_identical(one$total, "3", info = label)
+  }
 })
 
 test_that("multi-band section leaves a single-member inner run as a header", {

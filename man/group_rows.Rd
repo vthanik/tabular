@@ -26,6 +26,8 @@ every key:
 \item \code{"section"} (default) — each unique value emits a section
 header row spanning the visible columns; the key column is
 hidden from the body. The canonical submission shape.
+A group of one row prints on a single line when the row's own
+label is the same as the group's, or empty.
 \item \code{"collapse"} — the key column stays visible; repeated values
 are suppressed so only the first row of each run shows the
 label. The classic listing shape.

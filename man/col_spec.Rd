@@ -367,7 +367,6 @@ tabular(
 # rather than a literal "NA". `valign = "top"` keeps the multi-
 # line cell text aligned to the top.
 tabular(cdisc_eff_estimates, titles = "Treatment-effect estimates by model") |>
-  group_rows(by = "model") |>
   cols(
     model    = col_spec(label = "Model", valign = "top"),
     estimate = col_spec(label = "Estimate", align = "decimal", format = "\%.2f"),

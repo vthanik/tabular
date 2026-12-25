@@ -291,15 +291,13 @@ engine_group_display <- function(
         depth = b - 1L
       )
     }
-    # Single-member singleton (single `section` band only). A run of
-    # length 1 needs no section header: the lone member renders as one
-    # flush-left row whose host label IS the group value (no injected
-    # header, no auto-indent), still carrying any `cells_group_headers()`
-    # styling via the provenance stamped into `singleton_meta`. An empty /
-    # NA group value (a blank that would otherwise print an empty bold
-    # header) is treated the same way EXCEPT its host label is left as the
-    # member's own text (overwriting with the blank value would erase it),
-    # and it carries no provenance (nothing to style).
+    # One-row groups (single `section` band only). When the row's own label
+    # says the same as the group, or nothing, heading and row merge into one
+    # flush-left row that shows the group label and keeps any
+    # `cells_group_headers()` styling through `singleton_meta`. A row with
+    # another label gets a heading like any group, so no text is lost.
+    # An empty / NA group value prints no heading: its rows stay flush left
+    # with their own labels.
     #
     # ponytail: single-band only; extend to per-band masks if a real
     # nested two-`section` case appears.
@@ -313,9 +311,12 @@ engine_group_display <- function(
       is_start <- c(TRUE, diff(run_ids) != 0L)
       empty_val <- is.na(gv) | !nzchar(trimws(gv))
 
-      header_start <- is_start & run_len >= 2L & !empty_val
-      indent_rows <- run_len >= 2L & !empty_val
-      singleton_rows <- run_len == 1L & !empty_val
+      own <- if (is.na(host_col)) "" else cells_text[, host_col]
+      plain <- function(x) trimws(x, whitespace = "[\\h\\v]")
+      same <- is.na(own) | plain(own) %in% "" | plain(own) == plain(gv)
+      singleton_rows <- run_len == 1L & !empty_val & same
+      indent_rows <- !singleton_rows & !empty_val
+      header_start <- is_start & indent_rows
 
       bands[[1L]]$transitions <- which(header_start)
 
