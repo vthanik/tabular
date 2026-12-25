@@ -14,6 +14,8 @@
 
 * `col_spec(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
+* `col_spec(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
+
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.

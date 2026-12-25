@@ -106,14 +106,12 @@
     last <- at[[length(at)]]
     lead <- new[seq_len(first - 1L)]
     trail <- new[seq_len(length(new) - last) + last]
-    # An inserted character joins the run of the character after it.
-    owner <- leaf_of[
-      findInterval(
-        seq(first, last) - 1L,
-        at
-      ) +
-        1L
-    ]
+    # An inserted character joins the run of the character after it, or
+    # of the one before it at the end of a line: a line break holds no text.
+    after <- findInterval(seq(first, last) - 1L, at) + 1L
+    padding <- !seq(first, last) %in% at
+    ends_line <- padding & new[at[after]] == "\n" & after > 1L
+    owner <- leaf_of[after - ends_line]
     runs <- .set_leaf_text(
       runs,
       vapply(

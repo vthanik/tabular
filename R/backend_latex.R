@@ -1691,9 +1691,19 @@ backend_latex <- function(grid, file) {
 # so non-style cells inherit the cascade default for vertical
 # alignment without per-cell emission.
 # Braces round a cell's lines. Without them a `\\` would end the table row,
-# not the line.
+# not the line. TeX drops the spaces at either side of a break, decimal
+# padding included, unless an empty box stands between them.
 .latex_brace_lines <- function(content) {
   if (grepl("\\\\", content, fixed = TRUE)) {
+    if (grepl("~", content, fixed = TRUE)) {
+      content <- gsub(
+        " \\\\{} ",
+        "\\mbox{}\\\\{}\\mbox{}",
+        content,
+        fixed = TRUE
+      )
+      content <- paste0("\\mbox{}", content, "\\mbox{}")
+    }
     paste0("{", content, "}")
   } else {
     content

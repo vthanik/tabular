@@ -350,3 +350,20 @@ test_that("Typst breaks no short word in titles, notes, banners and bands", {
   expect_match(typ, "#box[a\\/b]", fixed = TRUE)
   expect_match(typ, "#box[#counter(page).display()\\-A]", fixed = TRUE)
 })
+
+test_that("padding before a line break stays in a styled cell", {
+  nb <- "\u00a0"
+  ast <- tabular:::.parse_inline(html("<b>22.5</b><br>3.75"))
+  woven <- tabular:::.ast_weave(ast, paste0("22.5", nb, "\n", nb, "3.75"))
+  expect_identical(
+    paste(tabular:::.leaf_text(woven@runs), collapse = ""),
+    paste0("22.5", nb, "\n", nb, "3.75")
+  )
+  # An empty first line has no text before its break to hold the padding.
+  ast <- tabular:::.parse_inline(html("<b>1</b><br><br>2"))
+  woven <- tabular:::.ast_weave(ast, paste0("1\n", nb, "\n2"))
+  expect_identical(
+    paste(tabular:::.leaf_text(woven@runs), collapse = ""),
+    "1\n\n2"
+  )
+})

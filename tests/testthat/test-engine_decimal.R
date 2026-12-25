@@ -1541,3 +1541,49 @@ test_that("scientific-notation cells pass through decimal alignment uncorrupted 
   expect_equal(length(norm), 2L)
   expect_true(any(grepl("(85.4)", norm, fixed = TRUE)))
 })
+
+test_that("each line of a decimal cell is aligned as a value of its own", {
+  p <- "\u00a0"
+  align <- tabular:::.align_decimal_column
+  expect_identical(
+    align(c("1.0", "12.0\n3.25", NA, ""), pad = p),
+    c(
+      paste0(p, "1.0", p),
+      paste0("12.0", p, "\n", p, "3.25"),
+      NA,
+      strrep(p, 5L)
+    )
+  )
+  # Sections stay with their row, and an empty line stays a line.
+  expect_identical(
+    align(c("1.0\n\n2.25", "10"), sections = c(1L, 2L), pad = p),
+    c(
+      paste0(p, "1.0", p, "\n", strrep(p, 5L), "\n", p, "2.25"),
+      "10\u00a0\u00a0\u00a0"
+    )
+  )
+})
+
+test_that("the decimal points of a cell's lines meet in the PDF", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  spec <- tabular(data.frame(
+    a = c("x", "y", "z"),
+    v = c("1.0", "22.5\n3.75\n4", "5.5\n666.0")
+  )) |>
+    cols(v = col_spec(label = "V", align = "decimal"))
+  check <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    w <- pdftools::pdf_data(f)[[1L]]
+    w <- w[grepl("^[0-9.]+$", w$text), ]
+    expect_setequal(w$text, c("1.0", "22.5", "3.75", "4", "5.5", "666.0"))
+    # Courier New at 10pt: 6.001pt a character.
+    units <- w$x + nchar(sub("[.].*", "", w$text)) * 6.001
+    expect_lte(diff(range(units)), 1.1)
+  }
+  if (nzchar(Sys.which("xelatex"))) {
+    check("latex")
+  }
+  if (!is.null(tabular:::.typst_bin())) check("typst")
+})

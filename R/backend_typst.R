@@ -1272,7 +1272,15 @@ backend_typst <- function(grid, file) {
         # the `~` shorthand inside `.typst_escape_cell()`.
         pad <- .typst_split_edge_pad(raw)
         inset <- own
-        if ((pad$lead > 0L || pad$trail > 0L) && is.finite(pad_unit_pt)) {
+        # Typst drops the spaces at either end of a line. A cell with
+        # several lines keeps its padding behind empty boxes instead.
+        lines_padded <- grepl("\n", raw, fixed = TRUE) &&
+          grepl(.nbsp, raw, fixed = TRUE)
+        if (
+          !lines_padded &&
+            (pad$lead > 0L || pad$trail > 0L) &&
+            is.finite(pad_unit_pt)
+        ) {
           raw <- pad$body
           if (!is.null(rich)) {
             rich <- .ast_trim(rich, pad$lead, pad$trail)
@@ -1307,6 +1315,10 @@ backend_typst <- function(grid, file) {
         }
         if (no_wrap) {
           text <- .typst_box_words(text)
+        }
+        if (lines_padded) {
+          text <- gsub(" \\ ", "#box[] \\ #box[]", text, fixed = TRUE)
+          text <- paste0("#box[]", text, "#box[]")
         }
         sn <- cell$node
         wrapped <- .typst_wrap_text_props(text, sn)

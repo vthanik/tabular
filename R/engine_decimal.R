@@ -346,6 +346,27 @@ engine_decimal <- function(
     return(values)
   }
 
+  # Every line of a cell is a value of its own: align them all as one
+  # longer column, then join each cell's lines again.
+  if (any(grepl("\n", values, fixed = TRUE))) {
+    # The added newline keeps an empty last line, which strsplit() drops.
+    lines <- strsplit(gsub("\r\n", "\n", paste0(values, "\n")), "\n", TRUE)
+    lines[is.na(values)] <- NA_character_
+    row <- rep(seq_len(n), lengths(lines))
+    out <- .align_decimal_column(
+      unlist(lines),
+      sections = sections[row],
+      not_considered = not_considered,
+      pad = pad,
+      edge_trim = edge_trim,
+      measure = measure
+    )
+    out <- vapply(split(out, row), paste, character(1L), collapse = "\n")
+    out <- unname(out)
+    out[is.na(values)] <- NA_character_
+    return(out)
+  }
+
   # Preserve NA positions; they round-trip unchanged.
   na_mask <- is.na(values)
 
