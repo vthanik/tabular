@@ -48,10 +48,7 @@ spec <- tabular(
     "ITT Population"
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
+  cols(label = c(variable = "", stat_label = "")) |>
   group_rows(by = "variable")
 
 spec

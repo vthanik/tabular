@@ -73,16 +73,17 @@
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' tabular(cdisc_saf_aesocpt) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, big_n = n) |>
 #'   footnote(
 #'     "Safety population: all randomised subjects who took study drug.",
 #'     .at = cells_headers(j = "Total")
@@ -95,16 +96,16 @@
 #' # one marker and one line; the marker lands on each matching cell.
 #' tabular(cdisc_saf_aesocpt) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo"),
-#'     drug_50  = col_spec(label = "Drug 50"),
-#'     drug_100 = col_spec(label = "Drug 100"),
-#'     Total    = col_spec(label = "Total")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   footnote(
 #'     md("Includes events of *any* severity."),
 #'     .at = cells_body(where = n_total >= 50, j = "label"),

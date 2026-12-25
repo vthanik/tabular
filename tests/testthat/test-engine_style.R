@@ -315,7 +315,7 @@ test_that("a footnote on a row number marks that input row only", {
 
 test_that("cells_group_headers(where = ) sees the whole table", {
   s <- rownum_spec() |>
-    cols(sex = col_spec(visible = TRUE)) |>
+    cols(sex, visible = TRUE) |>
     group_rows(by = "sex") |>
     sort_rows(by = c("sex", "n"), descending = c(TRUE, FALSE)) |>
     style(italic = TRUE, .at = cells_group_headers(where = n == min(n)))

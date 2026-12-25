@@ -21,14 +21,17 @@ combined_spec <- function() {
     footnotes = "All knobs flow through."
   ) |>
     cols(
-      arm = col_spec(label = "Arm"),
-      cohort = col_spec(label = "Cohort"),
-      n = col_spec(label = "N"),
-      placebo = col_spec(label = "Placebo", align = "decimal"),
-      drug_50 = col_spec(label = "Drug 50", align = "decimal"),
-      drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-      helper_sort = col_spec(visible = FALSE)
+      label = c(
+        arm = "Arm",
+        cohort = "Cohort",
+        n = "N",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100), align = "decimal") |>
+    cols(helper_sort, visible = FALSE) |>
     group_rows(by = c("arm", "cohort")) |>
     headers("Arms" = c("placebo", "drug_50", "drug_100")) |>
     sort_rows(by = c("arm", "helper_sort")) |>
@@ -133,14 +136,8 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
     titles = c("Table 14.1.1", "Demographics"),
     footnotes = md("Source: **ADSL**.")
   ) |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(

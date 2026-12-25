@@ -254,7 +254,7 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
   # render. `.resolve_col_widths` reads the resolved cells_style padding so
   # auto widths track the rendered cell margin.
   spec <- tabular(data.frame(grp = c("A", "B"), n = c("10", "20"))) |>
-    cols(grp = col_spec(width = "auto"), n = col_spec(width = "auto"))
+    cols(c(grp, n), width = "auto")
   cells_text <- matrix(
     c("A", "B", "10", "20"),
     nrow = 2,
@@ -423,10 +423,7 @@ test_that("a header cell with its own margin widens its column only", {
     vapply(as_grid(spec)@metadata$cols, \(x) x@width, numeric(1L))
   }
   spec <- tabular(data.frame(aa = "1", bb = "2")) |>
-    cols(
-      aa = col_spec(label = "Heading"),
-      bb = col_spec(label = "Heading")
-    )
+    cols(label = c(aa = "Heading", bb = "Heading"))
   padded <- style(spec, padding_left = 20, .at = cells_headers(j = "aa"))
   gain <- width_of(padded) - width_of(spec)
   expect_equal(gain[["aa"]], (20 - 5.4) / 72, tolerance = 1e-6)
@@ -436,7 +433,7 @@ test_that("a header cell with its own margin widens its column only", {
 test_that("a column is measured in the font its cells and header are set in", {
   width <- function(...) {
     spec <- tabular(data.frame(a = c("wide text here", "x"))) |>
-      cols(a = col_spec(label = "A")) |>
+      cols(a, label = "A") |>
       style(...)
     as_grid(spec)@metadata$cols$a@width - 10.8 / 72
   }
@@ -472,7 +469,7 @@ test_that("the columns under a spanner hold its longest word", {
   expect_equal(got[["a"]], got[["b"]])
   expect_equal(got[["c"]], (5 * 6 + 10.8) / 72, tolerance = 1e-6)
   # A width that was asked for stays.
-  got <- widths(spec |> cols(a = col_spec(width = 0.3)))
+  got <- widths(spec |> cols(a, width = 0.3))
   expect_equal(got[["a"]], 0.3)
   expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
   # A spanner that fits changes nothing.

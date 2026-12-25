@@ -116,7 +116,7 @@ test_that("as_grid() honours sort_rows() before formatting", {
 
 test_that("as_grid() applies col_spec decimal alignment", {
   d <- data.frame(x = c("1.5", "10.25", "100.125"))
-  spec <- tabular(d) |> cols(x = col_spec(align = "decimal"))
+  spec <- tabular(d) |> cols(x, align = "decimal")
   g <- as_grid(spec)
   out <- g@pages[[1L]]$cells_text[, "x"]
   # Every cell must end at the same column position after alignment.
@@ -136,11 +136,7 @@ test_that("as_grid() sections decimal columns on group_skip so n_pct stays tight
     arm = c("75.2 (8.59)", "76.0", "14 (16.3)", "72 (83.7)")
   )
   spec <- tabular(d) |>
-    cols(
-      variable = col_spec(),
-      stat = col_spec(),
-      arm = col_spec(align = "decimal")
-    ) |>
+    cols(arm, align = "decimal") |>
     group_rows(by = "variable")
   g <- as_grid(spec)
   out <- g@pages[[1L]]$cells_text[, "arm"]
@@ -200,7 +196,6 @@ test_that("as_grid() splits across pages when pagination forces it", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L, paper_size = "letter", orientation = "portrait")
@@ -247,14 +242,8 @@ test_that("stripe never overwrites an explicit per-cell background", {
 
 test_that("stripe fills synthesised group-header + blank rows (look-ahead parity)", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff"))
   page <- as_grid(spec)@pages[[1L]]
@@ -283,14 +272,8 @@ test_that("stripe fills synthesised group-header + blank rows (look-ahead parity
 
 test_that("explicit cells_group_headers(background=) beats the stripe fill", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff")) |>
     style(background = "#abcdef", .at = cells_group_headers())
@@ -367,11 +350,7 @@ mk_band_spec <- function() {
     placebo = c("1", "2", "3", "4")
   )
   tabular(d) |>
-    cols(
-      label = col_spec(label = "PT"),
-      soc = col_spec(),
-      placebo = col_spec(label = "Placebo")
-    ) |>
+    cols(label = c(label = "PT", placebo = "Placebo")) |>
     group_rows(by = "soc")
 }
 
@@ -495,14 +474,9 @@ mk_affix_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(d) |>
-    cols(
-      grp = col_spec(
-        label = "C",
-        align = "left"
-      ),
-      stat = col_spec(label = "Stat", align = "left"),
-      a = col_spec(label = "A", align = "right")
-    ) |>
+    cols(label = c(grp = "C", stat = "Stat", a = "A")) |>
+    cols(c(grp, stat), align = "left") |>
+    cols(a, align = "right") |>
     group_rows(by = "grp", display = "collapse", skip = "grp") |>
     style(pretext = "PFX ", .at = cells_body(j = "stat")) |>
     style(posttext = " SFX", .at = cells_body(j = "a"))
@@ -565,11 +539,7 @@ test_that("subgroup merge keeps every subgroup's QC rows (#cw2)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(),
-      stat = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
-    ) |>
+    cols(label = c(stat = "Statistic", placebo = "Placebo")) |>
     group_rows(by = "grp") |>
     subgroup("grp")
   g <- as_grid(spec)
@@ -586,11 +556,7 @@ test_that("subgroup merge widens a column to the widest subgroup (#cw2)", {
   )
   mk <- function(sub) {
     s <- tabular(df) |>
-      cols(
-        grp = col_spec(),
-        stat = col_spec(label = "Statistic"),
-        val = col_spec(label = "Value")
-      ) |>
+      cols(label = c(stat = "Statistic", val = "Value")) |>
       group_rows(by = "grp")
     if (sub) {
       s <- subgroup(s, "grp")
@@ -728,7 +694,7 @@ test_that("a PDF gets the same body as the source it is made from", {
   # which lost the blank line of a group that began at the cut.
   df <- data.frame(g = rep(1:40, each = 3), a = paste("item", 1:120))
   spec <- tabular(df) |>
-    cols(g = col_spec(visible = FALSE)) |>
+    cols(g, visible = FALSE) |>
     group_rows(by = "g", skip = "g")
   pages <- function(format) {
     tabular:::.resolve_spec_to_grid(spec, format = format)@pages

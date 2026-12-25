@@ -238,7 +238,7 @@ test_that("line and row height and wrap reject values that make no sense", {
 test_that("rotate turns header labels and body cells in every format", {
   df <- data.frame(a = "A long value", b = "x")
   base <- tabular(df) |>
-    cols(a = col_spec(label = "A long label"))
+    cols(a, label = "A long label")
   spec <- base |>
     style(rotate = 90, .at = cells_headers(j = "a")) |>
     style(rotate = 270, .at = cells_body(j = "a"))
@@ -279,10 +279,7 @@ test_that("upright cells keep to the edge of a row with a turned cell", {
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = "Blood pressure", b = "upright")) |>
-    cols(
-      a = col_spec(label = "Test"),
-      b = col_spec(label = "A long label")
-    ) |>
+    cols(label = c(a = "Test", b = "A long label")) |>
     style(rotate = 90, .at = cells_headers(j = "b")) |>
     style(rotate = 270, .at = cells_body(j = "a"))
   gap <- function(engine) {

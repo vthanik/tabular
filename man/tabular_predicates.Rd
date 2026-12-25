@@ -68,7 +68,7 @@ Twelve predicates cover the full S7 surface:\tabular{lll}{
    predicate \tab tests for \tab produced by \cr
    \code{is_tabular_spec()} \tab \code{tabular_spec} \tab \code{\link[=tabular]{tabular()}} and every build verb \cr
    \code{is_tabular_grid()} \tab \code{tabular_grid} \tab \code{\link[=as_grid]{as_grid()}} \cr
-   \code{is_col_spec()} \tab \code{col_spec} \tab \code{\link[=col_spec]{col_spec()}} \cr
+   \code{is_col_spec()} \tab \code{col_spec} \tab \code{\link[=cols]{cols()}} \cr
    \code{is_header_node()} \tab \code{header_node} \tab \code{\link[=headers]{headers()}} (internal nodes) \cr
    \code{is_sort_spec()} \tab \code{sort_spec} \tab \code{\link[=sort_rows]{sort_rows()}} \cr
    \code{is_style_node()} \tab \code{style_node} \tab \code{\link[=style]{style()}} (per-cell style) \cr
@@ -101,7 +101,7 @@ add_safety_footnote <- function(spec) {
 }
 
 demo <- tabular(cdisc_saf_demo, titles = "Demographics")
-is_tabular_spec(demo)         # TRUE
+is_tabular_spec(demo) # TRUE
 is_tabular_spec("not a spec") # FALSE — does not raise
 add_safety_footnote(demo)
 
@@ -115,17 +115,19 @@ n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 spec <- tabular(
   cdisc_saf_demo,
-  titles = c("Table 14.1.1", "Demographics",
-             "Safety Population")
+  titles = c("Table 14.1.1", "Demographics", "Safety Population")
 ) |>
   cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   group_rows(by = "variable", display = "collapse") |>
   sort_rows(by = c("variable", "stat_label"))
 
@@ -142,7 +144,7 @@ stopifnot(is_tabular_grid(grid))
 \seealso{
 \strong{Class definitions:} \code{\link{tabular_classes}}.
 
-\strong{Verbs producing each class:} \code{\link[=tabular]{tabular()}}, \code{\link[=col_spec]{col_spec()}},
+\strong{Verbs producing each class:} \code{\link[=tabular]{tabular()}}, \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}},
 \code{\link[=preset]{preset()}}, \code{\link[=as_grid]{as_grid()}}.
 }

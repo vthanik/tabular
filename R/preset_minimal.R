@@ -77,12 +77,15 @@
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
 #'   cols(
-#'     stat_label = col_spec(label = "Category"),
-#'     placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-#'     Total      = col_spec(label = "Total\nN={demo_n['Total']}")
+#'     label = c(
+#'       stat_label = "Category",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, big_n = demo_n) |>
 #'   preset_minimal()
 #'
 #' # ---- Example 2: Flat AE table under the minimal theme, then tint ----
@@ -101,16 +104,17 @@
 #'   footnotes = "Subjects counted once per SOC and once per PT."
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-#'     Total    = col_spec(label = "Total\nN={demo_n['Total']}")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, big_n = demo_n) |>
 #'   preset_minimal(font_size = 8) |>
 #'   style(background = "#DBE4F0", .at = cells_headers())
 #'

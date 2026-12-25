@@ -282,12 +282,8 @@ test_that("emit(.pdf) compiles footnote markers (letters + symbol glyphs) and ti
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Footnote glyphs + ties") |>
-    cols(
-      label = col_spec(label = "PT"),
-      n = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total"),
-      Active = col_spec(label = "Active")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total", Active = "Active")) |>
+    cols(n, visible = FALSE) |>
     footnote(
       "Auto letter.",
       .at = cells_body(where = n >= 50, j = "label")

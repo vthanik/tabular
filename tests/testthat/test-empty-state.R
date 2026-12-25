@@ -18,7 +18,6 @@ mk_empty <- function(...) {
     footnotes = "F",
     empty_text = "No data."
   ) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp")
   if (...length() > 0L) {
     spec <- preset(spec, ...)
@@ -34,16 +33,7 @@ mk_empty_subgroup <- function() {
   vis <- unique(as.character(d$visit))[[1L]]
   d <- d[!(as.character(d$sex) == "F" & as.character(d$visit) == vis), ]
   tabular(d, titles = "T", footnotes = "F", empty_text = "No data here.") |>
-    cols(
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(),
-      stat_label = col_spec(),
-      placebo = col_spec(),
-      drug_50 = col_spec(),
-      drug_100 = col_spec(),
-      Total = col_spec()
-    ) |>
+    cols(c(sex_n, paramcd), visible = FALSE) |>
     group_rows(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
@@ -327,10 +317,6 @@ test_that("empty-state default message (no empty_text) renders on every backend 
     data.frame(grp = character(), x = character()),
     titles = "T"
   ) |>
-    cols(
-      grp = col_spec(),
-      x = col_spec()
-    ) |>
     group_rows(by = "grp")
   msg <- tabular:::.tabular_empty_text_default
   for (ext in c(".rtf", ".tex", ".html", ".md")) {
@@ -346,7 +332,7 @@ test_that("empty-state with every column hidden renders a standalone message (#c
     data.frame(a = character(), b = character()),
     titles = "T"
   ) |>
-    cols(a = col_spec(visible = FALSE), b = col_spec(visible = FALSE))
+    cols(c(a, b), visible = FALSE)
   msg <- tabular:::.tabular_empty_text_default
   expect_match(emit_read(spec, ".tex"), msg, fixed = TRUE)
   expect_match(emit_docx_parts(spec)$document, msg, fixed = TRUE)
@@ -360,8 +346,7 @@ test_that("empty-state with every column hidden renders a standalone message (#c
 # ---------------------------------------------------------------------
 
 test_that("empty-state backends fall back to the default literal when empty_text_ast is NULL (#cov)", {
-  spec <- tabular(data.frame(x = character()), titles = "T") |>
-    cols(x = col_spec())
+  spec <- tabular(data.frame(x = character()), titles = "T")
   g <- as_grid(spec)
   m <- g@metadata
   m["empty_text_ast"] <- list(NULL)
@@ -389,8 +374,7 @@ test_that("zero-page grid renders the no-panel degenerate on each paged backend 
   # A hand-built grid with no pages (no visible columns / no body at all):
   # backends fall through to the bare-paragraph empty path. emit() never
   # produces this, but the degenerate guard must hold for hand-built grids.
-  spec <- tabular(data.frame(x = character()), titles = "T") |>
-    cols(x = col_spec())
+  spec <- tabular(data.frame(x = character()), titles = "T")
   g <- as_grid(spec)
   m <- g@metadata
   m["empty_text_ast"] <- list(NULL) # also hit the default-literal fallback

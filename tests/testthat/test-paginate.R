@@ -11,7 +11,7 @@ make_spec <- function(n = 10L, with_group = TRUE) {
   )
   spec <- tabular(df)
   if (with_group) {
-    spec <- cols(spec, soc = col_spec(label = "SOC")) |>
+    spec <- cols(spec, soc, label = "SOC") |>
       group_rows(by = "soc")
   }
   spec
@@ -53,7 +53,7 @@ test_that("paginate() rejects keep_together referencing missing columns", {
 })
 
 test_that("paginate() accepts keep_together on a non-group column", {
-  # A block key often rides along hidden (col_spec(visible = FALSE)) —
+  # A block key often rides along hidden (cols(visible = FALSE)) —
   # e.g. an AE table whose SOC lives in the label text, keyed by a
   # hidden soc column. The engine only needs runs of values in data.
   spec <- make_spec(10L, with_group = FALSE)
@@ -63,7 +63,7 @@ test_that("paginate() accepts keep_together on a non-group column", {
 
 test_that("paginate() accepts keep_together on a hidden column", {
   spec <- make_spec(10L, with_group = FALSE) |>
-    cols(soc = col_spec(visible = FALSE))
+    cols(soc, visible = FALSE)
   out <- paginate(spec, keep_together = "soc")
   expect_identical(out@pagination@keep_together, "soc")
 })
@@ -213,7 +213,7 @@ test_that("paginate() stores validated repeat_cols and derives the default stub"
 
 test_that("paginate() default stub excludes break-only (visible = FALSE) keys", {
   spec <- make_spec(10L) |>
-    cols(soc = col_spec(visible = FALSE)) |>
+    cols(soc, visible = FALSE) |>
     group_rows(by = c("soc", "val"), display = "collapse") |>
     paginate(panels = 2L)
   expect_identical(tabular:::.stub_col_names(spec), "val")

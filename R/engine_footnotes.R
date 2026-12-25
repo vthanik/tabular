@@ -298,7 +298,7 @@
         cli::cli_warn(
           c(
             "Footnote anchored to hidden column {.val {ak$col}}; dropping it.",
-            "i" = "Make the column visible with {.code col_spec(visible = TRUE)} to show its marker."
+            "i" = "Make the column visible with {.code cols(visible = TRUE)} to show its marker."
           ),
           class = "tabular_warning_input",
           call = call

@@ -38,13 +38,16 @@ test_that("emit(.md) renders cdisc_saf_demo golden pipeline end to end", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -136,12 +139,8 @@ test_that("two footnotes on one body cell render as a single ^a,b^ superscript",
   # sentinel; the md backend emits ^a,b^ (valid Pandoc superscript). The
   # header path differs by design: it stacks native sup runs (^a^^b^).
   spec <- tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      n_total = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(n_total, visible = FALSE) |>
     group_rows(by = "soc") |>
     footnote(
       "First.",
@@ -186,13 +185,11 @@ test_that("pipe in cell text is escaped as \\|", {
 
 test_that("alignment row maps every align value to its GFM token", {
   spec <- tabular(data.frame(L = "x", C = "x", R = "x", D = "x", U = "x")) |>
-    cols(
-      L = col_spec(align = "left"),
-      C = col_spec(align = "center"),
-      R = col_spec(align = "right"),
-      D = col_spec(align = "decimal")
-      # U intentionally left without a col_spec -> default :---
-    )
+    # U intentionally left without a col_spec -> default :---
+    cols(L, align = "left") |>
+    cols(C, align = "center") |>
+    cols(R, align = "right") |>
+    cols(D, align = "decimal")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   lines <- readLines(out)
@@ -245,7 +242,6 @@ test_that("multi-page emit produces a single continuous pipe table", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
@@ -326,7 +322,6 @@ test_that("continuation marker is a no-op for MD output", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
@@ -345,7 +340,6 @@ test_that("horizontal panels collapse to one pipe table with a Panel note row (c
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".md")
@@ -402,11 +396,7 @@ test_that("Markdown warns once per render when a group-header carries colour (#e
     x = 1:2
   )
   spec <- tabular(d) |>
-    cols(
-      label = col_spec(label = "PT"),
-      soc = col_spec(),
-      x = col_spec()
-    ) |>
+    cols(label, label = "PT") |>
     group_rows(by = "soc") |>
     style(color = "#FF0000", .at = cells_group_headers())
   out <- withr::local_tempfile(fileext = ".md")
@@ -567,13 +557,16 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .md snapshot", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -622,13 +615,9 @@ test_that("Markdown preserves leading-space prefix on indented data rows (Change
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "Category", indent = "indent_level"),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -662,11 +651,13 @@ test_that("Markdown emits bold cell-1 + &nbsp; trailing for header rows (Change 
   )
   spec <- tabular(df, titles = "Eff") |>
     cols(
-      group_label = col_spec(),
-      stat_label = col_spec(indent = 1, label = "Response"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(label = "Drug 50")
+      label = c(
+        stat_label = "Response",
+        placebo = "Placebo",
+        drug_50 = "Drug 50"
+      )
     ) |>
+    cols(stat_label, indent = 1) |>
     group_rows(by = "group_label")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -697,12 +688,7 @@ test_that("Markdown nested bands: band-1 header bold flush, band-2 header bold +
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(
-      section = col_spec(),
-      subsection = col_spec(),
-      label = col_spec(label = "Item"),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Item", n = "N")) |>
     group_rows(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -811,12 +797,14 @@ test_that("nested MD section headers keep the indent outside the bold markers (#
   # space collapses in rendered HTML).
   spec <- tabular(cdisc_saf_vital) |>
     cols(
-      paramcd = col_spec(visible = FALSE),
-      param = "Parameter",
-      visit = "Visit",
-      stat_label = "Statistic",
-      placebo = "Placebo"
+      label = c(
+        param = "Parameter",
+        visit = "Visit",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
+    cols(paramcd, visible = FALSE) |>
     group_rows(by = c("param", "visit"), skip = "param")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)

@@ -108,10 +108,9 @@
   height <- vapply(nodes, \(x) x@row_height, 0)
   turned <- vapply(nodes, .is_turned, NA)
   halign <- vapply(nodes, .effective_body_halign, "", NULL)
-  valign <- vapply(nodes, .effective_body_valign, "", NULL)
+  valign <- vapply(nodes, .effective_body_valign, "")
   specs <- lapply(col_names, \(nm) if (!is.na(nm)) cols[[nm]])
   col_halign <- vapply(specs, \(x) .effective_body_halign(NULL, x), "")
-  col_valign <- vapply(specs, \(x) .effective_body_valign(NULL, x), "")
 
   merges <- .merged_cells(nodes, id, kind == "data", if (whole) keep)
   merges_in <- vector("list", nr)
@@ -131,15 +130,9 @@
   one_cell <- function(i, j, span) {
     k <- if (is.na(j)) 1L else id[[i, j]]
     h <- halign[[k]]
-    v <- valign[[k]]
     # A column aligns its own cells, not one that spans the table.
-    if (kind[[i]] == "data") {
-      if (is.na(h)) {
-        h <- col_halign[[j]]
-      }
-      if (is.na(v)) {
-        v <- col_valign[[j]]
-      }
+    if (kind[[i]] == "data" && is.na(h)) {
+      h <- col_halign[[j]]
     }
     list(
       col = j,
@@ -148,7 +141,7 @@
       node = nodes[[k]],
       depth = if (is.na(j)) 0L else depth[[i, j]],
       halign = h,
-      valign = v
+      valign = valign[[k]]
     )
   }
   # A merged cell looks like its top left cell, but its right and bottom

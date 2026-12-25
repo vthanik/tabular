@@ -41,7 +41,7 @@
 #
 # A break-only key (no header, hidden, contributes only group
 # transitions -- skip spacers, decimal sections, panel-stub exclusion)
-# is expressed by `col_spec(visible = FALSE)` on the key, NOT a display
+# is expressed by `cols(visible = FALSE)` on the key, NOT a display
 # mode. This replaced the former "none" display value.
 .col_group_display_values <- c(
   "section",
@@ -184,17 +184,16 @@
 
 # ---------------------------------------------------------------------
 # col_spec — per-column display DSL (see properties below for the full
-# field set; the user-facing args are documented on col_spec())
+# field set; the user-facing args are documented on cols())
 # ---------------------------------------------------------------------
 #
-# The S7 class binding is .col_spec_class (internal); the user-facing
-# constructor `col_spec()` lives in R/col_spec.R and wraps this with
-# cli-friendly tabular_error_input errors.
+# Internal: users set these through `cols()`, which gives the friendly
+# tabular_error_input errors.
 
 #' tabular S7 classes
 #'
 #' S7 class definitions backing tabular's display-side IR. Users do
-#' not construct these directly except for [`col_spec()`]; every
+#' not construct these directly except for [`cols()`]; every
 #' other class is built and chained by the verb pipeline
 #' ([`tabular()`] -> [`cols()`] -> [`headers()`] -> [`sort_rows()`]
 #' -> [`style()`] -> [`paginate()`] -> [`preset()`] -> [`as_grid()`]
@@ -208,7 +207,7 @@
 #' | class               | role                                                  | constructor                       |
 #' |---------------------|-------------------------------------------------------|-----------------------------------|
 #' | `tabular_spec`      | root container; carries data + every other spec slot  | [`tabular()`]                     |
-#' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`col_spec()`]                    |
+#' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`cols()`]                        |
 #' | `header_node`       | one node in the multi-level header tree               | internal — built by [`headers()`] |
 #' | `sort_spec`         | sort keys + per-key direction                         | internal — built by [`sort_rows()`]|
 #' | `row_group_spec`    | row-grouping plan (keys + per-key display / skip)     | internal — built by [`group_rows()`]|
@@ -253,16 +252,6 @@ NULL
       S7::class_character,
       default = NA_character_
     ),
-    # @label_deferred — internal flag. TRUE when `label` carries a
-    # `{.name}` / `{.col}` token whose interpolation was deferred at
-    # `col_spec()` construction (the column name is not yet bound).
-    # `cols()` / `cols_apply()` resolve it per column at stamp time
-    # (`.resolve_deferred_label()`), then clear the flag. Never TRUE on
-    # a spec the user can observe after stamping.
-    label_deferred = S7::new_property(
-      S7::class_logical,
-      default = FALSE
-    ),
     format = S7::class_any,
     # @visible — NA (default) is the merge "unset" sentinel; the engine
     # finalize pass (.finalize_cols / .finalize_one) resolves it to TRUE
@@ -277,7 +266,7 @@ NULL
       default = "auto"
     ),
     # Immutable snapshot of the user-supplied `width` value. Set
-    # once by `col_spec()`; never mutated by `.resolve_col_widths()`
+    # once by `cols()`; never mutated by `.resolve_col_widths()`
     # (which converts `width` to inch-resolved numeric for paper
     # backends). The HTML backend reads `width_user` to detect
     # percent-string intent (e.g. "40%") and emit responsive
@@ -290,7 +279,9 @@ NULL
       S7::class_character,
       default = NA_character_
     ),
-    valign = S7::new_property(
+    # @big_n — text of the N line that `.finalize_col_spec()` adds to the
+    # label.
+    big_n = S7::new_property(
       S7::class_character,
       default = NA_character_
     ),
@@ -327,14 +318,6 @@ NULL
         paste(.sh_quote(.align_values), collapse = ", "),
         "; got ",
         .sh_quote(self@align)
-      ))
-    }
-    if (!is.na(self@valign) && !(self@valign %in% .valign_values)) {
-      return(paste0(
-        "@valign must be one of ",
-        paste(.sh_quote(.valign_values), collapse = ", "),
-        "; got ",
-        .sh_quote(self@valign)
       ))
     }
     if (!.is_auto_width(self@width)) {
@@ -1359,7 +1342,7 @@ tabular_grid <- S7::new_class(
 #' |------------------------|--------------------|-----------------------------------|
 #' | `is_tabular_spec()`    | `tabular_spec`     | [`tabular()`] and every build verb|
 #' | `is_tabular_grid()`    | `tabular_grid`     | [`as_grid()`]                     |
-#' | `is_col_spec()`        | `col_spec`         | [`col_spec()`]                    |
+#' | `is_col_spec()`        | `col_spec`         | [`cols()`]                        |
 #' | `is_header_node()`     | `header_node`      | [`headers()`] (internal nodes)    |
 #' | `is_sort_spec()`       | `sort_spec`        | [`sort_rows()`]                   |
 #' | `is_style_node()`      | `style_node`       | [`style()`] (per-cell style)      |
@@ -1397,7 +1380,7 @@ tabular_grid <- S7::new_class(
 #' }
 #'
 #' demo <- tabular(cdisc_saf_demo, titles = "Demographics")
-#' is_tabular_spec(demo)         # TRUE
+#' is_tabular_spec(demo) # TRUE
 #' is_tabular_spec("not a spec") # FALSE — does not raise
 #' add_safety_footnote(demo)
 #'
@@ -1411,17 +1394,19 @@ tabular_grid <- S7::new_class(
 #'
 #' spec <- tabular(
 #'   cdisc_saf_demo,
-#'   titles = c("Table 14.1.1", "Demographics",
-#'              "Safety Population")
+#'   titles = c("Table 14.1.1", "Demographics", "Safety Population")
 #' ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   group_rows(by = "variable", display = "collapse") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
@@ -1442,7 +1427,7 @@ tabular_grid <- S7::new_class(
 #' @seealso
 #' **Class definitions:** [`tabular_classes`].
 #'
-#' **Verbs producing each class:** [`tabular()`], [`col_spec()`],
+#' **Verbs producing each class:** [`tabular()`], [`cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`], [`paginate()`],
 #' [`preset()`], [`as_grid()`].
 #'

@@ -8,7 +8,7 @@
 # in parameter validation and default handling.
 
 # ---------------------------------------------------------------------
-# col_spec() — every accepted parameter value
+# cols() — every accepted parameter value
 # ---------------------------------------------------------------------
 
 test_that("group_rows() accepts every documented display value", {
@@ -18,42 +18,23 @@ test_that("group_rows() accepts every documented display value", {
   }
 })
 
-test_that("col_spec() accepts every documented align value", {
+test_that("cols() accepts every documented value", {
+  spec <- tabular(data.frame(x = "a"))
   for (a in c("left", "center", "right", "decimal")) {
-    expect_silent(col_spec(align = a))
+    expect_silent(cols(spec, x, align = a))
   }
-  expect_silent(col_spec(align = NULL))
-})
-
-test_that("col_spec() accepts every documented valign value", {
-  for (v in c("top", "middle", "bottom")) {
-    expect_silent(col_spec(valign = v))
+  for (v in c(TRUE, FALSE)) {
+    expect_silent(cols(spec, x, visible = v))
   }
-  expect_silent(col_spec(valign = NULL))
-})
-
-test_that("col_spec() accepts visible TRUE / FALSE", {
-  expect_silent(col_spec(visible = TRUE))
-  expect_silent(col_spec(visible = FALSE))
-})
-
-test_that("col_spec() accepts width scalars and keyword 'auto'", {
-  expect_silent(col_spec(width = "auto"))
-  expect_silent(col_spec(width = 2))
-  expect_silent(col_spec(width = "1.5in"))
-  expect_silent(col_spec(width = "20%"))
-})
-
-test_that("col_spec() accepts label string, NA, and empty string", {
-  expect_silent(col_spec(label = "Arm A"))
-  expect_silent(col_spec(label = NA_character_))
-  expect_silent(col_spec(label = ""))
-})
-
-test_that("col_spec() accepts na_text scalars including empty string", {
-  expect_silent(col_spec(na_text = ""))
-  expect_silent(col_spec(na_text = "-"))
-  expect_silent(col_spec(na_text = "NA"))
+  for (w in list("auto", 2, "1.5in", "20%")) {
+    expect_silent(cols(spec, x, width = w))
+  }
+  for (l in c("Arm A", NA_character_, "")) {
+    expect_silent(cols(spec, x, label = l))
+  }
+  for (n in c("", "-", "NA")) {
+    expect_silent(cols(spec, x, na_text = n))
+  }
 })
 
 # ---------------------------------------------------------------------

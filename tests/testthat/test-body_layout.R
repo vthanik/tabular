@@ -8,8 +8,8 @@ page_layout <- function(...) {
   tabular:::.body_layout(
     text,
     cols = list(
-      stat = col_spec(align = "left"),
-      a = col_spec(align = "decimal")
+      stat = tabular:::.col_spec_class(align = "left"),
+      a = tabular:::.col_spec_class(align = "decimal")
     ),
     cells_indent = cbind(c(0L, 1L, 1L, 0L), c(1L, 0L, 2L, 0L)),
     is_header_row = c(TRUE, FALSE, FALSE, FALSE),
@@ -144,7 +144,7 @@ test_that("text over several columns does not widen one of them", {
 
 test_that("cells that sorting or a hidden column parts are not merged", {
   spec <- merged_spec() |>
-    cols(b = col_spec(visible = FALSE)) |>
+    cols(b, visible = FALSE) |>
     sort_rows(by = "a")
   html <- emitted(spec, ".html")
   expect_equal(count(html, "colspan=\"3\""), 0)
@@ -175,7 +175,7 @@ test_that("a merged cell longer than a page may break in a PDF", {
 test_that("underline, strike and highlight leave the padding alone", {
   df <- data.frame(a = c("1.25", "100.5"), b = c("x", "y"))
   spec <- tabular(df) |>
-    cols(a = col_spec(align = "decimal")) |>
+    cols(a, align = "decimal") |>
     style(underline = TRUE, bold = TRUE, .at = cells_body(j = "a")) |>
     footnote("Note", .at = cells_body(i = 2, j = "a"))
   page <- as_grid(spec)@pages[[1L]]

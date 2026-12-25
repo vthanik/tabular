@@ -6,17 +6,21 @@
 
 * `cells_body(i = )` numbers and every `where` condition now refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup.
 
+* `cols()` has a new form: choose the columns, then name the properties, as in `cols(placebo:Total, align = "decimal")` or `cols(label = c(placebo = "Placebo", Total = "Total"))`. A later call changes only the properties it names. `col_spec()`, `cols_apply()`, `.hide`, `.default` and the `{.name}` label token are gone, and vertical alignment is set with `style(valign = )`.
+
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
 
-* Decimal alignment (`col_spec(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
+* Decimal alignment (`cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
 
 * `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
 
 ## Improvements
 
-* `col_spec(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
+* `cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
-* `col_spec(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
+* `cols(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
+
+* `cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
 
 * `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
 

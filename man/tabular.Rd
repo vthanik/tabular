@@ -136,16 +136,17 @@ tabular(
   )
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+    label = c(
+      label = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(label, indent = "indent_level") |>
+  cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
+  cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 # ---- Example 2: Best overall response with CDISC factor ordering ----
@@ -157,9 +158,17 @@ tabular(
 # `stat_label` factor orders the response block; `sort_rows()` does
 # both in one pass. `groupid` / `group_label` ride along hidden.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95\% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -175,21 +184,22 @@ tabular(
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo     = col_spec(label = "Placebo\nN={ne['placebo']}"),
-    drug_50     = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-    drug_100    = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label"))
 
 # ---- Example 3: Minimal three-line BigN table from cdisc_saf_n ----
 #
 # The smallest viable `tabular()` call: the bundled `cdisc_saf_n` 4-row
 # BigN table, a single-line title, no footnotes. The default
-# `col_spec` per column kicks in, giving sensible labels (the
+# setting per column kicks in, giving sensible labels (the
 # data frame's column names) and left-aligned text. Useful when
 # teaching the core API shape without the clinical-context
 # surface noise.
@@ -202,7 +212,7 @@ tabular(cdisc_saf_n, titles = "Safety-population BigN per arm")
 # columns are grouping keys (`param` then `visit`), so the
 # engine renders two levels of nested section headers above the
 # `stat_label` stub. The CDISC `paramcd` rides along as the natural
-# sort key but hides at render via `col_spec(visible = FALSE)`.
+# sort key but hides at render via `cols(visible = FALSE)`.
 # Sliced to the two blood-pressure parameters for a compact preview;
 # the full 4-parameter frame nests the same way.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -217,23 +227,17 @@ tabular(
   footnotes = "Statistics computed on observed cases."
 ) |>
   cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
   group_rows(by = c("param", "visit"))
 
 # ---- Example 5: Empty-data placeholder with a custom message ----
@@ -250,17 +254,19 @@ tabular(
   empty_text = "No subjects met the inclusion criteria for this subgroup."
 ) |>
   cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo"),
-    drug_50    = col_spec(label = "Drug 50"),
-    drug_100   = col_spec(label = "Drug 100"),
-    Total      = col_spec(label = "Total")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   )
 
 }
 \seealso{
-\strong{Downstream build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Downstream build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
 \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 

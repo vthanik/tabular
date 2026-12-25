@@ -2,271 +2,127 @@
 % Please edit documentation in R/cols.R
 \name{cols}
 \alias{cols}
-\title{Attach per-column specifications}
+\title{Set how columns look}
 \usage{
-cols(.spec, ..., .default = NULL, .hide = character())
+cols(
+  .spec,
+  .cols,
+  ...,
+  label = NULL,
+  align = NULL,
+  width = NULL,
+  format = NULL,
+  visible = NULL,
+  na_text = NULL,
+  indent = NULL,
+  big_n = NULL
+)
 }
 \arguments{
-\item{.spec}{\emph{The \code{tabular_spec} to extend.}
-\verb{<tabular_spec>: required}. Dot-prefixed so R's partial argument
-matching cannot accidentally bind a short user-supplied name
-(e.g. \code{s}, \code{sp}) in \code{...} to the spec slot. Pipe input
-(\code{tabular(...) |> cols(...)}) works the normal way — the spec
-is supplied positionally.}
+\item{.spec}{\emph{The table to change.} \verb{<tabular_spec>: required}.}
 
-\item{...}{\emph{Named \code{col_spec} objects or label strings, one per
-column.} Each name is the input column name in \code{.spec@data}.
-Names must match an existing column — pre-compute derived columns
-upstream with \code{dplyr::mutate()} (or equivalent) before
-\code{\link[=tabular]{tabular()}}. A \code{character(1)} value is label shorthand:
-\code{soc = "SOC / PT"} is exactly \code{soc = col_spec(label = "SOC / PT")},
-including glue-style \code{{expr}} interpolation and the deferred
-\code{{.name}} / \code{{.col}} token.
+\item{.cols}{\emph{Which columns.} \verb{<columns>}: default all. Bare names, a
+range \code{a:d}, \code{c(a, b)}, \code{-a} for all but \code{a}, or a character vector.
+A column of the data wins over a variable of the same name.}
 
-\strong{Restriction:} Names must be unique within a single \code{cols()}
-call (duplicates warn; "last value wins").
-\strong{Tip:} To override an attribute already declared, use a
-second \code{cols()} call downstream and let the merge rule apply.}
+\item{...}{\emph{Not used.} It catches a second bare column: write
+\code{c(a, b)}.}
 
-\item{.default}{\emph{Fallback \code{col_spec} for unmentioned columns.}
-\verb{<col_spec | NULL>: default NULL}. When a \code{col_spec}, it is
-field-merged onto every data column that is NOT named in \code{...}
-and does not already carry a spec from an earlier \code{cols()} call.
-\code{NULL} (default) leaves unmentioned columns to the engine-time
-default. Use it to set one alignment / format across a variable
-number of arm columns in a single call.
+\item{label}{\emph{Text of the column header.} \verb{<character>}. Use \verb{\\n} for a
+line break, \code{\link[=md]{md()}} or \code{\link[=html]{html()}} for formatting. A column without a
+label shows its name.
 
-\strong{Interaction:} Explicit \code{...} specs always win — \code{.default}
-only fills the gaps. A column carried over from a prior \code{cols()}
-call is treated as already specified and is left untouched.
+\strong{Restriction:} one plain label for several columns is an error; use
+a named vector.}
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Decimal-align every arm column without listing each by name.
-tabular(cdisc_saf_demo) |>
-  cols(
-    variable   = "Parameter",
-    stat_label = "Statistic",
-    .default   = col_spec(align = "decimal")
-  )
-}\if{html}{\out{</div>}}}
+\item{align}{\emph{Horizontal alignment of the cells and the header.}
+\verb{<character>}. One of:
+\itemize{
+\item \code{"left"}, \code{"center"}, \code{"right"}
+\item \code{"decimal"}: numbers line up on their decimal marks.
+}}
 
-\item{.hide}{\emph{Columns to hide, by name.}
-\verb{<character>: default character()}. Sugar for
-\code{nm = col_spec(visible = FALSE)} entries — one flat vector for
-the hidden sort keys and helper columns every clinical table
-carries. Field-merged like any other entry, so a later
-\code{cols(nm = col_spec(visible = TRUE))} can re-show the column.
+\item{width}{\emph{Column width.} \verb{<character | numeric>}. \code{"auto"} measures
+the text (the default). A number is inches; a string has a unit
+(\code{"2.5cm"}) or is a share of the page (\code{"20\%"}).}
 
-\strong{Interaction:} A column named in both \code{...} and \code{.hide} ends
-up with its \code{...} attributes plus \code{visible = FALSE}.}
+\item{format}{\emph{How values become text.} \verb{<character | function>}. A
+\code{sprintf()} template such as \code{"\%.1f"}, or a function that takes the
+whole column and returns text. Use a named list to give several
+columns their own function.}
+
+\item{visible}{\emph{Print the column?} \verb{<logical>}. A hidden column can
+still sort, group, indent or pick rows.}
+
+\item{na_text}{\emph{Text for missing values.} \verb{<character>}. Wins over
+\code{preset(na_text = )}.}
+
+\item{indent}{\emph{Indent of the cells.} \verb{<numeric | character>}. A number
+of levels, or the name of a column that holds the level of each row.
+That column is hidden unless you set \code{visible = TRUE} on it.
+
+\strong{Interaction:} rows under a \code{\link[=group_rows]{group_rows()}} heading are already
+indented; \code{indent} on that column replaces that.}
+
+\item{big_n}{\emph{Number of subjects to print under the label.} \verb{<numeric>}.
+A vector named by column adds a line such as \code{N=86} to each of those
+headers.}
 }
 \value{
-\emph{The updated \code{tabular_spec}.} Continue chaining with
-\code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
+\emph{A \code{tabular_spec}.} Pipe it into the next verb, or \code{\link[=emit]{emit()}}
+it.
 }
 \description{
-Add \code{\link[=col_spec]{col_spec()}} entries to a \code{tabular_spec}. Each named argument
-is one column: the name is the input column in \code{.spec@data} and the
-value is either the \code{col_spec} carrying that column's display
-attributes (label, format, alignment, width, visibility, NA text)
-or a bare label string — \code{x = "Label"} is shorthand for
-\code{x = col_spec(label = "Label")}. Columns not mentioned get a
-default \code{col_spec()} at engine-validate time.
+Choose columns, then set their properties: label, alignment, width,
+number format, visibility and more. Call \code{cols()} as often as you like;
+a later call changes only the properties it names.
 }
 \details{
-\strong{Sparse declaration.} Declare only the columns whose attributes
-differ from the default — a typical pipeline uses one \code{cols()}
-call with one entry per non-default column.
+\strong{One value or one per column.} A single value applies to every column
+chosen. A named vector sets a value per column, with or without \code{.cols}:
+\code{label = c(placebo = "Placebo", Total = "Total")}.
 
-\strong{Layout order follows the data frame, not \code{cols()}.} The
-left-to-right column order in the rendered table is the column
-order of \code{.spec@data}; the order of the named \code{...} arguments here
-is irrelevant (they are a lookup keyed by name). To move a column,
-reorder the data frame upstream — a column derived with
-\code{df$new <- ...} is appended last and will render last unless you
-reorder.
-
-\strong{Within-call duplicates warn.} A duplicate name inside one
-\code{cols()} call warns and "last value wins". To intentionally
-override an attribute, use a second \code{cols()} call downstream and
-let the merge rule below apply.
+\strong{Column order follows the data.} \code{cols()} never moves a column.
+Reorder the data before \code{\link[=tabular]{tabular()}}.
 }
-\section{Repeat-call merge semantics}{
-
-
-When \code{cols()} is called more than once for the same column, the
-engine merges the new \code{col_spec} into the existing one field-by-
-field. A field set to a non-default value on the new spec overrides;
-a field left at its "unset" sentinel leaves the existing value
-intact. Every mergeable field has a genuine unset sentinel, so a
-later call can also \emph{restore} a default (e.g. \code{visible = TRUE}
-re-shows a hidden column). This lets you build a column's spec in
-stages —
-declare the label-and-alignment block up front, add the width once
-you know it fits, then attach a sort key, all without re-stating
-earlier attributes. Essential when generating specs programmatically
-(looping over arms, layering a house-style helper).
-
-Unset sentinels — a field left at this value does NOT override the
-existing field (every other value, including a default like
-\code{visible = TRUE}, overrides):\tabular{ll}{
-   field \tab unset sentinel \cr
-   \code{label} \tab \code{NA_character_} \cr
-   \code{format} \tab \code{NULL} \cr
-   \code{visible} \tab \code{NA} \cr
-   \code{width} \tab \code{"auto"} \cr
-   \code{align} \tab \code{NA_character_} \cr
-   \code{valign} \tab \code{NA_character_} \cr
-   \code{na_text} \tab \code{NA_character_} (inherit preset) \cr
-   \code{indent} \tab \code{NA} \cr
-}
-
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Three-stage build: label first, alignment second, width third.
-# Each stage leaves earlier fields intact.
-tabular(cdisc_saf_demo) |>
-  cols(variable = "Parameter") |>
-  cols(variable = col_spec(align = "left")) |>
-  cols(variable = col_spec(width = 2.0))
-# Result: variable has label="Parameter", align="left",
-#         width=2.0 — all three fields set.
-}\if{html}{\out{</div>}}
-}
-
 \examples{
-# ---- Example 1: Demographics with arm BigN inline in headers ----
+# ---- Example 1: Demographics with N in the header ----
 #
-# Demographics table where the row-label columns sit on the left
-# and the four treatment-arm columns embed BigN in the header
-# label (drawn inline from the bundled `cdisc_saf_n` data frame). Every
-# arm column is decimal-aligned so mixed-format cells like
-# "5 (3.2\%)" line up on the decimal mark.
+# The arm labels go in as one named vector, and `big_n` adds the "N="
+# line from the numbers in `cdisc_saf_n`.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 tabular(
   cdisc_saf_demo,
-  titles = c(
-    "Table 14.1.1",
-    "Demographics and Baseline Characteristics",
-    "Safety Population"
-  ),
-  footnotes = "Percentages based on N per treatment group."
+  titles = c("Table 14.1.1", "Demographics", "Safety Population")
 ) |>
-  cols(
-    variable   = "Parameter",
-    stat_label = "Statistic",
-    placebo    = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total      = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
-  ) |>
-  group_rows(by = "variable") |>
-  sort_rows(by = c("variable", "stat_label"))
+  cols(label = c(
+    variable = "",
+    stat_label = "",
+    placebo = "Placebo",
+    drug_50 = "Drug 50",
+    drug_100 = "Drug 100"
+  )) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  group_rows(by = "variable")
 
-# ---- Example 2: BOR table with CDISC factor ordering and hidden helpers ----
+# ---- Example 2: Adverse events with an indent column ----
 #
-# Best Overall Response table where `stat_label` carries the
-# canonical CDISC factor levels (driving the sort) and the three
-# helper columns are hidden with `.hide` — present in the data for
-# the sort, absent from the rendered output.
-bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
-)
-eff <- cdisc_eff_resp
-eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
-ne <- stats::setNames(cdisc_eff_n$n, cdisc_eff_n$arm_short)
-
-tabular(
-  eff,
-  titles = c(
-    "Table 14.2.1",
-    "Best Overall Response and Response Rates",
-    "Efficacy Evaluable Population"
-  ),
-  footnotes = "Response per RECIST 1.1, investigator assessment."
-) |>
-  cols(
-    stat_label = "Response",
-    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}", align = "decimal"),
-    .hide      = c("row_type", "groupid", "group_label")
-  ) |>
-  sort_rows(by = c("groupid", "stat_label"))
-
-# ---- Example 3: AE-by-SOC/PT with indented label + repeat-call merge ----
-#
-# `label` carries SOC text on SOC rows and PT text on PT rows;
-# `indent = "indent_level"` indents the PT rows one level under
-# their SOC. `soc`, `row_type`, `soc_n`, and `n_total` ride along
-# as hidden sort keys via `.hide`. A second `cols()` call later in
-# the chain adds widths once the user knows the page geometry; the
-# repeat-call merge preserves prior attributes (label, indent,
-# align, visible) without restating them.
-
+# `indent_level` says how deep each row sits, and helper columns that
+# only sort or pick rows are hidden.
 tabular(
   cdisc_saf_aesocpt,
-  titles = c("Table 14.3.1", "Adverse Events by SOC and Preferred Term")
+  titles = c("Table 14.3.1", "Adverse Events by SOC and PT")
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    placebo  = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-    Total    = col_spec(label = "Total",    align = "decimal"),
-    .hide    = c("soc", "row_type", "soc_n", "n_total")
-  ) |>
-  sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
-  # Second `cols()` call: add widths after the rest of the spec
-  # is built. Repeat-call merge preserves prior attributes.
-  cols(
-    label    = col_spec(width = "2.5in"),
-    placebo  = col_spec(width = "0.9in"),
-    drug_50  = col_spec(width = "0.9in"),
-    drug_100 = col_spec(width = "0.9in"),
-    Total    = col_spec(width = "0.9in")
-  )
-
-# ---- Example 4: Compact AE-overall with pre-derived Active column ----
-#
-# Drop the per-arm columns and surface only the Total. Pre-compute
-# the pooled "Active" column upstream (here `paste0(drug_50, " / ",
-# drug_100)`) before piping into `tabular()`; `cols()` then just
-# declares each column's display role. The same pattern handles
-# any post-pivot derivation (`pivot_across() |> mutate(...) |>
-# tabular()`).
-#
-# Column LAYOUT order follows the data frame, not the `cols()`
-# argument order. A derived column appended with `ae$active <- ...`
-# would render last, so reorder the frame to place it where it
-# should display (here between Placebo and Total).
-ae <- cdisc_saf_ae
-ae$active <- paste0(ae$drug_50, " / ", ae$drug_100)
-ae <- ae[c("stat_label", "placebo", "active", "Total", "drug_50", "drug_100")]
-
-tabular(
-  ae,
-  titles = c("Table 14.3.0", "Adverse Event Overview"),
-  footnotes = "Active = pooled Drug 50 + Drug 100 columns."
-) |>
-  cols(
-    stat_label = col_spec(label = ""),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    active     = col_spec(label = "Active arms"),
-    drug_50    = col_spec(visible = FALSE),
-    drug_100   = col_spec(visible = FALSE),
-    Total      = col_spec(label = "Total", align = "decimal")
-  )
+  cols(label, label = "SOC / PT", indent = "indent_level") |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  style(bold = TRUE, .at = cells_body(where = row_type == "soc"))
 
 }
 \seealso{
-\strong{Companion constructor:} \code{\link[=col_spec]{col_spec()}} builds the per-column
-DSL object that \code{cols()} attaches.
+\strong{Around the columns:} \code{\link[=headers]{headers()}} for spanning headers,
+\code{\link[=group_rows]{group_rows()}} for group headings.
 
-\strong{Sibling build verbs:} \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
-\code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
-
-\strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
-\code{\link[=as_grid]{as_grid()}}.
+\strong{Single cells:} \code{\link[=style]{style()}}.
 }

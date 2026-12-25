@@ -40,7 +40,7 @@ library(tabular)
 data(cdisc_saf_demo, package = "tabular")
 
 tabular(cdisc_saf_demo, titles = c("Table 14-2.01", "Demographics", "ITT")) |>
-  cols(variable = "", stat_label = "") |>
+  cols(label = c(variable = "", stat_label = "")) |>
   group_rows(by = "variable") |>
   emit("table.rtf")
 ```
@@ -60,9 +60,7 @@ spec.
 
 Describe each column's role, label, width, alignment, and visibility.
 
-- `cols`: Assign a `col_spec` to one or more columns (a bare string is label shorthand; `.hide` hides columns)
-- `col_spec`: Build a per-column specification (`label`, `width`, `align`, `visible`, `indent`)
-- `cols_apply`: Apply one `col_spec` across many columns by predicate
+- `cols`: Choose columns (`a`, `a:d`, `c(a, b)`, `-a`, or a character vector), then set `label`, `align`, `width`, `format`, `visible`, `na_text`, `indent` or `big_n`. One value goes to every chosen column; a named vector sets one per column
 - `group_rows`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
 
 ### Column headers
@@ -151,11 +149,11 @@ of inventing toy data.
 ## Conventions (don't fight these)
 
 - **Sort on a hidden numeric key, never display text** — `"217 (85.4)"` sorts
-  lexically; derive an integer key, hide it with `col_spec(visible = FALSE)`,
+  lexically; derive an integer key, hide it with `cols(visible = FALSE)`,
   then `sort_rows(by = key)`.
 - **BigN goes inline in the label string**, not a field.
 - **`group_rows()` sections auto-indent their child rows** — don't
-  also add `col_spec(indent = )` on the stub (double indent).
+  also add `cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
 - Cosmetic knobs are named lists keyed by surface; per-surface specs are flat
   `c(...)` vectors, validated strictly at call time.

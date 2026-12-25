@@ -232,23 +232,17 @@ test_that(".interpolate_vec passes NA elements through and handles empties", {
 # Integration: wiring into the verbs
 # ---------------------------------------------------------------------
 
-test_that("col_spec label is interpolated at call time", {
-  n <- 5L
-  cs <- col_spec(label = "N={n}")
-  expect_identical(cs@label, "N=5")
-})
-
-test_that("col_spec resolves caller variables through cols() nesting", {
+test_that("cols() resolves caller variables in labels", {
   n <- stats::setNames(c(86L), "placebo")
   spec <- tabular(cdisc_saf_demo) |>
-    cols(placebo = col_spec(label = "Placebo (N={n['placebo']})"))
+    cols(placebo, label = "Placebo (N={n['placebo']})")
   ph <- Filter(function(c) identical(c@name, "placebo"), spec@cols)[[1L]]
   expect_identical(ph@label, "Placebo (N=86)")
 })
 
-test_that("col_spec label keeps md() class (not interpolated)", {
-  cs <- col_spec(label = md("**{x}**"))
-  expect_s3_class(cs@label, "from_markdown")
+test_that("an md() column label is not interpolated", {
+  spec <- tabular(data.frame(x = 1)) |> cols(x, label = md("**{x}**"))
+  expect_match(spec@cols$x@label, "**{x}**", fixed = TRUE)
 })
 
 test_that("tabular titles and footnotes are interpolated elementwise", {

@@ -100,28 +100,29 @@ the constructed node; the engine never sees a foreign property.
 \examples{
 # ---- AE table by SOC and PT with per-row indent + styled hierarchy ----
 # `cdisc_saf_aesocpt` ships with `indent_level` (0 on overall/SOC rows,
-# 1 on PT rows); `col_spec(indent = "indent_level")` drives the
+# 1 on PT rows); `cols(indent = "indent_level")` drives the
 # PT indent on the `label` column.
-tabular(cdisc_saf_aesocpt, titles = "Adverse Events by SOC / PT",
-        footnotes = "") |>
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "Adverse Events by SOC / PT",
+  footnotes = ""
+) |>
   cols(
-    label    = col_spec(label = "Category", align = "left",
-                        indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-    Total    = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      label = "Category",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(label, align = "left", indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   # SOC summary rows bolded (depth 0 — flush)
-  style(bold = TRUE,
-        .at = cells_body(where = row_type == "soc")) |>
+  style(bold = TRUE, .at = cells_body(where = row_type == "soc")) |>
   # Overall row gets a light background
-  style(background = "#f0f0f0",
-        .at = cells_body(where = row_type == "overall"))
+  style(background = "#f0f0f0", .at = cells_body(where = row_type == "overall"))
 
 # ---- Chrome styling ----
 # Each layer changes the surface VISIBLY from its default: a coloured
@@ -129,26 +130,30 @@ tabular(cdisc_saf_aesocpt, titles = "Adverse Events by SOC / PT",
 # title (default is centred), and a blank line above + below the title.
 tabular(cdisc_saf_demo, titles = "Demographic Characteristics") |>
   style(color = "#1a5276", .at = cells_headers()) |>
-  style(border_bottom = brdr("thick", "double", "#1a5276"),
-        .at = cells_headers()) |>
+  style(
+    border_bottom = brdr("thick", "double", "#1a5276"),
+    .at = cells_headers()
+  ) |>
   style(halign = "left", .at = cells_title()) |>
-  style(blank_above = 1, blank_below = 1,
-        .at = cells_title())
+  style(blank_above = 1, blank_below = 1, .at = cells_title())
 
 # ---- Table-wide borders ----
 tabular(cdisc_saf_demo) |>
-  style(border = brdr("medium"),
-        .at = cells_table(side = "outer")) |>
-  style(border_top = brdr("hairline", "dotted"),
-        .at = cells_table(side = "rows"))
+  style(border = brdr("medium"), .at = cells_table(side = "outer")) |>
+  style(
+    border_top = brdr("hairline", "dotted"),
+    .at = cells_table(side = "rows")
+  )
 
 # ---- House style via style_template() ----
 house <- style_template() |>
   style(color = "#1F3B5C", background = "#DBE4F0", .at = cells_headers()) |>
   style(border_top = brdr("thick"), .at = cells_headers()) |>
   style(border_bottom = brdr("thick"), .at = cells_headers()) |>
-  style(border_bottom = brdr("medium"),
-        .at = cells_table(side = "outer_bottom"))
+  style(
+    border_bottom = brdr("medium"),
+    .at = cells_table(side = "outer_bottom")
+  )
 # Attach once via set_preset(); every tabular() chain then inherits it.
 set_preset(.style = house, font_size = 9)
 set_preset(.reset = TRUE) # restore the default for later examples

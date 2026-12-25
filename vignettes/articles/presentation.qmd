@@ -10,12 +10,9 @@ data(cdisc_saf_n, package = "tabular")
 N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 base <- tabular(cdisc_saf_demo) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
+  cols(label = c(variable = "", stat_label = "")) |>
   group_rows(by = "variable") |>
-  cols_apply(arms, col_spec(align = "decimal"))
+  cols(arms, align = "decimal")
 ```
 
 This article is about the *look* — titles, footnotes, the running page header /
@@ -40,12 +37,9 @@ tabular(
     "BMI = body mass index."
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
+  cols(label = c(variable = "", stat_label = "")) |>
   group_rows(by = "variable") |>
-  cols_apply(arms, col_spec(align = "decimal"))
+  cols(arms, align = "decimal")
 ```
 
 For an **anchored** footnote (an auto-numbered superscript on a specific cell or
@@ -130,7 +124,7 @@ Plain strings render as plain text — a stray `**` never silently bolds the
 surrounding span. Wrap a string in `md()` (CommonMark plus `^sup^` /
 `~sub~`) or `html()` (a constrained inline tag set) to opt in, the same
 convention gt uses. Every string slot accepts them: titles, footnotes,
-`col_spec()` labels, and `style()` pretext / posttext:
+`cols()` labels, and `style()` pretext / posttext:
 
 ```{r}
 tabular(
@@ -145,12 +139,9 @@ tabular(
     html("Source: <i>ADSL</i>, data cut 15JAN2026.")
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
+  cols(label = c(variable = "", stat_label = "")) |>
   group_rows(by = "variable") |>
-  cols_apply(arms, col_spec(align = "decimal"))
+  cols(arms, align = "decimal")
 ```
 
 The marked string survives `c()` concatenation, so plain and marked lines mix
@@ -185,7 +176,7 @@ base |>
 Use `set_preset()` once at the top of a study to make these defaults apply to
 every table without restating them.
 
-> **Decimal alignment** (`col_spec(align = "decimal")`) pads numeric cells with
+> **Decimal alignment** (`cols(align = "decimal")`) pads numeric cells with
 > non-breaking spaces so the decimal points line up. Padding is measured with
 > the built-in font metrics (`preset(decimal_metrics = "afm")`, the default), so
 > alignment is exact in Courier and exact to within one padding space in

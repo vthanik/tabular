@@ -523,7 +523,7 @@ test_that("the audit manifest includes footnote() refs, not only manual footnote
     data.frame(x = c(1L, 2L), y = c("a", "b")),
     footnotes = "Source: ADSL."
   ) |>
-    cols(x = col_spec(label = "X"), y = col_spec(label = "Y")) |>
+    cols(label = c(x = "X", y = "Y")) |>
     footnote("Safety population.", .at = cells_headers(j = "x"))
   grid <- as_grid(spec)
   m <- tabular:::.build_manifest(

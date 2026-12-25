@@ -82,16 +82,17 @@ tabular(
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+    label = c(
+      label = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(label, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 # ---- Example 2: BOR table in CDISC factor order ----
@@ -103,9 +104,17 @@ tabular(
 # coerce to a factor with the canonical levels upstream and
 # `sort_rows()` uses those levels directly.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95\% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -121,14 +130,15 @@ tabular(
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label"))
 
 # ---- Example 3: Mixed-direction multi-key sort with hidden helper ----
@@ -143,22 +153,25 @@ demo$display_order <- match(demo$variable, unique(demo$variable))
 
 tabular(demo, titles = "Demographics, ranked within section") |>
   cols(
-    variable      = col_spec(label = "Characteristic"),
-    stat_label    = col_spec(label = "Statistic"),
-    display_order = col_spec(visible = FALSE),
-    placebo       = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50       = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100      = col_spec(label = "Drug 100", align = "decimal"),
-    Total         = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(display_order, visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   sort_rows(
-    by         = c("display_order", "stat_label"),
+    by = c("display_order", "stat_label"),
     descending = c(FALSE, TRUE)
   )
 
 }
 \seealso{
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

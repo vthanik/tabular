@@ -35,22 +35,16 @@ demo_tbl <- tabular(
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
   cols(
-    variable = col_spec(label = "Parameter"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
+    label = c(
+      variable = "Parameter",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   group_rows(by = "variable")
 
 demo_tbl
@@ -77,21 +71,15 @@ ae_tbl <- tabular(
   )
 ) |>
   cols(
-    stat_label = col_spec(label = ""),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
-  )
+    label = c(
+      stat_label = "",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n)
 
 ae_tbl
 ```
@@ -117,28 +105,17 @@ aesocpt_tbl <- tabular(
   )
 ) |>
   cols(
-    label = col_spec(
+    label = c(
       label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    soc = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    n_total = col_spec(visible = FALSE),
-    soc_n = col_spec(visible = FALSE),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(label, indent = "indent_level") |>
+  cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 aesocpt_tbl
@@ -173,22 +150,15 @@ resp_tbl <- tabular(
   )
 ) |>
   cols(
-    stat_label = col_spec(label = "Response"),
-    groupid = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    placebo = col_spec(
-      label = "Placebo\nN={ne['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={ne['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={ne['drug_100']}",
-      align = "decimal"
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
+  cols(c(groupid, row_type), visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
   group_rows(by = "group_label")
 
 resp_tbl

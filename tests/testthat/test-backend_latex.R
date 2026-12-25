@@ -44,13 +44,16 @@ test_that("emit(.tex) renders cdisc_saf_demo golden pipeline end to end", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   txt <- render_tex(spec)
   expect_match(txt, "Demographics", fixed = TRUE)
@@ -298,7 +301,7 @@ test_that(".latex_table_width_in is the rendered table width (no sep double-coun
   # table (and the printable width) -- the footnote text spilled past the
   # table-width footnote rule.
   widths <- c(a = 2, b = 3, c = 1.5)
-  cols <- lapply(widths, function(w) col_spec(width = w))
+  cols <- lapply(widths, function(w) tabular:::.col_spec_class(width = w))
   spec <- tabular(data.frame(a = "x", b = "y", c = "z"))
   preset <- tabular:::.effective_preset(spec)
   tw <- tabular:::.latex_table_width_in(names(widths), cols, NULL, preset)
@@ -310,7 +313,8 @@ test_that("footnote minipage matches the resolved table width", {
     data.frame(a = "x", b = "y"),
     footnotes = "A footnote that should wrap within the table width only."
   ) |>
-    cols(a = col_spec(width = 2), b = col_spec(width = 3))
+    cols(a, width = 2) |>
+    cols(b, width = 3)
   txt <- render_tex(spec)
   # Table width = 2 + 3 = 5in; the footnote minipage must use that width,
   # not the wider full-text width that overran the table.
@@ -323,7 +327,7 @@ test_that(".latex_table_width_in sums footprints, not raw widths, for narrow pin
   # footnote rule renders narrower than the table (the inverse of the
   # double-count bug above).
   widths <- c(a = 0.1, b = 0.4)
-  cols <- lapply(widths, function(w) col_spec(width = w))
+  cols <- lapply(widths, function(w) tabular:::.col_spec_class(width = w))
   spec <- tabular(data.frame(a = "x", b = "y"))
   preset <- tabular:::.effective_preset(spec)
   sep <- tabular:::.latex_colsep_in(NULL, preset)
@@ -338,7 +342,8 @@ test_that("LaTeX colspec width correction honours per-cell body padding (#fig-bl
   # overrides), not the chrome style. A large body padding override widens
   # the separation, so the colspec wd shrinks vs the default-padding table.
   base <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(a = col_spec(width = 2), b = col_spec(width = 3))
+    cols(a, width = 2) |>
+    cols(b, width = 3)
   padded <- base |>
     style(.at = cells_body(), padding_left = 20, padding_right = 20)
   wd_of <- function(spec) {
@@ -460,12 +465,10 @@ test_that("col_spec align surfaces in the colspec={...} arg", {
   # `Q[l] Q[c] Q[r] Q[r]` pattern (which only held when widths
   # deferred to backend natural).
   spec <- tabular(data.frame(L = "x", C = "x", R = "x", D = "x")) |>
-    cols(
-      L = col_spec(align = "left"),
-      C = col_spec(align = "center"),
-      R = col_spec(align = "right"),
-      D = col_spec(align = "decimal")
-    )
+    cols(L, align = "left") |>
+    cols(C, align = "center") |>
+    cols(R, align = "right") |>
+    cols(D, align = "decimal")
   txt <- render_tex(spec)
   expect_match(txt, "Q[l,wd=", fixed = TRUE)
   # center + decimal both render as Q[c,wd=...] (decimal centres under its
@@ -478,7 +481,8 @@ test_that("col_spec align surfaces in the colspec={...} arg", {
 
 test_that("col_spec width numeric -> Q[align,wd=Nin]", {
   spec <- tabular(data.frame(x = "a", y = "b")) |>
-    cols(x = col_spec(width = 2.5), y = col_spec(width = 1))
+    cols(x, width = 2.5) |>
+    cols(y, width = 1)
   txt <- render_tex(spec)
   # tabularray adds leftsep + rightsep (default 10.8pt = 0.14944in) OUTSIDE
   # `wd`, so the backend subtracts it: the rendered column total equals the
@@ -495,11 +499,9 @@ test_that("col_spec width character with unit -> resolved inches", {
   # `.tabular_unit_inches`: 2cm = 2/2.54 = 0.787402in, 60mm =
   # 60/25.4 = 2.362205in, 30pt = 30/72 = 0.416667in.
   spec <- tabular(data.frame(x = "a", y = "b", z = "c")) |>
-    cols(
-      x = col_spec(width = "2cm"),
-      y = col_spec(width = "60mm"),
-      z = col_spec(width = "30pt")
-    )
+    cols(x, width = "2cm") |>
+    cols(y, width = "60mm") |>
+    cols(z, width = "30pt")
   txt <- render_tex(spec)
   # wd = resolved width minus the 0.14944in column separation (see above):
   # 0.787402 - 0.14944 = 0.637962; 2.362205 - 0.14944 = 2.212765;
@@ -517,16 +519,17 @@ test_that("col_spec width percent -> resolved against available content width", 
   # Backend sees the resolved numeric inches.
   spec <- tabular(data.frame(x = "a", y = "b")) |>
     preset(orientation = "portrait") |>
-    cols(x = col_spec(width = "30%"), y = col_spec(width = "70%"))
+    cols(x, width = "30%") |>
+    cols(y, width = "70%")
   txt <- render_tex(spec)
   # 1.95 / 4.55in resolved, each minus the 0.14944in separation.
   expect_match(txt, "Q[l,wd=1.800560in]", fixed = TRUE)
   expect_match(txt, "Q[l,wd=4.400560in]", fixed = TRUE)
 })
 
-test_that("col_spec valign surfaces as a tabularray valign token (end-to-end)", {
+test_that("a valign surfaces as a tabularray valign token (end-to-end)", {
   spec <- tabular(data.frame(a = c("x", "y"))) |>
-    cols(a = col_spec(valign = "top"))
+    style(valign = "top", .at = cells_body(j = "a"))
   txt <- render_tex(spec)
   expect_match(txt, "valign=h", fixed = TRUE)
 })
@@ -534,10 +537,8 @@ test_that("col_spec valign surfaces as a tabularray valign token (end-to-end)", 
 test_that("col_spec width respects align letter", {
   spec <- tabular(data.frame(x = "a", y = "b")) |>
     preset(orientation = "portrait") |>
-    cols(
-      x = col_spec(align = "right", width = "1in"),
-      y = col_spec(align = "center", width = "20%")
-    )
+    cols(x, width = "1in", align = "right") |>
+    cols(y, width = "20%", align = "center")
   txt <- render_tex(spec)
   # 1.0 / 1.3in resolved, each minus the 0.14944in separation.
   expect_match(txt, "Q[r,wd=0.850560in]", fixed = TRUE)
@@ -553,8 +554,7 @@ test_that("col_spec width = 'auto' default produces engine-measured widths", {
       soc = c("Cardiac disorders", "Skin disorders"),
       n = c("12 (4.7%)", "5 (2.0%)")
     )
-  ) |>
-    cols(soc = col_spec(), n = col_spec())
+  )
   txt <- render_tex(spec)
   # Both columns have a numeric wd= directive.
   expect_match(txt, "Q\\[l,wd=[0-9.]+in\\]")
@@ -576,19 +576,18 @@ test_that("auto + pinned mix: pinned wins, auto distributes remainder", {
       c = "x"
     )
   ) |>
-    cols(b = col_spec(width = 1.5))
+    cols(b, width = 1.5)
   txt <- render_tex(spec)
   # 1.5in resolved minus the 0.14944in separation.
   expect_match(txt, "Q[l,wd=1.350560in]", fixed = TRUE)
 })
 
-test_that("col_spec width rejects bad units / negative / >100%", {
-  expect_error(col_spec(width = -1), class = "tabular_error_input")
-  # em / rem still rejected: no font-size context at parse time.
-  expect_error(col_spec(width = "5em"), class = "tabular_error_input")
-  expect_error(col_spec(width = "2rem"), class = "tabular_error_input")
-  expect_error(col_spec(width = "150%"), class = "tabular_error_input")
-  expect_error(col_spec(width = "nonsense"), class = "tabular_error_input")
+test_that("cols() rejects bad width units, negative widths and more than 100%", {
+  spec <- tabular(data.frame(x = "a"))
+  # em / rem have no font-size context when the table is built.
+  for (w in list(-1, "5em", "2rem", "150%", "nonsense")) {
+    expect_error(cols(spec, x, width = w), class = "tabular_error_input")
+  }
 })
 
 test_that("default col_spec auto-sizes via AFM (no bare Q[align])", {
@@ -597,8 +596,7 @@ test_that("default col_spec auto-sizes via AFM (no bare Q[align])", {
   # via AFM Core 13, and emits a resolved numeric width via
   # `Q[l,wd=Xin]`. Confirm at least one wd= directive appears
   # for a two-column auto-sized spec.
-  spec <- tabular(data.frame(x = "a", y = "b")) |>
-    cols(x = col_spec(), y = col_spec())
+  spec <- tabular(data.frame(x = "a", y = "b"))
   txt <- render_tex(spec)
   expect_match(txt, "wd=", fixed = TRUE)
 })
@@ -670,7 +668,6 @@ test_that("multi-page emit is ONE longtblr (native pagination, no \\newpage)", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
@@ -690,7 +687,6 @@ test_that("continuation marker renders as italic noindent on pages 2+", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
@@ -792,8 +788,8 @@ test_that("decimal column header gets \\SetCell{halign=c,valign=f}; non-decimal 
     col_labels_ast = list(),
     col_names_visible = c("grp", "n"),
     cols = list(
-      grp = col_spec(label = "Group"),
-      n = col_spec(label = "N", align = "decimal")
+      grp = tabular:::.col_spec_class(label = "Group"),
+      n = tabular:::.col_spec_class(label = "N", align = "decimal")
     )
   )
   # Decimal header centres + bottom; non-decimal omits halign (inherits
@@ -809,8 +805,8 @@ test_that("column headers render bold by default on LaTeX (header-bold parity)",
     col_labels_ast = list(),
     col_names_visible = c("grp", "n"),
     cols = list(
-      grp = col_spec(label = "Group"),
-      n = col_spec(label = "N", align = "decimal")
+      grp = tabular:::.col_spec_class(label = "Group"),
+      n = tabular:::.col_spec_class(label = "N", align = "decimal")
     )
   )
   # Both labels are wrapped in \textbf{...} with no chrome style present,
@@ -856,13 +852,16 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .tex snapshot", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -1050,17 +1049,9 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(
-        label = "Category",
-        indent = "indent_level",
-        width = "1in"
-      ),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, width = "1in", indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -1100,11 +1091,13 @@ test_that("LaTeX emits \\SetCell[c=N]{l} \\textbf{...} for synthesised header ro
   )
   spec <- tabular(df, titles = "Eff") |>
     cols(
-      group_label = col_spec(),
-      stat_label = col_spec(indent = 1, label = "Response"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(label = "Drug 50")
+      label = c(
+        stat_label = "Response",
+        placebo = "Placebo",
+        drug_50 = "Drug 50"
+      )
     ) |>
+    cols(stat_label, indent = 1) |>
     group_rows(by = "group_label")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -1136,12 +1129,7 @@ test_that("LaTeX nested bands: band-1 header bare {l}, band-2 header gets leftse
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(
-      section = col_spec(),
-      subsection = col_spec(),
-      label = col_spec(label = "Item"),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Item", n = "N")) |>
     group_rows(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -1195,11 +1183,7 @@ mk_multipage_band_spec <- function(n = 80L) {
   )
   tabular(df, titles = "Multi-page banded table") |>
     cols(
-      param = col_spec(label = "Param"),
-      a = col_spec(label = "C1"),
-      b = col_spec(label = "C2"),
-      c = col_spec(label = "C3"),
-      d = col_spec(label = "C4")
+      label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
     headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
 }
@@ -1240,11 +1224,7 @@ test_that("banded .tex output matches snapshot (band SetCell + outer hline)", {
   )
   spec <- tabular(df, titles = "Banded snapshot") |>
     cols(
-      param = col_spec(label = "Param"),
-      a = col_spec(label = "C1"),
-      b = col_spec(label = "C2"),
-      c = col_spec(label = "C3"),
-      d = col_spec(label = "C4")
+      label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
     headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
   out <- withr::local_tempfile(fileext = ".tex")
@@ -1295,11 +1275,7 @@ mk_band_spec_small <- function() {
   )
   tabular(df, titles = "Banded") |>
     cols(
-      param = col_spec(label = "Param"),
-      a = col_spec(label = "C1"),
-      b = col_spec(label = "C2"),
-      c = col_spec(label = "C3"),
-      d = col_spec(label = "C4")
+      label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
     headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
 }
@@ -1327,7 +1303,7 @@ test_that("LaTeX no-band table: top hline{1}, bottom hline{2}, no double rule", 
     data.frame(grp = c("a", "b"), n = c("1", "2")),
     titles = "Plain"
   ) |>
-    cols(grp = col_spec(label = "Group"), n = col_spec(label = "N"))
+    cols(label = c(grp = "Group", n = "N"))
   tex <- render_tex(spec)
   expect_match(tex, "hline\\{1\\}=\\{1-2\\}", perl = TRUE)
   expect_match(tex, "hline\\{2\\}=\\{1-2\\}", perl = TRUE)
@@ -1425,8 +1401,8 @@ test_that(".latex_head_template: empty titles, no marker -> empty templates", {
 test_that(".latex_foot_template: repeating footnotes share one template + minipage", {
   fn <- mk_ast("Note: safety population.")
   cols <- list(
-    a = col_spec(width = 2),
-    b = col_spec(width = 1)
+    a = tabular:::.col_spec_class(width = 2),
+    b = tabular:::.col_spec_class(width = 1)
   )
   out <- paste(
     tabular:::.latex_foot_template(
@@ -1490,13 +1466,19 @@ test_that(".latex_foot_template: empty footnotes -> empty foot templates", {
 })
 
 test_that(".latex_table_width_in: sum of widths + padding; NA -> linewidth fallback", {
-  cols <- list(a = col_spec(width = 2), b = col_spec(width = 1))
+  cols <- list(
+    a = tabular:::.col_spec_class(width = 2),
+    b = tabular:::.col_spec_class(width = 1)
+  )
   spec <- tabular(data.frame(a = 1, b = 2)) |> preset(cell_padding = 0)
   preset <- tabular:::.effective_preset(spec)
   w <- tabular:::.latex_table_width_in(c("a", "b"), cols, preset = preset)
   expect_equal(w, 3) # zero padding -> exactly the summed widths
   # Missing width on a column -> NA (caller uses \linewidth).
-  cols2 <- list(a = col_spec(width = 2), b = col_spec())
+  cols2 <- list(
+    a = tabular:::.col_spec_class(width = 2),
+    b = tabular:::.col_spec_class()
+  )
   expect_true(is.na(
     tabular:::.latex_table_width_in(c("a", "b"), cols2, preset = preset)
   ))
@@ -1613,7 +1595,6 @@ test_that("long table emit() warns about tabularray compile cost", {
 test_that("keep_together drives \\* glue inside ONE longtblr (native)", {
   d <- data.frame(grp = rep(letters[1:6], each = 4L), x = seq_len(24L))
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp")
   tex <- render_tex(spec)
@@ -1631,7 +1612,6 @@ test_that("subgroup emits one longtblr per group separated by \\clearpage", {
     val = c("10", "5.1", "1.2", "12", "5.4", "1.0")
   )
   spec <- tabular(d) |>
-    cols(g = col_spec()) |>
     group_rows(by = "g") |>
     subgroup(by = "g")
   tex <- render_tex(spec)
@@ -1670,7 +1650,6 @@ test_that("subgroup + panel spec compiles to PDF with template lines", {
     titles = c("Table X", "Demographics"),
     footnotes = "Note: x."
   ) |>
-    cols(g = col_spec()) |>
     group_rows(by = "g") |>
     subgroup(by = "g")
   out <- withr::local_tempfile(fileext = ".tex")
@@ -1745,14 +1724,9 @@ test_that("multi-line cell whose next line starts with '[' is bracket-safe (#lat
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T", footnotes = "F") |>
-    cols(
-      g = col_spec(
-        label = "Char",
-        align = "left"
-      ),
-      stat = col_spec(label = "Statistic", align = "left"),
-      x = col_spec(label = "p-value\n[1]", align = "decimal")
-    ) |>
+    cols(label = c(g = "Char", stat = "Statistic", x = "p-value\n[1]")) |>
+    cols(c(g, stat), align = "left") |>
+    cols(x, align = "decimal") |>
     group_rows(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
@@ -1774,14 +1748,9 @@ test_that("multi-line header with bracket footnote marker compiles to PDF (#late
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T", footnotes = "F") |>
-    cols(
-      g = col_spec(
-        label = "Char",
-        align = "left"
-      ),
-      stat = col_spec(label = "Statistic", align = "left"),
-      x = col_spec(label = "p-value\n[1]", align = "decimal")
-    ) |>
+    cols(label = c(g = "Char", stat = "Statistic", x = "p-value\n[1]")) |>
+    cols(c(g, stat), align = "left") |>
+    cols(x, align = "decimal") |>
     group_rows(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
@@ -1882,7 +1851,7 @@ test_that("cells_pagehead band border drives headrulewidth + per-slot props in L
 
 test_that("LaTeX body honors padding_bottom independently via belowsep (#cell-padding)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x = col_spec(label = "X")) |>
+    cols(x, label = "X") |>
     style(padding_bottom = 20, .at = cells_body())
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
@@ -1931,7 +1900,8 @@ test_that("LaTeX table total width stays inside the printable area (#right-margi
     data.frame(a = "x", b = "1", c = "2", d = "3", e = "4")
   ) |>
     preset(orientation = "landscape", paper_size = "letter", margins = 1) |>
-    cols(a = col_spec(width = "3in"), b = col_spec(width = "2in")) # rest auto
+    cols(a, width = "3in") |>
+    cols(b, width = "2in") # rest auto
   txt <- render_tex(spec)
   wd <- as.numeric(regmatches(
     txt,
@@ -1965,7 +1935,7 @@ test_that("LaTeX italicises a styled chrome surface and sizes a page band (#cov)
   # wrapper; a populated pagehead band exercises the body-size baseline the
   # band directives set (fancyhdr typesets at the class size otherwise).
   spec <- tabular(data.frame(x = c("1", "2")), titles = "T") |>
-    cols(x = col_spec(label = "X")) |>
+    cols(x, label = "X") |>
     preset(pagehead = list(left = "Protocol: X")) |>
     style(.at = cells_title(), italic = TRUE)
   txt <- render_tex(spec)
@@ -2000,11 +1970,7 @@ test_that("plain blank separators become discardable white hline bands", {
   # real blank row — a page never ends on a stray blank line above the
   # repeated bottom rule.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(label = "Char"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "P")
-    ) |>
+    cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
     group_rows(by = "variable")
   txt <- render_tex(spec)
   # Default 10pt body + 2pt/2pt rowsep -> a 16pt white band.
@@ -2016,11 +1982,7 @@ test_that("plain blank separators become discardable white hline bands", {
 
 test_that("ruled tables keep real blank separator rows", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(label = "Char"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "P")
-    ) |>
+    cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
     group_rows(by = "variable") |>
     preset(rules = "grid")
   txt <- render_tex(spec)
@@ -2031,7 +1993,7 @@ test_that("ruled tables keep real blank separator rows", {
 
 test_that("a value on two lines stays in its cell", {
   d <- data.frame(row = c("one", "two\nlines"), v = c("1.0", "2.0\n(0.5)"))
-  spec <- tabular(d) |> cols(v = col_spec(align = "center"))
+  spec <- tabular(d) |> cols(v, align = "center")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
   row <- grep("2.0", readLines(f), value = TRUE, fixed = TRUE)
@@ -2069,7 +2031,7 @@ test_that("LaTeX notes follow the font size of the table", {
 
 test_that("an indented cell keeps its alignment in both PDF engines", {
   spec <- tabular(data.frame(g = "Age", a = c("Mean", "Median"), v = "1")) |>
-    cols(a = col_spec(label = "Stat", width = 3)) |>
+    cols(a, label = "Stat", width = 3) |>
     group_rows(by = "g")
   tex <- render_tex(style(spec, halign = "center", .at = cells_body(j = "a")))
   # A plain `\leftskip=` would drop the stretch that centres the text.
@@ -2103,11 +2065,8 @@ test_that("a cell over several columns is as wide as those columns", {
       b = "2"
     )
   ) |>
-    cols(
-      s = col_spec(label = "Stat", width = 1),
-      a = col_spec(width = 1),
-      b = col_spec(width = 1)
-    ) |>
+    cols(s, label = "Stat", width = 1) |>
+    cols(c(a, b), width = 1) |>
     headers("Number of patients with at least one event" = c("a", "b")) |>
     group_rows(by = c("p", "w"))
   tex <- render_tex(spec)

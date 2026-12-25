@@ -233,7 +233,7 @@ chrome_style <- function() {
     }
   }
   # Label columns whose alignment a filtered layer sets; those win over
-  # `col_spec(align = )`, the header as a whole does not.
+  # `cols(align = )`, the header as a whole does not.
   aligned <- list(halign = character(), valign = character())
 
   for (layer in layers) {
@@ -366,11 +366,7 @@ chrome_style <- function() {
   own <- S7::prop(node, side)
   aimed <- is.list(cs) &&
     col_name %in% attr(cs$header, "aligned")[[side]]
-  col_value <- if (side == "halign") {
-    .effective_header_halign(col)
-  } else {
-    .effective_header_valign(col)
-  }
+  col_value <- if (side == "halign") .effective_header_halign(col)
   for (value in list(if (aimed) own, col_value, own)) {
     if (length(value) == 1L && !is.na(value)) {
       return(value)

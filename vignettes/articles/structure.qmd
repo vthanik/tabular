@@ -29,26 +29,25 @@ value) picks how the keys render:
 
 A **break-only key** — hidden, contributing only group transitions (the blank
 spacer and decimal-section reset) — is not a `display` mode: mark the key
-`col_spec(visible = FALSE)` and list it in `by`.
+`cols(visible = FALSE)` and list it in `by`.
 
-`cols()` handles the per-column cosmetics — labels (`x = "Label"` is shorthand
-for `col_spec(label = )`), alignment, widths, and `.hide =` for helper columns.
-Indentation is the separate `col_spec(indent = …)` argument (a fixed integer
-level, or a column name for per-row depth).
+`cols()` sets how columns look: choose the columns, then name the properties
+(`label`, `align`, `width`, `format`, `visible`, `indent`, `big_n`). One value
+goes to every chosen column; a named vector sets one value per column. `indent`
+takes a fixed level, or the name of a column that holds the level of each row.
 
 ```{r}
 data(cdisc_saf_demo, package = "tabular")
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
+  cols(label = c(variable = "", stat_label = "")) |>
+  cols(arms, align = "decimal") |>
   group_rows(by = "variable")
 ```
 
-`cols_apply()` attaches one shared `col_spec` to **all** the arm columns at once —
-use it instead of repeating `cols(placebo = …, drug_50 = …)` for a variable
-number of arms.
+`arms` is an ordinary character vector here, so the same code serves any number
+of arms. A range works too: `cols(placebo:Total, align = "decimal")`.
 
 > **Indent from exactly one source.** `display = "section"` already
 > indents its child rows one level, so the stub column (here `stat_label`) needs
@@ -70,15 +69,10 @@ data(cdisc_saf_vital, package = "tabular")
 
 tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
   cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal") |>
   group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
 ```
 
@@ -92,15 +86,10 @@ parameters but not the visits within one:
 ```{r}
 tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
   cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal") |>
   group_rows(by = c("param", "visit"), skip = "param")
 ```
 
@@ -116,42 +105,31 @@ N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   group_rows(by = "variable") |>
   cols(
-    stat_label = col_spec(label = ""),
-    placebo = col_spec(
-      label = "Placebo\n(N={N['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\n(N={N['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\n(N={N['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\n(N={N['Total']})", align = "decimal")
-  )
+    label = c(
+      stat_label = "",
+      placebo = "Placebo\n(N={N['placebo']})",
+      drug_50 = "Drug 50\n(N={N['drug_50']})",
+      drug_100 = "Drug 100\n(N={N['drug_100']})",
+      Total = "Total\n(N={N['Total']})"
+    )
+  ) |>
+  cols(placebo:Total, align = "decimal")
 ```
 
 > **Clinical convention:** BigN is the population denominator (from ADSL), **not**
 > the number of rows in the domain dataset — compute it from the population, not
 > from the summarised data.
 
-For a **variable** number of arms, the per-arm label is one `cols_apply()` call
-instead of a hand-written line each: the `{.name}` token resolves to each matched
-column's name, and the rest of the `{…}` evaluates in the calling environment, so
-the BigN looks itself up:
+For a **variable** number of arms, pass the counts as one named vector. `big_n`
+adds the `N=` line under each label:
 
 ```{r}
 arm_cols <- c("placebo", "drug_50", "drug_100", "Total")
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "")) |>
-  cols_apply(
-    arm_cols,
-    col_spec(label = "{.name}\n(N={N[.name]})", align = "decimal")
-  )
+  cols(stat_label, label = "") |>
+  cols(arm_cols, align = "decimal", big_n = N)
 ```
 
 ## Multi-level headers and widths
@@ -161,21 +139,20 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 ```{r}
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "", width = "2.2in")) |>
-  cols_apply(arms, col_spec(align = "decimal", width = "1in")) |>
+  cols(stat_label, label = "", width = "2.2in") |>
+  cols(arms, align = "decimal", width = "1in") |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
 Widths: `"auto"` (default) sizes to content; a pinned value (`"1in"`, `1.0`,
-`"20%"`) wraps within that width. **Set the shared arm width via `cols_apply()`
-last** — its non-default `width` then wins the field-merge; a later `cols()` call
-carrying the default `width = "auto"` would otherwise be ambiguous.
+`"20%"`) wraps within that width. A later `cols()` call changes only
+the properties it names, so a width you set stays until you set another.
 
 ## Sorting rows
 
 Display cells are formatted strings — `"54 (21.3)"` sorts lexically, not
 numerically. The idiom: carry one hidden **numeric key** per sort level, hide
-it with `col_spec(visible = FALSE)`, and hand the keys to `sort_rows()`.
+it with `cols(visible = FALSE)`, and hand the keys to `sort_rows()`.
 `descending` takes one value per key, so mixed-direction sorts are a single
 call.
 
@@ -187,15 +164,13 @@ both levels by frequency — the standard SAP ordering:
 ```{r}
 data(cdisc_saf_aesocpt, package = "tabular")
 
-tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT, descending frequency") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "AEs by SOC and PT, descending frequency"
+) |>
+  cols(label, label = "SOC / Preferred Term", indent = "indent_level") |>
+  cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  cols(arms, align = "decimal") |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 ```
 
@@ -212,17 +187,9 @@ by hand. `keep_together` stops a page break landing inside a section's run:
 ```{r}
 data(cdisc_saf_aesocpt, package = "tabular")
 ae_pages <- tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(label, label = "SOC / Preferred Term", indent = "indent_level") |>
+  cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   paginate(
     keep_together = "soc",
     orphan_floor = 4,
@@ -249,8 +216,8 @@ explicitly with `repeat_cols` to carry the row label too:
 
 ```{r}
 wide_split <- tabular(cdisc_saf_demo, titles = "Demographics (wide split)") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
+  cols(label = c(variable = "", stat_label = "")) |>
+  cols(arms, align = "decimal") |>
   group_rows(by = "variable") |>
   paginate(
     panels = 2,
@@ -286,16 +253,11 @@ hard page break. A partition-constant column can ride into the banner:
 data(cdisc_saf_subgroup, package = "tabular")
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
   cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex", "sex_n", "paramcd")
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
+  cols(c(sex, sex_n, paramcd), visible = FALSE) |>
   group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})") # page total in banner
 ```
 
@@ -306,23 +268,18 @@ shape `big_n` expects):
 
 ```{r}
 big_n <- tibble::tribble(
-  ~sex, ~placebo, ~drug_50, ~drug_100, ~Total,
-  "F",       53L,      55L,       35L,    143L,
-  "M",       33L,      41L,       37L,    111L
+  ~sex , ~placebo , ~drug_50 , ~drug_100 , ~Total ,
+  "F"  , 53L      , 55L      , 35L       , 143L   ,
+  "M"  , 33L      , 41L      , 37L       , 111L
 )
 
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
   cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex_n", "paramcd")
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
   group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n) # per-page (N=) per arm
 ```
 
@@ -356,12 +313,14 @@ tabular(
 ) |>
   group_rows(by = "variable") |>
   cols(
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(label = "Placebo", align = "decimal"),
-    drug_50 = col_spec(label = "Drug 50 mg", align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100 mg", align = "decimal"),
-    Total = col_spec(align = "decimal")
-  )
+    label = c(
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50 mg",
+      drug_100 = "Drug 100 mg"
+    )
+  ) |>
+  cols(placebo:Total, align = "decimal")
 ```
 
 The same applies under `subgroup()`: a zero-N crossing is dropped by default, but

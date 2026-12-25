@@ -258,13 +258,16 @@
 #'   footnotes = "Source: ADSL."
 #' ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   group_rows(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
@@ -290,16 +293,17 @@
 #'   footnotes = "Subjects counted once per SOC and once per PT."
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 #'
 #' ae_md <- tempfile(fileext = ".md")
@@ -307,7 +311,7 @@
 #'   ae_spec,
 #'   ae_md,
 #'   data_file = \(f) paste0(tools::file_path_sans_ext(f), "_qc.csv"),
-#'   manifest  = TRUE
+#'   manifest = TRUE
 #' )
 #'
 #' # ---- Example 3: Same spec, every text backend — one-loop fan-out ----
@@ -319,14 +323,15 @@
 #' # CSR appendix).
 #' eff_spec <- tabular(cdisc_eff_resp, titles = "Best Overall Response") |>
 #'   cols(
-#'     stat_label  = col_spec(label = "Response"),
-#'     row_type    = col_spec(visible = FALSE),
-#'     groupid     = col_spec(visible = FALSE),
-#'     group_label = col_spec(visible = FALSE),
-#'     placebo     = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50     = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100    = col_spec(label = "Drug 100", align = "decimal")
-#'   )
+#'     label = c(
+#'       stat_label = "Response",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
+#'   ) |>
+#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   cols(placebo:drug_100, align = "decimal")
 #'
 #' out_dir <- tempfile()
 #' dir.create(out_dir)
@@ -341,7 +346,7 @@
 #' # data frame alongside the rendered table. The sponsor's QC
 #' # programmer picks up the side-car .csv (or .rds) and validates
 #' # cell values without parsing the rendered RTF.
-#' rtf_out  <- tempfile(fileext = ".rtf")
+#' rtf_out <- tempfile(fileext = ".rtf")
 #' data_out <- tempfile(fileext = ".csv")
 #' emit(eff_spec, rtf_out, data_file = data_out)
 #' file.exists(rtf_out)
@@ -362,7 +367,7 @@
 #' `emit()` would hand a backend.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`cols()`] / [`col_spec()`], [`headers()`], [`sort_rows()`],
+#' [`cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Inline formatting helpers:** [`md()`], [`html()`] (titles,

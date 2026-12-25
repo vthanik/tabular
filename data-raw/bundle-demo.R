@@ -219,7 +219,11 @@ cdisc_saf_demo <- bind_rows(
 
 # Drop the NA factor level rows that cat_summary emits with .drop = FALSE
 # when a category is unused (e.g. BMI < 18.5 may be empty in this slice).
-cdisc_saf_demo <- cdisc_saf_demo[!is.na(cdisc_saf_demo$stat_label), , drop = FALSE]
+cdisc_saf_demo <- cdisc_saf_demo[
+  !is.na(cdisc_saf_demo$stat_label),
+  ,
+  drop = FALSE
+]
 rownames(cdisc_saf_demo) <- NULL
 
 # Canonical arm order: placebo, dose-ascending, then Total (the pivot
@@ -481,8 +485,10 @@ cdisc_saf_aesocpt <- bind_rows(any_row, body_sorted) |>
 
 # Ship the canonical depth column so users do not reconstruct it in
 # every cdisc_saf_aesocpt example. Integer values: 0 on overall and SOC
-# rows, 1 on PT rows. Use as `col_spec(label, indent = "indent_level")`.
-cdisc_saf_aesocpt$indent_level <- as.integer(cdisc_saf_aesocpt$row_type == "pt")
+# rows, 1 on PT rows. Use as `cols(label, indent = "indent_level")`.
+cdisc_saf_aesocpt$indent_level <- as.integer(
+  cdisc_saf_aesocpt$row_type == "pt"
+)
 cdisc_saf_aesocpt <- cdisc_saf_aesocpt[, c(
   "soc",
   "label",
@@ -803,7 +809,7 @@ cdisc_saf_subgroup <- left_join(
 # cdisc_eff_estimates — model-based treatment-effect estimates. Lifted from
 # the arframe-examples tte-summary / efficacy-bor pattern: four
 # competing models, point estimate, 95% CI bounds, nominal p. One row
-# carries NA CI bounds to exercise col_spec(na_text = ...) in examples.
+# carries NA CI bounds to exercise cols(na_text = ...) in examples.
 # ────────────────────────────────────────────────────────────────────────
 cdisc_eff_estimates <- data.frame(
   model = c("ANCOVA", "MMRM", "Cox PH", "Bootstrap (1000 reps)"),

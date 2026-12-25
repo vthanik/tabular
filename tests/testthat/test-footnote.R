@@ -2,11 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
     group_rows(by = "soc")
 }
 
@@ -84,11 +80,8 @@ test_that("a marker and preserved leading whitespace coexist in one cell", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      label = col_spec(label = "PT"),
-      n = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(n, visible = FALSE) |>
     footnote(
       "High frequency.",
       .at = cells_body(where = n >= 50, j = "label")

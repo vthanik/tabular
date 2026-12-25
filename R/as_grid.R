@@ -22,7 +22,7 @@
 #                           .parse_inline() over cells, titles,
 #                           footnotes, and col labels.
 #   5. engine_decimal()   — column-wide decimal alignment for any
-#                           col_spec(align = "decimal").
+#                           cols(align = "decimal").
 #   6. engine_paginate()  — split into pages (vertical row chunks +
 #                           horizontal panel chunks).
 #
@@ -61,7 +61,7 @@
 #'    `na_text`, and parse every cell / title / footnote / label
 #'    through `.parse_inline()` to its `inline_ast`.
 #' 5. `engine_decimal()` — column-wide decimal alignment for any
-#'    column flagged `col_spec(align = "decimal")`. Operates on the
+#'    column flagged `cols(align = "decimal")`. Operates on the
 #'    formatted text; output is the same character matrix with NBSP
 #'    padding inserted so the decimal marks line up.
 #' 6. `engine_paginate()` — split into pages (vertical row chunks +
@@ -100,7 +100,7 @@
 #'     render: `format` (the resolved backend tag, `NA_character_`
 #'     for `as_grid()` calls), `rows_per_page`, `total_pages`,
 #'     `total_panels`, `nrow_data`, `ncol_data`, `col_names`, `cols`
-#'     (the original [`col_spec()`] entries keyed by column name),
+#'     (the settings from [`cols()`], keyed by column name),
 #'     `headers` (the flattened header band grid), `titles`,
 #'     `footnotes`, `titles_ast`, `footnotes_ast`, `col_labels_ast`,
 #'     `pagehead_ast` / `pagefoot_ast` (resolved page-band content —
@@ -128,13 +128,16 @@
 #'   footnotes = "Source: ADSL."
 #' ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   group_rows(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
@@ -162,13 +165,17 @@
 #'   footnotes = "Subjects counted once per SOC and once per PT."
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     .hide    = c("soc", "row_type", "soc_n", "n_total"),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   paginate(keep_together = "soc")
 #'
@@ -183,15 +190,12 @@
 #' # `@pages[[i]]$subgroup_index` and `@pages[[i]]$subgroup_line_ast`
 #' # to confirm each page knows its group identity and banner text.
 #' # `sex` auto-hides as the partition `by` column; no explicit
-#' # `col_spec(visible = FALSE)` needed.
+#' # `cols(visible = FALSE)` needed.
 #' sg_spec <- tabular(cdisc_saf_subgroup) |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic")
+#'     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
 #'   ) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
 #'   group_rows(by = c("param", "visit")) |>
 #'   subgroup("sex")
 #'
@@ -215,25 +219,16 @@
 #'   titles = "Demographics"
 #' ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(
-#'       label = "Placebo\nN={n['placebo']}",
-#'       align = "decimal"
-#'     ),
-#'     drug_50    = col_spec(
-#'       label = "Drug 50\nN={n['drug_50']}",
-#'       align = "decimal"
-#'     ),
-#'     drug_100   = col_spec(
-#'       label = "Drug 100\nN={n['drug_100']}",
-#'       align = "decimal"
-#'     ),
-#'     Total      = col_spec(
-#'       label = "Total\nN={n['Total']}",
-#'       align = "decimal"
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
 #'     )
-#'   )
+#'   ) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n)
 #' grid <- as_grid(demog_spec)
 #' length(grid@pages)
 #' dim(grid@pages[[1]]$cells_text)
@@ -244,7 +239,7 @@
 #' the same pipeline.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`cols()`] / [`col_spec()`], [`headers()`], [`sort_rows()`],
+#' [`cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Inline formatting helpers:** [`md()`], [`html()`].

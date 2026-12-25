@@ -59,13 +59,16 @@ test_that("emit(.html) renders cdisc_saf_demo golden pipeline end to end", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -340,12 +343,10 @@ test_that("alignment classes map every align value to its CSS class", {
 
 test_that("col_spec align surfaces as a CSS class on body cells", {
   spec <- tabular(data.frame(L = "x", C = "x", R = "x", D = "x")) |>
-    cols(
-      L = col_spec(align = "left"),
-      C = col_spec(align = "center"),
-      R = col_spec(align = "right"),
-      D = col_spec(align = "decimal")
-    )
+    cols(L, align = "left") |>
+    cols(C, align = "center") |>
+    cols(R, align = "right") |>
+    cols(D, align = "decimal")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -365,7 +366,7 @@ test_that("body alignment classes carry a specificity-bumped td override (effect
   # cell (decimal / centre / right) silently renders left. The override
   # lifts specificity to (0,2,1) so the class actually wins.
   spec <- tabular(data.frame(label = "x", val = "1.5")) |>
-    cols(val = col_spec(align = "decimal"))
+    cols(val, align = "decimal")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -395,9 +396,9 @@ test_that("body alignment classes carry a specificity-bumped td override (effect
 
 test_that(".html_colgroup emits one <col> per visible column with resolved widths", {
   cols <- list(
-    a = col_spec(width = 1.5),
-    b = col_spec(width = 2.25),
-    c = col_spec(width = 0.75)
+    a = tabular:::.col_spec_class(width = 1.5, width_user = 1.5),
+    b = tabular:::.col_spec_class(width = 2.25, width_user = 2.25),
+    c = tabular:::.col_spec_class(width = 0.75, width_user = 0.75)
   )
   out <- tabular:::.html_colgroup(c("a", "b", "c"), cols)
   expect_identical(out[[1L]], "<colgroup>")
@@ -413,8 +414,8 @@ test_that(".html_colgroup emits a bare <col/> for columns with no col_spec entry
   # still gets a <col/> so the child count matches the visible-
   # column count for any CSS nth-child targeting.
   cols <- list(
-    a = col_spec(width = 1.5),
-    c = col_spec(width = 2.0)
+    a = tabular:::.col_spec_class(width = 1.5, width_user = 1.5),
+    c = tabular:::.col_spec_class(width = 2.0, width_user = 2.0)
   )
   out <- tabular:::.html_colgroup(c("a", "b", "c"), cols)
   expect_length(out, 5L)
@@ -434,7 +435,7 @@ test_that(".html_colgroup returns character(0) when no column has a numeric widt
 
 test_that("HTML colgroup omits widths when the user wrote none (gt-style auto)", {
   # Per the gt convention: HTML only emits widths the user
-  # explicitly set via `col_spec(width = ...)`. With no widths
+  # explicitly set via `cols(width = ...)`. With no widths
   # set, no `<colgroup>` ships -- the browser auto-sizes columns
   # from cell content, and cells wrap responsively when the
   # viewport narrows. This is the "responsive by default"
@@ -459,8 +460,14 @@ test_that(".html_table_open_tag emits a width-less table (content-fitted, centre
   for (mode in c("content", "window", "fixed")) {
     ps <- tabular:::preset_spec(width_mode = mode)
     for (col_specs in list(
-      list(col_spec(width = 1.5), col_spec(width = 2.25)),
-      list(col_spec(width = "40%"), col_spec(width = "60%")),
+      list(
+        tabular:::.col_spec_class(width = 1.5),
+        tabular:::.col_spec_class(width = 2.25)
+      ),
+      list(
+        tabular:::.col_spec_class(width = "40%"),
+        tabular:::.col_spec_class(width = "60%")
+      ),
       list(NULL, NULL)
     )) {
       tag <- tabular:::.html_table_open_tag(col_specs, ps)
@@ -477,7 +484,8 @@ test_that("non-inch unit column widths pass through as CSS (end-to-end)", {
   # HTML is unconditionally responsive: a CSS unit width (cm / pt / px)
   # rides straight into <col style="width:..."> without inch conversion.
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(a = col_spec(width = "2cm"), b = col_spec(width = "3cm"))
+    cols(a, width = "2cm") |>
+    cols(b, width = "3cm")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -485,9 +493,10 @@ test_that("non-inch unit column widths pass through as CSS (end-to-end)", {
   expect_match(html, "<col style=\"width:3cm\"/>", fixed = TRUE)
 })
 
-test_that("col_spec valign surfaces as CSS vertical-align (end-to-end)", {
+test_that("a valign surfaces as CSS vertical-align (end-to-end)", {
   spec <- tabular(data.frame(a = c("x", "y"))) |>
-    cols(a = col_spec(valign = "top"))
+    style(valign = "top", .at = cells_body(j = "a")) |>
+    style(valign = "top", .at = cells_headers(j = "a"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -529,7 +538,6 @@ test_that("horizontal panels collapse to one scroll wrapper on HTML (continuous)
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".html")
@@ -553,13 +561,16 @@ test_that("default preset emits a width-less content-fitted <table> end-to-end",
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -799,13 +810,16 @@ test_that("LaTeX / RTF / DOCX widths agree byte-for-byte; HTML is responsive (no
   ) |>
     preset(orientation = "portrait") |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   html_file <- withr::local_tempfile(fileext = ".html")
   tex_file <- withr::local_tempfile(fileext = ".tex")
@@ -934,7 +948,6 @@ test_that("multi-page emit produces a single continuous table with print-only pa
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
@@ -982,7 +995,6 @@ test_that("continuation marker is a no-op for HTML output", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
@@ -1002,7 +1014,6 @@ test_that("horizontal panels collapse to one <table> with a panel-spanner note (
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
     group_rows(by = "grp", display = "collapse") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".html")
@@ -1230,7 +1241,7 @@ test_that("zero-row empty message honours empty_text", {
 
 test_that("zero-row spec with all columns hidden renders standalone message", {
   spec <- tabular(data.frame(x = integer(0L), y = character(0L))) |>
-    cols(x = col_spec(visible = FALSE), y = col_spec(visible = FALSE))
+    cols(c(x, y), visible = FALSE)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -1326,13 +1337,16 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .html snapshot", {
     footnotes = "Source: ADSL."
   ) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo\nN=86", align = "decimal"),
-      drug_50 = col_spec(label = "Low Dose\nN=96", align = "decimal"),
-      drug_100 = col_spec(label = "High Dose\nN=72", align = "decimal"),
-      Total = col_spec(label = "Total\nN=254", align = "decimal")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Low Dose\nN=96",
+        drug_100 = "High Dose\nN=72",
+        Total = "Total\nN=254"
+      )
     ) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1679,13 +1693,9 @@ test_that("HTML indent cells emit padding-left and strip engine prefix", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "Category", indent = "indent_level"),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1784,13 +1794,9 @@ test_that("indent padding-left is AFM-derived per preset font", {
   make_spec <- function(font_family) {
     tabular(df, titles = "AE") |>
       preset(font_family = font_family) |>
-      cols(
-        soc = col_spec(),
-        label = col_spec(label = "Category", indent = "indent_level"),
-        indent_level = col_spec(visible = FALSE),
-        row_type = col_spec(visible = FALSE),
-        n = col_spec(label = "N")
-      ) |>
+      cols(label = c(label = "Category", n = "N")) |>
+      cols(label, indent = "indent_level") |>
+      cols(c(indent_level, row_type), visible = FALSE) |>
       group_rows(by = "soc")
   }
 
@@ -1824,7 +1830,7 @@ test_that("indent padding-left is AFM-derived per preset font", {
 })
 
 # ---------------------------------------------------------------------
-# Regression: header alignment via col_spec(align = ...) on <th>
+# Regression: header alignment via tabular:::.col_spec_class(align = ...) on <th>
 #
 # Bug: the baseline `.tabular-table thead th { text-align: center }`
 # (specificity 0,1,2) was overriding the per-cell `.text-left` /
@@ -1838,7 +1844,7 @@ test_that("indent padding-left is AFM-derived per preset font", {
 #        convention).
 # ---------------------------------------------------------------------
 
-test_that("col_spec(align) routes through to <th> per the convention rule", {
+test_that("cols(align) routes through to <th> per the convention rule", {
   df <- data.frame(
     L = "left body",
     C = "center body",
@@ -1847,12 +1853,11 @@ test_that("col_spec(align) routes through to <th> per the convention rule", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      L = col_spec(label = "L", align = "left"),
-      C = col_spec(label = "C", align = "center"),
-      R = col_spec(label = "R", align = "right"),
-      D = col_spec(label = "D", align = "decimal")
-    )
+    cols(label = c(L = "L", C = "C", R = "R", D = "D")) |>
+    cols(L, align = "left") |>
+    cols(C, align = "center") |>
+    cols(R, align = "right") |>
+    cols(D, align = "decimal")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1912,13 +1917,9 @@ test_that("indent padding-left is additive via calc + uses %g format", {
   )
   spec <- tabular(df, titles = "AE") |>
     preset(font_family = "Courier") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "Category", indent = "indent_level"),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1958,13 +1959,9 @@ test_that("indent calc trims trailing zeros for proportional fonts too", {
   )
   spec <- tabular(df, titles = "AE") |>
     preset(font_family = "Helvetica") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "Category", indent = "indent_level"),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1994,10 +1991,8 @@ test_that("indent calc trims trailing zeros for proportional fonts too", {
 
 test_that("col_spec.width_user survives .resolve_col_widths mutation", {
   spec <- tabular(data.frame(a = 1, b = 2)) |>
-    cols(
-      a = col_spec(width = "40%"),
-      b = col_spec(width = "60%")
-    )
+    cols(a, width = "40%") |>
+    cols(b, width = "60%")
   g <- as_grid(spec)
   cols_post <- g@metadata$cols
   # `width` is now numeric inches (engine resolved).
@@ -2011,7 +2006,7 @@ test_that("col_spec.width_user survives .resolve_col_widths mutation", {
 # ---------------------------------------------------------------------
 # Regression: percent col widths trigger gt-style responsive layout.
 #
-# Bug: `col_spec(width = "X%")` was silently converted to inches by
+# Bug: `cols(width = "X%")` was silently converted to inches by
 # `.distribute_widths()`, so the rendered HTML was locked to fixed
 # pixel widths and couldn't wrap or shrink with the viewport. Fix:
 # HTML emit reads `col@width_user`; when any visible column is a
@@ -2022,10 +2017,8 @@ test_that("col_spec.width_user survives .resolve_col_widths mutation", {
 
 test_that("percent widths emit verbatim in colgroup + width-less table + plain wrapper", {
   spec <- tabular(data.frame(a = 1, b = 2)) |>
-    cols(
-      a = col_spec(width = "40%"),
-      b = col_spec(width = "60%")
-    )
+    cols(a, width = "40%") |>
+    cols(b, width = "60%")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2055,10 +2048,8 @@ test_that("inch widths emit verbatim in HTML per gt convention", {
   # CSS supports `in` natively; HTML emits whatever the user wrote.
   # Same gt-style pass-through as percent / px / pt / cm / mm.
   spec <- tabular(data.frame(a = 1, b = 2)) |>
-    cols(
-      a = col_spec(width = "2.5in"),
-      b = col_spec(width = "3.0in")
-    )
+    cols(a, width = "2.5in") |>
+    cols(b, width = "3.0in")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2092,10 +2083,8 @@ test_that("percent widths flow through to LaTeX as resolved INCHES, not %", {
   # HTML-only channel; LaTeX (and RTF/PDF/DOCX) keep reading
   # col@width, which .resolve_col_widths() has converted to inches.
   spec <- tabular(data.frame(a = 1, b = 2)) |>
-    cols(
-      a = col_spec(width = "40%"),
-      b = col_spec(width = "60%")
-    )
+    cols(a, width = "40%") |>
+    cols(b, width = "60%")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2128,7 +2117,7 @@ test_that("percent widths flow through to LaTeX as resolved INCHES, not %", {
 
 test_that("decimal header projects to center (TFL centroid convention)", {
   spec <- tabular(data.frame(N = c(1.23, 4.56))) |>
-    cols(N = col_spec(label = "N", align = "decimal"))
+    cols(N, label = "N", align = "decimal")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2181,10 +2170,7 @@ test_that("decimal header projects to center (TFL centroid convention)", {
 
 .test_html_for_width <- function(width_value) {
   spec <- tabular(data.frame(a = 1, b = 2)) |>
-    cols(
-      a = col_spec(width = width_value),
-      b = col_spec(width = width_value)
-    )
+    cols(c(a, b), width = width_value)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2257,7 +2243,7 @@ test_that("HTML wrapper is always .tabular-content (no --window) across every CS
       tabular(data.frame(a = 1, b = 2))
     } else {
       tabular(data.frame(a = 1, b = 2)) |>
-        cols(a = col_spec(width = w), b = col_spec(width = w))
+        cols(c(a, b), width = w)
     }
     out <- withr::local_tempfile(fileext = ".html")
     emit(spec, out)
@@ -2301,7 +2287,7 @@ test_that("paper backend (LaTeX) cross-format check across every CSS unit", {
   # regardless of what unit the user picked on the HTML side.
   for (w in .css_width_units) {
     spec <- tabular(data.frame(a = 1, b = 2)) |>
-      cols(a = col_spec(width = w), b = col_spec(width = w))
+      cols(c(a, b), width = w)
     out <- withr::local_tempfile(fileext = ".tex")
     expect_silent(emit(spec, out))
     expect_true(
@@ -2335,17 +2321,9 @@ mk_wrap_indent_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(df, titles = "AE") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(
-        label = "Category",
-        indent = "indent_level",
-        width = "1in"
-      ),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, width = "1in", indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
     group_rows(by = "soc")
 }
 
@@ -2384,11 +2362,14 @@ test_that("HTML emits <tr class='tabular-group-header'> with bold spanning cell 
   )
   spec <- tabular(df, titles = "Eff") |>
     cols(
-      group_label = col_spec(),
-      stat_label = col_spec(indent = 1, label = "Response"),
-      placebo = col_spec(label = "Placebo", align = "decimal"),
-      drug_50 = col_spec(label = "Drug 50", align = "decimal")
+      label = c(
+        stat_label = "Response",
+        placebo = "Placebo",
+        drug_50 = "Drug 50"
+      )
     ) |>
+    cols(stat_label, indent = 1) |>
+    cols(c(placebo, drug_50), align = "decimal") |>
     group_rows(by = "group_label")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -2431,12 +2412,7 @@ test_that("HTML nested bands: band-1 header flush, band-2 header indented (Chang
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(
-      section = col_spec(),
-      subsection = col_spec(),
-      label = col_spec(label = "Item"),
-      n = col_spec(label = "N")
-    ) |>
+    cols(label = c(label = "Item", n = "N")) |>
     group_rows(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -2517,12 +2493,14 @@ test_that("HTML structural rules are SSOT-driven: overrides and the 'none' clear
   # resolved chrome_style + body bottomrule manifest.
   base <- tabular(cdisc_saf_demo, footnotes = "Source: ADSL.") |>
     cols(
-      variable = col_spec(label = "Char"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "PBO"),
-      drug_50 = col_spec(label = "D50"),
-      drug_100 = col_spec(label = "D100"),
-      Total = col_spec(label = "Tot")
+      label = c(
+        variable = "Char",
+        stat_label = "Stat",
+        placebo = "PBO",
+        drug_50 = "D50",
+        drug_100 = "D100",
+        Total = "Tot"
+      )
     ) |>
     group_rows(by = "variable")
 
@@ -2571,12 +2549,14 @@ test_that("HTML folds footnoterule into the bottomrule (continuous format, no fo
   # an inline `border-bottom: none` defeats the folded CSS rule).
   base <- tabular(cdisc_saf_demo, footnotes = "Source: ADSL.") |>
     cols(
-      variable = col_spec(label = "Char"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "PBO"),
-      drug_50 = col_spec(label = "D50"),
-      drug_100 = col_spec(label = "D100"),
-      Total = col_spec(label = "Tot")
+      label = c(
+        variable = "Char",
+        stat_label = "Stat",
+        placebo = "PBO",
+        drug_50 = "D50",
+        drug_100 = "D100",
+        Total = "Tot"
+      )
     ) |>
     group_rows(by = "variable")
   f <- withr::local_tempfile(fileext = ".html")
@@ -2608,12 +2588,14 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
   # overrides the class. (Unset bold inherits the 600 class default.)
   base <- tabular(cdisc_saf_demo, titles = "My Title") |>
     cols(
-      variable = col_spec(label = "Char"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "PBO"),
-      drug_50 = col_spec(label = "D50"),
-      drug_100 = col_spec(label = "D100"),
-      Total = col_spec(label = "Tot")
+      label = c(
+        variable = "Char",
+        stat_label = "Stat",
+        placebo = "PBO",
+        drug_50 = "D50",
+        drug_100 = "D100",
+        Total = "Tot"
+      )
     ) |>
     group_rows(by = "variable")
   emit_str <- function(spec) {
@@ -2647,14 +2629,8 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
 
 test_that("rules='frame' draws L/R as table-level CSS borders spanning all rows in HTML (#frame-left)", {
   spec <- tabular(cdisc_saf_demo, titles = "t", footnotes = "f") |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".html")
@@ -2709,14 +2685,8 @@ test_that("preset(padding=list(header=...)) emits header-surface padding (#threa
 
 test_that("stripe + header background reach special rows in HTML (#thread-B)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     group_rows(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
@@ -2861,7 +2831,7 @@ test_that("cells_pagehead(slot=) styles one slot + band border in HTML (#thread-
 
 test_that("preset(cell_padding=) sets HTML td/th padding in pt when overridden (#html-padding)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x = col_spec(label = "X")) |>
+    cols(x, label = "X") |>
     preset(cell_padding = 20)
   f <- withr::local_tempfile(fileext = ".html")
   emit(spec, f)
@@ -2913,18 +2883,17 @@ test_that("HTML keeps the group spacer when a transition falls on a page boundar
     titles = "Vital Signs by Parameter and Visit"
   ) |>
     cols(
-      paramcd = col_spec(visible = FALSE),
-      param = "Parameter",
-      visit = "Visit",
-      stat_label = "Statistic",
-      placebo = "Placebo\nN=86",
-      drug_50 = "Drug 50\nN=96",
-      drug_100 = "Drug 100\nN=72"
+      label = c(
+        param = "Parameter",
+        visit = "Visit",
+        stat_label = "Statistic",
+        placebo = "Placebo\nN=86",
+        drug_50 = "Drug 50\nN=96",
+        drug_100 = "Drug 100\nN=72"
+      )
     ) |>
-    cols_apply(
-      c("placebo", "drug_50", "drug_100"),
-      col_spec(align = "decimal")
-    ) |>
+    cols(paramcd, visible = FALSE) |>
+    cols(placebo:drug_100, align = "decimal") |>
     group_rows(by = c("param", "visit"), skip = "param")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)

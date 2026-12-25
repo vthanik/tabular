@@ -43,23 +43,17 @@ tabular(
   )
 ) |>
   cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
-  )
+  ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
 }
 \seealso{
 \link{cdisc_saf_n} for BigN denominators.

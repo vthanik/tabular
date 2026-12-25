@@ -141,22 +141,16 @@ tab <- tabular(
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
   cols(
-    variable = "Characteristic",
-    stat_label = "Statistic",
-    placebo = col_spec(
-      label = "Placebo (N={n['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50 (N={n['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100 (N={n['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total (N={n['Total']})", align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo (N={n['placebo']})",
+      drug_50 = "Drug 50 (N={n['drug_50']})",
+      drug_100 = "Drug 100 (N={n['drug_100']})",
+      Total = "Total (N={n['Total']})"
+    )
   ) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = "variable")
 
 # render to any backend by file extension (or format = "...")

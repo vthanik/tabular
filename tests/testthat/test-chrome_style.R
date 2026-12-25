@@ -191,7 +191,7 @@ header_spec <- function() {
     "Mean" , "4" , "5" , "6"
   ) |>
     tabular() |>
-    cols(stat = col_spec(label = "Stat")) |>
+    cols(stat, label = "Stat") |>
     headers("Active" = c("a", "b"))
 }
 emit_text <- function(spec, ext) {
@@ -266,7 +266,7 @@ test_that("a style for one header does not become the header's own style", {
 
 test_that("a hidden column does not stop a spanner from being styled", {
   spec <- header_spec() |>
-    cols(b = col_spec(visible = FALSE)) |>
+    cols(b, visible = FALSE) |>
     style(background = fill, .at = cells_headers(j = "a"))
   expect_identical(header_fills(spec)[[1, "a"]], fill)
 })
@@ -297,7 +297,7 @@ test_that("a style aimed at one header beats the column's own alignment", {
     cs <- as_grid(spec)@metadata$chrome_style
     tabular:::.header_label_align(cs, "a", col, "halign", "left")
   }
-  own <- col_spec(align = "center")
+  own <- tabular:::.col_spec_class(align = "center")
   expect_identical(align(j = "a", col = own), "right")
   expect_identical(align(col = own), "center")
   expect_identical(align(), "right")

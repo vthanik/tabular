@@ -19,7 +19,7 @@
 #
 #   "repeat" — no-op. Every row carries the value verbatim.
 #
-# A break-only key (col_spec(visible = FALSE)) renders no header and
+# A break-only key (cols(visible = FALSE)) renders no header and
 # no column; only its skip transitions contribute.
 #
 # Output is the same triple of matrices (cells_text, cells_ast,
@@ -176,7 +176,7 @@ engine_group_display <- function(
     row_groups@display[in_matrix],
     group_names
   )
-  # Break-only keys are the grouping keys marked col_spec(visible =
+  # Break-only keys are the grouping keys marked cols(visible =
   # FALSE): they render nothing and drive only group transitions
   # (this replaced the former display = "none" mode).
   break_cols <- intersect(
@@ -389,14 +389,14 @@ engine_group_display <- function(
     }
   }
 
-  # Break-only keys are already col_spec(visible = FALSE); this keeps
+  # Break-only keys are already cols(visible = FALSE); this keeps
   # the read self-sufficient (a direct engine call may feed a key with
   # no col_spec) and their skip transitions have already fired.
   for (nm in break_cols) {
     cols[[nm]] <- if (is_col_spec(cols[[nm]])) {
       S7::set_props(cols[[nm]], visible = FALSE)
     } else {
-      S7::set_props(col_spec(visible = FALSE), name = nm)
+      .col_spec_class(name = nm, visible = FALSE)
     }
   }
 
@@ -603,7 +603,7 @@ engine_group_display <- function(
     if (!(by %in% names(data))) {
       cli::cli_abort(
         c(
-          "{.code col_spec(indent = ...)} references missing column.",
+          "{.code cols(indent = ...)} references missing column.",
           "x" = "Column {.val {nm}} declares {.code indent = {.val {by}}}, but {.val {by}} is not in {.code spec@data}."
         ),
         class = "tabular_error_input",

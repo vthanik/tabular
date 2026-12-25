@@ -36,7 +36,7 @@ repeats the value. The export / QC shape, where every row must
 be self-describing.
 }
 
-\strong{Tip:} for a hidden break-only key, set \code{col_spec(visible = FALSE)} on it rather than a display mode.}
+\strong{Tip:} for a hidden break-only key, set \code{cols(visible = FALSE)} on it rather than a display mode.}
 
 \item{skip}{\emph{Which keys get a blank spacer row between their
 groups.} \verb{<TRUE | FALSE | character>: default TRUE}. A logical
@@ -77,7 +77,7 @@ column beneath (the label stub) is auto-indented one level per
 header. You do not put the label column in \code{by}.
 
 \strong{Break-only keys use \code{visible = FALSE}.} A key you mark
-\code{col_spec(visible = FALSE)} renders nothing and contributes only
+\code{cols(visible = FALSE)} renders nothing and contributes only
 group transitions — the blank spacer between blocks (\code{skip}) and the
 decimal-alignment reset — exactly what a hidden sort/break key needs.
 There is no separate display mode for it.
@@ -98,41 +98,39 @@ tabular(
   titles = c("Table 14.1.1", "Demographics", "Safety Population")
 ) |>
   cols(
-    variable = "Parameter",
-    stat_label = "Statistic",
-    placebo = "Placebo\nN={n['placebo']}",
-    drug_50 = "Drug 50\nN={n['drug_50']}",
-    drug_100 = "Drug 100\nN={n['drug_100']}",
-    Total = "Total\nN={n['Total']}"
+    label = c(
+      variable = "Parameter",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   group_rows(by = "variable")
 
 # ---- Example 2: Nested parameter / visit with a hidden break key ----
 #
 # `param` and `visit` nest as section headers (outer then indented
 # sub-header) just by listing both -- no per-key modes. `paramcd`
-# never renders: col_spec(visible = FALSE) makes it a break-only key
+# never renders: cols(visible = FALSE) makes it a break-only key
 # whose transitions reset the decimal-alignment sections. `skip =
 # "param"` puts a blank line between parameters but not between
 # visits within a parameter.
 tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
   cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    placebo = "Placebo\nN={n['placebo']}",
-    drug_50 = "Drug 50\nN={n['drug_50']}",
-    drug_100 = "Drug 100\nN={n['drug_100']}"
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
   group_rows(by = c("param", "visit"), skip = "param")
 
 # ---- Example 3: Listing shape with a visible, collapsed key column ----
@@ -144,23 +142,22 @@ tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
 # to print the value on every row -- the export / QC shape.
 tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
   cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    placebo = "Placebo\nN={n['placebo']}",
-    drug_50 = "Drug 50\nN={n['drug_50']}",
-    drug_100 = "Drug 100\nN={n['drug_100']}"
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
   group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
 
 }
 \seealso{
-\strong{Column display:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}} for labels,
+\strong{Column display:} \code{\link[=cols]{cols()}} for labels,
 alignment, and visibility of the key columns.
 
 \strong{Row order:} \code{\link[=sort_rows]{sort_rows()}} — sort so each key's runs are

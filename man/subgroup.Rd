@@ -156,9 +156,9 @@ single-var default \code{"<var>: {<var>}"} does not generalise; raise
 \strong{Auto-hide of partition + template columns.} Every column named
 in \code{by}, plus every column referenced via a \code{{col}} placeholder
 in \code{label}, automatically flips to \code{visible = FALSE} at engine
-time. Users do not restate \code{col_spec(visible = FALSE)} inside
+time. Users do not restate \code{cols(visible = FALSE)} inside
 \code{\link[=cols]{cols()}} for these columns — mirroring the
-\code{\link[=col_spec]{col_spec(indent = ...)}} auto-hide ergonomic.
+\code{\link[=cols]{cols(indent = ...)}} auto-hide ergonomic.
 }
 \examples{
 # ---- Example 1: Vital signs split into one page set per sex ----
@@ -183,16 +183,18 @@ tabular(
   footnotes = "Descriptive statistics by treatment arm."
 ) |>
   cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = c("param", "visit")) |>
   subgroup(by = "sex")
 
@@ -206,15 +208,18 @@ tabular(
 # referenced columns).
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
   cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
@@ -228,18 +233,20 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 # ... Parameter nests the statistic rows within each page.
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
   cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      param = "Parameter",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = "param") |>
   subgroup(
-    by    = c("sex", "visit"),
+    by = c("sex", "visit"),
     label = "Sex: {sex} / Visit: {visit}"
   )
 
@@ -262,16 +269,18 @@ big_n <- data.frame(
 )
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
   cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 
@@ -287,17 +296,19 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 # and visit rather than leaving a stray partition column behind.
 tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
   cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    sex        = col_spec(label = "Sex"),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      sex = "Sex",
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   group_rows(by = c("sex", "param", "visit")) |>
   subgroup("sex", label = "Sex: {sex}") |>
   # Decide later that the sex split was the wrong default —

@@ -2,11 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
     group_rows(by = "soc")
 }
 
@@ -160,12 +156,8 @@ test_that("a header anchor on an unknown column is dropped (assign returns NULL)
 
 mk_hidden_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      n_total = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(n_total, visible = FALSE) |>
     group_rows(by = "soc")
 }
 
@@ -317,11 +309,7 @@ test_that("an anchor that matches nothing warns and is dropped", {
 
 test_that("a title-anchored footnote marks the last title line", {
   spec <- tabular(cdisc_saf_aesocpt, titles = c("Table 1", "AE Table")) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
+    cols(label = c(label = "PT", Total = "Total")) |>
     group_rows(by = "soc") |>
     footnote("Source: ADAE.", .at = cells_title())
   out <- withr::local_tempfile(fileext = ".html")
@@ -368,12 +356,8 @@ test_that("the marker is identical across subgroups and the block emits once", {
   # recurs inside every subgroup page; one shared id must collapse to a
   # single block line however many cells carry the marker.
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
-      paramcd = col_spec(visible = FALSE),
-      visit = col_spec(),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
-    ) |>
+    cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
+    cols(paramcd, visible = FALSE) |>
     group_rows(by = "visit") |>
     subgroup("param") |>
     footnote(
@@ -410,11 +394,8 @@ test_that("footnote markers follow post-sort reading order (#cr1)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(label = "Group"),
-      k = col_spec(visible = FALSE),
-      val = col_spec(label = "Value")
-    ) |>
+    cols(label = c(grp = "Group", val = "Value")) |>
+    cols(k, visible = FALSE) |>
     sort_rows(by = "k", descending = TRUE) |>
     footnote(
       "Alpha note.",

@@ -312,7 +312,7 @@
 #'       only. Markdown output always pads by character count, the
 #'       correct geometry for a text medium.
 #'   *   **`decimal_markers`** — missing-value tokens recognised by
-#'       `col_spec(align = "decimal")`. `<character>`. Default
+#'       `cols(align = "decimal")`. `<character>`. Default
 #'       `c("NR", "NE", "NC", "ND", "BLQ")`. A cell whose trimmed
 #'       value is one of these is treated as a non-numeric *marker*:
 #'       it is shown and right-aligned in the column rather than
@@ -337,7 +337,7 @@
 #'           the layout. Auto-sized columns collapse to a minimum
 #'           sliver. Word's "Fixed Column Width".
 #'
-#'       **Interaction:** Pair with `col_spec(width = ...)` pins to
+#'       **Interaction:** Pair with `cols(width = ...)` pins to
 #'       drive the layout under `"window"` / `"fixed"`. Under
 #'       `"content"`, pins still take priority over auto columns.
 #'
@@ -345,7 +345,7 @@
 #'       (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 #'       responsive — the table always fills its parent and
 #'       columns wrap when the viewport narrows, regardless of
-#'       `width_mode`. Per-column widths (`col_spec(width)`) emit
+#'       `width_mode`. Per-column widths (`cols(width)`) emit
 #'       verbatim into the HTML colgroup per the gt convention.
 #'
 #'   *   **`empty_text`** — house-style *wording* for the empty-state
@@ -364,13 +364,13 @@
 #'           interior runs of 2+ spaces become the backend
 #'           non-breaking token (`&nbsp;` / `~` / `\~`; DOCX preserves
 #'           via `xml:space`), so a hand-built indent like
-#'           `col_spec(label = "    Placebo")` renders verbatim across
+#'           `cols(label = "    Placebo")` renders verbatim across
 #'           every backend. A single interior space stays breakable, so
 #'           cells still wrap.
 #'       *   **`"collapse"`** — leave the backend's native run-folding
 #'           in place (HTML / md / LaTeX collapse runs to one space).
 #'
-#'       **Note:** never affects `col_spec(align = "decimal")` padding,
+#'       **Note:** never affects `cols(align = "decimal")` padding,
 #'       which uses U+00A0 and is preserved unconditionally.
 #'
 #'   *   **`chrome_onscreen`** — whether the on-screen running header /
@@ -467,9 +467,17 @@
 #' # 8pt for visual breathing room. `preset()` attaches the geometry;
 #' # `paginate()` reads it later to size the per-page row budget.
 #' bor_levels <- c(
-#'   "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-#'   "ORR (CR + PR)", "CBR (CR + PR + SD)",
-#'   "DCR (CR + PR + SD + NON-CR/NON-PD)", "95% CI (Clopper-Pearson)"
+#'   "CR",
+#'   "PR",
+#'   "SD",
+#'   "NON-CR/NON-PD",
+#'   "PD",
+#'   "NE",
+#'   "MISSING",
+#'   "ORR (CR + PR)",
+#'   "CBR (CR + PR + SD)",
+#'   "DCR (CR + PR + SD + NON-CR/NON-PD)",
+#'   "95% CI (Clopper-Pearson)"
 #' )
 #' eff <- cdisc_eff_resp
 #' eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -485,19 +493,20 @@
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
 #'   cols(
-#'     stat_label  = col_spec(label = "Response"),
-#'     row_type    = col_spec(visible = FALSE),
-#'     groupid     = col_spec(visible = FALSE),
-#'     group_label = col_spec(visible = FALSE),
-#'     placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+#'     label = c(
+#'       stat_label = "Response",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
+#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   sort_rows(by = c("groupid", "stat_label")) |>
 #'   preset(
 #'     orientation = "landscape",
-#'     paper_size  = "a4",
-#'     font_size   = 8
+#'     paper_size = "a4",
+#'     font_size = 8
 #'   ) |>
 #'   paginate()
 #'
@@ -525,26 +534,27 @@
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     .hide    = "soc",
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, big_n = n) |>
 #'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   preset(
 #'     orientation = "landscape",
 #'     pagehead = list(
-#'       left  = "Protocol: ABC-123",
+#'       left = "Protocol: ABC-123",
 #'       right = "Page {page} of {npages}"
 #'     ),
 #'     pagefoot = list(
-#'       left  = "{program}",
+#'       left = "{program}",
 #'       right = "{datetime}"
 #'     )
 #'   ) |>
@@ -561,7 +571,7 @@
 #' row budget from the active preset's paper, orientation, margins,
 #' and font size.
 #'
-#' **Sibling build verbs:** [`cols()`] / [`col_spec()`],
+#' **Sibling build verbs:** [`cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
@@ -746,11 +756,11 @@ preset <- function(
 #' # analysis script and every `tabular()` chain inherits it — no
 #' # per-table `preset()` call needed unless one table deviates.
 #' set_preset(
-#'   font_size   = 9,
+#'   font_size = 9,
 #'   font_family = "Times New Roman",
 #'   orientation = "portrait",
-#'   paper_size  = "letter",
-#'   margins     = 1
+#'   paper_size = "letter",
+#'   margins = 1
 #' )
 #'
 #' # Subsequent tabular() chains pick up the session preset at render.
@@ -765,12 +775,15 @@ preset <- function(
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
 #'   cols(
-#'     stat_label = col_spec(label = "Category"),
-#'     placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-#'     Total      = col_spec(label = "Total\nN={demo_n['Total']}")
-#'   )
+#'     label = c(
+#'       stat_label = "Category",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
+#'   ) |>
+#'   cols(placebo:Total, big_n = demo_n)
 #'
 #' # ---- Example 2: Reset the session default mid-script ----
 #' #
@@ -779,15 +792,15 @@ preset <- function(
 #' # single `set_preset(.reset = TRUE, ...)` resets the cascade before
 #' # the second batch starts.
 #' set_preset(font_size = 9, paper_size = "letter")
-#' get_preset()@font_size  # 9
+#' get_preset()@font_size # 9
 #'
 #' set_preset(
-#'   .reset      = TRUE,
-#'   font_size   = 10,
+#'   .reset = TRUE,
+#'   font_size = 10,
 #'   orientation = "landscape",
-#'   paper_size  = "a4"
+#'   paper_size = "a4"
 #' )
-#' get_preset()@orientation  # "landscape"
+#' get_preset()@orientation # "landscape"
 #'
 #' # Reset the session default so subsequent examples / R sessions
 #' # are not affected.
@@ -801,17 +814,17 @@ preset <- function(
 #' set_preset(font_size = 9, paper_size = "letter")
 #'
 #' old <- set_preset(
-#'   font_size   = 10,
-#'   paper_size  = "a4",
+#'   font_size = 10,
+#'   paper_size = "a4",
 #'   orientation = "landscape"
 #' )
 #' # ... one renegade render ...
 #' if (is.null(old)) {
-#'   set_preset(.reset = TRUE)   # was no prior — clear
+#'   set_preset(.reset = TRUE) # was no prior — clear
 #' } else {
-#'   set_preset(old)              # round-trip via the positional `new` arg
+#'   set_preset(old) # round-trip via the positional `new` arg
 #' }
-#' get_preset()@paper_size  # "letter" — restored
+#' get_preset()@paper_size # "letter" — restored
 #'
 #' # ---- Example 4: Snapshot current preset, mutate, restore ----
 #' #
@@ -827,7 +840,7 @@ preset <- function(
 #' # accepts any `preset_spec` returned by `get_preset()` /
 #' # `set_preset()`.
 #' set_preset(snapshot)
-#' get_preset()@font_size    # 9 — restored
+#' get_preset()@font_size # 9 — restored
 #'
 #' # Reset for subsequent examples / R sessions.
 #' set_preset(.reset = TRUE)

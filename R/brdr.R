@@ -166,16 +166,19 @@
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
 #'   cols(
-#'     stat_label = col_spec(label = "Category"),
-#'     placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-#'     Total      = col_spec(label = "Total\nN={demo_n['Total']}")
+#'     label = c(
+#'       stat_label = "Category",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, big_n = demo_n) |>
 #'   preset(
 #'     rules = list(
-#'       midrule  = brdr(width = "thick"),
-#'       rowrule  = brdr(width = "hairline", style = "dotted"),
+#'       midrule = brdr(width = "thick"),
+#'       rowrule = brdr(width = "hairline", style = "dotted"),
 #'       spanrule = "none"
 #'     )
 #'   )
@@ -189,8 +192,8 @@
 #'   spec |>
 #'     preset(
 #'       rules = list(
-#'         toprule    = brdr(width = "thin", color = "#212529"),
-#'         midrule    = brdr(width = "thin", color = "#212529"),
+#'         toprule = brdr(width = "thin", color = "#212529"),
+#'         midrule = brdr(width = "thin", color = "#212529"),
 #'         bottomrule = brdr(width = "thin", color = "#212529")
 #'       )
 #'     )
@@ -224,13 +227,16 @@
 #' # plus hairline column separators on a demographics table.
 #' tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = "variable") |>
 #'   style(border = brdr(width = "medium"), .at = cells_table(side = "outer")) |>
 #'   style(border_left = brdr("hairline"), .at = cells_table(side = "cols"))

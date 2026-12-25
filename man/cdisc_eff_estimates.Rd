@@ -29,7 +29,7 @@ Four competing efficacy models with their treatment-effect point
 estimate, 95\% confidence-interval bounds, and nominal p-value.
 Shaped as a numeric-cell table (one row per model) rather than the
 usual pre-formatted character cells, so it exercises the
-\code{col_spec(format = ...)} + \code{col_spec(na_text = ...)} cascade. One
+\code{cols(format = ...)} + \code{cols(na_text = ...)} cascade. One
 row (\code{MMRM}) carries \code{NA} CI bounds to demonstrate \code{na_text}.
 }
 \examples{
@@ -37,19 +37,20 @@ row (\code{MMRM}) carries \code{NA} CI bounds to demonstrate \code{na_text}.
 # na_text = "--" renders the MMRM row's NA bounds as dashes.
 tabular(cdisc_eff_estimates, titles = "Treatment-effect estimates by model") |>
   cols(
-    model    = col_spec(label = "Model", valign = "top"),
-    estimate = col_spec(label = "Estimate", align = "decimal",
-                        format = "\%.2f"),
-    lower_ci = col_spec(label = "Lower\n95\% CI", align = "decimal",
-                        format = "\%.2f", na_text = "--"),
-    upper_ci = col_spec(label = "Upper\n95\% CI", align = "decimal",
-                        format = "\%.2f", na_text = "--"),
-    p_value  = col_spec(label = "p-value",  align = "decimal",
-                        format = "\%.4f")
-  )
+    label = c(
+      model = "Model",
+      estimate = "Estimate",
+      lower_ci = "Lower\n95\% CI",
+      upper_ci = "Upper\n95\% CI",
+      p_value = "p-value"
+    )
+  ) |>
+  cols(estimate:upper_ci, format = "\%.2f", na_text = "--") |>
+  cols(p_value, format = "\%.4f") |>
+  cols(-model, align = "decimal")
 }
 \seealso{
-\code{\link[=col_spec]{col_spec()}} for the formatting cascade these values
+\code{\link[=cols]{cols()}} for the formatting cascade these values
 exercise.
 }
 \keyword{datasets}

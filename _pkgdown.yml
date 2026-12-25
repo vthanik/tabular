@@ -78,8 +78,6 @@ reference:
         spec and returns the updated spec for chaining.
   contents:
   - cols
-  - cols_apply
-  - col_spec
   - group_rows
   - headers
   - sort_rows

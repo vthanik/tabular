@@ -17,17 +17,16 @@ band_fixture <- function(
     footnotes = "Fixture for header-band cmidrule(lr) coverage."
   ) |>
     cols(
-      label = col_spec(label = "SOC / PT"),
-      soc = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      indent_level = col_spec(visible = FALSE),
-      n_total = col_spec(visible = FALSE),
-      soc_n = col_spec(label = "SOC N"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(label = "Drug 50"),
-      drug_100 = col_spec(label = "Drug 100"),
-      Total = col_spec(label = "Total")
-    )
+      label = c(
+        label = "SOC / PT",
+        soc_n = "SOC N",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100",
+        Total = "Total"
+      )
+    ) |>
+    cols(c(soc, row_type, indent_level, n_total), visible = FALSE)
 
   switch(
     scenario,

@@ -11,11 +11,7 @@ mk_group_spec <- function() {
     placebo = c("1", "2", "3", "4")
   )
   tabular(d, titles = "Adverse Events", footnotes = "Note 1.") |>
-    cols(
-      label = col_spec(label = "PT"),
-      soc = col_spec(),
-      placebo = col_spec(label = "Placebo")
-    ) |>
+    cols(label = c(label = "PT", placebo = "Placebo")) |>
     group_rows(by = "soc")
 }
 

@@ -220,7 +220,7 @@ backend_html <- function(grid, file) {
   # size in every host (viewer pane / browser viewport / Quarto
   # chunk / Shiny UI cell); only the surrounding whitespace
   # differs. The CSS rules live in `.html_inline_style()`. One code
-  # path regardless of `col_spec(width)` units.
+  # path regardless of `cols(width)` units.
   content_open <- "<figure class=\"tabular-content\">"
 
   # Wrap the rendered body in the document shell. The CSS scope id (gt /
@@ -1508,7 +1508,7 @@ backend_html <- function(grid, file) {
     return(character())
   }
   # gt convention: emit whatever the user supplied via
-  # `col_spec(width = ...)` verbatim. Read `col@width_user` (the
+  # `cols(width = ...)` verbatim. Read `col@width_user` (the
   # immutable mirror of the constructor input), not `col@width`
   # (which `.resolve_col_widths()` overwrites with inch-resolved
   # numeric for paper backends). CSS accepts every dimension unit

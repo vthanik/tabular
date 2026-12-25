@@ -57,9 +57,9 @@
 #' **Auto-hide of partition + template columns.** Every column named
 #' in `by`, plus every column referenced via a `{col}` placeholder
 #' in `label`, automatically flips to `visible = FALSE` at engine
-#' time. Users do not restate `col_spec(visible = FALSE)` inside
+#' time. Users do not restate `cols(visible = FALSE)` inside
 #' [`cols()`] for these columns — mirroring the
-#' [`col_spec(indent = ...)`][col_spec()] auto-hide ergonomic.
+#' [`cols(indent = ...)`][cols()] auto-hide ergonomic.
 #'
 #' @param .spec *The `tabular_spec` to partition.*
 #'   `<tabular_spec>: required`.
@@ -180,16 +180,18 @@
 #'   footnotes = "Descriptive statistics by treatment arm."
 #' ) |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = c("param", "visit")) |>
 #'   subgroup(by = "sex")
 #'
@@ -203,15 +205,18 @@
 #' # referenced columns).
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 #'   cols(
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 #'
@@ -225,18 +230,20 @@
 #' # ... Parameter nests the statistic rows within each page.
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = "param") |>
 #'   subgroup(
-#'     by    = c("sex", "visit"),
+#'     by = c("sex", "visit"),
 #'     label = "Sex: {sex} / Visit: {visit}"
 #'   )
 #'
@@ -259,16 +266,18 @@
 #' )
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 #'
@@ -284,17 +293,19 @@
 #' # and visit rather than leaving a stray partition column behind.
 #' tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     sex        = col_spec(label = "Sex"),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       sex = "Sex",
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
 #'   group_rows(by = c("sex", "param", "visit")) |>
 #'   subgroup("sex", label = "Sex: {sex}") |>
 #'   # Decide later that the sex split was the wrong default —
@@ -357,14 +368,14 @@ subgroup <- function(
   }
 
   # Per-page BigN is meaningless without a partition: a table with no
-  # subgroup uses the global `col_spec(label = "...(N={n['arm']})")`
+  # subgroup uses the global `cols(label = "...(N={n['arm']})")`
   # route instead. Catch the misuse loudly rather than silently drop N.
   if (!is.null(big_n) && length(by) == 0L) {
     cli::cli_abort(
       c(
         "{.arg big_n} requires a non-empty {.arg by}.",
         "i" = "Per-page BigN only applies to a {.fn subgroup}-paginated table.",
-        "i" = "For one global N, set it in the column label, e.g. {.code col_spec(label = \"Placebo (N=42)\")}."
+        "i" = "For one global N, set it in the column label, e.g. {.code cols(label = \"Placebo (N=42)\")}."
       ),
       class = "tabular_error_input",
       call = call

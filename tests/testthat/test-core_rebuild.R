@@ -96,14 +96,14 @@ test_that("7: html cells are measured by their text", {
 test_that("8: a decimal comma is not split", {
   d <- core_df()
   d$a <- c("1,5", "22,25", "3")
-  s <- tabular(d) |> cols(a = col_spec(align = "decimal"))
+  s <- tabular(d) |> cols(a, align = "decimal")
   expect_match(gsub("\u00a0", " ", render(s, "md")), "1,5", fixed = TRUE)
 })
 
 test_that("9: decimal alignment never changes the text", {
   d <- core_df()
   d$a <- c("0 (0.0)", "10 (1.5)", "3 (0.5)")
-  s <- tabular(d) |> cols(a = col_spec(align = "decimal"))
+  s <- tabular(d) |> cols(a, align = "decimal")
   expect_match(
     gsub("[\u00a0 ]+", "", render(s, "md")),
     "0(0.0)",

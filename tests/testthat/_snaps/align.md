@@ -25,12 +25,3 @@
       ! Invalid `alignment` value for `preset()`.
       x @alignment key 'body_valign' value must be one of 'top', 'middle', 'bottom'; got 'side'
 
-# col_spec() rejects bad valign value
-
-    Code
-      col_spec(valign = "diagonal")
-    Condition
-      Error:
-      ! `valign` must be one of "top", "middle", and "bottom" or `NULL`.
-      x You supplied a string.
-

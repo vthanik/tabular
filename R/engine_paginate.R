@@ -701,7 +701,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # Columns absent from `spec@cols` (no col_spec set) default to
 # visible. Used by engine_paginate to drop hidden columns BEFORE
 # the slice phase; this is the single point that enforces
-# `col_spec(visible = FALSE)` across every backend.
+# `cols(visible = FALSE)` across every backend.
 .visible_col_names <- function(spec, col_names) {
   # Finalize NA "unset" sentinels so this phase is self-sufficient on a
   # raw spec (production finalizes upstream; idempotent here).

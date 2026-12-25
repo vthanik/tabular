@@ -256,7 +256,7 @@ test_that("cells_group_headers() border reaches HTML + DOCX (#issue5)", {
         stringsAsFactors = FALSE
       )
     ) |>
-      cols(grp = col_spec(label = "Group")) |>
+      cols(grp, label = "Group") |>
       group_rows(by = "grp") |>
       style(
         border_bottom = brdr("thick", "dashed", "#ff1133"),
@@ -330,15 +330,9 @@ mk_thick_outer_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(d, titles = "T") |>
-    cols(
-      grp = col_spec(
-        label = "C",
-        align = "left"
-      ),
-      stat = col_spec(label = "Stat", align = "left"),
-      a = col_spec(label = "A", align = "right"),
-      b = col_spec(label = "B", align = "right")
-    ) |>
+    cols(label = c(grp = "C", stat = "Stat", a = "A", b = "B")) |>
+    cols(c(grp, stat), align = "left") |>
+    cols(c(a, b), align = "right") |>
     group_rows(by = "grp", display = "collapse", skip = "grp") |>
     headers("Grp" = c("a", "b")) |>
     style(border = brdr(width = "thick"), .at = cells_table(side = "outer"))
@@ -398,7 +392,7 @@ mk_subgroup_border_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(d) |>
-    cols(lab = col_spec(label = "L"), x = col_spec(label = "X")) |>
+    cols(label = c(lab = "L", x = "X")) |>
     subgroup("pop") |>
     style(
       border_bottom = brdr(width = "thick"),

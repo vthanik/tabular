@@ -14,7 +14,7 @@
 #      via `engine_chrome_borders()`. Body alignment lowers to
 #      `cells_body()` layers and stamps `cells_style[r,c]@halign`
 #      directly (skipping the chrome path).
-#   4. `col_spec@align` / `@valign` (per-column override, body +
+#   4. `col_spec@align` (per-column override, body +
 #      header cell scope only).
 #   5. `style_node@halign` / `@valign` (per-cell predicate, body
 #      cell scope only).
@@ -135,25 +135,18 @@
 
 # Effective vertical alignment for one body cell. Walks:
 #
-#   style_node@valign  >  col_spec@valign  >  NA (backend default)
+#   style_node@valign  >  NA (backend default)
 #
 # Body valign from `preset(alignment = list(body_valign = ...))`
 # stamps `cells_style[r,c]@valign` via the lowered cells_body()
 # layer, so the top of the cascade reads it.
-.effective_body_valign <- function(cell_style, col_spec) {
+.effective_body_valign <- function(cell_style) {
   if (
     is_style_node(cell_style) &&
       length(cell_style@valign) == 1L &&
       !is.na(cell_style@valign)
   ) {
     return(cell_style@valign)
-  }
-  if (
-    is_col_spec(col_spec) &&
-      length(col_spec@valign) == 1L &&
-      !is.na(col_spec@valign)
-  ) {
-    return(col_spec@valign)
   }
   NA_character_
 }
@@ -176,17 +169,6 @@
       return("center")
     }
     return(col_spec@align)
-  }
-  NA_character_
-}
-
-.effective_header_valign <- function(col_spec) {
-  if (
-    is_col_spec(col_spec) &&
-      length(col_spec@valign) == 1L &&
-      !is.na(col_spec@valign)
-  ) {
-    return(col_spec@valign)
   }
   NA_character_
 }

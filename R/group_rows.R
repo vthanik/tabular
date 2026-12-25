@@ -31,7 +31,7 @@
 #' header. You do not put the label column in `by`.
 #'
 #' **Break-only keys use `visible = FALSE`.** A key you mark
-#' `col_spec(visible = FALSE)` renders nothing and contributes only
+#' `cols(visible = FALSE)` renders nothing and contributes only
 #' group transitions — the blank spacer between blocks (`skip`) and the
 #' decimal-alignment reset — exactly what a hidden sort/break key needs.
 #' There is no separate display mode for it.
@@ -64,7 +64,7 @@
 #'     repeats the value. The export / QC shape, where every row must
 #'     be self-describing.
 #'
-#'   **Tip:** for a hidden break-only key, set `col_spec(visible =
+#'   **Tip:** for a hidden break-only key, set `cols(visible =
 #'   FALSE)` on it rather than a display mode.
 #'
 #' @param skip *Which keys get a blank spacer row between their
@@ -100,41 +100,39 @@
 #'   titles = c("Table 14.1.1", "Demographics", "Safety Population")
 #' ) |>
 #'   cols(
-#'     variable = "Parameter",
-#'     stat_label = "Statistic",
-#'     placebo = "Placebo\nN={n['placebo']}",
-#'     drug_50 = "Drug 50\nN={n['drug_50']}",
-#'     drug_100 = "Drug 100\nN={n['drug_100']}",
-#'     Total = "Total\nN={n['Total']}"
+#'     label = c(
+#'       variable = "Parameter",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   cols_apply(
-#'     c("placebo", "drug_50", "drug_100", "Total"),
-#'     col_spec(align = "decimal")
-#'   ) |>
+#'   cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   group_rows(by = "variable")
 #'
 #' # ---- Example 2: Nested parameter / visit with a hidden break key ----
 #' #
 #' # `param` and `visit` nest as section headers (outer then indented
 #' # sub-header) just by listing both -- no per-key modes. `paramcd`
-#' # never renders: col_spec(visible = FALSE) makes it a break-only key
+#' # never renders: cols(visible = FALSE) makes it a break-only key
 #' # whose transitions reset the decimal-alignment sections. `skip =
 #' # "param"` puts a blank line between parameters but not between
 #' # visits within a parameter.
 #' tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
 #'   cols(
-#'     paramcd = col_spec(visible = FALSE),
-#'     param = "Parameter",
-#'     visit = "Visit",
-#'     stat_label = "Statistic",
-#'     placebo = "Placebo\nN={n['placebo']}",
-#'     drug_50 = "Drug 50\nN={n['drug_50']}",
-#'     drug_100 = "Drug 100\nN={n['drug_100']}"
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
-#'   cols_apply(
-#'     c("placebo", "drug_50", "drug_100"),
-#'     col_spec(align = "decimal")
-#'   ) |>
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
 #'   group_rows(by = c("param", "visit"), skip = "param")
 #'
 #' # ---- Example 3: Listing shape with a visible, collapsed key column ----
@@ -146,22 +144,21 @@
 #' # to print the value on every row -- the export / QC shape.
 #' tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
 #'   cols(
-#'     paramcd = col_spec(visible = FALSE),
-#'     param = "Parameter",
-#'     visit = "Visit",
-#'     stat_label = "Statistic",
-#'     placebo = "Placebo\nN={n['placebo']}",
-#'     drug_50 = "Drug 50\nN={n['drug_50']}",
-#'     drug_100 = "Drug 100\nN={n['drug_100']}"
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
-#'   cols_apply(
-#'     c("placebo", "drug_50", "drug_100"),
-#'     col_spec(align = "decimal")
-#'   ) |>
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
 #'   group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
 #'
 #' @seealso
-#' **Column display:** [`cols()`] / [`col_spec()`] for labels,
+#' **Column display:** [`cols()`] for labels,
 #' alignment, and visibility of the key columns.
 #'
 #' **Row order:** [`sort_rows()`] — sort so each key's runs are
@@ -232,7 +229,7 @@ group_rows <- function(.spec, by, display = "section", skip = TRUE) {
       c(
         "{.arg display} must be one of {.val {modes}}.",
         "x" = "You supplied {.val {display}}.",
-        "i" = "For a hidden break-only key use {.code col_spec(visible = FALSE)}."
+        "i" = "For a hidden break-only key use {.code cols(visible = FALSE)}."
       ),
       class = "tabular_error_input",
       call = call
@@ -296,7 +293,7 @@ group_rows <- function(.spec, by, display = "section", skip = TRUE) {
   skip
 }
 
-# Break-only grouping keys: keys the user marked col_spec(visible =
+# Break-only grouping keys: keys the user marked cols(visible =
 # FALSE). They render nothing, contributing only group transitions
 # (skip spacers, decimal sections). Resolved from @cols visibility,
 # replacing the former display = "none" mode.

@@ -268,7 +268,7 @@ engine_subgroup_split <- function(spec) {
     tgt <- .subgroup_bign_target(nm, data_names, band_labels)
     if (tgt$kind == "leaf") {
       cs <- cols[[nm]]
-      cs0 <- if (is_col_spec(cs)) cs else col_spec()
+      cs0 <- if (is_col_spec(cs)) cs else .col_spec_class()
       base <- if (!is.na(cs0@label)) cs0@label else nm
       cols[[nm]] <- S7::set_props(
         cs0,

@@ -207,7 +207,7 @@ engine fall back to Times metrics with a fidelity warning.
 only. Markdown output always pads by character count, the
 correct geometry for a text medium.
 \item \strong{\code{decimal_markers}} — missing-value tokens recognised by
-\code{col_spec(align = "decimal")}. \verb{<character>}. Default
+\code{cols(align = "decimal")}. \verb{<character>}. Default
 \code{c("NR", "NE", "NC", "ND", "BLQ")}. A cell whose trimmed
 value is one of these is treated as a non-numeric \emph{marker}:
 it is shown and right-aligned in the column rather than
@@ -233,7 +233,7 @@ the layout. Auto-sized columns collapse to a minimum
 sliver. Word's "Fixed Column Width".
 }
 
-\strong{Interaction:} Pair with \code{col_spec(width = ...)} pins to
+\strong{Interaction:} Pair with \code{cols(width = ...)} pins to
 drive the layout under \code{"window"} / \code{"fixed"}. Under
 \code{"content"}, pins still take priority over auto columns.
 
@@ -241,7 +241,7 @@ drive the layout under \code{"window"} / \code{"fixed"}. Under
 (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 responsive — the table always fills its parent and
 columns wrap when the viewport narrows, regardless of
-\code{width_mode}. Per-column widths (\code{col_spec(width)}) emit
+\code{width_mode}. Per-column widths (\code{cols(width)}) emit
 verbatim into the HTML colgroup per the gt convention.
 \item \strong{\code{empty_text}} — house-style \emph{wording} for the empty-state
 message shown when a spec resolves to zero data rows.
@@ -258,14 +258,14 @@ cells render. \verb{<character(1)>}. One of:
 interior runs of 2+ spaces become the backend
 non-breaking token (\verb{&nbsp;} / \code{~} / \verb{\\~}; DOCX preserves
 via \code{xml:space}), so a hand-built indent like
-\code{col_spec(label = "    Placebo")} renders verbatim across
+\code{cols(label = "    Placebo")} renders verbatim across
 every backend. A single interior space stays breakable, so
 cells still wrap.
 \item \strong{\code{"collapse"}} — leave the backend's native run-folding
 in place (HTML / md / LaTeX collapse runs to one space).
 }
 
-\strong{Note:} never affects \code{col_spec(align = "decimal")} padding,
+\strong{Note:} never affects \code{cols(align = "decimal")} padding,
 which uses U+00A0 and is preserved unconditionally.
 \item \strong{\code{chrome_onscreen}} — whether the on-screen running header /
 footer bands render in HTML output. \verb{<character(1)>}. One of:
@@ -403,9 +403,17 @@ A later \code{\link[=set_preset]{set_preset()}} does not change a table already 
 # 8pt for visual breathing room. `preset()` attaches the geometry;
 # `paginate()` reads it later to size the per-page row budget.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95\% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -421,19 +429,20 @@ tabular(
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   preset(
     orientation = "landscape",
-    paper_size  = "a4",
-    font_size   = 8
+    paper_size = "a4",
+    font_size = 8
   ) |>
   paginate()
 
@@ -461,26 +470,27 @@ tabular(
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    .hide    = "soc",
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+    label = c(
+      label = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(label, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, big_n = n) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   preset(
     orientation = "landscape",
     pagehead = list(
-      left  = "Protocol: ABC-123",
+      left = "Protocol: ABC-123",
       right = "Page {page} of {npages}"
     ),
     pagefoot = list(
-      left  = "{program}",
+      left = "{program}",
       right = "{datetime}"
     )
   ) |>
@@ -498,7 +508,7 @@ set_preset(.reset = TRUE)
 row budget from the active preset's paper, orientation, margins,
 and font size.
 
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

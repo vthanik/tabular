@@ -23,12 +23,12 @@
 #' **Strict label rule.** Every declared band label must carry
 #' visible text — empty strings, NA, and whitespace-only labels are
 #' rejected at every nesting level. This is stricter than
-#' [`col_spec()`], which DOES accept empty labels (a row-label
+#' [`cols()`], which DOES accept empty labels (a row-label
 #' column with no header text is a legitimate clinical case). A
 #' silently-blank band would be a layout artefact.
 #'
 #' **Uncovered columns render naked.** Columns not referenced under
-#' any band render with their `col_spec.label` only — no extra band
+#' any band render with their column label only — no extra band
 #' row above them. This is the canonical pattern for row-label
 #' columns (`variable`, `soc`, `stat_label`).
 #'
@@ -102,16 +102,17 @@
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}")
+#'     label = c(
+#'       label = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, big_n = n) |>
 #'   headers(
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
 #'   ) |>
@@ -125,9 +126,17 @@
 #' # Demonstrates the named-list value form for arbitrary-depth
 #' # nesting.
 #' bor_levels <- c(
-#'   "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-#'   "ORR (CR + PR)", "CBR (CR + PR + SD)",
-#'   "DCR (CR + PR + SD + NON-CR/NON-PD)", "95% CI (Clopper-Pearson)"
+#'   "CR",
+#'   "PR",
+#'   "SD",
+#'   "NON-CR/NON-PD",
+#'   "PD",
+#'   "NE",
+#'   "MISSING",
+#'   "ORR (CR + PR)",
+#'   "CBR (CR + PR + SD)",
+#'   "DCR (CR + PR + SD + NON-CR/NON-PD)",
+#'   "95% CI (Clopper-Pearson)"
 #' )
 #' eff <- cdisc_eff_resp
 #' eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -143,18 +152,19 @@
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
 #'   cols(
-#'     stat_label  = col_spec(label = "Response"),
-#'     row_type    = col_spec(visible = FALSE),
-#'     groupid     = col_spec(visible = FALSE),
-#'     group_label = col_spec(visible = FALSE),
-#'     placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+#'     label = c(
+#'       stat_label = "Response",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
+#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   headers(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
-#'       "Active"  = c("drug_50", "drug_100")
+#'       "Active" = c("drug_50", "drug_100")
 #'     )
 #'   ) |>
 #'   sort_rows(by = c("groupid", "stat_label"))
@@ -169,16 +179,19 @@
 #' vit <- cdisc_saf_vital
 #' tabular(vit, titles = c("Table 14.4.1", "Vital Signs Summary")) |>
 #'   cols(
-#'     param      = col_spec(label = "Parameter"),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:drug_100, align = "decimal") |>
 #'   headers(
-#'     "Variable"        = c("param", "paramcd", "visit", "stat_label"),
+#'     "Variable" = c("param", "paramcd", "visit", "stat_label"),
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100")
 #'   )
 #'
@@ -192,26 +205,28 @@
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' tabular(cdisc_saf_demo, titles = "Demographics, hierarchical headers") |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "N={n['placebo']}"),
-#'     drug_50    = col_spec(label = "N={n['drug_50']}"),
-#'     drug_100   = col_spec(label = "N={n['drug_100']}"),
-#'     Total      = col_spec(label = "N={n['Total']}")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "N={n['placebo']}",
+#'       drug_50 = "N={n['drug_50']}",
+#'       drug_100 = "N={n['drug_100']}",
+#'       Total = "N={n['Total']}"
+#'     )
 #'   ) |>
 #'   headers(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
-#'       "Active"  = list(
-#'         "Drug 50"  = "drug_50",
+#'       "Active" = list(
+#'         "Drug 50" = "drug_50",
 #'         "Drug 100" = "drug_100"
 #'       ),
-#'       "Pooled"  = "Total"
+#'       "Pooled" = "Total"
 #'     )
 #'   )
 #'
 #' @seealso
-#' **Companion verb:** [`cols()`] / [`col_spec()`] sets per-column
+#' **Companion verb:** [`cols()`] sets per-column
 #' labels — the leaf-row header text that sits below the band rows
 #' this verb builds.
 #'

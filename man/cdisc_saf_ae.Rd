@@ -34,7 +34,7 @@ high-level flag rows (any TEAE, any SAE, any treatment-related,
 any AE leading to death, any AE recovered / resolved) and
 maximum-severity rows (mild / moderate / severe). Severity rows
 are indented with two leading spaces in the data, so a plain
-\code{cols(stat_label = col_spec())} renders a flat overview with the
+\code{tabular(cdisc_saf_ae)} renders a flat overview with the
 severity rows nested under the flags, one row per category.
 }
 \examples{
@@ -48,24 +48,15 @@ tabular(
   )
 ) |>
   cols(
-    stat_label = col_spec(label = ""),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total      = col_spec(
-      label = "Total\nN={n['Total']}",
-      align = "decimal"
+    label = c(
+      stat_label = "",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
     )
-  )
+  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n)
 }
 \seealso{
 \link{cdisc_saf_n} for BigN denominators; \link{cdisc_saf_aesocpt} for the

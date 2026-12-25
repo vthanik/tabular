@@ -46,13 +46,11 @@ cdisc_saf_aesocpt_ard |>
       "Safety Population"
     )
   ) |>
+  cols(label, label = "SOC / PT", align = "left") |>
+  cols(c(soc, row_type), visible = FALSE) |>
   cols(
-    label    = col_spec(label = "SOC / PT", align = "left"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    `Placebo`              = col_spec(align = "decimal"),
-    `Xanomeline Low Dose`  = col_spec(align = "decimal"),
-    `Xanomeline High Dose` = col_spec(align = "decimal")
+    c(Placebo, `Xanomeline Low Dose`, `Xanomeline High Dose`),
+    align = "decimal"
   )
 }
 \seealso{

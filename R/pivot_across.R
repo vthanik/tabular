@@ -372,21 +372,21 @@
 #' # Mean (SD) / Median / Min, Max) sits above each categorical
 #' # block; decimals are set per-stat (mean 1, sd 2, p 1) to match
 #' # the CDISC convention.
-#' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+#' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
 #'
 #' cdisc_saf_demo_ard |>
 #'   pivot_across(
 #'     statistic = list(
 #'       continuous = c(
-#'         N           = "{N}",
+#'         N = "{N}",
 #'         "Mean (SD)" = "{mean} ({sd})",
-#'         Median      = "{median}",
-#'         "Min, Max"  = "{min}, {max}"
+#'         Median = "{median}",
+#'         "Min, Max" = "{min}, {max}"
 #'       ),
 #'       categorical = "{n} ({p}%)"
 #'     ),
 #'     decimals = c(mean = 1, sd = 2, p = 1, median = 1, min = 0, max = 0),
-#'     label    = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
+#'     label = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
 #'   ) |>
 #'   tabular(
 #'     titles = c(
@@ -397,25 +397,16 @@
 #'     footnotes = "Percentages based on N per treatment group."
 #'   ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Parameter"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     Placebo    = col_spec(
-#'       label = "Placebo\nN={n['placebo']}",
-#'       align = "decimal"
-#'     ),
-#'     `Xanomeline Low Dose` = col_spec(
-#'       label = "Drug 50\nN={n['drug_50']}",
-#'       align = "decimal"
-#'     ),
-#'     `Xanomeline High Dose` = col_spec(
-#'       label = "Drug 100\nN={n['drug_100']}",
-#'       align = "decimal"
-#'     ),
-#'     Total = col_spec(
-#'       label = "Total\nN={n['Total']}",
-#'       align = "decimal"
+#'     label = c(
+#'       variable = "Parameter",
+#'       stat_label = "Statistic",
+#'       Placebo = "Placebo",
+#'       `Xanomeline Low Dose` = "Drug 50",
+#'       `Xanomeline High Dose` = "Drug 100",
+#'       Total = "Total"
 #'     )
-#'   )
+#'   ) |>
+#'   cols(names(n), align = "decimal", big_n = n)
 #'
 #' # ---- Example 2: Hierarchical SOC/PT AE table ----
 #' #
@@ -424,7 +415,7 @@
 #' # (soc, label, row_type) triple plus one stat row per (arm, SOC, PT);
 #' # `pivot_across()` folds the arm dimension to columns and preserves
 #' # the hierarchy markers. Derive `indent_level` from `row_type` so
-#' # `col_spec(indent = "indent_level")` drives the SOC -> PT
+#' # `cols(indent = "indent_level")` drives the SOC -> PT
 #' # indent on the `label` column.
 #' wide <- cdisc_saf_aesocpt_ard |>
 #'   pivot_across(statistic = "{n} ({p}%)")
@@ -443,22 +434,17 @@
 #'   )
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     Placebo  = col_spec(
-#'       label = "Placebo\nN={n['placebo']}",
-#'       align = "decimal"
-#'     ),
-#'     `Xanomeline Low Dose` = col_spec(
-#'       label = "Drug 50\nN={n['drug_50']}",
-#'       align = "decimal"
-#'     ),
-#'     `Xanomeline High Dose` = col_spec(
-#'       label = "Drug 100\nN={n['drug_100']}",
-#'       align = "decimal"
+#'     label = c(
+#'       label = "SOC / PT",
+#'       Placebo = "Placebo",
+#'       `Xanomeline Low Dose` = "Drug 50",
+#'       `Xanomeline High Dose` = "Drug 100"
 #'     )
-#'   )
+#'   ) |>
+#'   cols(label, indent = "indent_level") |>
+#'   cols(c(soc, row_type), visible = FALSE) |>
+#'   cols(-c(soc, label, row_type, indent_level), align = "decimal") |>
+#'   cols(big_n = n[names(n) != "Total"])
 #'
 #' # ---- Example 3: Hierarchical ARD (SOC / PT) ----
 #' #
@@ -483,19 +469,19 @@
 #'   pivot_across(
 #'     statistic = list(
 #'       continuous = c(
-#'         N            = "{N}",
-#'         "Mean (SD)"  = "{mean} ({sd})",
-#'         Median       = "{median}",
-#'         "Q1, Q3"     = "{p25}, {p75}",
-#'         "Min, Max"   = "{min}, {max}"
+#'         N = "{N}",
+#'         "Mean (SD)" = "{mean} ({sd})",
+#'         Median = "{median}",
+#'         "Q1, Q3" = "{p25}, {p75}",
+#'         "Min, Max" = "{min}, {max}"
 #'       ),
 #'       categorical = "{n} ({p}%)"
 #'     ),
 #'     label = c(
-#'       AGE    = "Age (years)",
+#'       AGE = "Age (years)",
 #'       WEIGHT = "Weight (kg)",
 #'       HEIGHT = "Height (cm)",
-#'       BMI    = "BMI (kg/m^2)"
+#'       BMI = "BMI (kg/m^2)"
 #'     )
 #'   )
 #'
@@ -516,7 +502,7 @@
 #' pivot_across(
 #'   card_st,
 #'   statistic = list(
-#'     summary  = "{mean} ({sd})",
+#'     summary = "{mean} ({sd})",
 #'     tabulate = "{n} ({p}%)"
 #'   )
 #' )
@@ -537,11 +523,11 @@
 #'     column = c(".variable", "TRT01A"),
 #'     overall = NULL,
 #'     statistic = list(
-#'       AGE    = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}"),
+#'       AGE = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}"),
 #'       WEIGHT = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}")
 #'     ),
 #'     decimals = list(
-#'       AGE    = c(mean = 1, sd = 2, median = 1),
+#'       AGE = c(mean = 1, sd = 2, median = 1),
 #'       WEIGHT = c(mean = 1, sd = 2, median = 1)
 #'     )
 #'   ) |>
@@ -552,7 +538,17 @@
 #'       "Safety Population"
 #'     )
 #'   ) |>
-#'   cols(stat_label = col_spec(label = "Statistic")) |>
+#'   cols(
+#'     label = c(
+#'       stat_label = "Statistic",
+#'       `AGE..Placebo` = "Placebo",
+#'       `AGE..Xanomeline Low Dose` = "Drug 50",
+#'       `AGE..Xanomeline High Dose` = "Drug 100",
+#'       `WEIGHT..Placebo` = "Placebo",
+#'       `WEIGHT..Xanomeline Low Dose` = "Drug 50",
+#'       `WEIGHT..Xanomeline High Dose` = "Drug 100"
+#'     )
+#'   ) |>
 #'   headers(
 #'     Age = c(
 #'       "AGE..Placebo",
@@ -577,7 +573,7 @@
 #'     column = c(".variable", ".stat"),
 #'     overall = NULL,
 #'     statistic = list(
-#'       AGE    = c(N = "{N}", Mean = "{mean}", SD = "{sd}"),
+#'       AGE = c(N = "{N}", Mean = "{mean}", SD = "{sd}"),
 #'       WEIGHT = c(N = "{N}", Mean = "{mean}", SD = "{sd}", Median = "{median}")
 #'     ),
 #'     decimals = c(mean = 1, sd = 2, median = 1)
@@ -590,33 +586,36 @@
 #' # `decimals` is keyed by the `row_group` (PARAM) value; the engine
 #' # selects each row's token precision by its parameter. No bundled ARD
 #' # carries a second grouping dimension, so build a tiny one inline.
-#' vital_ard <- do.call(rbind, lapply(
-#'   list(
-#'     c("SYSBP", "Placebo", "mean", "133.27"),
-#'     c("SYSBP", "Placebo", "sd", "15.81"),
-#'     c("SYSBP", "Drug", "mean", "128.94"),
-#'     c("SYSBP", "Drug", "sd", "14.02"),
-#'     c("WEIGHT", "Placebo", "mean", "71.43"),
-#'     c("WEIGHT", "Placebo", "sd", "12.77"),
-#'     c("WEIGHT", "Drug", "mean", "73.06"),
-#'     c("WEIGHT", "Drug", "sd", "13.19")
-#'   ),
-#'   function(r) {
-#'     data.frame(
-#'       group1 = "PARAM",
-#'       group1_level = r[[1]],
-#'       group2 = "TRTA",
-#'       group2_level = r[[2]],
-#'       variable = "AVAL",
-#'       variable_level = NA_character_,
-#'       context = "continuous",
-#'       stat_name = r[[3]],
-#'       stat_label = r[[3]],
-#'       stat = I(list(as.numeric(r[[4]]))),
-#'       stringsAsFactors = FALSE
-#'     )
-#'   }
-#' ))
+#' vital_ard <- do.call(
+#'   rbind,
+#'   lapply(
+#'     list(
+#'       c("SYSBP", "Placebo", "mean", "133.27"),
+#'       c("SYSBP", "Placebo", "sd", "15.81"),
+#'       c("SYSBP", "Drug", "mean", "128.94"),
+#'       c("SYSBP", "Drug", "sd", "14.02"),
+#'       c("WEIGHT", "Placebo", "mean", "71.43"),
+#'       c("WEIGHT", "Placebo", "sd", "12.77"),
+#'       c("WEIGHT", "Drug", "mean", "73.06"),
+#'       c("WEIGHT", "Drug", "sd", "13.19")
+#'     ),
+#'     function(r) {
+#'       data.frame(
+#'         group1 = "PARAM",
+#'         group1_level = r[[1]],
+#'         group2 = "TRTA",
+#'         group2_level = r[[2]],
+#'         variable = "AVAL",
+#'         variable_level = NA_character_,
+#'         context = "continuous",
+#'         stat_name = r[[3]],
+#'         stat_label = r[[3]],
+#'         stat = I(list(as.numeric(r[[4]]))),
+#'         stringsAsFactors = FALSE
+#'       )
+#'     }
+#'   )
+#' )
 #' vital_ard |>
 #'   pivot_across(
 #'     column = "TRTA",
@@ -633,7 +632,7 @@
 #' **Pipeline entry consumer:** [`tabular()`] — wraps the wide data
 #' frame this helper returns.
 #'
-#' **Downstream spec-build verbs:** [`cols()`] / [`col_spec()`],
+#' **Downstream spec-build verbs:** [`cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'
