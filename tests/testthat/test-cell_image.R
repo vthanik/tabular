@@ -107,6 +107,11 @@ test_that("DOCX holds each image once and points every cell at it", {
   rels <- xml2::read_xml(file.path(dir, "word/_rels/document.xml.rels"))
   known <- xml2::xml_attr(xml2::xml_children(rels), "Id")
   expect_true(all(ids %in% known))
+  # Word calls a file with an undeclared image type damaged.
+  types <- xml2::read_xml(file.path(dir, "[Content_Types].xml"))
+  expect_true(
+    "png" %in% xml2::xml_attr(xml2::xml_children(types), "Extension")
+  )
   alt <- xml2::xml_attr(
     xml2::xml_find_all(doc, "//wp:docPr"),
     "descr"
