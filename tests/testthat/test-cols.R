@@ -175,3 +175,12 @@ test_that("big_n on an empty label prints no blank line", {
   label <- as_grid(spec)@metadata$col_labels[["a"]]
   expect_identical(tabular:::.ast_flatten_text(label), "N=86")
 })
+
+test_that("indent takes one value", {
+  spec <- tabular(data.frame(a = "1"))
+  expect_error(
+    cols(spec, a, indent = list(1:2)),
+    "length 1",
+    class = "tabular_error_input"
+  )
+})

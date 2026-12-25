@@ -733,3 +733,31 @@ test_that("column rules run through header and blank rows in every format", {
     want
   )
 })
+
+test_that("a spanner style that cannot work says why", {
+  spec <- tabular(data.frame(a = "1", b = "2", g = c("x", "y"))) |>
+    headers("Both" = c("a", "b"))
+  render <- function(spec) as_grid(spec)
+  expect_error(
+    render(style(spec, rows = "Both", part = "header", rotate = 90)),
+    "Only the column labels can be rotated",
+    class = "tabular_error_input"
+  )
+  expect_error(
+    render(style(spec, rows = "Neither", part = "header", bold = TRUE)),
+    "Neither",
+    class = "tabular_error_input"
+  )
+})
+
+test_that("a style on one subgroup leaves the other banners alone", {
+  html <- withr::local_tempfile(fileext = ".rtf")
+  tabular(data.frame(g = c("x", "y"), a = "1")) |>
+    subgroup("g") |>
+    style(rows = g == "y", part = "subgroup", underline = TRUE) |>
+    emit(html)
+  lines <- readLines(html)
+  banner <- function(text) grep(text, lines, fixed = TRUE, value = TRUE)
+  expect_no_match(banner("g: x"), "\\ul", fixed = TRUE)
+  expect_match(banner("g: y"), "\\ul", fixed = TRUE)
+})
