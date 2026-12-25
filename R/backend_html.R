@@ -1622,7 +1622,8 @@ backend_html <- function(grid, file) {
   sprintf(
     "border-%s: %gpt %s %s;",
     side,
-    brd$width,
+    # `width` is that of each line; CSS counts both lines and the gap.
+    brd$width * if (css_style == "double") 3 else 1,
     css_style,
     .resolve_rule_color(brd$color)
   )
@@ -1683,21 +1684,27 @@ backend_html <- function(grid, file) {
     return(NULL)
   }
   colour <- .resolve_rule_color(triple$color)
+  double <- identical(triple$style, "double")
   common <- sprintf(
-    "background-repeat: no-repeat; background-position: left bottom; background-size: 100%% %gpt;",
+    "background-repeat: no-repeat; background-position: left bottom%s; background-size: 100%% %gpt;",
+    if (double) sprintf(", left bottom %gpt", 2 * triple$width) else "",
     triple$width
   )
   grad <- function(left, right) {
     # Stops as (start, end) of the painted segment. left/right are the
     # insets (a CSS length or "0"); the rule is `colour` between them.
-    sprintf(
-      "background-image: linear-gradient(to right, transparent %s, %s %s, %s calc(100%% - %s), transparent calc(100%% - %s));",
+    line <- sprintf(
+      "linear-gradient(to right, transparent %s, %s %s, %s calc(100%% - %s), transparent calc(100%% - %s))",
       left,
       colour,
       left,
       colour,
       right,
       right
+    )
+    sprintf(
+      "background-image: %s;",
+      paste(rep(line, 1L + double), collapse = ", ")
     )
   }
   # Default: inset both ends (interior spanners). The `flush-*` modifiers

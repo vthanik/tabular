@@ -418,10 +418,9 @@ test_that(".typst_stroke lowers triples to stroke expressions", {
     ),
     "(thickness: 0.5pt, paint: rgb(\"#00ff00\"), dash: \"dashed\")"
   )
-  # `double` has no typst dash pattern; degrades to solid.
   expect_identical(
     tabular:::.typst_stroke(list(style = "double", width = 2, color = NULL)),
-    "2pt"
+    "tabular-double(2pt, black)"
   )
 })
 

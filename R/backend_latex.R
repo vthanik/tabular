@@ -675,15 +675,18 @@ backend_latex <- function(grid, file) {
     nzchar(triple$color) &&
     !identical(triple$color, "currentColor") &&
     !.is_default_ink(triple$color)
-  if (has_color) {
-    sprintf(
-      "\\noindent{\\color{%s}\\rule{\\linewidth}{%gpt}}\\par",
-      .latex_border_color_token(triple$color),
-      width
-    )
+  rule <- if (identical(triple$style, "double")) {
+    line <- sprintf("\\hrule height %gpt", width)
+    gap <- sprintf("\\kern %gpt", width)
+    sprintf("\\vbox{\\hsize=\\linewidth%s%s%s}", line, gap, line)
   } else {
-    sprintf("\\noindent\\rule{\\linewidth}{%gpt}\\par", width)
+    sprintf("\\rule{\\linewidth}{%gpt}", width)
   }
+  if (has_color) {
+    color <- .latex_border_color_token(triple$color)
+    rule <- sprintf("{\\color{%s}%s}", color, rule)
+  }
+  sprintf("\\noindent%s\\par", rule)
 }
 
 # Rendered table width in inches: the sum of resolved column widths
@@ -953,7 +956,7 @@ backend_latex <- function(grid, file) {
     character()
   }
   outer_args <- paste(
-    c(
+    .latex_double_rules(c(
       sprintf("colspec={%s}", colspec),
       sprintf("rowhead=%d", rowhead),
       .latex_cellsep_inner(src$cells_style, meta$preset),
@@ -973,7 +976,7 @@ backend_latex <- function(grid, file) {
         extra = ", leftpos=1, rightpos=1"
       ),
       if (!isTRUE(page$is_empty_page)) own_rules(src, rowhead + 1L)
-    ),
+    )),
     collapse = ", "
   )
   # No gap of tabularray's own around the table (`presep`, `postsep`) or
@@ -1173,6 +1176,33 @@ backend_latex <- function(grid, file) {
   }
   # Cleared sides first: a neighbour's rule on the same line stays.
   out[order(!grepl("{0pt", out, fixed = TRUE))]
+}
+
+# tabularray draws a double rule as a first and a second line, `rulesep`
+# apart: one distance for the whole table. A second vertical line would
+# open a gap in the fill of every row, so those stay single.
+.latex_double_rules <- function(directives) {
+  double <- grepl("pt, double", directives, fixed = TRUE)
+  if (!any(double)) {
+    return(directives)
+  }
+  part <- "^(hline\\{[^}]*\\})=(\\{[^{}]*\\})?(\\{([0-9.]+)pt, double(.*\\}))$"
+  out <- as.list(sub("pt, double", "pt, solid", directives, fixed = TRUE))
+  widths <- numeric()
+  for (k in which(double & grepl(part, directives))) {
+    at <- regmatches(directives[[k]], regexec(part, directives[[k]]))[[1L]]
+    cols <- if (nzchar(at[[3L]])) at[[3L]] else "{-}"
+    out[[k]] <- sprintf(
+      "%s={%d}%s{%spt%s",
+      at[[2L]],
+      1:2,
+      cols,
+      at[[5L]],
+      at[[6L]]
+    )
+    widths <- c(widths, as.numeric(at[[5L]]))
+  }
+  c(if (length(widths)) sprintf("rulesep=%gpt", max(widths)), unlist(out))
 }
 
 # Map one resolved border triple to a tabularray border-spec

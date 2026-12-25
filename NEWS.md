@@ -90,6 +90,8 @@
 
 * `style(font_family = )` and `style(font_size = )` now count when column widths and decimal padding are measured, so larger text no longer runs out of its column.
 
+* `brdr(style = "double")` now draws two lines in PDF tables, and its `width` is that of each line in every format, as in Word; both PDF engines drew one solid line, and HTML drew a thin one as solid.
+
 * `style()` borders on single cells now win over the rules of the table; `preset(rules = "none")` or `"grid"` used to erase them, and the last row always kept the table's own bottom rule.
 
 * `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.

@@ -108,6 +108,10 @@
 #' value carries a numeric `width`. Numeric inputs pass through
 #' unchanged after a non-negative check.
 #'
+#' For `"double"`, `width` is that of each of the two lines, as in Word;
+#' the gap between them is as wide. PDF files made with LaTeX draw a
+#' vertical double rule as a single line.
+#'
 #' **Style enum.** `style` is one of `"solid"` (default),
 #' `"dashed"`, `"dotted"`, `"double"`, `"dashdot"`, `"none"`.
 #' `"none"` is the explicit clear-this-rule sentinel: setting a rule

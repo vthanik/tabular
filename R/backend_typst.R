@@ -68,6 +68,7 @@ backend_typst <- function(grid, file) {
   } else {
     .render_typst_doc(grid)
   }
+  lines <- append(lines, .typst_double_definition(lines), after = 2L)
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
 }
@@ -1690,7 +1691,7 @@ backend_typst <- function(grid, file) {
     if (is.null(triple)) {
       next
     }
-    stroke <- .typst_stroke(triple)
+    stroke <- .typst_stroke(triple, down = s %in% c("left", "right"))
     parts <- c(
       parts,
       sprintf("%s: %s", s, if (is.null(stroke)) "none" else stroke)
@@ -1918,7 +1919,7 @@ backend_typst <- function(grid, file) {
 # `<width>pt + <paint>` form; dashed styles need the dict form. The
 # paint is omitted for the default ink (typst's default black), exactly
 # like the LaTeX backend omits `fg=` there.
-.typst_stroke <- function(triple) {
+.typst_stroke <- function(triple, down = FALSE) {
   if (is.null(triple) || identical(triple$style, "none")) {
     return(NULL)
   }
@@ -1929,13 +1930,20 @@ backend_typst <- function(grid, file) {
     !identical(triple$color, "currentColor") &&
     !.is_default_ink(triple$color)
   paint <- if (has_color) .typst_color(triple$color) else NULL
+  if (identical(triple$style, "double")) {
+    way <- if (down) ", down: true" else ""
+    return(sprintf(
+      "tabular-double(%s, %s%s)",
+      width,
+      paint %||% "black",
+      way
+    ))
+  }
   dash <- switch(
     triple$style %||% "solid",
     dashed = "dashed",
     dotted = "dotted",
     dashdot = "dash-dotted",
-    # `double` has no typst dash pattern; degrade to solid (documented
-    # on brdr()'s cross-backend notes as an RTF/DOCX-only style anyway).
     NULL
   )
   if (is.null(dash)) {
@@ -1950,6 +1958,29 @@ backend_typst <- function(grid, file) {
     sprintf("dash: \"%s\"", dash)
   )
   sprintf("(%s)", paste(parts, collapse = ", "))
+}
+
+# Typst has no double stroke. `tabular-double()` is one line of three times
+# the width, painted with a tile that leaves the middle third open. A tile
+# starts on the centre of the line, hence the shift by half a width. Typst
+# before 0.13 calls it `pattern`. NULL when no rule is double.
+.typst_double_definition <- function(lines) {
+  if (!any(grepl("tabular-double(", lines, fixed = TRUE))) {
+    return(NULL)
+  }
+  c(
+    "#let tabular-double(width, paint, down: false) = {",
+    "  let tile = if sys.version < version(0, 13, 0) { pattern } else { tiling }",
+    "  let long = 3000pt",
+    "  let line = if down { (2 * width, long) } else { (long, 2 * width) }",
+    "  let shift = if down { (width / 2, 0pt) } else { (0pt, width / 2) }",
+    "  let size = if down { (3 * width, long) } else { (long, 3 * width) }",
+    "  3 * width + tile(size: size, place(",
+    "    dx: shift.at(0), dy: shift.at(1),",
+    "    rect(width: line.at(0), height: line.at(1), fill: paint, stroke: none),",
+    "  ))",
+    "}"
+  )
 }
 
 # Resolve a chrome border region to a typst stroke. No user override ->
@@ -1998,7 +2029,7 @@ backend_typst <- function(grid, file) {
   start <- n_title_rows
   end <- n_header_rows + nrow_body
   vline <- function(x, triple) {
-    stroke <- .typst_stroke(triple)
+    stroke <- .typst_stroke(triple, down = TRUE)
     if (is.null(stroke)) {
       return(character())
     }

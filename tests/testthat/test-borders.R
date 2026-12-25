@@ -489,3 +489,80 @@ test_that("a cell's own border wins over the rules of the table", {
     expect_true(grepl(mark, text, fixed = TRUE), info = ext)
   }
 })
+
+test_that("a double rule is two lines of the given width in every format", {
+  blue <- brdr(1.5, "double", "#0000CC")
+  spec <- data.frame(a = c("x", "y", "z"), b = c("1", "2", "3")) |>
+    tabular(footnotes = "Note.") |>
+    headers(Both = c("a", "b")) |>
+    style(border_bottom = blue, .at = cells_body(i = 1)) |>
+    style(border_left = blue, .at = cells_body(i = 3, j = "b")) |>
+    preset(rules = list(spanrule = blue, footnoterule = blue))
+  text <- function(ext) {
+    f <- withr::local_tempfile(fileext = ext)
+    emit(spec, f)
+    if (ext == ".docx") {
+      d <- withr::local_tempdir()
+      utils::unzip(f, "word/document.xml", exdir = d)
+      f <- file.path(d, "word", "document.xml")
+    }
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  # `width` is that of each line. Word and RTF count that way themselves.
+  expect_match(text(".docx"), "w:val=\"double\" w:sz=\"12\"", fixed = TRUE)
+  expect_match(text(".rtf"), "\\brdrdb\\brdrw30", fixed = TRUE)
+  # CSS counts both lines and the gap.
+  html <- text(".html")
+  expect_match(html, "border-bottom: 4.5pt double #0000CC", fixed = TRUE)
+  expect_match(html, "left bottom, left bottom 3pt", fixed = TRUE)
+
+  tex <- text(".tex")
+  for (k in 1:2) {
+    one <- "={%d}{1,2}{1.5pt, fg=tabularrule0000CC}"
+    expect_match(tex, sprintf(one, k), fixed = TRUE)
+  }
+  expect_match(tex, "rulesep=1.5pt", fixed = TRUE)
+  expect_match(
+    tex,
+    "\\hrule height 1.5pt\\kern 1.5pt\\hrule height 1.5pt",
+    fixed = TRUE
+  )
+  # tabularray would open a gap in the fill of every row for a second
+  # vertical line, so that one stays single.
+  expect_match(tex, "{1.5pt, solid, fg=tabularrule0000CC}", fixed = TRUE)
+  expect_no_match(tex, "1.5pt, double")
+
+  typ <- text(".typ")
+  expect_match(typ, "#let tabular-double", fixed = TRUE)
+  expect_match(
+    typ,
+    "bottom: tabular-double(1.5pt, rgb(\"#0000CC\"))",
+    fixed = TRUE
+  )
+  expect_match(
+    typ,
+    "left: tabular-double(1.5pt, rgb(\"#0000CC\"), down: true)",
+    fixed = TRUE
+  )
+  # A file without a double rule carries no definition.
+  spec <- tabular(data.frame(a = "x"))
+  expect_no_match(text(".typ"), "tabular-double")
+  expect_no_match(text(".tex"), "rulesep")
+})
+
+test_that("a table with double rules compiles in both PDF engines", {
+  skip_on_cran()
+  spec <- data.frame(a = c("x", "y"), b = c("1", "2")) |>
+    tabular(footnotes = "Note.") |>
+    style(border = brdr("thin", "double"), .at = cells_body(i = 2)) |>
+    preset(rules = list(footnoterule = brdr("thick", "double", "#CC0000")))
+  if (!is.null(tabular:::.typst_bin())) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(spec, f, format = "typst"))
+    expect_gt(file.size(f), 0)
+  }
+  skip_if_not(nzchar(Sys.which("xelatex")))
+  f <- withr::local_tempfile(fileext = ".pdf")
+  suppressMessages(emit(spec, f, format = "latex"))
+  expect_gt(file.size(f), 0)
+})
