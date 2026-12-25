@@ -49,14 +49,14 @@ test_that("print(tabular_spec) renders the HTML preview, not the S7 fallback", {
   expect_match(out, "tabular-table")
 })
 
-test_that("no local copy of `print` survives the package build", {
+test_that("no local copy of `print` survives the package build (#48)", {
   # A leftover copy captures NAMESPACE's `S3method(print, ...)`
   # registrations, so `print(brdr())` from user code would miss them.
   expect_false(exists("print", asNamespace("tabular"), inherits = FALSE))
   expect_output(base::print(brdr()), "<tabular_brdr>", fixed = TRUE)
 })
 
-test_that("multi-value preset and pagination defaults are unchanged", {
+test_that("multi-value preset and pagination defaults are unchanged (#48)", {
   p <- tabular:::preset_spec()
   expect_identical(p@cell_padding, c(0, 5.4))
   expect_identical(p@decimal_markers, c("NR", "NE", "NC", "ND", "BLQ"))

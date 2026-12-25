@@ -2,6 +2,8 @@
 
 ## Improvements
 
+* The package now requires S7 1.0.1 or later, and installs without the property-default warnings that S7 will turn into errors (#48).
+
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
