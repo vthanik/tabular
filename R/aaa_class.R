@@ -610,6 +610,9 @@ style_node <- S7::new_class(
     row_height = S7::new_property(S7::class_numeric, default = NA_real_),
     # Degrees counter-clockwise: 90 reads upwards, 270 downwards.
     rotate = S7::new_property(S7::class_numeric, default = NA_real_),
+    # Neighbouring body cells with the same number print as one cell. It
+    # travels with the style so that sorting, hiding and paging move it too.
+    merge = S7::new_property(S7::class_integer, default = NA_integer_),
     # Per-side line style / width / color for the four cell borders.
     # Default NA on every scalar. Per-side triples are the SOLE border
     # representation (no Boolean knobs). Width is numeric points

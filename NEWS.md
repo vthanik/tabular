@@ -60,6 +60,8 @@
 
 * PDF tables made with LaTeX now make a row as tall as its `font_size` needs, and `valign = "top"` and `"bottom"` now hold beside a cell or label of several lines.
 
+* PDF tables no longer lose the blank line between two groups where a long table passes the estimated page length.
+
 * PDF tables made with Typst no longer repeat the blank line between groups under the last row when that row is a group of its own.
 
 * PDF tables made with Typst now move a row of several lines to the next page whole, as the other formats do, instead of splitting it. A row taller than a page still splits.

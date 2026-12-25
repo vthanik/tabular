@@ -1942,14 +1942,16 @@ backend_docx <- function(grid, file) {
           tc_pr <- .docx_tcPr_inject_valign(
             .docx_tcPr_from_style(
               style,
-              widths_twips[[j]],
+              sum(widths_twips[seq(j, length.out = cell$span)]),
+              gridspan = cell$span,
+              down = cell$down,
               preset = preset,
               frame_left = if (j == 1L) {
                 .docx_frame_edge("left", body_borders)
               } else {
                 ""
               },
-              frame_right = if (j == n_cols_vis) {
+              frame_right = if (j + cell$span - 1L == n_cols_vis) {
                 .docx_frame_edge("right", body_borders)
               } else {
                 ""
@@ -2994,6 +2996,7 @@ backend_docx <- function(grid, file) {
   style,
   width_twips,
   gridspan = NA_integer_,
+  down = 1L,
   preset = NULL,
   frame_left = "",
   frame_right = ""
@@ -3005,6 +3008,12 @@ backend_docx <- function(grid, file) {
   )
   if (!is.na(gridspan) && gridspan > 1L) {
     parts <- c(parts, sprintf("<w:gridSpan w:val=\"%d\"/>", gridspan))
+  }
+  if (down != 1L) {
+    parts <- c(
+      parts,
+      if (down > 1L) "<w:vMerge w:val=\"restart\"/>" else "<w:vMerge/>"
+    )
   }
   if (is_style_node(style)) {
     # Per-side border resolution via the shared cascade helper —

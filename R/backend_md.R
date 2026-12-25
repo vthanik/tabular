@@ -885,11 +885,15 @@ backend_md <- function(grid, file) {
         )
         return(.md_pipe_row(c(first_cell, rep("&nbsp;", ncols - 1L))))
       }
-      cells <- vapply(
-        row$cells,
-        \(cell) .md_emphasize(markup[[i, cell$col]], cell$node, FALSE),
-        character(1L)
-      )
+      # A pipe table has no merged cells: the text stands in the first one.
+      cells <- rep("", ncols)
+      for (cell in row$cells) {
+        cells[[cell$col]] <- .md_emphasize(
+          markup[[i, cell$col]],
+          cell$node,
+          FALSE
+        )
+      }
       .md_pipe_row(cells)
     },
     character(1L)

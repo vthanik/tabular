@@ -13,12 +13,17 @@
 #   cells  list of cells, left to right:
 #     col     first column (NA for a group row without a label)
 #     span    number of columns
+#     down    number of rows; 0 for the part of a merged cell that belongs
+#             to the row above
 #     node    style_node
 #     depth   indent levels
 #     halign, valign   NA where the writer's own default applies
 #
 # `glue` is the keep value of every row but the last when the page
 # carries no `keep_with_next` of its own (a grid built by hand).
+# `whole` is for writers that cannot break a merged cell over two pages.
+# They get one only where its rows stay on one page; any other is split
+# into a cell per row, the first with the text.
 .body_layout <- function(
   cells_text,
   cells_ast = NULL,
@@ -32,7 +37,8 @@
   preset = NULL,
   glue = FALSE,
   strip = TRUE,
-  rules = TRUE
+  rules = TRUE,
+  whole = FALSE
 ) {
   nr <- nrow(cells_text)
   nc <- ncol(cells_text)
@@ -86,12 +92,27 @@
   col_halign <- vapply(specs, \(x) .effective_body_halign(NULL, x), "")
   col_valign <- vapply(specs, \(x) .effective_body_valign(NULL, x), "")
 
+  merges <- .merged_cells(nodes, id, kind == "data", if (whole) keep)
+  merges_in <- vector("list", nr)
+  for (k in seq_along(merges)) {
+    one <- merges[[k]]
+    for (i in one$rows) {
+      merges_in[[i]] <- c(merges_in[[i]], k)
+      for (j in one$cols) {
+        if (i > one$rows[[1L]] || j > one$cols[[1L]]) {
+          out$text[[i, j]] <- ""
+          out$rich[i, j] <- list(NULL)
+          depth[[i, j]] <- 0L
+        }
+      }
+    }
+  }
   one_cell <- function(i, j, span) {
     k <- if (is.na(j)) 1L else id[[i, j]]
     h <- halign[[k]]
     v <- valign[[k]]
     # A column aligns its own cells, not one that spans the table.
-    if (span == 1L && !is.na(j)) {
+    if (kind[[i]] == "data") {
       if (is.na(h)) {
         h <- col_halign[[j]]
       }
@@ -102,18 +123,53 @@
     list(
       col = j,
       span = span,
+      down = 1L,
       node = nodes[[k]],
       depth = if (is.na(j)) 0L else depth[[i, j]],
       halign = h,
       valign = v
     )
   }
+  # A merged cell looks like its top left cell, but its right and bottom
+  # borders are those of the cells that lie there. When split, each row has
+  # borders of its own.
+  merged_cell <- function(one, i) {
+    top <- one$rows[[1L]]
+    end <- one$rows[[length(one$rows)]]
+    left <- one$cols[[1L]]
+    cell <- one_cell(top, left, length(one$cols))
+    if (one$split) {
+      cell$depth <- depth[[i, left]]
+      top <- end <- i
+    } else {
+      cell$down <- if (i == top) length(one$rows) else 0L
+    }
+    side <- list(
+      top = nodes[[id[[top, left]]]],
+      right = nodes[[id[[top, one$cols[[length(one$cols)]]]]]],
+      bottom = nodes[[id[[end, left]]]]
+    )
+    for (s in names(side)) {
+      parts <- paste("border", s, c("style", "width", "color"), sep = "_")
+      border <- S7::props(side[[s]], parts)
+      cell$node <- do.call(S7::set_props, c(list(cell$node), border))
+    }
+    cell
+  }
+  data_cells <- function(i) {
+    cells <- lapply(seq_len(nc), \(j) one_cell(i, j, 1L))
+    for (one in merges[merges_in[[i]]]) {
+      cells[one$cols] <- list(NULL)
+      cells[[one$cols[[1L]]]] <- merged_cell(one, i)
+    }
+    Filter(Negate(is.null), cells)
+  }
   out$rows <- lapply(seq_len(nr), function(i) {
     cells <- switch(
       kind[[i]],
       blank = list(one_cell(i, 1L, nc)),
       group = list(one_cell(i, out$host[[i]], nc)),
-      lapply(seq_len(nc), \(j) one_cell(i, j, 1L))
+      data_cells(i)
     )
     own <- height[id[i, ]]
     for (j in which(turned[id[i, ]])) {
@@ -127,6 +183,48 @@
       cells = cells
     )
   })
+  out
+}
+
+# The merged cells of a page: a list of `rows`, `cols` and `split`. Cells
+# that carry one number but no longer lie side by side (a sort or a hidden
+# column came between them) make several merged cells. `keep` says which
+# rows stay with the next one; a merged cell that is not kept together is
+# marked `split`. NULL splits none.
+.merged_cells <- function(nodes, id, is_data, keep = NULL) {
+  number <- vapply(nodes, \(x) x@merge, 0L)
+  if (all(is.na(number))) {
+    return(list())
+  }
+  nr <- nrow(id)
+  nc <- ncol(id)
+  m <- matrix(number[id], nr, nc)
+  m[!is_data, ] <- NA
+  out <- list()
+  for (at in which(!is.na(t(m)))) {
+    i <- (at - 1L) %/% nc + 1L
+    j <- (at - 1L) %% nc + 1L
+    one <- m[[i, j]]
+    if (is.na(one)) {
+      next
+    }
+    right <- j
+    while (right < nc && m[[i, right + 1L]] %in% one) {
+      right <- right + 1L
+    }
+    down <- i
+    while (down < nr && all(m[down + 1L, j:right] %in% one)) {
+      down <- down + 1L
+    }
+    m[i:down, j:right] <- NA
+    if (right > j || down > i) {
+      out[[length(out) + 1L]] <- list(
+        rows = i:down,
+        cols = j:right,
+        split = !is.null(keep) && !all(keep[seq_len(down - i) + i - 1L])
+      )
+    }
+  }
   out
 }
 

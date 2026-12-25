@@ -1223,7 +1223,8 @@ backend_typst <- function(grid, file) {
     is_header_row,
     is_blank_row,
     keep_with_next,
-    preset
+    preset,
+    whole = TRUE
   )
   rows_stroke <- .typst_stroke(rows_triple)
   # Per-column CONTENT width in pt (track width minus the horizontal
@@ -1293,8 +1294,12 @@ backend_typst <- function(grid, file) {
       )
       next
     }
+    shown <- Filter(\(cell) cell$down > 0L, row$cells)
+    # The cell that gives the row its height: the first of one row only.
+    tall <- c(Filter(\(cell) cell$down == 1L, shown), shown)
+    tall <- if (length(tall) > 0L) tall[[1L]]$col
     cells <- vapply(
-      row$cells,
+      shown,
       function(cell) {
         j <- cell$col
         raw <- cells_text[i, j]
@@ -1307,7 +1312,8 @@ backend_typst <- function(grid, file) {
         # `.compute_col_width` saw).
         no_wrap <- .typst_cell_fits(
           raw,
-          content_pt[[j]] -
+          sum(content_pt[seq(j, length.out = cell$span)]) +
+            sum(pad_lr) * (cell$span - 1L) -
             sum((own - pad_lr[names(own)])[1:2], na.rm = TRUE),
           font$afm,
           font$pt
@@ -1363,7 +1369,7 @@ backend_typst <- function(grid, file) {
           .render_typst_inline(rich, preserve = ws_preserve)
         }
         # A row without any text has no height in typst.
-        if (cell$col == 1L && no_text[i]) {
+        if (cell$col == tall && no_text[i]) {
           text <- "#hide[X]"
         }
         if (no_wrap) {
@@ -1378,7 +1384,7 @@ backend_typst <- function(grid, file) {
         wrapped <- .typst_indent_wrap(wrapped, indent_pt)
         wrapped <- .typst_paragraph(wrapped, sn)
         wrapped <- .typst_turn(wrapped, body$text[i, j], sn, preset)
-        if (cell$col == 1L && !is.na(body$rows[[i]]$height)) {
+        if (cell$col == tall && !is.na(body$rows[[i]]$height)) {
           # A table row has no least height; an empty track of that height
           # beside the first cell's text gives it one.
           # ponytail: the table's own padding is subtracted, not a cell's.
@@ -1395,16 +1401,21 @@ backend_typst <- function(grid, file) {
           align = .typst_cell_align(sn),
           fill = .typst_fill(sn),
           stroke = .typst_cell_stroke(sn),
-          inset = .typst_inset(inset)
+          inset = .typst_inset(inset),
+          colspan = if (cell$span > 1L) cell$span,
+          rowspan = if (cell$down > 1L) cell$down
         )
       },
       character(1L)
     )
-    lines[[2L * i]] <- sprintf(
-      "  %s%s,",
-      row_leads[[i]],
-      paste(cells, collapse = ", ")
-    )
+    # A row whose cells all belong to the row above adds nothing.
+    if (length(cells) > 0L) {
+      lines[[2L * i]] <- sprintf(
+        "  %s%s,",
+        row_leads[[i]],
+        paste(cells, collapse = ", ")
+      )
+    }
   }
   list(lines = as.character(unlist(lines)), n_rows = nrow_data)
 }
@@ -1562,10 +1573,12 @@ backend_typst <- function(grid, file) {
   align = NULL,
   fill = NULL,
   stroke = NULL,
-  inset = NULL
+  inset = NULL,
+  rowspan = NULL
 ) {
   args <- c(
     if (!is.null(colspan)) sprintf("colspan: %d", as.integer(colspan)),
+    if (!is.null(rowspan)) sprintf("rowspan: %d", as.integer(rowspan)),
     if (!is.null(align)) sprintf("align: %s", align),
     if (!is.null(fill)) sprintf("fill: %s", fill),
     if (!is.null(stroke)) sprintf("stroke: %s", stroke),

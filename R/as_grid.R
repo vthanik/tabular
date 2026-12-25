@@ -278,7 +278,14 @@ as_grid <- function(.spec) {
 # per panel (typst paginates the body, `table.header(repeat: true)`
 # replays the header band). Every other backend (and `as_grid()` with
 # `format = NA`) keeps tabular's estimated vertical split.
-.native_pagination_formats <- c("rtf", "latex", "docx", "typst")
+.native_pagination_formats <- c(
+  "rtf",
+  "latex",
+  "pdf",
+  "docx",
+  "typst",
+  "typst_pdf"
+)
 
 # Continuous, scrollable backends have no fixed page width, so a
 # horizontal `panels = N` split is meaningless: the engine collapses it
@@ -631,6 +638,7 @@ as_grid <- function(.spec) {
   # out-of-bounds guard against the merged (first-subgroup-only) metadata
   # mask.
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
+  pages <- .settle_merged_cells(pages, pag$rows_per_page)
 
   # Page chrome (header / footer bands) — resolved against the
   # cascade-effective preset so the session default's pagehead /
@@ -866,6 +874,38 @@ as_grid <- function(.spec) {
     }
     keep[[n_rendered]] <- FALSE
     p$keep_with_next <- keep
+    p
+  })
+}
+
+# Settle the merged cells of every page: no borders inside them, and rows
+# that stay on one page. A merged cell over more than half a page may
+# break, or it would leave a large gap before it.
+.settle_merged_cells <- function(pages, rows_per_page) {
+  no_border <- function(side) {
+    \(node) {
+      S7::prop(node, paste0("border_", side, "_style")) <- "none"
+      node
+    }
+  }
+  lapply(pages, function(p) {
+    grid <- .as_style_grid(p$cells_style)
+    is_data <- !(p$is_header_row | p$is_blank_row)
+    cells <- .merged_cells(attr(grid, "nodes"), unclass(grid), is_data)
+    for (one in cells) {
+      n <- length(one$rows)
+      m <- length(one$cols)
+      grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
+      grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
+      grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
+      grid <- .restyle(grid, one$rows, one$cols[-m], no_border("right"))
+      if (n > 1L && n <= max(2, rows_per_page / 2)) {
+        p$keep_with_next[one$rows[-n]] <- TRUE
+      }
+    }
+    if (length(cells) > 0L) {
+      p$cells_style <- grid
+    }
     p
   })
 }

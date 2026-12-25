@@ -1836,7 +1836,8 @@ backend_latex <- function(grid, file) {
     is_header_row,
     is_blank_row,
     keep_with_next,
-    preset
+    preset,
+    whole = TRUE
   )
   own_padding <- .own_padding(cells_style, preset)
   table_pad <- if (is_preset_spec(preset)) {
@@ -1933,6 +1934,9 @@ backend_latex <- function(grid, file) {
       cells <- vapply(
         row$cells,
         function(cell) {
+          if (cell$down == 0L) {
+            return(strrep(" & ", cell$span - 1L))
+          }
           # The indent rides a `\leftskip` group around the cell content, so
           # wrapped continuation lines are indented too (SAS PADDINGLEFT
           # contract); `\SetCell{leftsep+=}` is invalid tabularray and
@@ -1946,7 +1950,21 @@ backend_latex <- function(grid, file) {
             wrapped <- .latex_no_wrap(wrapped)
           }
           paste0(
-            .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
+            .latex_setcell(
+              c(
+                .latex_align_keys(sn),
+                if (cell$span > 1L) {
+                  .latex_span_wd(
+                    col_names_vis[seq(cell$col, length.out = cell$span)],
+                    cols,
+                    table_pad
+                  )
+                },
+                .latex_fill_key(sn)
+              ),
+              cell$span,
+              cell$down
+            ),
             .latex_line_height(sn),
             .latex_margin_wrap(
               .latex_indent_wrap(
@@ -1960,7 +1978,8 @@ backend_latex <- function(grid, file) {
               ),
               own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
                 table_pad
-            )
+            ),
+            strrep(" & ", cell$span - 1L)
           )
         },
         character(1L)
@@ -2196,11 +2215,21 @@ backend_latex <- function(grid, file) {
 
 
 # `\SetCell{...}` prefix from tabularray keys, "" without any.
-.latex_setcell <- function(keys) {
-  if (length(keys) == 0L) {
+.latex_setcell <- function(keys, span = 1L, down = 1L) {
+  size <- c(
+    if (down > 1L) sprintf("r=%d", down),
+    if (span > 1L) sprintf("c=%d", span)
+  )
+  if (length(keys) + length(size) == 0L) {
     return("")
   }
-  paste0("\\SetCell{", paste(keys, collapse = ","), "} ")
+  paste0(
+    "\\SetCell",
+    if (length(size) > 0L) sprintf("[%s]", paste(size, collapse = ",")),
+    "{",
+    paste(keys, collapse = ","),
+    "} "
+  )
 }
 
 # Alignment keys a cell sets for itself; its column's come from the colspec.

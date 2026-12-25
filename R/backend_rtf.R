@@ -2064,8 +2064,10 @@ backend_rtf <- function(grid, file) {
         shading,
         .rtf_cell_padding(sn),
         if (isFALSE(sn@wrap)) "\\clNoWrap",
+        if (cell$down > 1L) "\\clvmgf",
+        if (cell$down == 0L) "\\clvmrg",
         valign_tok,
-        sprintf("\\cellx%d", as.integer(cellx[[i]]))
+        sprintf("\\cellx%d", as.integer(cellx[[i + cell$span - 1L]]))
       )
       # Per-cell native left indent: `\liN` (twips) on the paragraph BEFORE
       # the alignment token. RTF readers honour `\li` as the cell-side left
@@ -2096,8 +2098,8 @@ backend_rtf <- function(grid, file) {
         trkeep_tok,
         .rtf_row_frame_edges(body_borders)
       ),
-      cellx_lines,
-      cell_bodies,
+      cellx_lines[nzchar(cellx_lines)],
+      cell_bodies[nzchar(cell_bodies)],
       "\\row"
     )
   }

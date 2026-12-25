@@ -1066,7 +1066,7 @@ backend_html <- function(grid, file) {
         ))
       }
       cells <- vapply(
-        row$cells,
+        Filter(\(cell) cell$down > 0L, row$cells),
         function(cell) {
           # Browsers collapse runs of whitespace inside `<td>`, so the
           # indent is CSS `padding-left`, ADDITIVE over the baseline
@@ -1087,6 +1087,8 @@ backend_html <- function(grid, file) {
           )
           paste0(
             "<td",
+            if (cell$down > 1L) sprintf(" rowspan=\"%d\"", cell$down),
+            if (cell$span > 1L) sprintf(" colspan=\"%d\"", cell$span),
             class_attr,
             style_attr,
             ">",
