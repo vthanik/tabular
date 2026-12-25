@@ -171,3 +171,37 @@ test_that("a merged cell longer than a page may break in a PDF", {
   expect_equal(count(emitted(spec, ".docx"), "<w:vMerge/>"), 59)
   expect_equal(count(emitted(spec, ".html"), "<td rowspan"), 2)
 })
+
+test_that("underline, strike and highlight leave the padding alone", {
+  df <- data.frame(a = c("1.25", "100.5"), b = c("x", "y"))
+  spec <- tabular(df) |>
+    cols(a = col_spec(align = "decimal")) |>
+    style(underline = TRUE, bold = TRUE, .at = cells_body(j = "a")) |>
+    footnote("Note", .at = cells_body(i = 2, j = "a"))
+  page <- as_grid(spec)@pages[[1L]]
+  body <- tabular:::.body_layout(
+    page$cells_text,
+    cells_style = page$cells_style,
+    preset = preset_spec()
+  )
+  runs <- body$rich[[1L, 1L]]@runs
+  expect_identical(
+    vapply(runs, `[[`, "", "type"),
+    c("plain", "span")
+  )
+  expect_identical(runs[[2L]]$children[[1L]]$text, "1.25")
+  # The rest of the look stays on the cell.
+  node <- body$rows[[1L]]$cells[[1L]]$node
+  expect_true(node@bold)
+  expect_true(is.na(node@underline))
+  expect_true(runs[[2L]]$node@underline)
+
+  expect_match(
+    emitted(spec, ".tex"),
+    "\u00a0\u00a0\\underline{1.25}",
+    fixed = TRUE
+  )
+  expect_match(emitted(spec, ".tex"), "\\textsuperscript{a}", fixed = TRUE)
+  expect_match(emitted(spec, ".rtf"), "\\ul 1.25}", fixed = TRUE)
+  expect_no_match(emitted(spec, ".html"), "underline;\">&nbsp;", fixed = TRUE)
+})

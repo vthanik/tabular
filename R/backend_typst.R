@@ -531,7 +531,10 @@ backend_typst <- function(grid, file) {
     titles_in_header = titles_in_header,
     is_cont_panel = is_cont_panel,
     continuation = continuation,
-    row_lead = row_lead
+    row_lead = row_lead,
+    cells_style = src$cells_style,
+    first_is_data = !isTRUE(page$is_empty_page) &&
+      !isTRUE(src$is_header_row[1L])
   )
 
   body_rows <- if (isTRUE(page$is_empty_page)) {
@@ -738,7 +741,9 @@ backend_typst <- function(grid, file) {
   titles_in_header = TRUE,
   is_cont_panel = FALSE,
   continuation = character(),
-  row_lead = ""
+  row_lead = "",
+  cells_style = NULL,
+  first_is_data = FALSE
 ) {
   n_cols <- length(col_names_vis)
   out <- character()
@@ -826,7 +831,8 @@ backend_typst <- function(grid, file) {
     n_cols = n_cols,
     meta = meta,
     cs = cs,
-    row_lead = row_lead
+    row_lead = row_lead,
+    cells_style = cells_style
   )
   if (length(banner) > 0L) {
     out <- c(out, banner)
@@ -874,6 +880,23 @@ backend_typst <- function(grid, file) {
   bottom_stroke <- .typst_chrome_stroke(cs, "header_bottom")
   if (!is.null(bottom_stroke)) {
     out <- c(out, sprintf("    table.hline(stroke: %s),", bottom_stroke))
+    # This rule hides the top borders of the first body row, so draw those
+    # over it.
+    for (j in if (first_is_data) seq_len(n_cols)) {
+      own <- .typst_stroke(.effective_border("top", cells_style[[1L, j]]))
+      if (!is.null(own)) {
+        at <- j - 1L + nzchar(row_lead)
+        out <- c(
+          out,
+          sprintf(
+            "    table.hline(start: %d, end: %d, stroke: %s),",
+            at,
+            at + 1L,
+            own
+          )
+        )
+      }
+    }
   }
 
   list(
@@ -891,7 +914,8 @@ backend_typst <- function(grid, file) {
   n_cols,
   meta,
   cs = NULL,
-  row_lead = ""
+  row_lead = "",
+  cells_style = NULL
 ) {
   if (
     is.null(subgroup_line_ast) ||
@@ -917,9 +941,13 @@ backend_typst <- function(grid, file) {
   )
   box <- c(
     if (length(rules) > 0L) {
+      # The rules run through the cell's side margins, as wide as the table.
+      margin <- .resolve_cell_padding_lr(cells_style, meta$preset)
       sprintf(
-        "stroke: (%s)",
-        paste(names(rules), rules, sep = ": ", collapse = ", ")
+        "stroke: (%s), outset: (left: %spt, right: %spt)",
+        paste(names(rules), rules, sep = ": ", collapse = ", "),
+        .typst_num(margin[[1L]]),
+        .typst_num(margin[[2L]])
       )
     },
     if (!is.null(.typst_cell_inset(surface_node))) {

@@ -66,9 +66,13 @@
 
 * PDF tables made with Typst now move a row of several lines to the next page whole, as the other formats do, instead of splitting it. A row taller than a page still splits.
 
+* PDF tables made with Typst now draw a top border set on the first body row, and rules around a `subgroup()` line as wide as the table.
+
 * PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
 
 * PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
+
+* `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
 
 * `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 

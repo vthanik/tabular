@@ -1174,3 +1174,33 @@ test_that("a row stays on one page unless it is taller than a page", {
   text <- paste(long$text, collapse = " ")
   expect_true(all(vapply(long$lines, grepl, NA, text, fixed = TRUE)))
 })
+
+test_that("Typst draws the first row's own top border and full subgroup rules", {
+  spec <- tabular(data.frame(p = "Pulse", a = c("one", "two"), b = 1:2)) |>
+    subgroup(by = "p") |>
+    style(
+      border_bottom = brdr("thin", "solid", "#CC0000"),
+      .at = cells_subgroup_labels()
+    ) |>
+    style(
+      border_top = brdr("thin", "solid", "#0000CC"),
+      .at = cells_body(i = 1, j = "b")
+    )
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  typ <- readLines(f)
+  # After the header's own rule, which would hide it.
+  own <- grep(
+    "table.hline(start: 1, end: 2, stroke: 0.5pt + rgb(\"#0000CC\"))",
+    typ,
+    fixed = TRUE
+  )
+  expect_length(own, 1)
+  expect_match(typ[[own - 1L]], "table.hline(stroke:", fixed = TRUE)
+  # The rule under the banner runs through the cell margins.
+  expect_match(
+    paste(typ, collapse = "\n"),
+    "outset: (left: 5.4pt, right: 5.4pt)",
+    fixed = TRUE
+  )
+})

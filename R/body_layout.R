@@ -84,6 +84,27 @@
     nodes <- c(nodes, attr(grid, "nodes"))
     id[, known] <- unclass(grid)[, col_names[known]] + 1L
   }
+  # A line through or under the text, or a fill behind it, must not cover
+  # the padding of an aligned number: it moves from the cell to the text.
+  marked <- vapply(nodes, .marks_text, NA)
+  padded <- if (any(marked)) {
+    which(
+      marked[id] &
+        kind == "data" &
+        grepl("(^|\n)\u00a0|\u00a0(\n|$)", .fn_peel(out$text)$base)
+    )
+  }
+  for (at in padded) {
+    out$rich[[at]] <- .mark_runs(
+      out$rich[[at]],
+      out$text[[at]],
+      nodes[[id[[at]]]]
+    )
+  }
+  for (k in unique(id[padded])) {
+    nodes[[length(nodes) + 1L]] <- .without_marks(nodes[[k]])
+    id[padded[id[padded] == k]] <- length(nodes)
+  }
   height <- vapply(nodes, \(x) x@row_height, 0)
   turned <- vapply(nodes, .is_turned, NA)
   halign <- vapply(nodes, .effective_body_halign, "", NULL)
@@ -243,6 +264,78 @@
     }
   }
   out
+}
+
+# Does the style draw on the text itself, not only set its letters?
+.marks_text <- function(node) {
+  isTRUE(node@underline) || isTRUE(node@strike) || !is.na(node@highlight)
+}
+
+.without_marks <- function(node) {
+  S7::set_props(
+    node,
+    underline = NA,
+    strike = NA,
+    highlight = NA_character_
+  )
+}
+
+# The runs of a cell with the underline, strike and highlight of `node` on
+# its words, and none on the padding at the ends of a line.
+.mark_runs <- function(ast, text, node) {
+  runs <- if (is.null(ast)) {
+    peeled <- .fn_peel(text)
+    c(
+      .plain_runs_with_newlines(peeled$base),
+      if (peeled$has) {
+        note <- list(type = "plain", text = peeled$marker)
+        list(list(type = "sup", children = list(note)))
+      }
+    )
+  } else {
+    ast@runs
+  }
+  mark <- style_node(
+    underline = node@underline,
+    strike = node@strike,
+    highlight = node@highlight
+  )
+  leaf <- vapply(runs, \(r) length(r$children) == 0L && r$type == "plain", NA)
+  # A line starts or ends at a break, at the cell's edge and at its marker.
+  line_end <- c(
+    TRUE,
+    vapply(runs, \(r) r$type %in% c("newline", "sup"), NA),
+    TRUE
+  )
+  out <- list()
+  for (k in seq_along(runs)) {
+    run <- runs[[k]]
+    lead <- trail <- ""
+    if (leaf[[k]]) {
+      if (line_end[[k]]) {
+        lead <- sub("[^\u00a0].*$", "", run$text)
+        run$text <- substring(run$text, nchar(lead) + 1L)
+      }
+      if (line_end[[k + 2L]]) {
+        core <- sub("\u00a0+$", "", run$text)
+        trail <- substring(run$text, nchar(core) + 1L)
+        run$text <- core
+      }
+    }
+    pad <- \(x) if (nzchar(x)) list(list(type = "plain", text = x))
+    keep <- run$type %in% c("newline", "sup") || (leaf[[k]] && run$text == "")
+    out <- c(
+      out,
+      pad(lead),
+      if (!keep) {
+        list(list(type = "span", node = mark, children = list(run)))
+      } else if (run$type != "plain") {
+        list(run)
+      },
+      pad(trail)
+    )
+  }
+  inline_ast(runs = out)
 }
 
 # Is the text of a cell turned on its side?
