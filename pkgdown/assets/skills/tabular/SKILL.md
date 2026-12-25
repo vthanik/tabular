@@ -12,9 +12,9 @@ compatibility: Requires R >=4.3.
 
 Render tables, listings, and figures for clinical submissions, natively to
 RTF, HTML, DOCX, PDF, LaTeX, Typst, and Markdown from a single immutable
-spec, with no Java, SAS, or Office dependency. PDF compiles through LaTeX
-when a TeX is installed, or through the typst engine (bundled with
-Quarto ≥ 1.4) on TeX-less machines.
+spec, with no Java, SAS, or Office dependency. PDF compiles through the
+typst engine (bundled with Quarto ≥ 1.4), or through LaTeX on machines
+without it.
 
 ## Installation
 
@@ -31,8 +31,9 @@ statistics. You bring a **pre-summarised, wide data frame** (one input row = one
 display row) and pipe a `tabular()` object through verbs; each verb returns a
 new immutable spec. Nothing renders until `emit()`, which picks the backend from
 the file extension (`.rtf` `.html` `.docx` `.tex` `.typ` `.pdf` `.md`) or an
-explicit `format=`. A `.pdf` target probes LaTeX first and falls back to the
-typst engine; force one with `format = "latex"` or `format = "typst"`.
+explicit `format=`. A `.pdf` target uses the typst engine first and falls
+back to LaTeX; force one with `format = "typst"` or `format = "latex"`. Every
+PDF save prints a message that names the engine.
 
 ```r
 library(tabular)

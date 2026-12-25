@@ -539,22 +539,22 @@ test_that("format on a .pdf target names the ENGINE", {
   )
 })
 
-test_that("bare .pdf probes LaTeX first, then typst, then aborts", {
+test_that("bare .pdf takes Typst first, then LaTeX, then aborts", {
   expect_identical(
     tabular:::.pdf_default_format(
       NULL,
       .tex_ok = function() TRUE,
       .typst_ok = function() TRUE
     ),
-    "pdf"
+    "typst_pdf"
   )
   expect_identical(
     tabular:::.pdf_default_format(
       NULL,
-      .tex_ok = function() FALSE,
-      .typst_ok = function() TRUE
+      .tex_ok = function() TRUE,
+      .typst_ok = function() FALSE
     ),
-    "typst_pdf"
+    "pdf"
   )
   expect_error(
     tabular:::.pdf_default_format(
@@ -572,6 +572,42 @@ test_that("bare .pdf probes LaTeX first, then typst, then aborts", {
       .typst_ok = function() FALSE
     )
   )
+})
+
+test_that("a Typst that is missing or too old is not used for a bare .pdf", {
+  ok <- function(bin, version) {
+    testthat::local_mocked_bindings(
+      .typst_bin = function(...) bin,
+      .typst_version = function(...) version
+    )
+    tabular:::.pdf_typst_ok()
+  }
+  bin <- list(cmd = "typst", args = character())
+  floor <- numeric_version(tabular:::.tabular_min_typst_version)
+  expect_false(ok(NULL, NA))
+  expect_false(ok(bin, numeric_version("0.1.0")))
+  expect_true(ok(bin, floor))
+  # A version that cannot be read counts as usable, as for LaTeX.
+  expect_true(ok(bin, NA))
+})
+
+test_that("every PDF save says which engine made the file", {
+  spec <- tabular(data.frame(x = 1L))
+  testthat::local_mocked_bindings(
+    .resolve_backend = function(...) function(grid, file) file.create(file)
+  )
+  f <- withr::local_tempfile(fileext = ".pdf")
+  expect_message(
+    emit(spec, f, format = "typst"),
+    "with Typst",
+    class = "tabular_message_backend"
+  )
+  expect_message(
+    emit(spec, f, format = "latex"),
+    "with LaTeX",
+    class = "tabular_message_backend"
+  )
+  expect_no_message(emit(spec, withr::local_tempfile(fileext = ".rtf")))
 })
 
 test_that(".pdf_tex_ok probes the same TeX the compile would use", {

@@ -33,8 +33,8 @@ built around a few core verbs: `tabular()`, `cols()`, `group_rows()`,
   `S7::set_props()`. Nothing renders until `emit()`.
 - `emit()` dispatches on the file extension (`.rtf` `.tex` `.typ` `.html`
   `.docx` `.md` `.pdf`) or an explicit `format =`. A `.pdf` target has
-  **two engines**: LaTeX (default when a usable TeX is found) and Typst
-  (fallback; the standalone `typst` binary or Quarto's bundled copy).
+  **two engines**: Typst (default; the standalone `typst` binary or
+  Quarto's bundled copy) and LaTeX (backup when no usable typst is found).
 - `as_grid(spec)` resolves the grid without writing a file — the
   pre-backend IR (`tabular_grid`: `@pages` + `@metadata`).
 - Backends are isolated: each receives the fully-resolved grid and only
@@ -65,7 +65,7 @@ built around a few core verbs: `tabular()`, `cols()`, `group_rows()`,
   keep-with-next enforced through unbreakable rowspans in a hidden 0pt
   column; compiles standalone via `typst compile`.
 - **PDF** (`.pdf`): compiled from the LaTeX or Typst source (engine
-  probe: LaTeX first, Typst fallback; `format = "latex"` / `"typst"`
+  probe: Typst first, LaTeX backup; `format = "latex"` / `"typst"`
   overrides). Diagnostics: `check_latex()`, `check_typst()`.
 - **HTML** (`.html`): self-contained Bootstrap document, continuous (no
   pagination); also the live preview medium (knitr / pkgdown).

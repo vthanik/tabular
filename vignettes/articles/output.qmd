@@ -21,16 +21,17 @@ emit(spec, "table.html") # HTML
 emit(spec, "table.docx") # Word
 emit(spec, "table.tex") # LaTeX source
 emit(spec, "table.typ") # Typst source
-emit(spec, "table.pdf") # PDF (LaTeX engine, or typst without a TeX)
+emit(spec, "table.pdf") # PDF (Typst engine, or LaTeX without a typst)
 emit(spec, "table.md") # Markdown
 ```
 
 A `.pdf` target compiles through one of **two engines**. With no
-`format =`, `emit()` probes the machine LaTeX-first: a usable TeX keeps
-the LaTeX path; otherwise a discoverable typst binary (standalone
-`typst`, or the copy bundled inside Quarto ≥ 1.4) takes over; with
-neither, the call aborts up front naming both remedies. Pick an engine
-explicitly with `format = "latex"` or `format = "typst"`:
+`format =`, `emit()` uses a typst binary (standalone `typst`, or the copy
+bundled inside Quarto ≥ 1.4) when it finds one, and otherwise a usable TeX.
+With neither, the call stops before it starts and names both remedies. Every
+PDF save prints which engine it used, because the two can break pages at
+slightly different rows. When a file must come out the same on another
+computer, name the engine with `format = "typst"` or `format = "latex"`:
 
 ```{r eval = FALSE}
 emit(spec, "table.pdf", format = "latex") # force the TeX compile

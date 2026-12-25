@@ -10,6 +10,8 @@
 
 * Decimal alignment (`col_spec(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
 
+* `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
+
 ## Improvements
 
 * `col_spec(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
@@ -52,7 +54,11 @@
 
 * PDF tables made with Typst no longer break a word at its hyphen or slash when the word fits its line, keep the padding between a spanner and its rule, and let a long page footer use the free middle of its line.
 
+* PDF tables made with LaTeX now keep a space typed at the end of a right-aligned value, and give a column label of several lines its full height.
+
 * PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
+
+* PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
 
 * `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
