@@ -736,6 +736,7 @@ backend_latex <- function(grid, file) {
   src <- body %||%
     list(
       cells_text = page$cells_text,
+      cells_ast = page$cells_ast,
       cells_style = page$cells_style,
       cells_indent = page$cells_indent,
       is_header_row = page$is_header_row,
@@ -861,6 +862,7 @@ backend_latex <- function(grid, file) {
   } else {
     .render_latex_body_rows(
       src$cells_text,
+      cells_ast = src$cells_ast,
       col_names_vis = col_names_vis,
       cells_style = src$cells_style,
       cells_indent = src$cells_indent,
@@ -1607,6 +1609,7 @@ backend_latex <- function(grid, file) {
 
 .render_latex_body_rows <- function(
   cells_text,
+  cells_ast = NULL,
   col_names_vis = NULL,
   cells_style = NULL,
   cells_indent = NULL,
@@ -1654,6 +1657,18 @@ backend_latex <- function(grid, file) {
   indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_pt_per_level <- .indent_native_pt_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
+  body <- .body_text(
+    cells_text,
+    cells_ast,
+    cells_indent,
+    is_header_row,
+    indent_unit
+  )
+  markup <- .cell_markup(
+    body,
+    \(x) .latex_escape_cell(x, preserve = ws_preserve),
+    \(ast) .render_latex_inline(ast, preserve = ws_preserve)
+  )
   vapply(
     seq_len(nrow_data),
     function(i) {
@@ -1681,16 +1696,7 @@ backend_latex <- function(grid, file) {
         ))
       }
       if (isTRUE(is_header_row[[i]])) {
-        host_text <- ""
-        host_idx <- NA_integer_
-        for (jj in seq_len(ncol_data)) {
-          val <- cells_text[i, jj]
-          if (!is.na(val) && nzchar(val)) {
-            host_text <- val
-            host_idx <- jj
-            break
-          }
-        }
+        host_idx <- body$host[[i]]
         # Band-depth indent on the spanning cell via a `\leftskip`
         # group around the label (NOT `leftsep`, which is a column key
         # tabularray rejects inside `\SetCell` -> "Undefined color").
@@ -1720,22 +1726,22 @@ backend_latex <- function(grid, file) {
           "\\textbf{"
         }
         bold_close <- if (identical(bold_open, "")) "" else "}"
-        body <- .latex_wrap_text_props(
+        label <- .latex_wrap_text_props(
           paste0(
             bold_open,
-            .latex_escape_cell(host_text, preserve = ws_preserve),
+            if (!is.na(host_idx)) markup[[i, host_idx]],
             bold_close
           ),
           host_node
         )
-        body <- .latex_indent_wrap(body, header_indent_pt)
+        label <- .latex_indent_wrap(label, header_indent_pt)
         terminator <- row_term(i)
         if (ncol_data == 1L) {
-          return(paste0("\\SetCell{halign=l} ", body, terminator))
+          return(paste0("\\SetCell{halign=l} ", label, terminator))
         }
         return(paste0(
           sprintf("\\SetCell[c=%d]{l} ", ncol_data),
-          body,
+          label,
           paste(rep(" &", ncol_data - 1L), collapse = ""),
           terminator
         ))
@@ -1743,33 +1749,16 @@ backend_latex <- function(grid, file) {
       cells <- vapply(
         seq_len(ncol_data),
         function(j) {
-          raw <- cells_text[i, j]
-          # Read per-cell depth from the engine sidecar. The engine
-          # baked one indent level of spaces into the cell text per
-          # depth unit; strip exactly that many leading spaces, then
-          # carry the indent with a `\leftskip` group around the cell
-          # content. `\leftskip` indents wrapped continuation lines too
-          # (SAS PADDINGLEFT contract); the older `\SetCell{leftsep+=}`
-          # was invalid tabularray and broke the PDF compile.
+          # The indent rides a `\leftskip` group around the cell content, so
+          # wrapped continuation lines are indented too (SAS PADDINGLEFT
+          # contract); `\SetCell{leftsep+=}` is invalid tabularray and
+          # breaks the PDF compile.
           depth <- cells_indent[i, j]
-          indent_pt <- 0
-          if (
-            isTRUE(depth > 0L) &&
-              indent_unit > 0L &&
-              !is.na(raw)
-          ) {
-            n_leading <- indent_unit * depth
-            if (
-              nchar(raw) >= n_leading &&
-                startsWith(raw, strrep(" ", n_leading))
-            ) {
-              raw <- substr(raw, n_leading + 1L, nchar(raw))
-            }
-            if (indent_pt_per_level > 0) {
-              indent_pt <- indent_pt_per_level * depth
-            }
+          indent_pt <- if (isTRUE(depth > 0L) && !is.na(cells_text[i, j])) {
+            indent_pt_per_level * depth
+          } else {
+            0
           }
-          text <- .latex_escape_cell(raw, preserve = ws_preserve)
           nm <- col_names_vis[[j]]
           sn <- if (is.character(nm) && !is.na(nm)) {
             .cell_style_at(cells_style, i, nm)
@@ -1777,7 +1766,7 @@ backend_latex <- function(grid, file) {
             style_node()
           }
           prefix <- .latex_setcell_alignment(sn)
-          wrapped <- .latex_wrap_text_props(text, sn)
+          wrapped <- .latex_wrap_text_props(markup[[i, j]], sn)
           paste0(prefix, .latex_indent_wrap(wrapped, indent_pt))
         },
         character(1L)
@@ -1830,6 +1819,22 @@ backend_latex <- function(grid, file) {
   }
   if (isTRUE(style@underline)) {
     out <- paste0("\\underline{", out, "}")
+  }
+  if (isTRUE(style@strike)) {
+    # ponytail: like `\\underline`, the struck text cannot wrap; a package
+    # such as ulem can, at the cost of one more LaTeX dependency.
+    out <- sprintf(
+      "{\\sbox0{%s}\\rlap{\\rule[.5ex]{\\wd0}{.4pt}}\\usebox0}",
+      out
+    )
+  }
+  hl <- style@highlight
+  if (!is.na(hl)) {
+    out <- sprintf(
+      "{\\fboxsep0pt\\colorbox[HTML]{%s}{%s}}",
+      .latex_normalize_hex_color(hl),
+      out
+    )
   }
   fs <- style@font_size
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
@@ -2062,7 +2067,15 @@ backend_latex <- function(grid, file) {
       "}"
     ),
     link = .render_latex_link(run, preserve, lead, trail),
-    span = .render_latex_children(run$children, preserve, lead, trail),
+    span = .latex_wrap_text_props(
+      .inline_off(
+        .render_latex_children(run$children, preserve, lead, trail),
+        run$node,
+        bold = "\\textmd{%s}",
+        italic = "\\textup{%s}"
+      ),
+      run$node
+    ),
     # `\\{}` not bare `\\`: the trailing empty group stops LaTeX's `\\`
     # from swallowing a following `[...]` (e.g. a footnote marker like
     # `[1]` on the next line) as its optional `\\[<dimen>]` argument,
@@ -2183,8 +2196,8 @@ backend_latex <- function(grid, file) {
   text
 }
 
-# Lightly escape a URL for `\href{...}{...}`. Only `%`, `#`, and
-# `\\` need escaping in the URL slot; other URL-legal chars
+# Lightly escape a URL for `\href{...}{...}`. Only `%`, `#`, braces and
+# `\` need escaping in the URL slot; other URL-legal chars
 # (`?`, `=`, `&`) pass through verbatim because hyperref reads
 # the first arg in verbatim-ish mode.
 .latex_escape_url <- function(href) {
@@ -2193,7 +2206,11 @@ backend_latex <- function(grid, file) {
   }
   href <- as.character(href)
   href[is.na(href)] <- ""
-  href <- gsub("\\", "\\\\", href, fixed = TRUE)
+  # Braces and backslashes would end the argument early or start a macro;
+  # percent-encoded they stay part of the address.
+  href <- gsub("\\", "%5C", href, fixed = TRUE)
+  href <- gsub("{", "%7B", href, fixed = TRUE)
+  href <- gsub("}", "%7D", href, fixed = TRUE)
   href <- gsub("%", "\\%", href, fixed = TRUE)
   href <- gsub("#", "\\#", href, fixed = TRUE)
   href
@@ -2271,7 +2288,7 @@ backend_latex <- function(grid, file) {
     "\\usepackage{tabularray}",
     "\\usepackage{xcolor}",
     "\\usepackage{graphicx}",
-    "\\usepackage{hyperref}",
+    "\\usepackage[hidelinks]{hyperref}",
     "\\UseTblrLibrary{siunitx}",
     chrome$packages,
     # Named colours for tabularray border `fg=` tokens (rules cannot

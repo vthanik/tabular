@@ -558,6 +558,10 @@ as_grid <- function(.spec) {
     call = call
   )
 
+  # Rich cells now take the padding, indent and markers their plain text
+  # collected above.
+  fmt$cells_ast <- .weave_rich_cells(fmt$cells_ast, cells_text)
+
   # Resolve col widths via AFM Core 13 metrics (auto sizing).
   # Runs AFTER engine_decimal so prefix-padded values contribute
   # their actual rendered width. `resolved_cols` is the full
@@ -731,6 +735,7 @@ as_grid <- function(.spec) {
   if (!.cascade_has_affixes(spec)) {
     return(fmt)
   }
+  plain <- \(x) .ast_flatten_text(.parse_inline(x, call = call))
   for (j in seq_len(ncol(ct))) {
     for (i in seq_len(nrow(ct))) {
       sn <- style_mat[[i, j]]
@@ -745,10 +750,10 @@ as_grid <- function(.spec) {
         next
       }
       if (has_pre) {
-        ct[i, j] <- paste0(.strip_inline_marker(pre), ct[[i, j]])
+        ct[i, j] <- paste0(plain(pre), ct[[i, j]])
       }
       if (has_post) {
-        ct[i, j] <- paste0(ct[[i, j]], .strip_inline_marker(post))
+        ct[i, j] <- paste0(ct[[i, j]], plain(post))
       }
       runs <- ca[[i, j]]@runs
       if (has_pre) {
@@ -930,6 +935,7 @@ as_grid <- function(.spec) {
   if (length(panel_pages) == 1L) {
     return(list(
       cells_text = first$cells_text,
+      cells_ast = first$cells_ast,
       cells_style = first$cells_style,
       cells_indent = first$cells_indent,
       is_header_row = first$is_header_row,
@@ -942,6 +948,10 @@ as_grid <- function(.spec) {
     cells_text = do.call(
       rbind,
       lapply(panel_pages, function(p) p$cells_text)
+    ),
+    cells_ast = do.call(
+      rbind,
+      lapply(panel_pages, function(p) p$cells_ast)
     ),
     cells_style = do.call(
       rbind,

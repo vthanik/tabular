@@ -10,6 +10,10 @@
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
 
+* `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
+
+* `style()` gains `strike` and `highlight`, a fill behind the text only.
+
 * `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 
 * The package now requires S7 1.0.1 or later, and installs without the property-default warnings that S7 will turn into errors (#48).
@@ -17,6 +21,10 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
+
+* `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
 

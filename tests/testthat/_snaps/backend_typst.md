@@ -22,22 +22,22 @@
         table.header(
           repeat: true,
           [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, top: 0pt, bottom: 0pt))[#v(12pt)
-      #align(center)[#strong[Table 14.1.1] \ #strong[Demographics]]
+      #align(center)[#text(weight: "bold")[Table 14.1.1] \ #text(weight: "bold")[Demographics]]
       #v(12pt)],
           table.hline(stroke: 0.5pt + rgb("#212529")),
-          [], table.cell(align: left + bottom)[#strong[Statistic]], table.cell(align: center + bottom)[#strong[Placebo \ N\=86]], table.cell(align: left + bottom)[#strong[drug\_50]], table.cell(align: left + bottom)[#strong[drug\_100]], table.cell(align: center + bottom)[#strong[Total \ N\=254]],
+          [], table.cell(align: left + bottom)[#text(weight: "bold")[Statistic]], table.cell(align: center + bottom)[#text(weight: "bold")[Placebo \ N\=86]], table.cell(align: left + bottom)[#text(weight: "bold")[drug\_50]], table.cell(align: left + bottom)[#text(weight: "bold")[drug\_100]], table.cell(align: center + bottom)[#text(weight: "bold")[Total \ N\=254]],
           table.hline(stroke: 0.5pt + rgb("#212529")),
         ),
-        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#strong[Age (years)]],
+        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Age (years)]],
         [#pad(left: 12pt)[n]], table.cell(inset: (right: 59.4pt))[86], [96], [72], table.cell(inset: (right: 59.4pt))[254],
         [], [#pad(left: 12pt)[Mean~(SD)]], [75.2~(8.59)], [76.0~(8.11)], [73.8~(7.94)], table.cell(inset: (left: 11.4pt))[75.1~(8.25)],
         [], [#pad(left: 12pt)[Median]], table.cell(inset: (right: 47.4pt))[76.0], [78.0], [75.5], table.cell(inset: (left: 11.4pt, right: 47.4pt))[77.0],
         [], [#pad(left: 12pt)[Q1,~Q3]], table.cell(inset: (right: 11.4pt))[69.2,~81.8], [71.0,~82.0], [70.5,~79.0], table.cell(inset: (left: 11.4pt, right: 11.4pt))[70.0,~81.0],
         [], [#pad(left: 12pt)[Min,~Max]], table.cell(inset: (right: 23.4pt))[52~~,~89], [51,~88], [56,~88], table.cell(inset: (left: 11.4pt, right: 23.4pt))[51~~,~89],
-        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#strong[Sex, n (%)]],
+        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Sex, n (%)]],
         [#pad(left: 12pt)[F]], table.cell(inset: (right: 17.4pt))[53~(61.6)], [55~(57.3)], [35~(48.6)], table.cell(inset: (right: 17.4pt))[143~(56.3)],
         [], [#pad(left: 12pt)[M]], table.cell(inset: (right: 17.4pt))[33~(38.4)], [41~(42.7)], [37~(51.4)], table.cell(inset: (right: 17.4pt))[111~(43.7)],
-        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#strong[Race, n (%)]],
+        table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Race, n (%)]],
         [#pad(left: 12pt)[WHITE]], table.cell(inset: (right: 17.4pt))[78~(90.7)], [90~(93.8)], [62~(86.1)], table.cell(inset: (right: 17.4pt))[230~(90.6)],
         [], [#pad(left: 12pt)[BLACK~OR~AFRICAN~AMERICAN]], table.cell(inset: (left: 11.4pt, right: 17.4pt))[8~(~9.3)], [6~(6.2)], [9~(12.5)], table.cell(inset: (left: 11.4pt, right: 17.4pt))[23~(~9.1)],
         [], [#pad(left: 12pt)[ASIAN]], table.cell(inset: (left: 11.4pt, right: 59.4pt))[0], [0~(0.0)], [0~(0.0)], table.cell(inset: (left: 17.4pt, right: 59.4pt))[0],

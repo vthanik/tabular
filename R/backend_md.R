@@ -433,6 +433,7 @@ backend_md <- function(grid, file) {
     bign,
     .render_md_body_rows(
       page$cells_text,
+      cells_ast = page$cells_ast,
       is_header_row = page$is_header_row,
       is_blank_row = page$is_blank_row,
       cells_indent = page$cells_indent,
@@ -709,6 +710,8 @@ backend_md <- function(grid, file) {
   checks <- list(
     color = node@color,
     background = node@background,
+    highlight = node@highlight,
+    underline = if (isTRUE(node@underline)) "on" else NA,
     `font family` = node@font_family,
     `font size` = node@font_size
   )
@@ -721,7 +724,7 @@ backend_md <- function(grid, file) {
       .fidelity_warn(
         paste(surface, feature),
         "Markdown",
-        detail = "GFM has no syntax for colour / background / font; rendered without it."
+        detail = "GFM has no syntax for colour / background / underline / font; rendered without it."
       )
     }
   }
@@ -730,6 +733,7 @@ backend_md <- function(grid, file) {
 
 .render_md_body_rows <- function(
   cells_text,
+  cells_ast = NULL,
   is_header_row = NULL,
   is_blank_row = NULL,
   cells_indent = NULL,
@@ -749,6 +753,20 @@ backend_md <- function(grid, file) {
   indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
   indent_unit_text <- .indent_text_unit(indent_size)
   ws_preserve <- .preset_ws_preserve(preset)
+  # GFM has no indent of its own, so the engine's spaces stay in the text.
+  body <- .body_text(
+    cells_text,
+    cells_ast,
+    is_header_row = is_header_row,
+    strip = FALSE
+  )
+  markup <- .cell_markup(
+    body,
+    \(x) {
+      vapply(x, .md_escape_cell, character(1L), preserve = ws_preserve)
+    },
+    \(ast) .render_md_inline(ast, preserve = ws_preserve)
+  )
   vapply(
     seq_len(nrow_data),
     function(i) {
@@ -764,16 +782,7 @@ backend_md <- function(grid, file) {
         return(.md_pipe_row(rep("&nbsp;", ncols)))
       }
       if (isTRUE(is_header_row[[i]])) {
-        host_text <- ""
-        host_idx <- NA_integer_
-        for (jj in seq_len(ncols)) {
-          val <- cells_text[i, jj]
-          if (!is.na(val) && nzchar(val)) {
-            host_text <- val
-            host_idx <- jj
-            break
-          }
-        }
+        host_idx <- body$host[[i]]
         header_prefix <- ""
         if (!is.na(host_idx) && nzchar(indent_unit_text)) {
           header_depth <- cells_indent[i, host_idx]
@@ -801,18 +810,13 @@ backend_md <- function(grid, file) {
         first_cell <- paste0(
           header_prefix,
           .md_emphasize(
-            .md_escape_cell(host_text, preserve = ws_preserve),
+            if (is.na(host_idx)) "" else markup[[i, host_idx]],
             host_node
           )
         )
         return(.md_pipe_row(c(first_cell, rep("&nbsp;", ncols - 1L))))
       }
-      cells <- vapply(
-        seq_len(ncols),
-        function(j) .md_escape_cell(cells_text[i, j], preserve = ws_preserve),
-        character(1L)
-      )
-      .md_pipe_row(cells)
+      .md_pipe_row(markup[i, ])
     },
     character(1L)
   )
@@ -869,10 +873,27 @@ backend_md <- function(grid, file) {
       "`"
     ),
     link = .render_md_link(run, preserve, lead, trail),
-    span = .render_md_children(run$children, preserve, lead, trail),
+    span = .render_md_span(run, preserve, lead, trail),
     newline = "<br/>",
     .md_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
+}
+
+# Render a styled span: what GFM can show, and a warning for the rest.
+.render_md_span <- function(run, preserve, lead, trail) {
+  out <- .render_md_children(run$children, preserve, lead, trail)
+  node <- run$node
+  .md_warn_dropped_text_props(node, "inline text")
+  if (isTRUE(node@strike)) {
+    out <- paste0("~~", out, "~~")
+  }
+  if (isTRUE(node@italic)) {
+    out <- paste0("*", out, "*")
+  }
+  if (isTRUE(node@bold)) {
+    out <- paste0("**", out, "**")
+  }
+  out
 }
 
 # Escape a plain-text run and, when preserving, rewrite significant
@@ -899,7 +920,12 @@ backend_md <- function(grid, file) {
 # so we guard against NA + empty string both.
 .render_md_link <- function(run, preserve = TRUE, lead = TRUE, trail = TRUE) {
   text <- .render_md_children(run$children, preserve, lead, trail)
+  # A bracket, space or bar would end the link or the table cell early.
   href <- run$href %||% ""
+  codes <- c("(" = "%28", ")" = "%29", " " = "%20", "|" = "%7C")
+  for (ch in names(codes)) {
+    href <- gsub(ch, codes[[ch]], href, fixed = TRUE)
+  }
   title <- run$title
   if (!is.null(title) && !is.na(title) && nzchar(title)) {
     return(sprintf('[%s](%s "%s")', text, href, title))

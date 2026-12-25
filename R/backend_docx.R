@@ -1252,6 +1252,8 @@ backend_docx <- function(grid, file) {
     col_names_vis,
     cols,
     widths,
+    hyperlinks = hyperlinks,
+    rid_map = rid_map,
     preset = preset,
     cs = cs,
     body_borders = body_borders,
@@ -1734,6 +1736,8 @@ backend_docx <- function(grid, file) {
   col_names_vis,
   cols,
   widths_twips,
+  hyperlinks = character(),
+  rid_map = NULL,
   preset = NULL,
   cs = NULL,
   body_borders = NULL,
@@ -1785,6 +1789,23 @@ backend_docx <- function(grid, file) {
     }
     is_header_row_vec <- page$is_header_row %||% rep(FALSE, nrows)
     is_blank_row_vec <- page$is_blank_row %||% rep(FALSE, nrows)
+    body <- .body_text(
+      ct,
+      page$cells_ast,
+      cells_indent,
+      is_header_row_vec,
+      indent_unit
+    )
+    cell_runs <- function(i, j, rpr) {
+      ast <- body$rich[[i, j]]
+      if (is.null(ast)) {
+        if (nzchar(rpr)) {
+          rpr <- paste0("<w:rPr>", rpr, "</w:rPr>")
+        }
+        return(.docx_body_runs(body$text[i, j], rpr))
+      }
+      .render_docx_inline(ast, hyperlinks, rpr, rid_map)
+    }
     span_total_twips <- sum(as.integer(widths_twips))
     page_rows <- vector("list", nrows)
     for (i in seq_len(nrows)) {
@@ -1817,16 +1838,7 @@ backend_docx <- function(grid, file) {
         next
       }
       if (isTRUE(is_header_row_vec[[i]])) {
-        host_text <- ""
-        host_idx <- NA_integer_
-        for (jj in seq_along(col_names_vis)) {
-          val <- page$cells_text[i, jj]
-          if (!is.na(val) && nzchar(val)) {
-            host_text <- val
-            host_idx <- jj
-            break
-          }
-        }
+        host_idx <- body$host[[i]]
         # Band-depth padding on the header paragraph via
         # `<w:ind w:left="N"/>` (twips) BEFORE `<w:jc>`. Band-1
         # (depth 0) emits no `<w:ind>`; band-2+ stamps the cell-side
@@ -1858,11 +1870,6 @@ backend_docx <- function(grid, file) {
           preset,
           bold_default = TRUE
         )
-        header_rpr <- if (nzchar(rpr_inner)) {
-          paste0("<w:rPr>", rpr_inner, "</w:rPr>")
-        } else {
-          ""
-        }
         # Merged full-width group-header cell: the host node's per-side
         # borders (from `style(border_*, .at = cells_group_headers())`)
         # ride it, composing with the outer frame edges. A user border
@@ -1923,7 +1930,7 @@ backend_docx <- function(grid, file) {
             header_ind_tok,
             header_jc_tok,
             "</w:pPr>",
-            .docx_body_runs(host_text, header_rpr),
+            if (!is.na(host_idx)) cell_runs(i, host_idx, rpr_inner),
             "</w:p>",
             "</w:tc></w:tr>"
           )
@@ -1979,37 +1986,21 @@ backend_docx <- function(grid, file) {
             valign_tok
           )
           r_pr_inner <- .docx_rPr_from_style(style, preset = preset)
-          r_pr <- if (nzchar(r_pr_inner)) {
-            paste0("<w:rPr>", r_pr_inner, "</w:rPr>")
+          # Per-cell native left indent: `<w:ind w:left="N"/>` inside
+          # `<w:pPr>` BEFORE `<w:jc>`, so wrapped continuation lines align
+          # with the indented baseline.
+          depth <- cells_indent[i, j]
+          ind_tok <- if (
+            isTRUE(depth > 0L) &&
+              indent_twips_per_level > 0L &&
+              !is.na(ct[i, j])
+          ) {
+            sprintf(
+              "<w:ind w:left=\"%d\"/>",
+              indent_twips_per_level * depth
+            )
           } else {
             ""
-          }
-          # Per-cell native left indent from the engine sidecar. Strip
-          # the engine-baked leading spaces and emit
-          # `<w:ind w:left="N"/>` inside `<w:pPr>` BEFORE `<w:jc>` so
-          # Word honours the cell-side left indent (wrapped continuation
-          # lines align with the indented baseline).
-          raw <- ct[i, j]
-          depth <- cells_indent[i, j]
-          ind_tok <- ""
-          if (
-            isTRUE(depth > 0L) &&
-              indent_unit > 0L &&
-              !is.na(raw)
-          ) {
-            n_leading <- indent_unit * depth
-            if (
-              nchar(raw) >= n_leading &&
-                startsWith(raw, strrep(" ", n_leading))
-            ) {
-              raw <- substr(raw, n_leading + 1L, nchar(raw))
-            }
-            if (indent_twips_per_level > 0L) {
-              ind_tok <- sprintf(
-                "<w:ind w:left=\"%d\"/>",
-                indent_twips_per_level * depth
-              )
-            }
           }
           paste0(
             "<w:tc>",
@@ -2019,7 +2010,7 @@ backend_docx <- function(grid, file) {
             ind_tok,
             align_tok,
             "</w:pPr>",
-            .docx_body_runs(raw, r_pr),
+            cell_runs(i, j, r_pr_inner),
             "</w:p></w:tc>"
           )
         },
@@ -3282,6 +3273,9 @@ backend_docx <- function(grid, file) {
   if (isTRUE(style@italic)) {
     parts <- c(parts, "<w:i/>")
   }
+  if (isTRUE(style@strike)) {
+    parts <- c(parts, "<w:strike/>")
+  }
   # After the Task 4/5 cut, the lowered `preset(colors = list(text = ...))`
   # knob stamps `@color` onto every body cell via the cells_body()
   # layer cascade. So `style@color` already carries the theme
@@ -3306,6 +3300,16 @@ backend_docx <- function(grid, file) {
   }
   if (isTRUE(style@underline)) {
     parts <- c(parts, "<w:u w:val=\"single\"/>")
+  }
+  if (!is.na(style@highlight)) {
+    # Run shading takes any colour; `<w:highlight>` only 16 named ones.
+    parts <- c(
+      parts,
+      sprintf(
+        "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"%s\"/>",
+        .docx_normalize_color(style@highlight)
+      )
+    )
   }
   paste(parts, collapse = "")
 }
@@ -3461,9 +3465,14 @@ backend_docx <- function(grid, file) {
       rid_map
     ),
     link = .render_docx_link(run, hyperlinks, default_rpr, rid_map),
-    span = .render_docx_children(
+    span = .docx_run_wrap(
       run$children,
       hyperlinks,
+      paste0(
+        if (isFALSE(run$node@bold)) "<w:b w:val=\"0\"/>",
+        if (isFALSE(run$node@italic)) "<w:i w:val=\"0\"/>",
+        .docx_rPr_from_style(run$node)
+      ),
       default_rpr,
       rid_map
     ),
@@ -3496,7 +3505,8 @@ backend_docx <- function(grid, file) {
   sz = 9L,
   szCs = 10L,
   u = 11L,
-  vertAlign = 12L
+  shd = 12L,
+  vertAlign = 13L
 )
 
 .docx_sort_rpr <- function(rpr) {
@@ -3515,6 +3525,9 @@ backend_docx <- function(grid, file) {
     return(rpr)
   }
   local <- sub("^<w:([A-Za-z]+).*$", "\\1", frags)
+  # The schema allows each property once; the innermost one was added last.
+  frags <- frags[!duplicated(local, fromLast = TRUE)]
+  local <- local[!duplicated(local, fromLast = TRUE)]
   rank <- unname(.docx_rpr_order[local])
   rank[is.na(rank)] <- 999L
   # `order(rank, seq_along)` is a stable sort: equal-rank and unknown

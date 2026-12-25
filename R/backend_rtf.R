@@ -87,8 +87,9 @@ backend_rtf <- function(grid, file) {
   # `\cb<idx>` / `\f<idx>` references then resolve to a real table
   # entry instead of pointing at the silently-truncated single-slot
   # tables the static helpers emitted.
-  colors <- .rtf_collect_colors(pages, cs, preset)
-  fonts <- .rtf_collect_fonts(pages, cs, preset)
+  spans <- .grid_inline_nodes(pages, meta)
+  colors <- .rtf_collect_colors(pages, cs, preset, spans)
+  fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
 
   preamble <- c(
     "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1",
@@ -217,8 +218,9 @@ backend_rtf <- function(grid, file) {
   meta <- grid@metadata
   preset <- .rtf_resolve_preset(meta$preset)
   cs <- meta$chrome_style %||% chrome_style()
-  colors <- .rtf_collect_colors(pages, cs, preset)
-  fonts <- .rtf_collect_fonts(pages, cs, preset)
+  spans <- .grid_inline_nodes(pages, meta)
+  colors <- .rtf_collect_colors(pages, cs, preset, spans)
+  fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
 
   preamble <- c(
     "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1",
@@ -634,12 +636,14 @@ backend_rtf <- function(grid, file) {
       cellx,
       preset,
       colors,
+      fonts,
       body_borders
     )
   } else {
     body <- .rtf_concat_panel_body(panel_pages)
     table_rows[[length(table_rows) + 1L]] <- .render_rtf_body_rows(
       body$cells_text,
+      cells_ast = body$cells_ast,
       col_names_vis,
       cols,
       cellx,
@@ -701,6 +705,7 @@ backend_rtf <- function(grid, file) {
   cellx,
   preset,
   colors,
+  fonts,
   body_borders
 ) {
   msg <- if (is.null(meta$empty_text_ast)) {
@@ -708,7 +713,9 @@ backend_rtf <- function(grid, file) {
   } else {
     .render_rtf_inline(
       meta$empty_text_ast,
-      preserve = .preset_ws_preserve(preset)
+      .preset_ws_preserve(preset),
+      colors,
+      fonts
     )
   }
   first_body <- paste0(
@@ -838,7 +845,7 @@ backend_rtf <- function(grid, file) {
   ws_preserve <- .preset_ws_preserve(preset)
   for (i in seq_len(n)) {
     halign <- .surface_halign(surface_node, "center")
-    inner <- .render_rtf_inline(titles_ast[[i]], preserve = ws_preserve)
+    inner <- .render_rtf_inline(titles_ast[[i]], ws_preserve, colors, fonts)
     if (i == 1L && isTRUE(mark_continuation) && length(continuation) > 0L) {
       inner <- paste0(
         inner,
@@ -1104,7 +1111,9 @@ backend_rtf <- function(grid, file) {
       }
       cells[[length(cells) + 1L]] <- list(
         align = alignments[[s]],
-        text = .rtf_resolve_page_tokens(.render_rtf_inline(ast)),
+        text = .rtf_resolve_page_tokens(
+          .render_rtf_inline(ast, colors = colors, fonts = fonts)
+        ),
         props = .rtf_chrome_text_props(slot_node, colors, fonts),
         shd = .rtf_cell_shading(slot_node, colors)
       )
@@ -1272,7 +1281,7 @@ backend_rtf <- function(grid, file) {
         surface_props,
         " ",
         bold_open,
-        .render_rtf_inline(titles_ast[[i]], preserve = ws_preserve),
+        .render_rtf_inline(titles_ast[[i]], ws_preserve, colors, fonts),
         bold_close,
         "\\par"
       )
@@ -1334,7 +1343,7 @@ backend_rtf <- function(grid, file) {
         align_tok,
         sprintf("\\fs%d ", fs_half),
         surface_props_no_fs,
-        .render_rtf_inline(footnotes_ast[[i]], preserve = ws_preserve),
+        .render_rtf_inline(footnotes_ast[[i]], ws_preserve, colors, fonts),
         "\\par"
       )
     },
@@ -1468,7 +1477,11 @@ backend_rtf <- function(grid, file) {
   ) {
     return(character())
   }
-  inner <- .render_rtf_inline(subgroup_line_ast)
+  inner <- .render_rtf_inline(
+    subgroup_line_ast,
+    colors = colors,
+    fonts = fonts
+  )
   surface_node <- .chrome_surface_at(cs, "subgroup")
   surface_props <- .rtf_chrome_text_props(surface_node, colors, fonts)
   halign <- .surface_halign(surface_node, "left")
@@ -1899,7 +1912,7 @@ backend_rtf <- function(grid, file) {
     label <- if (is.null(ast)) {
       .rtf_escape(nm)
     } else {
-      .render_rtf_inline(ast, preserve = .preset_ws_preserve(preset))
+      .render_rtf_inline(ast, .preset_ws_preserve(preset), colors, fonts)
     }
     cell_bodies[[i]] <- paste0(
       "\\pard\\plain\\intbl ",
@@ -1938,6 +1951,7 @@ backend_rtf <- function(grid, file) {
 # cell (a `\par` would close it).
 .render_rtf_body_rows <- function(
   cells_text,
+  cells_ast = NULL,
   col_names_vis,
   cols,
   cellx,
@@ -1974,6 +1988,18 @@ backend_rtf <- function(grid, file) {
   indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_twips_per_level <- .indent_native_twips_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
+  body <- .body_text(
+    cells_text,
+    cells_ast,
+    cells_indent,
+    is_header_row,
+    indent_unit
+  )
+  markup <- .cell_markup(
+    body,
+    \(x) .rtf_escape_cell(x, preserve = ws_preserve),
+    \(ast) .render_rtf_inline(ast, ws_preserve, colors, fonts)
+  )
 
   # Group-aware keep mask (per rendered row). Under native pagination the
   # `keep_with_next` vector (built in `.attach_keep_with_next`) is what
@@ -2037,16 +2063,7 @@ backend_rtf <- function(grid, file) {
       next
     }
     if (isTRUE(is_header_row[[r]])) {
-      host_text <- ""
-      host_idx <- NA_integer_
-      for (jj in seq_along(col_names_vis)) {
-        val <- cells_text[r, jj]
-        if (!is.na(val) && nzchar(val)) {
-          host_text <- val
-          host_idx <- jj
-          break
-        }
-      }
+      host_idx <- body$host[[r]]
       # Band-depth padding on the header-row paragraph via `\liN`
       # (twips). Band-1 (depth 0) -> no `\li`; band-2+ -> `\liN` BEFORE
       # the alignment token so RTF readers honour the cell-side indent.
@@ -2094,7 +2111,7 @@ backend_rtf <- function(grid, file) {
           "\\ql ",
           host_props,
           bold_open,
-          .rtf_escape_cell(host_text, preserve = ws_preserve),
+          if (!is.na(host_idx)) markup[[r, host_idx]],
           bold_close
         ),
         cellx,
@@ -2139,27 +2156,20 @@ backend_rtf <- function(grid, file) {
         valign_tok,
         sprintf("\\cellx%d", as.integer(cellx[[i]]))
       )
-      # Per-cell native left indent: strip the engine-baked leading
-      # spaces and emit `\liN` (twips) on the paragraph BEFORE the
-      # alignment token. RTF readers honour `\li` as the cell-side left
+      # Per-cell native left indent: `\liN` (twips) on the paragraph BEFORE
+      # the alignment token. RTF readers honour `\li` as the cell-side left
       # indent, so wrapped continuation lines inside a narrow column
       # align with the indented baseline.
-      raw <- cells_text[r, i]
       depth <- cells_indent[r, i]
-      li_tok <- ""
-      if (isTRUE(depth > 0L) && indent_unit > 0L && !is.na(raw)) {
-        n_leading <- indent_unit * depth
-        if (
-          nchar(raw) >= n_leading &&
-            startsWith(raw, strrep(" ", n_leading))
-        ) {
-          raw <- substr(raw, n_leading + 1L, nchar(raw))
-        }
-        if (indent_twips_per_level > 0L) {
-          li_tok <- sprintf("\\li%d", indent_twips_per_level * depth)
-        }
+      li_tok <- if (
+        isTRUE(depth > 0L) &&
+          indent_twips_per_level > 0L &&
+          !is.na(cells_text[r, i])
+      ) {
+        sprintf("\\li%d", indent_twips_per_level * depth)
+      } else {
+        ""
       }
-      text <- .rtf_escape_cell(raw, preserve = ws_preserve)
       text_props <- .rtf_cell_text_props(sn, colors, fonts)
       cell_bodies[[i]] <- paste0(
         "\\pard\\plain\\intbl ",
@@ -2170,7 +2180,7 @@ backend_rtf <- function(grid, file) {
         " ",
         cf_tok,
         text_props,
-        text,
+        markup[[r, i]],
         "\\cell"
       )
     }
@@ -2256,6 +2266,9 @@ backend_rtf <- function(grid, file) {
   if (isTRUE(style@underline)) {
     parts <- c(parts, "\\ul ")
   }
+  if (isTRUE(style@strike)) {
+    parts <- c(parts, "\\strike ")
+  }
   fs <- style@font_size
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
     parts <- c(parts, sprintf("\\fs%d ", as.integer(round(fs * 2))))
@@ -2267,6 +2280,14 @@ backend_rtf <- function(grid, file) {
       if (!is.na(idx)) {
         parts <- c(parts, sprintf("\\cf%d ", as.integer(idx)))
       }
+    }
+    idx <- colors$lookup(style@highlight)
+    if (!is.na(idx)) {
+      # Word reads the shading pair, older readers `\\cb`.
+      parts <- c(
+        parts,
+        sprintf("\\chshdng0\\chcbpat%d\\cb%d ", idx, idx)
+      )
     }
   }
   if (!is.null(fonts)) {
@@ -2489,49 +2510,118 @@ backend_rtf <- function(grid, file) {
 # Render an `inline_ast` to a single RTF fragment. Walks every run
 # in `ast@runs` recursively. Unknown run types fall through to
 # their escaped `text` field.
-.render_rtf_inline <- function(ast, preserve = TRUE) {
+.render_rtf_inline <- function(
+  ast,
+  preserve = TRUE,
+  colors = NULL,
+  fonts = NULL
+) {
   if (!is_inline_ast(ast)) {
     return("")
   }
-  .render_rtf_children(ast@runs, preserve, lead = TRUE, trail = TRUE)
+  .render_rtf_children(
+    ast@runs,
+    preserve,
+    lead = TRUE,
+    trail = TRUE,
+    colors,
+    fonts
+  )
 }
 
 # Render one AST run record to its RTF markup. Recurses through
 # `children` for wrapping types. `lead` / `trail` flag the run's
 # line-edge position (only line-edge whitespace becomes `\~`; inter-
 # run spaces stay breakable).
-.render_rtf_run <- function(run, preserve = TRUE, lead = TRUE, trail = TRUE) {
+.render_rtf_run <- function(
+  run,
+  preserve = TRUE,
+  lead = TRUE,
+  trail = TRUE,
+  colors = NULL,
+  fonts = NULL
+) {
   type <- run$type
   switch(
     type,
     plain = .rtf_escape_text_run(run$text %||% "", preserve, lead, trail),
     bold = paste0(
       "{\\b ",
-      .render_rtf_children(run$children, preserve, lead, trail),
+      .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      ),
       "}"
     ),
     italic = paste0(
       "{\\i ",
-      .render_rtf_children(run$children, preserve, lead, trail),
+      .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      ),
       "}"
     ),
     sup = paste0(
       "{\\super ",
-      .render_rtf_children(run$children, preserve, lead, trail),
+      .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      ),
       "\\nosupersub}"
     ),
     sub = paste0(
       "{\\sub ",
-      .render_rtf_children(run$children, preserve, lead, trail),
+      .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      ),
       "\\nosupersub}"
     ),
     code = paste0(
       "{\\f1 ",
-      .render_rtf_children(run$children, preserve, lead, trail),
+      .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      ),
       "}"
     ),
-    link = .render_rtf_link(run, preserve, lead, trail),
-    span = .render_rtf_children(run$children, preserve, lead, trail),
+    link = .render_rtf_link(run, preserve, lead, trail, colors, fonts),
+    span = {
+      props <- paste0(
+        if (isFALSE(run$node@bold)) "\\b0 ",
+        if (isFALSE(run$node@italic)) "\\i0 ",
+        .rtf_cell_text_props(run$node, colors, fonts)
+      )
+      text <- .render_rtf_children(
+        run$children,
+        preserve,
+        lead,
+        trail,
+        colors,
+        fonts
+      )
+      if (nzchar(props)) paste0("{", props, text, "}") else text
+    },
     newline = "\\line ",
     .rtf_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
@@ -2550,9 +2640,17 @@ backend_rtf <- function(grid, file) {
   children,
   preserve = TRUE,
   lead = TRUE,
-  trail = TRUE
+  trail = TRUE,
+  colors = NULL,
+  fonts = NULL
 ) {
-  .render_ast_children(children, .render_rtf_run, preserve, lead, trail)
+  .render_ast_children(
+    children,
+    \(...) .render_rtf_run(..., colors = colors, fonts = fonts),
+    preserve,
+    lead,
+    trail
+  )
 }
 
 # Render a link run as an RTF hyperlink field. Word and
@@ -2562,10 +2660,20 @@ backend_rtf <- function(grid, file) {
   run,
   preserve = TRUE,
   lead = TRUE,
-  trail = TRUE
+  trail = TRUE,
+  colors = NULL,
+  fonts = NULL
 ) {
-  href <- .rtf_escape(run$href %||% "")
-  text <- .render_rtf_children(run$children, preserve, lead, trail)
+  # A quote would end the field instruction early.
+  href <- .rtf_escape(gsub("\"", "%22", run$href %||% "", fixed = TRUE))
+  text <- .render_rtf_children(
+    run$children,
+    preserve,
+    lead,
+    trail,
+    colors,
+    fonts
+  )
   sprintf(
     "{\\field{\\*\\fldinst HYPERLINK \"%s\"}{\\fldrslt %s}}",
     href,
@@ -2845,7 +2953,7 @@ backend_rtf <- function(grid, file) {
 # "#RRGGBB" hex codes plus a `lookup(hex) -> integer` closure that
 # resolves a hex string to its 1-indexed slot in `\colortbl`. Slot
 # 0 is the RTF "auto" sentinel and is reserved.
-.rtf_collect_colors <- function(pages, cs, preset) {
+.rtf_collect_colors <- function(pages, cs, preset, spans = list()) {
   # One vector per page, unlisted + deduplicated once at the end (the
   # per-cell `c(buf, ...)` accumulation was quadratic on large tables).
   buf <- lapply(pages, function(page) {
@@ -2875,7 +2983,7 @@ backend_rtf <- function(grid, file) {
             border_cols != "ink" &
             border_cols != "currentColor"
         ]
-        c(sn@color, sn@background, border_cols)
+        c(sn@color, sn@background, sn@highlight, border_cols)
       }
     ))
   })
@@ -2886,9 +2994,12 @@ backend_rtf <- function(grid, file) {
     )
     buf[[length(buf) + 1L]] <- .rtf_valid_props(lapply(
       nodes,
-      function(node) c(node@color, node@background)
+      function(node) c(node@color, node@background, node@highlight)
     ))
   }
+  buf[[length(buf) + 1L]] <- .rtf_valid_props(
+    lapply(spans, \(node) c(node@color, node@highlight))
+  )
   values <- unique(unlist(buf, use.names = FALSE))
   lookup <- function(hex) {
     if (
@@ -2912,7 +3023,7 @@ backend_rtf <- function(grid, file) {
 # vector) and `lookup(family) -> integer` (0-indexed, returns 0
 # when family is NULL / NA / unrecognised so cells fall through to
 # the body font).
-.rtf_collect_fonts <- function(pages, cs, preset) {
+.rtf_collect_fonts <- function(pages, cs, preset, spans = list()) {
   body_family <- .effective_font_family(preset)
   # Seed body + mono first; collect cell + surface families once and
   # dedup preserving the seed order (the per-cell `c(values, ...)` append
@@ -2937,6 +3048,9 @@ backend_rtf <- function(grid, file) {
       function(node) node@font_family
     ))
   }
+  buf[[length(buf) + 1L]] <- .rtf_valid_props(
+    lapply(spans, \(node) node@font_family)
+  )
   # `\f0` (body) and `\f1` (mono) are POSITIONAL slots that must both
   # exist even when the body family is itself "mono"; only the extra
   # families (registering at `\f2+`) are deduplicated, and against the

@@ -74,7 +74,7 @@ test_that("default preamble uses preset defaults", {
     fixed = TRUE
   )
   expect_match(txt, "\\usepackage{tabularray}", fixed = TRUE)
-  expect_match(txt, "\\usepackage{hyperref}", fixed = TRUE)
+  expect_match(txt, "\\usepackage[hidelinks]{hyperref}", fixed = TRUE)
   expect_match(txt, "\\UseTblrLibrary{siunitx}", fixed = TRUE)
 })
 
@@ -757,9 +757,12 @@ test_that(".render_latex_run falls through to (escaped) text for unknown types",
   )
 })
 
-test_that(".render_latex_run handles span (drops wrapper, keeps children)", {
+test_that(".render_latex_run renders a span with its styles", {
   ast <- .parse_inline(html("<span style='color:red'>red</span>"))
-  expect_identical(tabular:::.render_latex_inline(ast), "red")
+  expect_identical(
+    tabular:::.render_latex_inline(ast),
+    "\\textcolor[HTML]{FF0000}{red}"
+  )
 })
 
 test_that(".render_latex_children returns '' on empty children list", {

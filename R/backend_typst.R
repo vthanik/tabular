@@ -47,8 +47,11 @@
 # `.render_typst_inline()` — a recursive walker over `inline_ast@runs`:
 #
 #   plain    -> escaped text (typst markup specials backslash-escaped)
-#   bold     -> #strong[...]
-#   italic   -> #emph[...]
+#   bold     -> #text(weight: "bold")[...]
+#   italic   -> #text(style: "italic")[...]
+#               (`#strong` and `#emph` add to the weight and toggle the
+#               slant of whatever is inside, so nested text could not
+#               switch them off)
 #   sup      -> #super[...]
 #   sub      -> #sub[...]
 #   code     -> #raw("...")          (flattened text; typst raw font)
@@ -374,7 +377,7 @@ backend_typst <- function(grid, file) {
 
 # Shared title/footnote per-line renderer: each AST line resolves its
 # halign from the surface node's cascade (falling back to
-# `default_halign`), optionally wraps in `#strong[...]` unless the
+# `default_halign`), optionally wraps in bold unless the
 # surface node explicitly sets `bold = FALSE`, threads the surface
 # text props, and groups same-alignment runs via
 # `.typst_aligned_lines()`.
@@ -395,7 +398,7 @@ backend_typst <- function(grid, file) {
       bold &&
         !(is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE))
     ) {
-      inner <- paste0("#strong[", inner, "]")
+      inner <- paste0("#text(weight: \"bold\")[", inner, "]")
     }
     bodies[[i]] <- .typst_wrap_text_props(inner, surface_node)
   }
@@ -467,6 +470,7 @@ backend_typst <- function(grid, file) {
   src <- body %||%
     list(
       cells_text = page$cells_text,
+      cells_ast = page$cells_ast,
       cells_style = page$cells_style,
       cells_indent = page$cells_indent,
       is_header_row = page$is_header_row,
@@ -530,6 +534,7 @@ backend_typst <- function(grid, file) {
   } else {
     .render_typst_body_rows(
       src$cells_text,
+      cells_ast = src$cells_ast,
       col_names_vis = col_names_vis,
       cells_style = src$cells_style,
       cells_indent = src$cells_indent,
@@ -697,7 +702,10 @@ backend_typst <- function(grid, file) {
     ""
   }
   cont_marker <- if (isTRUE(is_cont_panel) && nzchar(cont_text)) {
-    sprintf("#align(left)[#emph[%s]]", .typst_escape(cont_text))
+    sprintf(
+      "#align(left)[#text(style: \"italic\")[%s]]",
+      .typst_escape(cont_text)
+    )
   } else {
     character()
   }
@@ -838,7 +846,7 @@ backend_typst <- function(grid, file) {
   surface_node <- .chrome_surface_at(cs, "subgroup")
   halign <- .surface_halign(surface_node, "left")
   if (!(is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE))) {
-    inner <- paste0("#strong[", inner, "]")
+    inner <- paste0("#text(weight: \"bold\")[", inner, "]")
   }
   body <- .typst_wrap_text_props(inner, surface_node)
   blank_line <- .typst_blank_line(meta$preset)
@@ -1087,6 +1095,7 @@ backend_typst <- function(grid, file) {
 # `table.hline` directives (the body `rows` rules) between row lines.
 .render_typst_body_rows <- function(
   cells_text,
+  cells_ast = NULL,
   col_names_vis = NULL,
   cells_style = NULL,
   cells_indent = NULL,
@@ -1113,6 +1122,13 @@ backend_typst <- function(grid, file) {
   indent_unit <- nchar(.indent_text_unit(indent_size))
   indent_pt_per_level <- .indent_native_pt_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
+  body <- .body_text(
+    cells_text,
+    cells_ast,
+    cells_indent,
+    is_header_row,
+    indent_unit
+  )
   rows_stroke <- .typst_stroke(rows_triple)
   # Per-column CONTENT width in pt (track width minus the horizontal
   # inset) plus the measuring metrics, for the no-wrap fit test in the
@@ -1175,7 +1191,7 @@ backend_typst <- function(grid, file) {
     }
     if (isTRUE(is_header_row[[i]])) {
       lines[[2L * i]] <- .typst_group_header_row(
-        cells_text,
+        body,
         cells_style,
         cells_indent,
         i,
@@ -1201,23 +1217,16 @@ backend_typst <- function(grid, file) {
           body_afm,
           body_font_pt
         )
-        # Strip the engine-baked indent spaces, then carry the depth as
-        # native left padding (`#pad(left:)` indents wrapped continuation
-        # lines too — the SAS PADDINGLEFT contract).
+        # Carry the depth as native left padding (`#pad(left:)` indents
+        # wrapped continuation lines too, the SAS PADDINGLEFT contract).
         depth <- cells_indent[i, j]
-        indent_pt <- 0
-        if (isTRUE(depth > 0L) && indent_unit > 0L && !is.na(raw)) {
-          n_leading <- indent_unit * depth
-          if (
-            nchar(raw) >= n_leading &&
-              startsWith(raw, strrep(" ", n_leading))
-          ) {
-            raw <- substr(raw, n_leading + 1L, nchar(raw))
-          }
-          if (indent_pt_per_level > 0) {
-            indent_pt <- indent_pt_per_level * depth
-          }
+        indent_pt <- if (isTRUE(depth > 0L) && !is.na(raw)) {
+          indent_pt_per_level * depth
+        } else {
+          0
         }
+        raw <- body$text[i, j]
+        rich <- body$rich[[i, j]]
         # Edge decimal padding (U+00A0 runs from `engine_decimal()`) is
         # geometry, not text: old typst trims NBSP at line edges and its
         # lexer collapses literal NBSP runs in markup, so the padding is
@@ -1227,6 +1236,9 @@ backend_typst <- function(grid, file) {
         pad_inset <- NULL
         if ((pad$lead > 0L || pad$trail > 0L) && is.finite(pad_unit_pt)) {
           raw <- pad$body
+          if (!is.null(rich)) {
+            rich <- .ast_trim(rich, pad$lead, pad$trail)
+          }
           sides <- c(
             if (pad$lead > 0L) {
               sprintf(
@@ -1243,17 +1255,22 @@ backend_typst <- function(grid, file) {
           )
           pad_inset <- sprintf("(%s)", paste(sides, collapse = ", "))
         }
-        text <- .typst_escape_cell(raw, preserve = ws_preserve)
-        if (no_wrap) {
-          # The engine sized the column so this cell fits on ONE line;
-          # rewriting its interior spaces to `~` (typst's non-breaking
-          # space, same advance width) removes every break point, so
-          # sub-point metric drift between the measuring AFM and the
-          # shipped face (e.g. Courier New's 1229/2048 em advance vs
-          # the AFM's 600/1000) cannot re-wrap it. Typst breaks on
-          # strict overflow where TeX absorbs it. Escaped sequences
-          # contain no spaces, so the rewrite touches text only.
-          text <- gsub(" ", "~", text, fixed = TRUE)
+        # The engine sized the column so a `no_wrap` cell fits on ONE line;
+        # non-breaking spaces (same advance width) remove every break
+        # point, so sub-point metric drift between the measuring AFM and
+        # the shipped face (e.g. Courier New's 1229/2048 em advance vs
+        # the AFM's 600/1000) cannot re-wrap it. Typst breaks on strict
+        # overflow where TeX absorbs it.
+        text <- if (is.null(rich)) {
+          out <- .typst_escape_cell(raw, preserve = ws_preserve)
+          if (no_wrap) gsub(" ", "~", out, fixed = TRUE) else out
+        } else {
+          if (no_wrap) {
+            rich <- .ast_map_text(rich, \(x) {
+              gsub(" ", .nbsp, x, fixed = TRUE)
+            })
+          }
+          .render_typst_inline(rich, preserve = ws_preserve)
         }
         nm <- col_names_vis[[j]]
         sn <- if (is.character(nm) && !is.na(nm)) {
@@ -1321,7 +1338,7 @@ backend_typst <- function(grid, file) {
 # (stamped by `.stamp_group_headers()`): NA bold == bold (default),
 # `isFALSE` == off. Band-depth indent rides `#pad(left:)`.
 .typst_group_header_row <- function(
-  cells_text,
+  body,
   cells_style,
   cells_indent,
   i,
@@ -1331,16 +1348,7 @@ backend_typst <- function(grid, file) {
   ws_preserve,
   row_lead = ""
 ) {
-  host_text <- ""
-  host_idx <- NA_integer_
-  for (jj in seq_len(ncol_data)) {
-    val <- cells_text[i, jj]
-    if (!is.na(val) && nzchar(val)) {
-      host_text <- val
-      host_idx <- jj
-      break
-    }
-  }
+  host_idx <- body$host[[i]]
   header_indent_pt <- 0
   if (!is.na(host_idx)) {
     header_depth <- cells_indent[i, host_idx]
@@ -1353,17 +1361,23 @@ backend_typst <- function(grid, file) {
   } else {
     NULL
   }
-  body <- .typst_escape_cell(host_text, preserve = ws_preserve)
-  if (!(is_style_node(host_node) && isTRUE(host_node@bold == FALSE))) {
-    body <- paste0("#strong[", body, "]")
+  label <- if (is.na(host_idx)) {
+    ""
+  } else if (is.null(body$rich[[i, host_idx]])) {
+    .typst_escape_cell(body$text[i, host_idx], preserve = ws_preserve)
+  } else {
+    .render_typst_inline(body$rich[[i, host_idx]], preserve = ws_preserve)
   }
-  body <- .typst_wrap_text_props(body, host_node)
-  body <- .typst_indent_wrap(body, header_indent_pt)
+  if (!(is_style_node(host_node) && isTRUE(host_node@bold == FALSE))) {
+    label <- paste0("#text(weight: \"bold\")[", label, "]")
+  }
+  label <- .typst_wrap_text_props(label, host_node)
+  label <- .typst_indent_wrap(label, header_indent_pt)
   sprintf(
     "  %s%s,",
     row_lead,
     .typst_cell(
-      body,
+      label,
       colspan = if (ncol_data > 1L) ncol_data else NULL,
       align = paste("left", "+", body_valign),
       fill = .typst_fill(host_node),
@@ -1565,16 +1579,26 @@ backend_typst <- function(grid, file) {
   do_bold <- if (bold_default) !isTRUE(bold == FALSE) else isTRUE(bold)
   out <- text
   if (do_bold) {
-    out <- paste0("#strong[", out, "]")
+    out <- paste0("#text(weight: \"bold\")[", out, "]")
   }
   if (!is_style_node(style)) {
     return(out)
   }
   if (isTRUE(style@italic)) {
-    out <- paste0("#emph[", out, "]")
+    out <- paste0("#text(style: \"italic\")[", out, "]")
   }
   if (isTRUE(style@underline)) {
     out <- paste0("#underline[", out, "]")
+  }
+  if (isTRUE(style@strike)) {
+    out <- paste0("#strike[", out, "]")
+  }
+  if (!is.na(style@highlight)) {
+    out <- sprintf(
+      "#highlight(fill: %s)[%s]",
+      .typst_color(style@highlight),
+      out
+    )
   }
   args <- character()
   fs <- style@font_size
@@ -1840,12 +1864,12 @@ backend_typst <- function(grid, file) {
     type,
     plain = .typst_escape_text_run(run$text %||% "", preserve, lead, trail),
     bold = paste0(
-      "#strong[",
+      "#text(weight: \"bold\")[",
       .render_typst_children(run$children, preserve, lead, trail),
       "]"
     ),
     italic = paste0(
-      "#emph[",
+      "#text(style: \"italic\")[",
       .render_typst_children(run$children, preserve, lead, trail),
       "]"
     ),
@@ -1864,10 +1888,18 @@ backend_typst <- function(grid, file) {
     # (parity with `\texttt`, which also renders children as-is).
     code = sprintf(
       "#raw(\"%s\")",
-      .typst_escape_str(.typst_flatten_children(run$children))
+      .typst_escape_str(paste(.leaf_text(run$children), collapse = ""))
     ),
     link = .render_typst_link(run, preserve, lead, trail),
-    span = .render_typst_children(run$children, preserve, lead, trail),
+    span = .typst_wrap_text_props(
+      .inline_off(
+        .render_typst_children(run$children, preserve, lead, trail),
+        run$node,
+        bold = "#text(weight: \"regular\")[%s]",
+        italic = "#text(style: \"normal\")[%s]"
+      ),
+      run$node
+    ),
     newline = " \\ ",
     .typst_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
@@ -1881,7 +1913,9 @@ backend_typst <- function(grid, file) {
   lead = TRUE,
   trail = TRUE
 ) {
-  .escape_text_run(text, .typst_escape, "~", preserve, lead, trail)
+  out <- .escape_text_run(text, .typst_escape, "~", preserve, lead, trail)
+  # Typst's lexer collapses literal U+00A0 runs; `~` always prints.
+  gsub(.nbsp, "~", out, fixed = TRUE)
 }
 
 # Render the children of a wrapping run.
@@ -1892,17 +1926,6 @@ backend_typst <- function(grid, file) {
   trail = TRUE
 ) {
   .render_ast_children(children, .render_typst_run, preserve, lead, trail)
-}
-
-# Flatten a code run's children to plain text (for `#raw()`).
-.typst_flatten_children <- function(children) {
-  if (length(children) == 0L) {
-    return("")
-  }
-  paste(
-    vapply(children, .run_text, character(1L)),
-    collapse = ""
-  )
 }
 
 # Render a link run as `#link("url")[text]`.

@@ -580,8 +580,11 @@ style_node <- S7::new_class(
     bold = S7::new_property(S7::class_logical, default = NA),
     italic = S7::new_property(S7::class_logical, default = NA),
     underline = S7::new_property(S7::class_logical, default = NA),
+    strike = S7::new_property(S7::class_logical, default = NA),
     color = .color_property("color"),
     background = .color_property("background"),
+    # Fill behind the text only; `background` fills the whole cell.
+    highlight = .color_property("highlight"),
     font_family = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -1239,7 +1242,8 @@ figure_spec <- S7::new_class(
 #   list(type = "sub",      children = <list of runs>)
 #   list(type = "code",     children = <list of runs>)
 #   list(type = "link",     href = ..., title = ..., children = ...)
-#   list(type = "span",     style = <named char>, children = <list of runs>)
+#   list(type = "span",     style = <named char>, node = <style_node>,
+#        children = <list of runs>)
 #   list(type = "newline")
 
 #' @rdname tabular_classes

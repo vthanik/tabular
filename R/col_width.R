@@ -216,44 +216,13 @@
 # .ast_flatten_text — inline_ast -> plain text
 # ---------------------------------------------------------------------
 
-# Walk an `inline_ast` and concatenate all text content, dropping
-# markup. Recursive over `children` for nested runs (bold inside
-# italic, link inside span, etc.). Newlines become "\n" so the
-# downstream max-line splitter sees them.
+# The text of an `inline_ast` without its markup. Newlines become "\n" so
+# the max-line splitter sees them.
 .ast_flatten_text <- function(ast) {
   if (!is_inline_ast(ast)) {
     return("")
   }
-  parts <- vapply(
-    ast@runs,
-    .run_text,
-    character(1L)
-  )
-  paste0(parts, collapse = "")
-}
-
-# One run -> string. Dispatch on `type`; recursive for runs with
-# children.
-.run_text <- function(run) {
-  if (!is.list(run) || is.null(run$type)) {
-    return("")
-  }
-  switch(
-    run$type,
-    plain = as.character(run$text %||% ""),
-    code = as.character(run$text %||% ""),
-    newline = "\n",
-    {
-      kids <- run$children %||% list()
-      if (length(kids) == 0L) {
-        return("")
-      }
-      paste0(
-        vapply(kids, .run_text, character(1L)),
-        collapse = ""
-      )
-    }
-  )
+  paste(.leaf_text(ast@runs), collapse = "")
 }
 
 # ---------------------------------------------------------------------

@@ -63,7 +63,7 @@ test_that("backend_typst renders cdisc_saf_demo golden pipeline end to end", {
   expect_match(txt, "Source: ADSL.", fixed = TRUE)
   # Group headers are full-span bold cells.
   expect_match(txt, "colspan: 5", fixed = TRUE)
-  expect_match(txt, "#strong[Age (years)]", fixed = TRUE)
+  expect_match(txt, "#text(weight: \"bold\")[Age (years)]", fixed = TRUE)
 })
 
 test_that("golden .typ source is stable (snapshot)", {
@@ -200,7 +200,11 @@ test_that(".typst_resolve_page_tokens swaps the escaped tokens", {
 test_that("titles repeat inside table.header by default", {
   txt <- render_typ(tabular(data.frame(x = 1L), titles = c("T1", "T2")))
   expect_match(txt, "repeat: true,", fixed = TRUE)
-  expect_match(txt, "#strong[T1] \\ #strong[T2]", fixed = TRUE)
+  expect_match(
+    txt,
+    "#text(weight: \"bold\")[T1] \\ #text(weight: \"bold\")[T2]",
+    fixed = TRUE
+  )
 })
 
 test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
@@ -213,7 +217,7 @@ test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
     headers("Group" = c("b", "c"))
   txt <- render_typ(spec)
   expect_match(txt, "colspan: 2", fixed = TRUE)
-  expect_match(txt, "#strong[Group]", fixed = TRUE)
+  expect_match(txt, "#text(weight: \"bold\")[Group]", fixed = TRUE)
   expect_match(txt, "#line(length: 100%, stroke: ", fixed = TRUE)
 })
 
@@ -221,7 +225,11 @@ test_that("column labels honour decimal centring and bottom valign", {
   spec <- tabular(data.frame(v = 1.5)) |>
     cols(v = col_spec(label = "Value", align = "decimal"))
   txt <- render_typ(spec)
-  expect_match(txt, "align: center + bottom)[#strong[Value]]", fixed = TRUE)
+  expect_match(
+    txt,
+    "align: center + bottom)[#text(weight: \"bold\")[Value]]",
+    fixed = TRUE
+  )
 })
 
 # ---------------------------------------------------------------------
@@ -302,7 +310,11 @@ test_that("per-cell style overrides emit align / fill / text props", {
       .at = cells_body(i = 1)
     )
   txt <- render_typ(spec)
-  expect_match(txt, "#emph[#strong[", fixed = TRUE)
+  expect_match(
+    txt,
+    "#text(style: \"italic\")[#text(weight: \"bold\")[",
+    fixed = TRUE
+  )
   expect_match(txt, "fill: rgb(\"#ff0000\")", fixed = TRUE)
   expect_match(txt, "fill: rgb(\"#eeeeee\")", fixed = TRUE)
   expect_match(txt, "align: right", fixed = TRUE)
@@ -356,8 +368,8 @@ test_that(".render_typst_empty handles a zero-page grid", {
 test_that("inline AST maps every run type to typst markup", {
   ast <- tabular:::.parse_inline(md("**b** *i* `c` [l](https://x.io) plain"))
   out <- tabular:::.render_typst_inline(ast)
-  expect_match(out, "#strong[b]", fixed = TRUE)
-  expect_match(out, "#emph[i]", fixed = TRUE)
+  expect_match(out, "#text(weight: \"bold\")[b]", fixed = TRUE)
+  expect_match(out, "#text(style: \"italic\")[i]", fixed = TRUE)
   expect_match(out, "#raw(\"c\")", fixed = TRUE)
   expect_match(out, "#link(\"https://x.io\")[l]", fixed = TRUE)
 })
@@ -558,7 +570,7 @@ test_that("non-repeating titles emit once before the table", {
   txt <- render_typ(spec)
   # Title block precedes #table( and no title cell rides the header.
   expect_lt(
-    regexpr("#strong[Once]", txt, fixed = TRUE)[[1L]],
+    regexpr("#text(weight: \"bold\")[Once]", txt, fixed = TRUE)[[1L]],
     regexpr("#table(", txt, fixed = TRUE)[[1L]]
   )
 })
@@ -576,7 +588,7 @@ test_that("continuation marker appears on continuation panels", {
     ) |>
     paginate(panels = 2, repeat_cols = "a", continuation = "(cont.)")
   txt <- render_typ(spec)
-  expect_match(txt, "#emph[(cont.)]", fixed = TRUE)
+  expect_match(txt, "#text(style: \"italic\")[(cont.)]", fixed = TRUE)
 })
 
 test_that("inline sup, sub, and unknown runs render", {
@@ -674,7 +686,11 @@ test_that("header background and padding reach the column-label cells", {
       padding = list(header = c(top = 6, bottom = 6))
     )
   txt <- render_typ(spec)
-  labels_row <- grep("[#strong[V]]", strsplit(txt, "\n")[[1L]], fixed = TRUE)
+  labels_row <- grep(
+    "[#text(weight: \"bold\")[V]]",
+    strsplit(txt, "\n")[[1L]],
+    fixed = TRUE
+  )
   expect_length(labels_row, 1L)
   row <- strsplit(txt, "\n")[[1L]][labels_row]
   expect_match(row, "fill: rgb(\"#dddddd\")", fixed = TRUE)
