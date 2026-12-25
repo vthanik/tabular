@@ -1,12 +1,26 @@
 # tabular (development version)
 
+## Breaking changes
+
+* `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
+
 ## Improvements
+
+* Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
+
+* `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
+
+* `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 
 * The package now requires S7 1.0.1 or later, and installs without the property-default warnings that S7 will turn into errors (#48).
 
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
+
+* `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 
 * `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row (#47).
 

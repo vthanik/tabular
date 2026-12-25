@@ -75,7 +75,7 @@ test_that("border_top = brdr(...) expands to per-side scalars", {
     )
   node <- spec@styles@layers[[1]]@style
   expect_identical(node@border_top_style, "double")
-  expect_identical(node@border_top_color, "#000")
+  expect_identical(node@border_top_color, "#000000")
   expect_true(node@border_top_width > 0)
 })
 
@@ -90,7 +90,7 @@ test_that("border = brdr(...) sets all four sides", {
     )
     expect_identical(
       S7::prop(node, paste0("border_", side, "_color")),
-      "#666"
+      "#666666"
     )
   }
 })

@@ -32,7 +32,7 @@ test_that("style() builds a style_node from variadic attrs", {
   node <- spec@styles@layers[[1]]@style
   expect_true(is_style_node(node))
   expect_identical(node@bold, TRUE)
-  expect_identical(node@color, "red")
+  expect_identical(node@color, "#FF0000")
   expect_identical(node@font_size, 8)
 })
 

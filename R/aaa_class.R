@@ -554,6 +554,22 @@ subgroup_spec <- S7::new_class(
 # style_node — the flat attribute record applied to cells/rows/cols
 # ---------------------------------------------------------------------
 
+# A colour property. Its setter stores "#RRGGBB" whatever was given.
+.color_property <- function(name) {
+  force(name)
+  S7::new_property(
+    S7::class_character,
+    default = NA_character_,
+    setter = function(self, value) {
+      if (is.character(value)) {
+        value <- .as_hex(value, call = NULL)
+      }
+      S7::prop(self, name) <- value
+      self
+    }
+  )
+}
+
 #' @rdname tabular_classes
 #' @format NULL
 #' @usage NULL
@@ -564,11 +580,8 @@ style_node <- S7::new_class(
     bold = S7::new_property(S7::class_logical, default = NA),
     italic = S7::new_property(S7::class_logical, default = NA),
     underline = S7::new_property(S7::class_logical, default = NA),
-    color = S7::new_property(S7::class_character, default = NA_character_),
-    background = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    color = .color_property("color"),
+    background = .color_property("background"),
     font_family = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -600,10 +613,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_top_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_top_color = .color_property("border_top_color"),
     border_bottom_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -612,10 +622,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_bottom_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_bottom_color = .color_property("border_bottom_color"),
     border_left_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -624,10 +631,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_left_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_left_color = .color_property("border_left_color"),
     border_right_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -636,10 +640,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_right_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    )
+    border_right_color = .color_property("border_right_color")
   ),
   validator = function(self) {
     if (

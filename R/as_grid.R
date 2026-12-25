@@ -765,8 +765,8 @@ as_grid <- function(.spec) {
   fmt
 }
 
-# TRUE when any style layer in the cascade (session preset, spec
-# preset, spec styles) declares pretext / posttext. O(layers), so the
+# TRUE when any style layer in the cascade (preset, spec
+# styles) declares pretext / posttext. O(layers), so the
 # per-cell affix scan can be skipped for the common no-affix table.
 .cascade_has_affixes <- function(spec) {
   layer_has <- function(layer) {
@@ -774,29 +774,7 @@ as_grid <- function(.spec) {
     (length(node@pretext) == 1L && !is.na(node@pretext)) ||
       (length(node@posttext) == 1L && !is.na(node@posttext))
   }
-  session_preset <- get_preset()
-  if (is_preset_spec(session_preset)) {
-    for (layer in session_preset@style) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  if (is_preset_spec(spec@preset)) {
-    for (layer in spec@preset@style) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  if (is_style_spec(spec@styles)) {
-    for (layer in spec@styles@layers) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  FALSE
+  any(vapply(.collect_cascade_layers(spec), layer_has, logical(1L)))
 }
 
 # Stamp per-group subgroup runtime onto every page in `pages` and
@@ -1216,7 +1194,7 @@ as_grid <- function(.spec) {
 # pages. An explicit per-cell background (from the `colors` knob /
 # `style()`) is never overwritten -- the stripe is a default fill only.
 # Collect every `cells_group_headers()` style layer in the three-tier
-# cascade, in priority order (session preset -> spec preset -> per-spec
+# cascade, in priority order (preset -> per-spec
 # layers; later layers win per attribute). Mirrors
 # `.collect_chrome_layers()` in R/engine_borders.R but for the
 # `group_headers` surface, which `engine_style()` deliberately drops

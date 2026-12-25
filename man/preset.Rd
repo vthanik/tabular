@@ -379,8 +379,8 @@ within the engine cascade, so a later \code{preset()} call's lowered
 attribute wins over an earlier one at the cell. Pass \code{.reset = TRUE}
 to discard the existing knobs and start from \code{preset_spec()}
 defaults. \code{preset(.spec, .reset = TRUE)} with no knobs clears the
-per-spec override entirely (the spec then falls through to
-\code{\link[=set_preset]{set_preset()}} or \code{preset_spec()} defaults at render time).
+table's preset entirely, including what it took from
+\code{\link[=set_preset]{set_preset()}}, and leaves the \code{preset_spec()} defaults.
 
 \strong{Direct \code{preset_spec()} calls bypass lowering.} The five
 named-list knobs are no longer slots on the \code{preset_spec} S7
@@ -390,11 +390,10 @@ that lower into \verb{@style}. \code{preset_spec(rules = list(...))}
 calls in \code{tabular(...) |> preset(...)} so the lowering helper
 fires and the layers land on \verb{@style}.
 
-\strong{Cascade with \code{set_preset()}.} The engine resolves the active
-preset in this order: (1) the spec's per-call preset (this verb),
-(2) the session default attached via \code{\link[=set_preset]{set_preset()}},
-(3) \code{preset_spec()} factory defaults. The first non-NULL layer
-wins; layers are not field-merged across the cascade.
+\strong{Cascade with \code{set_preset()}.} \code{\link[=tabular]{tabular()}} and \code{\link[=figure]{figure()}} copy
+the session preset when the table is built. This verb then changes
+only the knobs you name, so the rest of your session preset stays.
+A later \code{\link[=set_preset]{set_preset()}} does not change a table already built.
 }
 \examples{
 # ---- Example 1: Landscape A4 for a wide efficacy table ----

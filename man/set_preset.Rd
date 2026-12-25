@@ -51,7 +51,7 @@ tidyverse save/restore primitive.
 \description{
 Stash a \code{preset_spec} in the package-internal session environment.
 Every subsequent \code{tabular()} chain that does not attach its own
-\code{\link[=preset]{preset()}} inherits these knobs at render time. Mirrors ggplot2's
+\code{\link[=preset]{preset()}} takes a copy of these knobs. Mirrors ggplot2's
 \link[ggplot2:theme_set]{\code{ggplot2::theme_set()}}: one call up front, many tables downstream.
 }
 \details{
@@ -79,14 +79,12 @@ argument:
 set_preset(old)        # restore
 }\if{html}{\out{</div>}}
 
-When the prior was \code{NULL} (no session preset ever attached), the
-restore is \code{set_preset(.reset = TRUE)} instead — \code{set_preset(NULL)}
-is the same shape as \code{set_preset()} and falls through to factory
-defaults rather than clearing the session.
+This works when there was no session preset before, too: \code{old} is
+then \code{NULL}, and \code{set_preset(NULL)} clears the session preset.
 
-\strong{Cascade with \code{preset()}.} A per-spec \code{\link[=preset]{preset()}} always wins
-over the session default. The session default fills in only when
-the spec carries no preset of its own.
+\strong{When it applies.} \code{\link[=tabular]{tabular()}} and \code{\link[=figure]{figure()}} copy the session
+preset when the table is built. Changing it later leaves tables you
+already built alone. A per-table \code{\link[=preset]{preset()}} wins knob by knob.
 }
 \examples{
 # ---- Example 1: Sticky session default for an analysis script ----
@@ -176,11 +174,7 @@ set_preset(font_size = 11, orientation = "landscape")
 # Restore. The wholesale-install path of `set_preset(new)`
 # accepts any `preset_spec` returned by `get_preset()` /
 # `set_preset()`.
-if (is.null(snapshot)) {
-  set_preset(.reset = TRUE)
-} else {
-  set_preset(snapshot)
-}
+set_preset(snapshot)
 get_preset()@font_size    # 9 — restored
 
 # Reset for subsequent examples / R sessions.

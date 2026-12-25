@@ -295,7 +295,8 @@ tabular <- function(
   spec <- tabular_spec(
     data = data,
     titles = titles_val,
-    footnotes = footnotes_val
+    footnotes = footnotes_val,
+    preset = get_preset()
   )
 
   # empty_text NULL = inherit the slot default ("No data available to

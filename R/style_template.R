@@ -34,8 +34,8 @@
 #' `style()` call.
 #'
 #' **Cascade order.** Engines apply layers low-to-high priority:
-#' backend defaults → session preset's `@style` → spec preset's
-#' `@style` → per-spec `style()` layers. Later layers override prior
+#' backend defaults → the preset's `@style` → per-spec `style()`
+#' layers. Later layers override prior
 #' ones per attribute; NA fields leave the prior layer's value in
 #' place.
 #'

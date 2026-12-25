@@ -42,7 +42,7 @@
 #' so per-cell predicate borders survive intact alongside the
 #' table-region layers (predicates land first, table layers stamp
 #' over them — layer order is precedence within the cascade).
-#' Walks the session preset → spec preset → per-spec layer cascade
+#' Walks the preset → per-spec layer cascade
 #' and applies every layer whose location is a `cells_table`.
 #'
 #' @param spec A `tabular_spec`.
@@ -154,16 +154,16 @@ engine_borders <- function(
 
 # Collect every layer in the style cascade that satisfies `keep`, a
 # predicate function(layer) -> logical(1). Layers come back in cascade
-# order — `defaults` first (lowest precedence), then session preset,
-# spec preset, per-spec layers — so last-write wins per attribute at
+# order — `defaults` first (lowest precedence), then the preset, then
+# per-spec layers — so last-write wins per attribute at
 # stamp time. Shared engine for the table / chrome / group-header
 # surface collectors below and in R/as_grid.R.
-.collect_cascade_layers <- function(spec, keep, defaults = list()) {
+.collect_cascade_layers <- function(
+  spec,
+  keep = \(layer) TRUE,
+  defaults = list()
+) {
   sources <- defaults
-  session <- get_preset()
-  if (is_preset_spec(session)) {
-    sources <- c(sources, session@style)
-  }
   if (is_preset_spec(spec@preset)) {
     sources <- c(sources, spec@preset@style)
   }
@@ -174,9 +174,9 @@ engine_borders <- function(
   sources[matches]
 }
 
-# Collect every layer in the four-tier cascade whose location is a
+# Collect every layer in the cascade whose location is a
 # `cells_table` (border-only surface). Returns layers in cascade
-# order — session preset first, per-spec layers last — so the
+# order — preset first, per-spec layers last — so the
 # last-write wins per side at stamp time. The booktabs baseline is
 # injected first (lowest precedence) so a table with no `rules` knob
 # still gets the clinical default rules.
@@ -482,7 +482,7 @@ engine_borders <- function(
 engine_chrome_borders <- function(spec) {
   cs <- chrome_style()
 
-  # Walk session preset -> spec preset -> per-spec layers. For each
+  # Walk preset -> per-spec layers. For each
   # layer whose location targets a chrome surface, write its text
   # properties onto chrome_style$surfaces[<surface>] (merge with
   # later layers winning per attribute) and its border triple onto
@@ -499,9 +499,9 @@ engine_chrome_borders <- function(spec) {
   cs
 }
 
-# Collect every layer in the four-tier cascade whose location is a
+# Collect every layer in the cascade whose location is a
 # chrome surface (anything mapping to a chrome_style surface key).
-# Order: session preset -> spec preset -> per-spec layers.
+# Order: preset -> per-spec layers.
 .collect_chrome_layers <- function(spec) {
   # Inject the booktabs baseline first (lowest precedence) for the
   # chrome rules (toprule / midrule / spanrule / footnoterule); later

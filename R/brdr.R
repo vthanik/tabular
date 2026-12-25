@@ -281,6 +281,8 @@ brdr <- function(
       call = call
     )
   }
+  # Reject an unknown name here, at the call that wrote it.
+  .as_hex(color, call = call)
   out <- list(style = style, width = resolved_width, color = color)
   class(out) <- "tabular_brdr"
   out

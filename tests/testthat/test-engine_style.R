@@ -47,7 +47,7 @@ test_that("engine_style() honours `j = <col>` to scope to a column", {
       .at = cells_body(where = pvalue < 0.05, j = "pvalue")
     )
   grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 2L]]@color, "red")
+  expect_identical(grid[[1L, 2L]]@color, "#FF0000")
   expect_true(is.na(grid[[1L, 3L]]@color))
   expect_true(is.na(grid[[1L, 1L]]@color))
   expect_true(is.na(grid[[2L, 2L]]@color))
@@ -71,8 +71,8 @@ test_that("engine_style() later predicate overrides earlier for overlapping cell
     style(color = "blue", .at = cells_body(where = TRUE)) |>
     style(color = "red", .at = cells_body(where = n > 1))
   grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 1L]]@color, "blue") # only first predicate matches
-  expect_identical(grid[[2L, 1L]]@color, "red") # second predicate wins
+  expect_identical(grid[[1L, 1L]]@color, "#0000FF") # only first predicate matches
+  expect_identical(grid[[2L, 1L]]@color, "#FF0000") # second predicate wins
 })
 
 test_that("engine_style() merge preserves non-overlapping fields", {

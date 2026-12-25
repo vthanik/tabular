@@ -210,7 +210,8 @@ figure <- function(
     height = height,
     halign = halign,
     valign = valign,
-    dpi = dpi
+    dpi = dpi,
+    preset = get_preset()
   )
 }
 
@@ -541,8 +542,7 @@ figure <- function(
       box = geom,
       spacing = resolve_spacing(eff_preset@spacing),
       gaps = gap_counts(eff_preset@spacing),
-      # Lower the four-tier style cascade (session preset -> spec preset
-      # -> spec styles) into the chrome_style sidecar so style() and the
+      # Lower the style cascade (preset -> spec styles) into the chrome_style sidecar so style() and the
       # preset cosmetic knobs reach a figure's title / footnote / page
       # chrome. Backends already read meta$chrome_style; without this
       # wire they fall back to a no-op default and styling never lands.

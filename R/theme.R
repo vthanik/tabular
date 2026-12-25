@@ -478,6 +478,7 @@ resolve_stripe <- function(stripe = NULL, call = rlang::caller_env()) {
       call = call
     )
   }
+  stripe[] <- .as_hex(stripe, call = call)
   if (length(stripe) == 1L && is.null(names(stripe))) {
     return(c(odd = NA_character_, even = unname(stripe)))
   }

@@ -93,10 +93,10 @@ test_that("cells_table() layers compose in cascade order (last write wins)", {
 
 test_that("session preset(.style = template) flows through engine_borders", {
   withr::defer(set_preset(.reset = TRUE))
-  g <- build_grid()
   tmpl <- style_template() |>
     style(border = brdr("thin"), .at = cells_table(side = "outer"))
   set_preset(.style = tmpl)
+  g <- build_grid()
   cs <- tabular:::engine_borders(g$spec, tabular:::engine_style(g$spec))
   # Bottom stamps per-cell; top rides the manifest.
   expect_identical(cs[[2L, 1L]]@border_bottom_style, "solid")

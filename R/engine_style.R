@@ -5,9 +5,9 @@
 # the grid by (row, col) when rendering body cells.
 #
 # Cascade ordering (low -> high priority):
-#   1. Session preset's @style layers   — set via `set_preset(style = ...)`
-#   2. Spec preset's @style layers      — set via `preset(spec, style = ...)`
-#   3. Per-spec @styles@layers          — set via `spec |> style(...)`
+#   1. The preset's @style layers: the session preset as it stood when
+#      the table was built, then those added via `preset(spec, ...)`
+#   2. Per-spec @styles@layers: set via `spec |> style(...)`
 #
 # Layers are applied in source-order within each tier; within one
 # style_node merge a non-NA field on the incoming style overrides
@@ -37,38 +37,7 @@ engine_style <- function(spec) {
 
   call <- rlang::caller_env()
 
-  session_preset <- get_preset()
-  if (is_preset_spec(session_preset) && length(session_preset@style) > 0L) {
-    for (layer in session_preset@style) {
-      grid <- .apply_style_layer(
-        layer = layer,
-        grid = grid,
-        data = data,
-        col_names = col_names,
-        call = call
-      )
-    }
-  }
-
-  spec_preset <- spec@preset
-  if (is_preset_spec(spec_preset) && length(spec_preset@style) > 0L) {
-    for (layer in spec_preset@style) {
-      grid <- .apply_style_layer(
-        layer = layer,
-        grid = grid,
-        data = data,
-        col_names = col_names,
-        call = call
-      )
-    }
-  }
-
-  styles <- spec@styles
-  if (!is_style_spec(styles)) {
-    return(grid)
-  }
-
-  for (layer in styles@layers) {
+  for (layer in .collect_cascade_layers(spec)) {
     grid <- .apply_style_layer(
       layer = layer,
       grid = grid,

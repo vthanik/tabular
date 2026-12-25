@@ -83,7 +83,7 @@
   attr(ids, "nodes") <- NULL
   ids <- ids[...]
   if (is.null(dim(ids))) {
-    return(nodes[ids])
+    return(stats::setNames(nodes[ids], names(ids)))
   }
   structure(ids, nodes = nodes, class = "style_grid")
 }

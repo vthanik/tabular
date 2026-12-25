@@ -98,10 +98,10 @@ test_that("multiple layers accumulate, last writer wins per attribute", {
   grid <- tabular:::engine_style(spec)
   # Row 1: bold + red (first layer only)
   expect_identical(grid[[1L, 1L]]@bold, TRUE)
-  expect_identical(grid[[1L, 1L]]@color, "red")
+  expect_identical(grid[[1L, 1L]]@color, "#FF0000")
   # Row 2: bold (carried from layer 1) + blue (layer 2 overrides red)
   expect_identical(grid[[2L, 1L]]@bold, TRUE)
-  expect_identical(grid[[2L, 1L]]@color, "blue")
+  expect_identical(grid[[2L, 1L]]@color, "#0000FF")
 })
 
 # ---------------------------------------------------------------------
@@ -134,10 +134,10 @@ test_that("legacy predicate path and layer path both contribute", {
   grid <- tabular:::engine_style(spec)
   # Row 1: only red (predicate didn't match)
   expect_true(is.na(grid[[1L, 1L]]@bold))
-  expect_identical(grid[[1L, 1L]]@color, "red")
+  expect_identical(grid[[1L, 1L]]@color, "#FF0000")
   # Row 2: bold (predicate) + red (layer)
   expect_identical(grid[[2L, 1L]]@bold, TRUE)
-  expect_identical(grid[[2L, 1L]]@color, "red")
+  expect_identical(grid[[2L, 1L]]@color, "#FF0000")
 })
 
 # ---------------------------------------------------------------------
