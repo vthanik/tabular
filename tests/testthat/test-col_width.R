@@ -417,3 +417,18 @@ test_that("preset_spec validates cell_padding length + sign (padding SSOT)", {
   expect_error(preset_spec(cell_padding = -1), "cell_padding")
   expect_error(preset_spec(cell_padding = c(1, NA)), "cell_padding")
 })
+
+test_that("a header cell with its own margin widens its column only", {
+  width_of <- function(spec) {
+    vapply(as_grid(spec)@metadata$cols, \(x) x@width, numeric(1L))
+  }
+  spec <- tabular(data.frame(aa = "1", bb = "2")) |>
+    cols(
+      aa = col_spec(label = "Heading"),
+      bb = col_spec(label = "Heading")
+    )
+  padded <- style(spec, padding_left = 20, .at = cells_headers(j = "aa"))
+  gain <- width_of(padded) - width_of(spec)
+  expect_equal(gain[["aa"]], (20 - 5.4) / 72, tolerance = 1e-6)
+  expect_equal(gain[["bb"]], 0)
+})

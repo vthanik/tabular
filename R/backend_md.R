@@ -126,11 +126,15 @@ backend_md <- function(grid, file) {
   total_for_chrome <- max(length(pages), 1L)
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
-    total_pages = total_for_chrome
+    total_pages = total_for_chrome,
+    cs = cs,
+    surface = "pagehead"
   )
   chrome_bot <- .render_md_chrome_band(
     meta$pagefoot_ast,
-    total_pages = total_for_chrome
+    total_pages = total_for_chrome,
+    cs = cs,
+    surface = "pagefoot"
   )
 
   stem <- tools::file_path_sans_ext(basename(file))
@@ -156,7 +160,11 @@ backend_md <- function(grid, file) {
   if (isTRUE(meta$shared_chrome)) {
     # Shared chrome renders once: title block at the top, footnotes at the
     # bottom, the N images stacked with a `----` rule between plots.
-    titles <- .render_md_title_block(meta$titles_ast, preserve = ws_preserve)
+    titles <- .render_md_title_block(
+      meta$titles_ast,
+      preserve = ws_preserve,
+      cs = cs
+    )
     if (length(titles) > 0L) {
       out[[length(out) + 1L]] <- c(
         rep("", pad_above_title),
@@ -175,7 +183,8 @@ backend_md <- function(grid, file) {
     }
     foot <- .render_md_footnote_block(
       meta$footnotes_ast,
-      preserve = ws_preserve
+      preserve = ws_preserve,
+      cs = cs
     )
     if (length(foot) > 0L) {
       out[[length(out) + 1L]] <- c(rep("", pad_body_to_foot), foot)
@@ -187,10 +196,15 @@ backend_md <- function(grid, file) {
       if (i > 1L) {
         out[[length(out) + 1L]] <- c("", "----", "")
       }
-      titles <- .render_md_title_block(pg$titles_ast, preserve = ws_preserve)
+      titles <- .render_md_title_block(
+        pg$titles_ast,
+        preserve = ws_preserve,
+        cs = cs
+      )
       foot <- .render_md_footnote_block(
         pg$footnotes_ast,
-        preserve = ws_preserve
+        preserve = ws_preserve,
+        cs = cs
       )
       title_part <- if (length(titles) > 0L) {
         c(rep("", pad_above_title), titles, rep("", pad_title_to_body))
@@ -265,18 +279,26 @@ backend_md <- function(grid, file) {
   total_for_chrome <- max(total, 1L)
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
-    total_pages = total_for_chrome
+    total_pages = total_for_chrome,
+    cs = cs,
+    surface = "pagehead"
   )
   chrome_bot <- .render_md_chrome_band(
     meta$pagefoot_ast,
-    total_pages = total_for_chrome
+    total_pages = total_for_chrome,
+    cs = cs,
+    surface = "pagefoot"
   )
 
   # Whitespace mode applies to title / footnote chrome too, not just
   # body cells: collapse must drop NBSP runs everywhere or it is a no-op
   # on these surfaces while HTML/LaTeX honour it.
   ws_preserve <- .preset_ws_preserve(meta$preset)
-  titles <- .render_md_title_block(meta$titles_ast, preserve = ws_preserve)
+  titles <- .render_md_title_block(
+    meta$titles_ast,
+    preserve = ws_preserve,
+    cs = cs
+  )
   title_block <- if (length(titles) > 0L) {
     c(rep("", pad_title_top), titles, rep("", pad_title_bottom))
   } else {
@@ -284,7 +306,8 @@ backend_md <- function(grid, file) {
   }
   footnote_block <- .render_md_footnote_block(
     meta$footnotes_ast,
-    preserve = ws_preserve
+    preserve = ws_preserve,
+    cs = cs
   )
 
   out <- list()
@@ -319,8 +342,8 @@ backend_md <- function(grid, file) {
       col_names <- panel_pages[[1L]]$col_names
       panel_lines <- c(
         .render_md_panel_note_row(meta$panel_spans, col_names),
-        .render_md_header_bands(meta$headers, col_names),
-        .render_md_col_labels_row(meta$col_labels_ast, col_names),
+        .render_md_header_bands(meta$headers, col_names, cs),
+        .render_md_col_labels_row(meta$col_labels_ast, col_names, cs),
         .render_md_alignment_row(
           meta$col_names,
           col_names,
@@ -480,7 +503,7 @@ backend_md <- function(grid, file) {
 # `{page}` and `{npages}` tokens substitute statically to 1 and
 # total_pages respectively for screen-reading sanity. Returns
 # character(0) when the band has no populated rows.
-.render_md_chrome_band <- function(band, total_pages) {
+.render_md_chrome_band <- function(band, total_pages, cs, surface) {
   if (!.page_band_is_populated(band)) {
     return(character())
   }
@@ -489,8 +512,14 @@ backend_md <- function(grid, file) {
   for (i in seq_len(n_rows)) {
     row <- .page_band_row(band, i)
     slots <- vapply(
-      list(row$left, row$center, row$right),
-      function(ast) .render_md_chrome_slot(ast, total_pages),
+      c("left", "center", "right"),
+      function(slot) {
+        .md_emphasize(
+          .render_md_chrome_slot(row[[slot]], total_pages),
+          .chrome_surface_at_slot(cs, surface, slot = slot),
+          FALSE
+        )
+      },
       character(1L)
     )
     out[[i]] <- paste(slots, collapse = " | ")
@@ -516,16 +545,24 @@ backend_md <- function(grid, file) {
 # Title + footnote blocks
 # ---------------------------------------------------------------------
 
+# A style without its bold setting, for text GFM shows bold anyway.
+.md_plain_weight <- function(node) S7::set_props(node, bold = NA)
+
 # Title block: each title line becomes a level-1 heading. Empty
 # title list returns an empty character vector so the caller can
 # skip the surrounding spacing.
-.render_md_title_block <- function(titles_ast, preserve = TRUE) {
+.render_md_title_block <- function(titles_ast, preserve = TRUE, cs = NULL) {
   if (length(titles_ast) == 0L) {
     return(character())
   }
+  node <- .chrome_surface_at(cs, "title")
   vapply(
     titles_ast,
-    function(ast) paste0("# ", .render_md_inline(ast, preserve = preserve)),
+    function(ast) {
+      # A heading is bold by itself, so a bold mark would add nothing.
+      line <- .render_md_inline(ast, preserve = preserve)
+      paste0("# ", .md_emphasize(line, .md_plain_weight(node), FALSE))
+    },
     character(1L)
   )
 }
@@ -533,13 +570,20 @@ backend_md <- function(grid, file) {
 # Footnote block: each footnote line becomes a regular paragraph
 # separated by a blank line. Empty list returns an empty character
 # vector.
-.render_md_footnote_block <- function(footnotes_ast, preserve = TRUE) {
+.render_md_footnote_block <- function(
+  footnotes_ast,
+  preserve = TRUE,
+  cs = NULL
+) {
   if (length(footnotes_ast) == 0L) {
     return(character())
   }
+  node <- .chrome_surface_at(cs, "footer")
   rendered <- vapply(
     footnotes_ast,
-    function(ast) .render_md_inline(ast, preserve = preserve),
+    function(ast) {
+      .md_emphasize(.render_md_inline(ast, preserve = preserve), node, FALSE)
+    },
     character(1L)
   )
   # Two-element interleave: line, blank, line, blank... drop
@@ -584,18 +628,31 @@ backend_md <- function(grid, file) {
 # spanned column visible on this page; columns not under any band
 # at this depth get an empty cell. Returns a character vector of
 # zero or more lines (zero when no bands exist).
-.render_md_header_bands <- function(headers, col_names_visible) {
+.render_md_header_bands <- function(headers, col_names_visible, cs = NULL) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(character())
   }
   depths <- sort(unique(headers$depth))
   vapply(
-    depths,
-    function(d) {
-      labels <- .band_labels_for_depth(headers, d, col_names_visible)
+    seq_along(depths),
+    function(k) {
+      labels <- .band_labels_for_depth(
+        headers,
+        depths[[k]],
+        col_names_visible
+      )
       cells <- vapply(
-        labels,
-        function(l) if (is.na(l)) "" else .md_escape_cell(l),
+        seq_along(labels),
+        function(j) {
+          if (is.na(labels[[j]])) {
+            return("")
+          }
+          .md_emphasize(
+            .md_escape_cell(labels[[j]]),
+            .md_plain_weight(.header_node(cs, col_names_visible[[j]], k)),
+            FALSE
+          )
+        },
         character(1L)
       )
       .md_pipe_row(cells)
@@ -608,15 +665,21 @@ backend_md <- function(grid, file) {
 # pulled from `col_labels_ast`. Falls back to the column name when
 # the spec did not set a label for that column (engine_format
 # already wrote the name into the AST in that case).
-.render_md_col_labels_row <- function(col_labels_ast, col_names_visible) {
+.render_md_col_labels_row <- function(
+  col_labels_ast,
+  col_names_visible,
+  cs = NULL
+) {
   cells <- vapply(
     col_names_visible,
     function(nm) {
       ast <- col_labels_ast[[nm]]
-      if (is.null(ast)) {
-        return(.md_escape_cell(nm))
+      label <- if (is.null(ast)) {
+        .md_escape_cell(nm)
+      } else {
+        .render_md_inline(ast)
       }
-      .render_md_inline(ast)
+      .md_emphasize(label, .md_plain_weight(.header_node(cs, nm)), FALSE)
     },
     character(1L)
   )
@@ -683,20 +746,34 @@ backend_md <- function(grid, file) {
 # engine_decimal `cells_text` slice; we route it through
 # `.md_escape_cell()` so embedded `|` and newlines do not break
 # the pipe-table parser.
-# Wrap GFM emphasis around `text` from a host `style_node`: NA bold ==
-# bold (default), `isFALSE` == off; italic adds `*`. `**bold**`,
-# `*italic*`, `***both***`, or plain text.
-.md_emphasize <- function(text, node) {
-  is_bold <- !(is_style_node(node) && isFALSE(node@bold))
-  is_italic <- is_style_node(node) && isTRUE(node@italic)
-  out <- text
-  if (is_italic) {
-    out <- paste0("*", out, "*")
+# Wrap `text` in the GFM marks its style asks for: `**bold**`, `*italic*`,
+# `~~strike~~`. Outer blanks (decimal padding too) stay outside the marks,
+# since a mark next to a blank prints as a literal asterisk.
+.md_emphasize <- function(text, node, bold_default = TRUE) {
+  if (is.na(text)) {
+    return(text)
   }
-  if (is_bold) {
-    out <- paste0("**", out, "**")
+  styled <- is_style_node(node)
+  bold <- if (styled) node@bold else NA
+  marks <- c(
+    if (styled && isTRUE(node@strike)) "~~",
+    if (styled && isTRUE(node@italic)) "*",
+    if (isTRUE(bold) || (bold_default && is.na(bold))) "**"
+  )
+  if (length(marks) == 0L) {
+    return(text)
   }
-  out
+  blank <- "(?:\\s|\u00a0|&nbsp;)*"
+  parts <- regmatches(
+    text,
+    regexec(sprintf("^(%s)(.*?)(%s)$", blank, blank), text, perl = TRUE)
+  )[[1L]]
+  if (length(parts) == 0L || !nzchar(parts[[3L]])) {
+    return(text)
+  }
+  open <- paste(rev(marks), collapse = "")
+  close <- paste(marks, collapse = "")
+  paste0(parts[[2L]], open, parts[[3L]], close, parts[[4L]])
 }
 
 # Markdown (GFM) cannot represent colour, background, or font on a
@@ -816,7 +893,15 @@ backend_md <- function(grid, file) {
         )
         return(.md_pipe_row(c(first_cell, rep("&nbsp;", ncols - 1L))))
       }
-      .md_pipe_row(markup[i, ])
+      cells <- markup[i, ]
+      if (.is_style_grid(cells_style)) {
+        cells <- vapply(
+          seq_len(ncols),
+          \(j) .md_emphasize(cells[[j]], cells_style[[i, j]], FALSE),
+          character(1L)
+        )
+      }
+      .md_pipe_row(cells)
     },
     character(1L)
   )

@@ -1443,7 +1443,8 @@ test_that("preset(padding=list(header=...)) emits header cell padding (#thread-C
   rtf <- paste(readLines(out, warn = FALSE), collapse = "\n")
   # 6pt -> 120 twips, with the mandatory `\clpadfX3` unit flag on the
   # band + column-label cells.
-  expect_match(rtf, "\\clpadt120\\clpadft3", fixed = TRUE)
+  # Word reads `l` as the top margin and `t` as the left one.
+  expect_match(rtf, "\\clpadl120\\clpadfl3", fixed = TRUE)
   expect_match(rtf, "\\clpadb120\\clpadfb3", fixed = TRUE)
 })
 

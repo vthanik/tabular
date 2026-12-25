@@ -18,6 +18,8 @@
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
 
+* `style()` borders on single body and header cells are now drawn in LaTeX and LaTeX-built PDF tables.
+
 * `style()` backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole cell, blank rows included, not only the space behind the text.
 
 * `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
@@ -37,6 +39,14 @@
 * `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
+
+* `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
+
+* `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style()` padding on a header cell now widens its column when the label would no longer fit.
+
+* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `halign` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
 
 * `style(.at = cells_headers(j =, level =, labels =))` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
 

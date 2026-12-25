@@ -86,7 +86,7 @@ test_that("integration spec composes through all Phase 6 surfaces (RTF)", {
   expect_false(grepl("helper_sort", txt, fixed = TRUE))
   expect_true(grepl("Inter", txt, fixed = TRUE))
   expect_true(grepl(
-    "{\\colortbl;\\red33\\green37\\blue41;}",
+    "{\\colortbl;\\red33\\green37\\blue41;",
     txt,
     fixed = TRUE
   ))

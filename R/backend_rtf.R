@@ -88,7 +88,21 @@ backend_rtf <- function(grid, file) {
   # entry instead of pointing at the silently-truncated single-slot
   # tables the static helpers emitted.
   spans <- .grid_inline_nodes(pages, meta)
-  colors <- .rtf_collect_colors(pages, cs, preset, spans)
+  colors <- .rtf_collect_colors(
+    pages,
+    cs,
+    preset,
+    spans,
+    rules = c(
+      cs$borders[c(
+        setdiff(names(cs$borders), "header_between"),
+        if (NROW(meta$headers) > 0L) "header_between"
+      )],
+      meta$body_borders
+    )
+  )
+  cs$borders <- .rtf_color_rules(cs$borders, colors)
+  meta$body_borders <- .rtf_color_rules(meta$body_borders, colors)
   fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
 
   preamble <- c(
@@ -219,7 +233,21 @@ backend_rtf <- function(grid, file) {
   preset <- .rtf_resolve_preset(meta$preset)
   cs <- meta$chrome_style %||% chrome_style()
   spans <- .grid_inline_nodes(pages, meta)
-  colors <- .rtf_collect_colors(pages, cs, preset, spans)
+  colors <- .rtf_collect_colors(
+    pages,
+    cs,
+    preset,
+    spans,
+    rules = c(
+      cs$borders[c(
+        setdiff(names(cs$borders), "header_between"),
+        if (NROW(meta$headers) > 0L) "header_between"
+      )],
+      meta$body_borders
+    )
+  )
+  cs$borders <- .rtf_color_rules(cs$borders, colors)
+  meta$body_borders <- .rtf_color_rules(meta$body_borders, colors)
   fonts <- .rtf_collect_fonts(pages, cs, preset, spans)
 
   preamble <- c(
@@ -863,7 +891,21 @@ backend_rtf <- function(grid, file) {
       inner,
       bold_close
     )
-    rows[[i]] <- .rtf_merged_row(first_body, cellx, preset, trhdr = TRUE)
+    edges <- c(if (i == 1L) "top", if (i == n) "bottom", "left", "right")
+    edges <- Filter(\(s) !is.null(.effective_border(s, surface_node)), edges)
+    rows[[i]] <- .rtf_merged_row(
+      first_body,
+      cellx,
+      preset,
+      trhdr = TRUE,
+      prelude = paste0(
+        c(
+          vapply(edges, .rtf_border_seg, "", surface_node, colors = colors),
+          .rtf_cell_shading(surface_node, colors)
+        ),
+        collapse = ""
+      )
+    )
   }
   unlist(rows, use.names = FALSE)
 }
@@ -1278,6 +1320,7 @@ backend_rtf <- function(grid, file) {
         "\\pard\\plain",
         .rtf_body_fs(preset),
         align_tok,
+        .rtf_cell_shading(surface_node, colors, "cbpat"),
         surface_props,
         " ",
         bold_open,
@@ -1341,6 +1384,7 @@ backend_rtf <- function(grid, file) {
       paste0(
         "\\pard\\plain",
         align_tok,
+        .rtf_cell_shading(surface_node, colors, "cbpat"),
         sprintf("\\fs%d ", fs_half),
         surface_props_no_fs,
         .render_rtf_inline(footnotes_ast[[i]], ws_preserve, colors, fonts),
@@ -1374,20 +1418,7 @@ backend_rtf <- function(grid, file) {
   ) {
     return(character())
   }
-  style_tok <- switch(
-    triple$style,
-    solid = "\\brdrs",
-    dashed = "\\brdrdash",
-    dotted = "\\brdrdot",
-    double = "\\brdrdb",
-    dashdot = "\\brdrdashd",
-    "\\brdrs"
-  )
-  twips <- max(
-    1L,
-    as.integer(round((triple$width %||% .tabular_rule_width) * 20))
-  )
-  top_token <- paste0("\\clbrdrt", style_tok, sprintf("\\brdrw%d", twips))
+  top_token <- .rtf_border_token("top", triple)
   .rtf_merged_row("", cellx, preset, prelude = top_token)
 }
 
@@ -1403,50 +1434,12 @@ backend_rtf <- function(grid, file) {
   fonts = NULL,
   skip = character()
 ) {
-  if (!is_style_node(node)) {
+  tokens <- .rtf_text_tokens(node, colors, fonts)
+  tokens <- tokens[!names(tokens) %in% skip]
+  if (length(tokens) == 0L) {
     return("")
   }
-  parts <- character()
-  if (isTRUE(node@bold) && !("bold" %in% skip)) {
-    parts <- c(parts, "\\b")
-  }
-  if (isTRUE(node@italic) && !("italic" %in% skip)) {
-    parts <- c(parts, "\\i")
-  }
-  if (isTRUE(node@underline) && !("underline" %in% skip)) {
-    parts <- c(parts, "\\ul")
-  }
-  fs <- node@font_size
-  if (
-    length(fs) == 1L &&
-      !is.na(fs) &&
-      is.numeric(fs) &&
-      !("font_size" %in% skip)
-  ) {
-    parts <- c(parts, sprintf("\\fs%d", as.integer(round(fs * 2))))
-  }
-  if (!is.null(colors) && !("color" %in% skip)) {
-    color <- node@color
-    if (length(color) == 1L && !is.na(color) && nzchar(color)) {
-      idx <- colors$lookup(color)
-      if (!is.na(idx)) {
-        parts <- c(parts, sprintf("\\cf%d", as.integer(idx)))
-      }
-    }
-  }
-  if (!is.null(fonts) && !("font_family" %in% skip)) {
-    ff <- node@font_family
-    if (length(ff) == 1L && !is.na(ff) && nzchar(ff)) {
-      idx <- fonts$lookup(ff)
-      if (!is.na(idx) && idx > 0L) {
-        parts <- c(parts, sprintf("\\f%d", as.integer(idx)))
-      }
-    }
-  }
-  if (length(parts) == 0L) {
-    return("")
-  }
-  paste0(" ", paste(parts, collapse = ""), " ")
+  paste0(" ", paste(tokens, collapse = ""), " ")
 }
 
 # ---------------------------------------------------------------------
@@ -1501,6 +1494,7 @@ backend_rtf <- function(grid, file) {
     .rtf_border_seg("left", NULL, "none"),
     .rtf_border_seg("right", NULL, "none"),
     shading,
+    .rtf_cell_padding(surface_node),
     valign_tok
   )
   bold_open <- if (
@@ -1627,40 +1621,7 @@ backend_rtf <- function(grid, file) {
 # map onto cell sides via the caller's choice (e.g. "header_top"
 # maps to the cell's top side).
 .rtf_chrome_border_seg <- function(cs, region, side, backend_default) {
-  .rtf_border_seg_from_triple(
-    .chrome_border_at(cs, region),
-    side,
-    backend_default
-  )
-}
-
-# Build a `\clbrdr<side>...` cell-border fragment from a resolved
-# (style, width, color) triple. NULL falls back to the backend default
-# (solid -> the 0.5pt rule; otherwise `\brdrnone`); an explicit "none"
-# clears the edge.
-.rtf_border_seg_from_triple <- function(triple, side, backend_default) {
-  letter <- substr(side, 1L, 1L)
-  prefix <- paste0("\\clbrdr", letter)
-  if (is.null(triple)) {
-    if (identical(backend_default, "solid")) {
-      return(paste0(prefix, "\\brdrs\\brdrw10"))
-    }
-    return(paste0(prefix, "\\brdrnone"))
-  }
-  if (identical(triple$style, "none")) {
-    return(paste0(prefix, "\\brdrnone"))
-  }
-  style_tok <- switch(
-    triple$style,
-    solid = "\\brdrs",
-    dashed = "\\brdrdash",
-    dotted = "\\brdrdot",
-    double = "\\brdrdb",
-    dashdot = "\\brdrdashd",
-    "\\brdrs"
-  )
-  twips <- max(1L, as.integer(round(as.numeric(triple$width) * 20)))
-  paste0(prefix, style_tok, sprintf("\\brdrw%d", twips))
+  .rtf_border_token(side, .chrome_border_at(cs, region), backend_default)
 }
 
 # Effective RTF top-border fragment for the topmost header row: the
@@ -1670,7 +1631,7 @@ backend_rtf <- function(grid, file) {
 .rtf_header_top_seg <- function(cs, body_borders) {
   ot <- if (is.list(body_borders)) body_borders[["outer_top"]] else NULL
   if (!is.null(ot)) {
-    return(.rtf_border_seg_from_triple(ot, "top", "solid"))
+    return(.rtf_border_token("top", ot, "solid"))
   }
   .rtf_chrome_border_seg(cs, "header_top", "top", "solid")
 }
@@ -1719,7 +1680,7 @@ backend_rtf <- function(grid, file) {
     return(character())
   }
   top_tok <- .rtf_header_top_seg(cs, body_borders)
-  bot_tok <- .rtf_chrome_border_seg(cs, "header_bottom", "bottom", "solid")
+  bot_tok <- .rtf_chrome_border_seg(cs, "header_between", "bottom", "solid")
 
   cell_defs <- character(ncol)
   cell_bodies <- character(ncol)
@@ -2056,7 +2017,8 @@ backend_rtf <- function(grid, file) {
           .rtf_body_fs(preset),
           keepn_tok,
           header_li_tok,
-          "\\ql ",
+          .rtf_align_token(.surface_halign(host_node, "left")),
+          " ",
           host_props,
           bold_open,
           if (!is.na(host_idx)) markup[[r, host_idx]],
@@ -2066,7 +2028,18 @@ backend_rtf <- function(grid, file) {
         preset,
         trhdr = FALSE,
         keep = keep_row,
-        prelude = paste0(blank_prelude, header_shading),
+        prelude = paste0(
+          vapply(
+            c("top", "bottom", "left", "right"),
+            .rtf_border_seg,
+            "",
+            host_node,
+            colors = colors
+          ) |>
+            paste(collapse = ""),
+          header_shading,
+          .rtf_cell_padding(host_node)
+        ),
         trgaph = trgaph,
         body_borders = body_borders
       )
@@ -2193,59 +2166,45 @@ backend_rtf <- function(grid, file) {
 # paragraph state, so each cell starts fresh and only the
 # explicitly-set properties land.
 .rtf_cell_text_props <- function(style, colors = NULL, fonts = NULL) {
+  tokens <- .rtf_text_tokens(style, colors, fonts)
+  if (length(tokens) == 0L) "" else paste0(tokens, " ", collapse = "")
+}
+
+# Run tokens for the text properties a style sets, named by property.
+.rtf_text_tokens <- function(style, colors = NULL, fonts = NULL) {
   if (!is_style_node(style)) {
-    return("")
+    return(character())
   }
-  parts <- character()
-  if (isTRUE(style@bold)) {
-    parts <- c(parts, "\\b ")
+  # `fmt` filled with a table index, or nothing when there is no entry.
+  indexed <- function(table, value, fmt) {
+    idx <- if (is.null(table)) NA_integer_ else table$lookup(value)
+    if (!is.na(idx)) gsub("#", idx, fmt, fixed = TRUE)
   }
-  if (isTRUE(style@italic)) {
-    parts <- c(parts, "\\i ")
-  }
-  if (isTRUE(style@underline)) {
-    parts <- c(parts, "\\ul ")
-  }
-  if (isTRUE(style@strike)) {
-    parts <- c(parts, "\\strike ")
-  }
-  fs <- style@font_size
-  if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
-    parts <- c(parts, sprintf("\\fs%d ", as.integer(round(fs * 2))))
-  }
-  if (!is.null(colors)) {
-    color <- style@color
-    if (length(color) == 1L && !is.na(color) && nzchar(color)) {
-      idx <- colors$lookup(color)
-      if (!is.na(idx)) {
-        parts <- c(parts, sprintf("\\cf%d ", as.integer(idx)))
-      }
-    }
-    idx <- colors$lookup(style@highlight)
-    if (!is.na(idx)) {
-      # Word reads the shading pair, older readers `\\cb`.
-      parts <- c(
-        parts,
-        sprintf("\\chshdng0\\chcbpat%d\\cb%d ", idx, idx)
-      )
-    }
-  }
-  if (!is.null(fonts)) {
-    ff <- style@font_family
-    if (length(ff) == 1L && !is.na(ff) && nzchar(ff)) {
-      idx <- fonts$lookup(ff)
-      if (!is.na(idx) && idx > 0L) {
-        parts <- c(parts, sprintf("\\f%d ", as.integer(idx)))
-      }
-    }
-  }
-  paste0(parts, collapse = "")
+  font <- indexed(fonts, style@font_family, "\\f#")
+  c(
+    bold = if (isTRUE(style@bold)) "\\b",
+    italic = if (isTRUE(style@italic)) "\\i",
+    underline = if (isTRUE(style@underline)) "\\ul",
+    strike = if (isTRUE(style@strike)) "\\strike",
+    font_size = if (!is.na(style@font_size)) {
+      sprintf("\\fs%d", as.integer(round(style@font_size * 2)))
+    },
+    color = indexed(colors, style@color, "\\cf#"),
+    # Word reads the shading pair, older readers `\cb`.
+    highlight = indexed(
+      colors,
+      style@highlight,
+      "\\chshdng0\\chcbpat#\\cb#"
+    ),
+    font_family = if (!identical(font, "\\f0")) font
+  )
 }
 
 # Cell-level background shading token (`\clcbpat<idx>` on the
 # cellx prelude). Empty when no background is set or the color
 # isn't in the colortbl. Backends emit this BEFORE `\cellx<pos>`.
-.rtf_cell_shading <- function(style, colors) {
+# `word = "cbpat"` shades a paragraph instead.
+.rtf_cell_shading <- function(style, colors, word = "clcbpat") {
   if (!is_style_node(style) || is.null(colors)) {
     return("")
   }
@@ -2257,7 +2216,7 @@ backend_rtf <- function(grid, file) {
   if (is.na(idx)) {
     return("")
   }
-  sprintf("\\clcbpat%d", as.integer(idx))
+  sprintf("\\%s%d", word, as.integer(idx))
 }
 
 # Per-side RTF cell padding from a chrome surface style_node (the header
@@ -2266,11 +2225,13 @@ backend_rtf <- function(grid, file) {
 # flag (3 = twips) is mandatory; 1pt = 20 twips. Only explicitly-set
 # sides emit, so unset sides keep the row's `\trgaph` default. Lets
 # `preset(padding = list(header = c(top = , bottom = )))` reach RTF.
+# Against the RTF specification, Word reads `\clpadl` as the TOP margin
+# and `\clpadt` as the LEFT one (LibreOffice swaps them on import too).
 .rtf_cell_padding <- function(style = NULL) {
   if (!is_style_node(style)) {
     return("")
   }
-  tags <- c(top = "t", right = "r", bottom = "b", left = "l")
+  tags <- c(top = "l", right = "r", bottom = "b", left = "t")
   out <- character()
   for (side in c("top", "right", "bottom", "left")) {
     pad <- S7::prop(style, paste0("padding_", side))
@@ -2363,6 +2324,12 @@ backend_rtf <- function(grid, file) {
     # \brdrnone unconditionally.
     return(paste0(prefix, "\\brdrnone"))
   }
+  paste0(prefix, .rtf_line(brd, colors))
+}
+
+# Style, width and colour tokens of one line. A chrome or frame rule
+# carries its colour token already, see `.rtf_color_rules()`.
+.rtf_line <- function(brd, colors = NULL) {
   style_tok <- switch(
     brd$style,
     solid = "\\brdrs",
@@ -2372,13 +2339,26 @@ backend_rtf <- function(grid, file) {
     dashdot = "\\brdrdashd",
     "\\brdrs"
   )
-  twips <- max(1L, as.integer(round(brd$width * 20)))
+  twips <- max(
+    1L,
+    as.integer(round((brd$width %||% .tabular_rule_width) * 20))
+  )
   paste0(
-    prefix,
     style_tok,
     sprintf("\\brdrw%d", twips),
-    .rtf_brdrcf(brd$color, colors)
+    brd$rtf_color %||% .rtf_brdrcf(brd$color, colors)
   )
+}
+
+# Look up the colour of every chrome and frame rule once, so the row
+# builders need no colour table for them.
+.rtf_color_rules <- function(rules, colors) {
+  lapply(rules, function(brd) {
+    if (is.list(brd)) {
+      brd$rtf_color <- .rtf_brdrcf(brd$color, colors)
+    }
+    brd
+  })
 }
 
 # `\brdrcf<n>` colour token for a border, or "" when the colour is unset,
@@ -2415,18 +2395,7 @@ backend_rtf <- function(grid, file) {
   if (is.null(triple) || identical(triple$style, "none")) {
     return("")
   }
-  letter <- substr(side, 1L, 1L)
-  style_tok <- switch(
-    triple$style,
-    solid = "\\brdrs",
-    dashed = "\\brdrdash",
-    dotted = "\\brdrdot",
-    double = "\\brdrdb",
-    dashdot = "\\brdrdashd",
-    "\\brdrs"
-  )
-  twips <- max(1L, as.integer(round(as.numeric(triple$width) * 20)))
-  paste0("\\trbrdr", letter, style_tok, sprintf("\\brdrw%d", twips))
+  paste0("\\trbrdr", substr(side, 1L, 1L), .rtf_line(triple))
 }
 
 # Both outer LEFT / RIGHT row-border tokens for a table-proper `\trowd`,
@@ -2893,7 +2862,17 @@ backend_rtf <- function(grid, file) {
 # "#RRGGBB" hex codes plus a `lookup(hex) -> integer` closure that
 # resolves a hex string to its 1-indexed slot in `\colortbl`. Slot
 # 0 is the RTF "auto" sentinel and is reserved.
-.rtf_collect_colors <- function(pages, cs, preset, spans = list()) {
+.rtf_custom_ink <- function(colors) {
+  colors[!is.na(colors) & !colors %in% c(.tabular_ink, "ink", "currentColor")]
+}
+
+.rtf_collect_colors <- function(
+  pages,
+  cs,
+  preset,
+  spans = list(),
+  rules = list()
+) {
   # One vector per page, unlisted + deduplicated once at the end (the
   # per-cell `c(buf, ...)` accumulation was quadratic on large tables).
   grids <- c(lapply(pages, `[[`, "cells_style"), list(cs$header))
@@ -2917,13 +2896,7 @@ backend_rtf <- function(grid, file) {
           sn@border_left_color,
           sn@border_right_color
         )
-        border_cols <- border_cols[
-          !is.na(border_cols) &
-            border_cols != .tabular_ink &
-            border_cols != "ink" &
-            border_cols != "currentColor"
-        ]
-        c(sn@color, sn@background, sn@highlight, border_cols)
+        c(sn@color, sn@background, sn@highlight, .rtf_custom_ink(border_cols))
       }
     ))
   })
@@ -2940,6 +2913,10 @@ backend_rtf <- function(grid, file) {
   buf[[length(buf) + 1L]] <- .rtf_valid_props(
     lapply(spans, \(node) c(node@color, node@highlight))
   )
+  buf[[length(buf) + 1L]] <- .rtf_valid_props(lapply(
+    rules,
+    \(brd) if (is.list(brd)) .rtf_custom_ink(brd$color)
+  ))
   values <- unique(unlist(buf, use.names = FALSE))
   lookup <- function(hex) {
     if (

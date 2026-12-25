@@ -87,7 +87,7 @@ backend_latex <- function(grid, file) {
     pagehead_ast = meta$pagehead_ast,
     pagefoot_ast = meta$pagefoot_ast,
     border_color_defs = c(
-      .latex_border_color_definitions(meta),
+      .latex_border_color_definitions(meta, .latex_cell_nodes(grid)),
       .latex_fill_definitions(grid)
     ),
     cs = meta$chrome_style %||% chrome_style()
@@ -758,9 +758,18 @@ backend_latex <- function(grid, file) {
   # (`.separator_gap_convertible()`), where the blank row is part of
   # the ruled grid.
   gap_before <- integer(0)
+  own_rules <- function(src, first_row = 1L) {
+    .latex_cell_rules(
+      src$cells_style,
+      col_names_vis,
+      first_row,
+      shared = meta$body_borders
+    )
+  }
   if (
     !isTRUE(page$is_empty_page) &&
-      .separator_gap_convertible(meta$body_borders)
+      .separator_gap_convertible(meta$body_borders) &&
+      length(own_rules(src)) == 0L
   ) {
     sep <- .drop_blank_separators(src)
     src <- sep$src
@@ -815,12 +824,29 @@ backend_latex <- function(grid, file) {
     character()
   }
   head_offset <- length(banner_block)
+  banner_at <- match(banner_row, banner_block)
+  banner_rules <- c(
+    .latex_border_spec(.chrome_border_at(cs, "subgroup_top")),
+    .latex_border_spec(.chrome_border_at(cs, "subgroup_bottom"))
+  )
+  banner_rules <- if (length(banner_at) > 0L) {
+    sprintf(
+      "hline{%d}={1-%d}{%s}",
+      (banner_at + 0:1)[nzchar(banner_rules)],
+      length(col_names_vis),
+      banner_rules[nzchar(banner_rules)]
+    )
+  }
 
+  table_pad <- if (is_preset_spec(meta$preset)) {
+    .resolve_cell_padding_lr(src$cells_style, meta$preset)
+  }
   bands <- .render_latex_header_bands(
     page_headers,
     col_names_vis,
     cs,
-    offset = head_offset
+    offset = head_offset,
+    table_pad = table_pad
   )
   band_rows <- bands$rows
   label_row <- .render_latex_col_labels_row(
@@ -828,7 +854,8 @@ backend_latex <- function(grid, file) {
     col_names_vis,
     cols,
     cs,
-    preset = meta$preset
+    preset = meta$preset,
+    table_pad = table_pad
   )
   rowhead <- head_offset + length(band_rows) + 1L
 
@@ -917,9 +944,18 @@ backend_latex <- function(grid, file) {
       .latex_cellsep_inner(src$cells_style, meta$preset),
       sprintf("rows={%s}", paste(rows_inner, collapse = ", ")),
       header_rule_dirs,
+      banner_rules,
       border_directives,
       gap_dirs,
-      bands$band_hlines
+      bands$band_hlines,
+      # `leftpos` / `rightpos` undo the trim a spanner rule left behind.
+      .latex_cell_rules(
+        cs$header,
+        col_names_vis,
+        head_offset + 1L,
+        extra = ", leftpos=1, rightpos=1"
+      ),
+      if (!isTRUE(page$is_empty_page)) own_rules(src, rowhead + 1L)
     ),
     collapse = ", "
   )
@@ -979,16 +1015,7 @@ backend_latex <- function(grid, file) {
 # numbering counts from the table's top row, so the body's first
 # row is at index `rowhead + 1`.
 #
-# KNOWN LIMITATION: per-cell `style(border_*, .at = cells_body())`
-# borders on a SINGLE body cell are not rendered by the LaTeX backend
-# (they are honored by HTML / RTF / DOCX). tabularray draws per-cell
-# borders only through row/col-indexed `hline{r}={c}` / `vline{c}={r}`
-# directives, which cannot be derived from `cells_style[r,c]@border_*`
-# without colliding with the structural `outer` / `rows` / `cols`
-# stamps that share the same per-cell scalars (they would double-draw).
-# Structural body borders (the full frame, row rules, column rules) DO
-# render via the manifest below. The same indexing limit defers the
-# `cells_subgroup_labels()` banner rule on the LaTeX backend.
+# A single cell's own borders come from `.latex_cell_rules()`.
 .latex_border_directives <- function(
   body_borders,
   rowhead,
@@ -1045,6 +1072,81 @@ backend_latex <- function(grid, file) {
     }
   }
   out
+}
+
+# Rules that single cells draw for themselves, as `hline{i}={cols}{spec}`
+# and `vline{j}={rows}{spec}`. tabularray keeps the last rule given for a
+# segment, so these replace the table's own rule there and must follow it.
+# `shared` holds the specs the engine stamps on every cell of a side
+# (`rows` on top, `outer_bottom` on the bottom, `cols` on the left); a cell
+# showing one of those has no rule of its own. `first_row` is the table row
+# of the grid's first row; `extra` adds keys to the horizontal rules.
+.latex_cell_rules <- function(
+  cells_style,
+  cols,
+  first_row,
+  shared = NULL,
+  extra = NULL
+) {
+  if (!.is_style_grid(cells_style) || nrow(cells_style) == 0L) {
+    return(character())
+  }
+  table <- c(
+    top = .latex_border_spec(shared$rows),
+    bottom = .latex_border_spec(shared$outer_bottom),
+    left = .latex_border_spec(shared$cols),
+    right = ""
+  )
+  nodes <- attr(cells_style, "nodes")
+  ids <- unclass(cells_style)[, cols, drop = FALSE]
+  used <- unique(as.vector(ids))
+  out <- character()
+  for (side in names(table)) {
+    spec <- rep("", length(nodes))
+    spec[used] <- vapply(
+      nodes[used],
+      function(node) {
+        own <- .effective_border(side, node)
+        if (is.null(own)) {
+          return("")
+        }
+        text <- .latex_border_spec(own)
+        # Clearing a side takes a rule of no width, where there is a rule.
+        clears <- is.null(shared) || nzchar(table[[side]])
+        if (!nzchar(text) && clears) "0pt" else text
+      },
+      character(1L)
+    )
+    spec[spec == table[[side]]] <- ""
+    hits <- which(matrix(spec[ids], nrow(ids)) != "", arr.ind = TRUE)
+    if (nrow(hits) == 0L) {
+      next
+    }
+    row <- hits[, 1L] + first_row - 1L
+    col <- hits[, 2L]
+    across <- side %in% c("top", "bottom")
+    line <- if (across) row + (side == "bottom") else col + (side == "right")
+    along <- if (across) col else row
+    key <- paste0(
+      if (across) "hline{" else "vline{",
+      line,
+      "}={%s}{",
+      spec[ids[hits]],
+      if (across) extra,
+      "}"
+    )
+    out <- c(
+      out,
+      vapply(
+        split(along, factor(key, unique(key))),
+        \(at) paste(at, collapse = ","),
+        character(1L)
+      ) |>
+        (\(at) mapply(sprintf, names(at), at, USE.NAMES = FALSE))()
+    )
+  }
+  # Cleared sides first: a neighbour's rule on the same line stays.
+  out[order(!grepl("{0pt", out, fixed = TRUE))]
 }
 
 # Map one resolved border triple to a tabularray border-spec
@@ -1106,14 +1208,20 @@ backend_latex <- function(grid, file) {
 # stores (chrome rules + body-edge manifest), so the preamble can
 # `\definecolor` each. The booktabs baseline always contributes the
 # ink + muted palette, so both are included unconditionally.
-.latex_collect_border_colors <- function(meta) {
+.latex_collect_border_colors <- function(meta, nodes = list()) {
   hexes <- c(
     .latex_hex6(.tabular_ink),
     .latex_hex6(.tabular_muted)
   )
   triples <- c(
     if (is.list(meta$chrome_style)) meta$chrome_style$borders else NULL,
-    if (is.list(meta$body_borders)) meta$body_borders else NULL
+    if (is.list(meta$body_borders)) meta$body_borders else NULL,
+    unlist(
+      lapply(nodes, \(node) {
+        lapply(c("top", "right", "bottom", "left"), .effective_border, node)
+      }),
+      recursive = FALSE
+    )
   )
   for (tr in triples) {
     if (is.list(tr) && !is.null(tr$color)) {
@@ -1127,8 +1235,8 @@ backend_latex <- function(grid, file) {
 }
 
 # Preamble `\definecolor` lines for the collected border colours.
-.latex_border_color_definitions <- function(meta) {
-  hexes <- .latex_collect_border_colors(meta)
+.latex_border_color_definitions <- function(meta, nodes = list()) {
+  hexes <- .latex_collect_border_colors(meta, nodes)
   vapply(
     hexes,
     function(h) sprintf("\\definecolor{tabularrule%s}{HTML}{%s}", h, h),
@@ -1170,6 +1278,11 @@ backend_latex <- function(grid, file) {
     paste0(bold_open, inner, bold_close),
     surface_node
   )
+  padding <- .node_padding(surface_node)
+  body <- .latex_margin_wrap(
+    body,
+    padding[c("left", "right")] - .cell_padding_lr(preset)
+  )
   row <- if (n_cols == 1L) {
     sprintf("\\SetCell{halign=%s} %s \\\\", letter, body)
   } else {
@@ -1179,7 +1292,7 @@ backend_latex <- function(grid, file) {
       " \\\\"
     )
   }
-  row
+  paste0(.latex_row_padding(list(padding)), row)
 }
 
 # Resolve a chrome border region into a tabularray border-spec
@@ -1342,7 +1455,8 @@ backend_latex <- function(grid, file) {
   headers,
   col_names_visible,
   cs = NULL,
-  offset = 0L
+  offset = 0L,
+  table_pad = NULL
 ) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(rows = character(), band_hlines = character()))
@@ -1357,7 +1471,10 @@ backend_latex <- function(grid, file) {
   # "none"`), so the band hline directive is skipped entirely.
   band_spec <- .latex_chrome_hline_spec(cs, "header_between")
   for (k in seq_along(depths)) {
-    band <- .runs_to_band_row(.header_runs(headers, k, col_names_visible, cs))
+    band <- .runs_to_band_row(
+      .header_runs(headers, k, col_names_visible, cs),
+      table_pad
+    )
     rows[[k]] <- band$row
     if (length(band$ranges) > 0L && nzchar(band_spec)) {
       # One hline directive PER spanner range (not comma-joined). The
@@ -1416,7 +1533,7 @@ backend_latex <- function(grid, file) {
 # pages, where `\cmidrule` is no longer a live control sequence (->
 # `! Undefined control sequence` at `\end{longtblr}`). The outer hline
 # directive is pagination-aware and survives the replay.
-.runs_to_band_row <- function(runs) {
+.runs_to_band_row <- function(runs, table_pad = NULL) {
   cells <- character()
   ranges <- list()
   cursor <- 1L
@@ -1438,6 +1555,10 @@ backend_latex <- function(grid, file) {
       # Multi-line spanner labels wrap so the `\\` breaks the line inside
       # the (merged) cell rather than ending the band row.
       lbl <- .latex_linebreak_wrap(lbl, halign = halign, valign = "bottom")
+      lbl <- .latex_margin_wrap(
+        lbl,
+        .node_padding(run$node)[c("left", "right")] - table_pad
+      )
       letter <- .latex_halign_letter(halign)
       if (span == 1L) {
         # A spanner over one column keeps that column's alignment unless
@@ -1472,7 +1593,8 @@ backend_latex <- function(grid, file) {
   col_names_visible,
   cols,
   cs = NULL,
-  preset = NULL
+  preset = NULL,
+  table_pad = NULL
 ) {
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
@@ -1509,6 +1631,10 @@ backend_latex <- function(grid, file) {
         parts <- c(paste0("halign=", .latex_halign_letter(halign)), parts)
       }
       parts <- paste(c(parts, .latex_fill_key(node)), collapse = ",")
+      body <- .latex_margin_wrap(
+        body,
+        .node_padding(node)[c("left", "right")] - table_pad
+      )
       sprintf("\\SetCell{%s} %s", parts, body)
     },
     character(1L)
@@ -1699,20 +1825,33 @@ backend_latex <- function(grid, file) {
           .without_fill(host_node)
         )
         label <- .latex_indent_wrap(label, header_indent_pt)
+        padding <- if (is.na(host_idx)) {
+          .node_padding(style_node())
+        } else {
+          own_padding(i, col_names_vis[[host_idx]])
+        }
+        label <- .latex_margin_wrap(
+          label,
+          padding[c("left", "right")] - table_pad
+        )
+        row_pad <- .latex_row_padding(list(padding))
         fill <- .latex_fill_key(host_node)
+        letter <- .latex_halign_letter(.surface_halign(host_node, "left"))
         terminator <- row_term(i)
         if (ncol_data == 1L) {
           return(paste0(
-            .latex_setcell(c("halign=l", fill)),
+            row_pad,
+            .latex_setcell(c(paste0("halign=", letter), fill)),
             label,
             terminator
           ))
         }
         return(paste0(
+          row_pad,
           sprintf(
             "\\SetCell[c=%d]{%s} ",
             ncol_data,
-            paste(c("l", fill), collapse = ",")
+            paste(c(letter, fill), collapse = ",")
           ),
           label,
           paste(rep(" &", ncol_data - 1L), collapse = ""),
@@ -2003,20 +2142,22 @@ backend_latex <- function(grid, file) {
   S7::set_props(style, background = NA_character_)
 }
 
-# Preamble `\definecolor` lines for every cell fill in the grid.
-.latex_fill_definitions <- function(grid) {
+# Every distinct style of a body or header cell in the grid.
+.latex_cell_nodes <- function(grid) {
   grids <- c(
     lapply(grid@pages, `[[`, "cells_style"),
     list(grid@metadata$chrome_style$header)
   )
-  nodes <- unlist(
-    lapply(grids, \(g) {
-      if (.is_style_grid(g)) attr(g, "nodes") else as.list(g)
-    }),
-    recursive = FALSE
-  )
+  nodes <- lapply(grids, \(g) {
+    if (.is_style_grid(g)) attr(g, "nodes") else as.list(g)
+  })
+  unique(Filter(is_style_node, unlist(nodes, recursive = FALSE)))
+}
+
+# Preamble `\definecolor` lines for every cell fill in the grid.
+.latex_fill_definitions <- function(grid) {
   fills <- vapply(
-    Filter(is_style_node, nodes),
+    .latex_cell_nodes(grid),
     \(node) node@background,
     character(1L)
   )

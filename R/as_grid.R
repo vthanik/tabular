@@ -578,7 +578,8 @@ as_grid <- function(.spec) {
     cells_text = cells_text,
     col_labels_ast = fmt$col_labels_ast,
     cols_override = spec_cols_post,
-    cells_style = style_mat
+    cells_style = style_mat,
+    chrome = chrome_style_mat
   )
 
   # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit

@@ -200,9 +200,12 @@ emit_text <- function(spec, ext) {
   if (ext == "docx") {
     dir <- withr::local_tempdir()
     utils::unzip(f, exdir = dir)
-    f <- file.path(dir, "word", "document.xml")
+    # The page bands live in parts of their own.
+    parts <- "^(document|header\\d*|footer\\d*)[.]xml$"
+    f <- list.files(file.path(dir, "word"), parts, full.names = TRUE)
   }
-  paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  lines <- lapply(f, readLines, warn = FALSE, encoding = "UTF-8")
+  paste(unlist(lines), collapse = "\n")
 }
 # Fill of every header cell, "" where unset: rows of bands, then labels.
 header_fills <- function(spec) {
@@ -351,7 +354,7 @@ test_that("padding one cell leaves its neighbours alone in every writer", {
   # 21pt, or what it adds to the table's own 5.4pt in LaTeX.
   marks <- c(
     html = "padding-left: 21pt",
-    rtf = "\\clpadl420",
+    rtf = "\\clpadt420",
     tex = "\\advance\\leftskip by 15.6pt",
     typ = "left: 21pt",
     docx = 'w:w="420"'
@@ -391,4 +394,295 @@ test_that("a LaTeX fill covers the cell, a blank row and a group row", {
     fixed = TRUE
   )
   expect_no_match(tex, "\\colorbox", fixed = TRUE)
+})
+
+# ---- Rules of single cells in LaTeX -------------------------------------
+
+test_that("LaTeX draws the borders of a single cell", {
+  own <- brdr(width = 1.5, color = "#ABCDEF")
+  spec <- header_spec() |>
+    style(border_left = own, .at = cells_headers(j = "c", level = -1)) |>
+    style(border_bottom = own, .at = cells_headers(labels = "Active")) |>
+    style(
+      border_top = own,
+      border_right = own,
+      .at = cells_body(i = 2, j = c("a", "b"))
+    )
+  tex <- emit_text(spec, "tex")
+  rule <- "{1.5pt, solid, fg=tabularruleABCDEF"
+  expect_match(tex, "\\definecolor{tabularruleABCDEF}", fixed = TRUE)
+  # Rows: 1 spanner, 2 labels, 3-4 body. Columns: stat, a, b, c.
+  expect_match(tex, paste0("vline{4}={2}", rule, "}"), fixed = TRUE)
+  expect_match(
+    tex,
+    paste0("hline{2}={2,3}", rule, ", leftpos=1"),
+    fixed = TRUE
+  )
+  expect_match(tex, paste0("hline{4}={2,3}", rule, "}"), fixed = TRUE)
+  expect_match(tex, paste0("vline{3}={4}", rule, "}"), fixed = TRUE)
+  expect_match(tex, paste0("vline{4}={4}", rule, "}"), fixed = TRUE)
+})
+
+test_that("LaTeX repeats no table rule as a cell rule, and clears one", {
+  rules <- function(spec) {
+    tex <- emit_text(spec, "tex")
+    regmatches(tex, gregexpr("[hv]line\\{\\d+\\}=\\{\\d+(,\\d+)*\\}", tex))[[
+      1
+    ]]
+  }
+  grid <- preset(header_spec(), rules = "grid")
+  expect_identical(rules(grid), character())
+  none <- style(grid, border_right = "none", .at = cells_body(i = 1, j = "a"))
+  expect_identical(rules(none), character())
+  expect_match(
+    emit_text(
+      style(
+        header_spec(),
+        border_bottom = "none",
+        .at = cells_headers(j = "c", level = -1)
+      ),
+      "tex"
+    ),
+    "hline{3}={4}{0pt",
+    fixed = TRUE
+  )
+})
+
+test_that("a ruled cell beside a blank row keeps that row", {
+  df <- tibble::tribble(
+    ~grp , ~a  ,
+    "G1" , "1" ,
+    "G2" , "2"
+  )
+  spec <- tabular(df) |> group_rows(by = "grp")
+  gap <- "pt, solid, white}"
+  expect_match(emit_text(spec, "tex"), gap, fixed = TRUE)
+  ruled <- style(spec, border_top = brdr(), .at = cells_body(i = 2, j = "a"))
+  expect_no_match(emit_text(ruled, "tex"), gap, fixed = TRUE)
+})
+
+test_that("RTF rules keep the colour and the setting they were given", {
+  own <- function(hex) brdr(width = 1.5, color = hex)
+  spec <- header_spec() |>
+    preset(
+      rules = list(
+        toprule = own("#110000"),
+        spanrule = own("#220000"),
+        midrule = own("#330000"),
+        footnoterule = own("#440000")
+      )
+    ) |>
+    style(border_left = own("#550000"), .at = cells_table(side = "outer")) |>
+    footnote("Note")
+  rtf <- emit_text(spec, "rtf")
+  table <- regmatches(rtf, regexpr("colortbl[^}]*", rtf))
+  reds <- regmatches(table, gregexpr("(?<=red)\\d+", table, perl = TRUE))[[
+    1L
+  ]]
+  on <- function(side, hex) {
+    n <- match(as.character(strtoi(substr(hex, 2, 3), 16L)), reds)
+    expect_match(
+      rtf,
+      paste0(side, "\\brdrs\\brdrw30\\brdrcf", n),
+      fixed = TRUE
+    )
+  }
+  on("\\clbrdrt", "#110000")
+  on("\\clbrdrb", "#220000")
+  on("\\clbrdrb", "#330000")
+  on("\\clbrdrt", "#440000")
+  on("\\trbrdrl", "#550000")
+})
+
+# ---- Every text style on every part, in every writer ---------------------
+
+all_parts <- list(
+  body = cells_body(i = 1, j = "a"),
+  header = cells_headers(j = "b", level = -1),
+  spanner = cells_headers(level = 1),
+  group = cells_group_headers(),
+  subgroup = cells_subgroup_labels(),
+  title = cells_title(),
+  footnote = cells_footnotes(),
+  pagehead = cells_pagehead(),
+  pagefoot = cells_pagefoot()
+)
+part_colors <- sprintf("#%02XCDEF", 16L * seq_along(all_parts))
+# One spec with every part shown, `property` set on each part in turn.
+style_all <- function(property, values = rep(list(TRUE), length(all_parts))) {
+  spec <- tibble::tribble(
+    ~sex , ~grp , ~stat  , ~a  , ~b  ,
+    "F"  , "G1" , "n"    , "1" , "2" ,
+    "F"  , "G1" , "Mean" , "3" , "4"
+  ) |>
+    tabular(titles = "Title", footnotes = "Note") |>
+    headers("Span" = c("a", "b")) |>
+    group_rows(by = "grp") |>
+    subgroup("sex") |>
+    preset(pagehead = list(left = "Head"), pagefoot = list(left = "Foot"))
+  for (k in seq_along(all_parts)) {
+    args <- stats::setNames(list(values[[k]]), property)
+    spec <- do.call(style, c(list(spec), args, list(.at = all_parts[[k]])))
+  }
+  spec
+}
+
+test_that("colour, highlight and fill reach every part in every writer", {
+  rtf <- c(color = "cf", highlight = "chcbpat", background = "(cl)?cbpat")
+  for (property in names(rtf)) {
+    spec <- style_all(property, part_colors)
+    for (ext in c("html", "tex", "typ", "docx")) {
+      out <- emit_text(spec, ext)
+      found <- vapply(
+        sub("#", "", part_colors),
+        \(hex) grepl(hex, out, fixed = TRUE),
+        logical(1L)
+      )
+      expect_identical(
+        part_colors[!found],
+        character(),
+        info = paste(property, ext)
+      )
+    }
+    # RTF names a colour by its number, so count the numbers in use.
+    out <- emit_text(spec, "rtf")
+    used <- regmatches(
+      out,
+      gregexpr(paste0("\\\\", rtf[[property]], "\\d+"), out)
+    )[[1L]]
+    expect_gte(length(unique(used)), length(all_parts))
+  }
+})
+
+test_that("italic, underline and strike reach every part in every writer", {
+  marks <- list(
+    italic = c(html = "font-style: italic", rtf = "\\i", tex = "\\textit{"),
+    underline = c(html = "underline", rtf = "\\ul", tex = "\\underline{"),
+    strike = c(html = "line-through", rtf = "\\strike", tex = "\\rlap{")
+  )
+  marks$italic[c("typ", "docx")] <- c('style: "italic"', "<w:i/>")
+  marks$underline[c("typ", "docx")] <- c("#underline[", "<w:u ")
+  marks$strike[c("typ", "docx", "md")] <- c("#strike[", "<w:strike/>", "~~")
+  marks$italic[["md"]] <- "*"
+  count <- function(out, mark) {
+    sum(gregexpr(mark, out, fixed = TRUE)[[1L]] > 0L)
+  }
+  plain <- style_all("bold", rep(list(NA), length(all_parts)))
+  for (property in names(marks)) {
+    spec <- style_all(property)
+    for (ext in names(marks[[property]])) {
+      mark <- marks[[property]][[ext]]
+      added <- count(emit_text(spec, ext), mark) -
+        count(emit_text(plain, ext), mark)
+      expect_gte(added, length(all_parts), label = paste(property, ext))
+    }
+  }
+})
+
+test_that("a group heading follows its own alignment", {
+  spec <- style_all("halign", rep(list("right"), length(all_parts)))
+  expect_match(
+    emit_text(spec, "rtf"),
+    "\\\\qr[^\\\\]*\\{\\\\b G1",
+    perl = TRUE
+  )
+  expect_match(
+    emit_text(spec, "tex"),
+    "\\SetCell[c=3]{r} \\textbf{G1}",
+    fixed = TRUE
+  )
+  expect_match(emit_text(spec, "typ"), "align: right + top", fixed = TRUE)
+  expect_match(emit_text(spec, "html"), "text-align: right", fixed = TRUE)
+})
+
+test_that("Word turns the bold of a title off", {
+  spec <- style(header_spec(), bold = FALSE, .at = cells_title())
+  spec@titles <- "Title"
+  expect_match(emit_text(spec, "docx"), '<w:b w:val="0"/>', fixed = TRUE)
+})
+
+test_that("Markdown keeps blanks outside the marks", {
+  mark <- tabular:::.md_emphasize
+  on <- style_node(bold = TRUE, italic = TRUE, strike = TRUE)
+  expect_identical(
+    mark("\u00a012&nbsp; ", on, FALSE),
+    "\u00a0***~~12~~***&nbsp; "
+  )
+  expect_identical(mark("&nbsp;", on, FALSE), "&nbsp;")
+  expect_identical(mark(NA_character_, on, FALSE), NA_character_)
+  expect_identical(mark("a", style_node(), FALSE), "a")
+  expect_identical(mark("a", NULL), "**a**")
+})
+
+test_that("group rows, headers and banners take borders in every writer", {
+  # A subgroup banner has a line above and below only.
+  sides <- list(
+    header = c("top", "bottom", "left", "right"),
+    group = c("top", "bottom", "left", "right"),
+    subgroup = c("top", "bottom")
+  )
+  for (part in names(sides)) {
+    spec <- style_all("bold", rep(list(NA), length(all_parts)))
+    colors <- sprintf("#%02XBA98", 16L * seq_along(sides[[part]]))
+    for (k in seq_along(colors)) {
+      line <- list(brdr(width = 1.5, color = colors[[k]]))
+      names(line) <- paste0("border_", sides[[part]][[k]])
+      spec <- do.call(
+        style,
+        c(list(spec), line, .at = list(all_parts[[part]]))
+      )
+    }
+    for (ext in c("html", "tex", "typ", "docx")) {
+      out <- emit_text(spec, ext)
+      found <- vapply(
+        # LaTeX also defines each colour, which is not yet a line.
+        sub("#", if (ext == "tex") "fg=tabularrule" else "", colors),
+        \(mark) grepl(mark, out, fixed = TRUE),
+        logical(1L)
+      )
+      expect_identical(
+        sides[[part]][!found],
+        character(),
+        info = paste(part, ext)
+      )
+    }
+    out <- emit_text(spec, "rtf")
+    used <- regmatches(out, gregexpr("brdrcf\\d+", out))[[1L]]
+    table <- strsplit(sub(".*\\\\colortbl;?([^}]*)}.*", "\\1", out), ";")[[
+      1L
+    ]]
+    rgb <- vapply(
+      colors,
+      \(x) {
+        v <- grDevices::col2rgb(x)
+        sprintf("\\red%d\\green%d\\blue%d", v[1L], v[2L], v[3L])
+      },
+      character(1L)
+    )
+    index <- match(rgb, trimws(table))
+    expect_false(anyNA(index), info = part)
+    expect_true(all(paste0("brdrcf", index) %in% used), info = part)
+  }
+})
+
+test_that("group rows, headers and banners take padding in every writer", {
+  plain <- style_all("bold", rep(list(NA), length(all_parts)))
+  # Twips in RTF and Word, points elsewhere. LaTeX adds to the 5.4pt margin.
+  shown <- c(
+    rtf = "\\\\clpadt740",
+    docx = "<w:left w:w=\"740\"",
+    typ = "inset: \\([^)]*left: 37pt",
+    html = "padding-left: 37pt",
+    tex = "leftskip by 31.6pt"
+  )
+  for (part in c("header", "spanner", "group", "subgroup")) {
+    spec <- style(plain, padding_left = 37, .at = all_parts[[part]])
+    for (ext in names(shown)) {
+      expect_match(
+        emit_text(spec, ext),
+        shown[[ext]],
+        info = paste(part, ext)
+      )
+    }
+  }
 })

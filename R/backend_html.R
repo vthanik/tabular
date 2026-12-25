@@ -543,9 +543,8 @@ backend_html <- function(grid, file) {
     if (!.page_band_slot_populated(slot_asts)) {
       next
     }
-    slot_style <- .html_chrome_inline_style(
-      .chrome_surface_at_slot(cs, surface, slot = slot_name)
-    )
+    slot_node <- .chrome_surface_at_slot(cs, surface, slot = slot_name)
+    slot_style <- .html_chrome_inline_style(slot_node)
     slot_divs <- c(
       slot_divs,
       sprintf(
@@ -553,10 +552,13 @@ backend_html <- function(grid, file) {
         cls,
         slot_name,
         slot_style,
-        .html_chrome_slot_text(
-          slot_asts,
-          reverse = reverse,
-          total_pages = total_pages
+        .html_highlight(
+          .html_chrome_slot_text(
+            slot_asts,
+            reverse = reverse,
+            total_pages = total_pages
+          ),
+          slot_node
         )
       )
     )
@@ -794,7 +796,10 @@ backend_html <- function(grid, file) {
         "<p class=\"%s\"%s>%s</p>",
         paste(cls, collapse = " "),
         line_style,
-        .render_html_inline(ast[[i]], preserve = ws_preserve)
+        .html_highlight(
+          .render_html_inline(ast[[i]], preserve = ws_preserve),
+          surface_node
+        )
       )
     },
     character(1L)
@@ -1079,6 +1084,10 @@ backend_html <- function(grid, file) {
         # only path. Emit all four sides here (uniform with body cells);
         # `.html_chrome_inline_style` deliberately carries no borders.
         decls <- c(decls, sub(";$", "", .html_cell_border_decls(host_node)))
+        halign <- .surface_halign(host_node)
+        if (!is.na(halign)) {
+          decls <- c(decls, paste("text-align:", halign))
+        }
         header_style <- if (length(decls) > 0L) {
           sprintf(" style=\"%s\"", paste(decls, collapse = "; "))
         } else {
@@ -1377,8 +1386,11 @@ backend_html <- function(grid, file) {
   ) {
     return(character())
   }
-  inner <- .render_html_inline(subgroup_line_ast)
   surface_node <- .chrome_surface_at(cs, "subgroup")
+  inner <- .html_highlight(
+    .render_html_inline(subgroup_line_ast),
+    surface_node
+  )
   surface_style <- .html_chrome_inline_style(surface_node)
   # `style(border_*, .at = cells_subgroup_labels())` lowers to the chrome
   # subgroup_top / subgroup_bottom regions (RTF reads these); fold their

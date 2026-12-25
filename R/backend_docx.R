@@ -779,6 +779,15 @@ backend_docx <- function(grid, file) {
   )
 }
 
+# Run properties of a title or footnote line. The named paragraph style
+# may be bold, so `bold = FALSE` has to be written out.
+.docx_line_rpr <- function(node, preset) {
+  paste0(
+    if (is_style_node(node) && isFALSE(node@bold)) "<w:b w:val=\"0\"/>",
+    .docx_rPr_from_style(node, preset = preset)
+  )
+}
+
 # Shared title/footnote chrome renderer: one paragraph per AST line,
 # each tagged with the `pstyle` named style (defined in styles.xml);
 # the per-line halign cascade from the `surface` node overrides the
@@ -799,7 +808,7 @@ backend_docx <- function(grid, file) {
     return(character())
   }
   surface_node <- .chrome_surface_at(cs, surface)
-  surface_rpr <- .docx_rPr_from_style(surface_node, preset = preset)
+  surface_rpr <- .docx_line_rpr(surface_node, preset)
   vapply(
     seq_len(n),
     function(i) {
@@ -817,6 +826,7 @@ backend_docx <- function(grid, file) {
       }
       paste0(
         sprintf("<w:p><w:pPr><w:pStyle w:val=\"%s\"/>", pstyle),
+        .docx_shd_from_style(surface_node),
         jc_override,
         "</w:pPr>",
         runs,
@@ -852,7 +862,7 @@ backend_docx <- function(grid, file) {
   }
   blank_row <- .docx_full_width_row(total_twips, n_cols, "<w:p/>")
   surface_node <- .chrome_surface_at(cs, "title")
-  title_rpr <- .docx_rPr_from_style(surface_node, preset = preset)
+  title_rpr <- .docx_line_rpr(surface_node, preset)
   title_rows <- vapply(
     seq_len(n),
     function(i) {

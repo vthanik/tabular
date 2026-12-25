@@ -15,7 +15,7 @@
 # * **Scoped rules** via `table.hline(start:, end:)` and
 #   `table.vline(x:, start:, end:)` — declarative, pagination-aware.
 # * **Per-cell fills and strokes** via `table.cell(fill:, stroke:)` —
-#   typst renders per-cell body borders the LaTeX backend cannot.
+#   body, group and header cells keep the borders and fills set on them.
 # * **Page chrome** via `#set page(header:, footer:)` with
 #   `context counter(page)` for `{page}` / `{npages}` tokens.
 #
@@ -402,7 +402,12 @@ backend_typst <- function(grid, file) {
     }
     bodies[[i]] <- .typst_wrap_text_props(inner, surface_node)
   }
-  .typst_aligned_lines(bodies, haligns)
+  lines <- .typst_aligned_lines(bodies, haligns)
+  fill <- .typst_fill(surface_node)
+  if (is.null(fill)) {
+    return(lines)
+  }
+  c(sprintf("#block(width: 100%%, fill: %s)[", fill), lines, "]")
 }
 
 # Group consecutive same-alignment lines into single `#align()` blocks
@@ -849,13 +854,38 @@ backend_typst <- function(grid, file) {
     inner <- paste0("#text(weight: \"bold\")[", inner, "]")
   }
   body <- .typst_wrap_text_props(inner, surface_node)
+  line <- sprintf("#align(%s)[%s]", .typst_halign(halign), body)
+  # The cell also holds the blank lines around the banner, so its rules and
+  # padding go on a block of its own.
+  rules <- c(
+    top = .typst_stroke(.chrome_border_at(cs, "subgroup_top")),
+    bottom = .typst_stroke(.chrome_border_at(cs, "subgroup_bottom"))
+  )
+  box <- c(
+    if (length(rules) > 0L) {
+      sprintf(
+        "stroke: (%s)",
+        paste(names(rules), rules, sep = ": ", collapse = ", ")
+      )
+    },
+    if (!is.null(.typst_cell_inset(surface_node))) {
+      paste("inset:", .typst_cell_inset(surface_node))
+    }
+  )
+  if (length(box) > 0L) {
+    line <- sprintf(
+      "#block(width: 100%%, %s)[%s]",
+      paste(box, collapse = ", "),
+      line
+    )
+  }
   blank_line <- .typst_blank_line(meta$preset)
   pad_above <- rep(blank_line, .meta_gap(meta, "subgroup_above", 1L))
   pad_below <- rep(blank_line, .meta_gap(meta, "subgroup_to_body", 1L))
   content <- paste(
     c(
       pad_above,
-      sprintf("#align(%s)[%s]", .typst_halign(halign), body),
+      line,
       pad_below
     ),
     collapse = "\n"
@@ -1178,7 +1208,10 @@ backend_typst <- function(grid, file) {
         indent_pt_per_level,
         body_valign,
         ws_preserve,
-        row_lead = row_leads[[i]]
+        row_lead = row_leads[[i]],
+        padding = if (!is.na(body$host[[i]])) {
+          own_padding(i, col_names_vis[[body$host[[i]]]])
+        }
       )
       next
     }
@@ -1318,7 +1351,8 @@ backend_typst <- function(grid, file) {
   indent_pt_per_level,
   body_valign,
   ws_preserve,
-  row_lead = ""
+  row_lead = "",
+  padding = NULL
 ) {
   host_idx <- body$host[[i]]
   header_indent_pt <- 0
@@ -1351,9 +1385,14 @@ backend_typst <- function(grid, file) {
     .typst_cell(
       label,
       colspan = if (ncol_data > 1L) ncol_data else NULL,
-      align = paste("left", "+", body_valign),
+      align = paste(
+        .typst_halign(.surface_halign(host_node, "left")),
+        "+",
+        body_valign
+      ),
       fill = .typst_fill(host_node),
-      stroke = .typst_cell_stroke(host_node)
+      stroke = .typst_cell_stroke(host_node),
+      inset = .typst_inset(padding)
     )
   )
 }
@@ -1506,9 +1545,8 @@ backend_typst <- function(grid, file) {
 }
 
 # Per-cell stroke dict from a style_node's per-side border scalars.
-# Typst draws these natively (`table.cell(stroke: (top: ...))`) — the
-# per-cell body-border limitation documented on the LaTeX backend does
-# not apply here. NULL when no side is set.
+# Typst draws these natively (`table.cell(stroke: (top: ...))`).
+# NULL when no side is set.
 .typst_cell_stroke <- function(style) {
   if (!is_style_node(style)) {
     return(NULL)
@@ -2205,7 +2243,12 @@ backend_typst <- function(grid, file) {
       if (nzchar(txt) && is_style_node(node)) {
         txt <- .typst_wrap_text_props(txt, node)
       }
-      sprintf("[%s]", txt)
+      fill <- .typst_fill(node)
+      if (is.null(fill)) {
+        sprintf("[%s]", txt)
+      } else {
+        sprintf("grid.cell(fill: %s)[%s]", fill, txt)
+      }
     },
     character(1L)
   )

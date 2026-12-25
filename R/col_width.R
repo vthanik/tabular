@@ -253,12 +253,15 @@
 #               measurement.
 #   col_labels_ast  named list of `inline_ast` per data column;
 #                   header text is the AST flattened.
+#   chrome      header, title and note styles; a header cell's own margin
+#               counts towards its column.
 .resolve_col_widths <- function(
   spec,
   cells_text,
   col_labels_ast,
   cols_override = NULL,
-  cells_style = NULL
+  cells_style = NULL,
+  chrome = NULL
 ) {
   col_names <- names(spec@data)
   full_cols <- if (!is.null(cols_override)) {
@@ -277,11 +280,12 @@
   # drives measurement so auto widths track the rendered cell margin;
   # else the preset default. This is the SAME pair
   # `.resolve_cell_padding_lr()` returns to the backends at render time.
-  pad_h <- if (is.null(cells_style)) {
-    sum(.cell_padding_lr(preset))
+  base_pad <- if (is.null(cells_style)) {
+    .cell_padding_lr(preset)
   } else {
-    sum(.resolve_cell_padding_lr(cells_style, preset))
+    .resolve_cell_padding_lr(cells_style, preset)
   }
+  pad_h <- sum(base_pad)
 
   visible <- vapply(
     full_cols,
@@ -317,6 +321,18 @@
           pad_h + pt
         )
         widths[[nm]]$value <- max(widths[[nm]]$value, own)
+      }
+      head_pad <- .node_padding(.header_node(chrome, nm))[c("left", "right")]
+      if (!all(is.na(head_pad))) {
+        widths[[nm]]$value <- max(
+          widths[[nm]]$value,
+          .compute_col_width(
+            character(0L),
+            .ast_flatten_text(col_labels_ast[[nm]]),
+            preset,
+            sum(ifelse(is.na(head_pad), base_pad, head_pad))
+          )
+        )
       }
     }
   }
