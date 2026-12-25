@@ -47,11 +47,11 @@
 #'
 #'   **Restriction:** No NAs.
 #'
-#'   Each element supports glue-style `{expr}` interpolation: braces
-#'   are evaluated as R code in the calling environment at build time,
-#'   e.g. `"N total = {sum(n)}"`. Double a brace (`{{` or `}}`) for a
-#'   literal one. An `md()` / `html()` element is passed through
-#'   without interpolation.
+#'   `{name}` is replaced by the value of that variable, and
+#'   `{name['key']}` by one element of it, e.g. `"N = {n['Total']}"`.
+#'   Braces hold names only and are never run as code. Double a brace
+#'   (`{{` or `}}`) for a literal one. An `md()` / `html()` element is
+#'   left as it is.
 #'
 #'   ```r
 #'   # Canonical 3-line title block with BigN-qualified population.
@@ -70,8 +70,7 @@
 #'
 #'   **Restriction:** No NAs.
 #'
-#'   Each element supports glue-style `{expr}` interpolation (see
-#'   `titles`).
+#'   `{name}` placeholders work as in `titles`.
 #'
 #'   ```r
 #'   # Canonical 3-line footnote block.
@@ -91,8 +90,8 @@
 #'   `preset(empty_text = ...)` when set, falling back to the built-in
 #'   `"No data available to report"`. Pass any sponsor or study wording (a
 #'   localized string, "No subjects met the criteria for this table.", a
-#'   protocol-qualified line) to override per table; glue `{expr}`
-#'   interpolation and `md()` / `html()` are honoured, exactly like a title
+#'   protocol-qualified line) to override per table; `{name}`
+#'   placeholders and `md()` / `html()` are honoured, exactly like a title
 #'   line.
 #'
 #'   The message renders as a single horizontally centred row in the table
@@ -240,7 +239,7 @@
 #' # When the input has zero rows, `tabular()` still renders the full page
 #' # chrome and the column headers, with a centred placeholder where the
 #' # body would go. `empty_text` overrides the default "No data available
-#' # to report"; it accepts the same glue `{}` interpolation and
+#' # to report"; it accepts the same `{name}` placeholders and
 #' # `md()` / `html()` inline formatting as a title. Here a zero-row
 #' # demographics frame stands in for a subgroup that enrolled no subjects.
 #' tabular(

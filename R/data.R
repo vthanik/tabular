@@ -588,7 +588,7 @@
 #'
 #' Per-arm subject counts (BigN) for the safety population, plus a
 #' `Total` row. Use this table to embed BigN inline in column headers
-#' with a glue-style `{expr}` template against `cols(col_spec(label =
+#' with a `{n['placebo']}` placeholder in `cols(col_spec(label =
 #' ...))`; there is no dedicated BigN field on `col_spec` because the
 #' denominator already lives here in a discoverable, joinable form.
 #'

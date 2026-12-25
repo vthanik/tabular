@@ -28,10 +28,10 @@
 #'
 #' @param text *The footnote text.* `<character(1)> | md() | html()`.
 #'   Wrap in [`md()`] / [`html()`] for inline markup; plain strings are
-#'   shown verbatim. A plain string supports glue-style `{expr}`
-#'   interpolation, evaluated as R code in the calling environment at
-#'   build time (double a brace for a literal one); an `md()` / `html()`
-#'   value is passed through without interpolation.
+#'   shown verbatim. In a plain string `{name}` and
+#'   `{name['key']}` are replaced by the value of that variable, never
+#'   run as code (double a brace for a literal one); an `md()` / `html()`
+#'   value is left as it is.
 #'
 #' @param .at *Where the marker is placed.* `<tabular_location>: default
 #'   [`cells_body()`]`. Any `cells_*()` location: a body-cell predicate

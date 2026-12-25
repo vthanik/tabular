@@ -112,7 +112,7 @@ engine_subgroup_split <- function(spec) {
       banner_text = banner_text
     )
 
-    sub_spec <- S7::set_props(spec, data = sub_data)
+    sub_spec <- .spec_take_rows(spec, keep, sub_data)
     sub_spec <- .subgroup_apply_big_n(
       sub_spec,
       combos[i, , drop = FALSE],

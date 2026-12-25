@@ -2,6 +2,10 @@
 
 ## Breaking changes
 
+* Braces in titles, footnotes, labels, and band labels hold a name (`{n}`) or one element of it (`{n['placebo']}`) and are never run as R code: work out `{sum(n)}` first and give the result a name. A key that does not exist is now an error, not `NA`.
+
+* `cells_body(i = )` numbers and every `where` condition now refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup.
+
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
 
 * Decimal alignment (`col_spec(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.

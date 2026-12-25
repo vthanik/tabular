@@ -26,13 +26,13 @@ the input column name verbatim.
 accepted here, unlike \code{\link[=headers]{headers()}} band labels which are
 strict.
 
-Supports glue-style \code{{expr}} interpolation: braces are evaluated
-as R code in the calling environment at build time, so a BigN
-value folds inline, \code{label = "Placebo (N={n['placebo']})"}.
-Double a brace (\verb{\{\{} or \verb{\}\}}) for a literal one. An \code{md()} /
-\code{html()} label is passed through without interpolation.
+\code{{name}} is replaced by the value of that variable, and
+\code{{name['key']}} by one element of it, so a BigN value folds inline:
+\code{label = "Placebo (N={n['placebo']})"}. Braces hold names only and
+are never run as code. Double a brace (\verb{\{\{} or \verb{\}\}}) for a literal
+one. An \code{md()} / \code{html()} label is left as it is.
 
-\strong{Per-column token.} \code{{.name}} (alias \code{{.col}}) inside a \code{{expr}}
+\strong{Per-column token.} \code{{.name}} (alias \code{{.col}}), also as a key,
 is \emph{deferred} and resolved to the matched column's name when the
 spec is stamped by \code{\link[=cols]{cols()}} / \code{\link[=cols_apply]{cols_apply()}}, so one spec can
 carry a variable-N arm header. See \code{\link[=cols_apply]{cols_apply()}} for the

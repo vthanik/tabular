@@ -37,11 +37,12 @@ engine_style <- function(spec) {
 
   call <- rlang::caller_env()
 
+  source <- .spec_source(spec)
   for (layer in .collect_cascade_layers(spec)) {
     grid <- .apply_style_layer(
       layer = layer,
       grid = grid,
-      data = data,
+      source = source,
       col_names = col_names,
       call = call
     )
@@ -57,12 +58,12 @@ engine_style <- function(spec) {
 # affect the per-cell style matrix; layers with any other surface
 # (headers, footnotes, table-edges, etc.) are routed by other
 # engines and are silently ignored here.
-.apply_style_layer <- function(layer, grid, data, col_names, call) {
+.apply_style_layer <- function(layer, grid, source, col_names, call) {
   loc <- layer@location
   if (!identical(loc$surface, "body")) {
     return(grid)
   }
-  target_rows <- .resolve_layer_rows(loc, data, col_names, call = call)
+  target_rows <- .resolve_layer_rows(loc, source, call = call)
   if (length(target_rows) == 0L) {
     return(grid)
   }
@@ -73,75 +74,79 @@ engine_style <- function(spec) {
   })
 }
 
-# Resolve a location's row filters (`i` and/or `where`) to a set of
-# row indices into `data`. Returns `seq_len(nrow(data))` when no
-# filter is set.
-.resolve_layer_rows <- function(loc, data, col_names, call) {
+# Resolve a location's row filters (`i` and/or `where`) to positions in
+# the current rows. Both are read against the input table, so a row keeps
+# its number after sorting and inside a subgroup. `source` comes from
+# `.spec_source()`. Every row matches when no filter is set.
+.resolve_layer_rows <- function(loc, source, call) {
+  n <- nrow(source$data)
   if (!is.null(loc$where)) {
-    result <- .eval_style_where(loc$where, data, call = call)
-    if (!is.logical(result)) {
-      cli::cli_abort(
-        c(
-          "{.fn cells_body} {.arg where} must evaluate to a logical vector.",
-          "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
-        ),
-        class = "tabular_error_input",
-        call = call
-      )
-    }
-    if (length(result) == 1L && nrow(data) > 1L) {
-      result <- rep(result, nrow(data))
-    }
-    if (length(result) != nrow(data)) {
-      cli::cli_abort(
-        c(
-          "{.fn cells_body} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
-          "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
-        ),
-        class = "tabular_error_input",
-        call = call
-      )
-    }
-    return(which(result & !is.na(result)))
+    mask <- .eval_row_mask(loc$where, source$data, "cells_body", call = call)
+    return(which(mask[source$rows]))
   }
   i <- loc$i
-  if (is.null(i)) {
-    return(seq_len(nrow(data)))
-  }
   if (is.logical(i)) {
-    if (length(i) == 1L) {
-      i <- rep(i, nrow(data))
-    }
-    if (length(i) != nrow(data)) {
+    if (length(i) != 1L && length(i) != n) {
       cli::cli_abort(
-        "Logical {.arg i} must be length 1 or {.code nrow(data)} ({nrow(data)}).",
+        "Logical {.arg i} must be length 1 or {.code nrow(data)} ({n}).",
         class = "tabular_error_input",
         call = call
       )
     }
-    return(which(i))
-  }
-  if (is.numeric(i)) {
-    if (any(i > nrow(data))) {
+    i <- which(rep_len(i, n))
+  } else if (is.numeric(i)) {
+    if (any(i > n)) {
       cli::cli_abort(
         c(
           "{.arg i} out of bounds.",
-          "x" = "Row {.val {as.integer(i[i > nrow(data)])}} exceeds nrow(data) = {nrow(data)}."
+          "x" = "Row {.val {as.integer(i[i > n])}} exceeds nrow(data) = {n}."
         ),
         class = "tabular_error_input",
         call = call
       )
     }
-    return(as.integer(i))
+    i <- seq_len(n)[i]
+  } else {
+    if (!is.null(i)) {
+      cli::cli_warn(
+        "Character row indices on {.fn cells_body} are not yet supported; applying to every row.",
+        class = "tabular_warning_input",
+        call = call
+      )
+    }
+    return(seq_along(source$rows))
   }
-  # Character — match against row names if any (uncommon for clinical
-  # tables) or warn and fall back to every row. For now, every row.
-  cli::cli_warn(
-    "Character row indices on {.fn cells_body} are not yet supported; applying to every row.",
-    class = "tabular_warning_input",
-    call = call
-  )
-  seq_len(nrow(data))
+  which(source$rows %in% i)
+}
+
+# Evaluate a `where` condition to one TRUE / FALSE per row of `data`. A
+# single value covers every row; a missing result counts as FALSE.
+.eval_row_mask <- function(quo, data, verb, call) {
+  result <- .eval_style_where(quo, data, call = call)
+  if (!is.logical(result)) {
+    cli::cli_abort(
+      c(
+        "{.fn {verb}} {.arg where} must evaluate to a logical vector.",
+        "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  if (length(result) == 1L) {
+    result <- rep(result, nrow(data))
+  }
+  if (length(result) != nrow(data)) {
+    cli::cli_abort(
+      c(
+        "{.fn {verb}} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
+        "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  result & !is.na(result)
 }
 
 # Resolve a location's column filter (`j`) to column indices. Returns

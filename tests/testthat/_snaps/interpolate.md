@@ -1,56 +1,48 @@
 # interpolation error messages are stable
 
     Code
-      interp("a{}b")
-    Condition
-      Error:
-      ! Found an empty interpolation with nothing between the braces.
-      i Put an R expression inside, or double a brace to write a literal one.
-
----
-
-    Code
       interp("a{b")
     Condition
       Error:
-      ! Unterminated interpolation in "a{b".
-      x An opening brace was never closed.
-      i Double a brace to write a literal one.
+      ! Cannot read the braces in "a{b".
+      x Braces hold a name, such as `{n}`, or one element of it, such as `{n['placebo']}`. Text is never run as code.
+      i Work the value out first and give it a name, or double a brace to print it.
 
 ---
 
     Code
-      interp("a}b")
+      interp("N={sum(n)}")
     Condition
       Error:
-      ! Unbalanced braces in "a}b".
-      x Found a closing brace with no matching open brace.
-      i Double a brace to write a literal one.
+      ! Cannot read the braces in "N={sum(n)}".
+      x Braces hold a name, such as `{n}`, or one element of it, such as `{n['placebo']}`. Text is never run as code.
+      i Work the value out first and give it a name, or double a brace to print it.
 
 ---
 
     Code
-      interp("{1 +}")
+      interp("{nope}")
     Condition
       Error:
-      ! Could not parse the interpolation "1 +".
-      x R parse error: <text>:2:0: unexpected end of input 1: 1 + ^.
+      ! Cannot fill "{nope}".
+      x There is no value named "nope".
+      i Double the braces to print them as text.
 
 ---
 
     Code
-      interp("{nope_unbound_symbol}")
+      interp("{v['drug']}")
     Condition
       Error:
-      ! Could not evaluate the interpolation "nope_unbound_symbol".
-      x object 'nope_unbound_symbol' not found.
+      ! Cannot fill "{v['drug']}".
+      x `v` has no element "drug".
 
 ---
 
     Code
-      interp("{1:2}")
+      interp("{many}")
     Condition
       Error:
-      ! The interpolation "1:2" must produce a single value.
-      x It produced 2 values after coercion to character.
+      ! "{many}" must stand for a single value.
+      x It is an integer vector of length 2.
 

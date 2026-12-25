@@ -354,7 +354,7 @@
 #'       built-in default: a per-table `tabular(empty_text = ...)` wins,
 #'       else this preset knob (set once via [`set_preset()`] for a whole
 #'       house style), else the built-in `"No data available to report"`.
-#'       Glue `{}` and [`md()`] / [`html()`] inline formatting are
+#'       `{name}` placeholders and [`md()`] / [`html()`] inline formatting are
 #'       honoured, exactly like a title line.
 #'
 #'   *   **`whitespace`** — how significant ASCII spaces in labels and

@@ -1,323 +1,183 @@
-# interpolate.R — base-R port of glue 1.8's `{expr}` brace interpolation.
+# interpolate.R -- fill `{name}` placeholders in typed text.
 #
-# Static, user-authored text surfaces (col_spec label, tabular titles /
-# footnotes, headers band labels, footnote text) accept glue-style
-# `{expr}` interpolation, e.g. `col_spec(label = "Placebo (N={n['placebo']})")`.
-# The expression is parsed and evaluated EAGERLY at verb-call time in the
-# user's calling environment (`rlang::caller_env()`, the same env each
-# verb already captures for error attribution). This is the glue / cli
-# trust model: the label author is the code author, so there is no
-# sandbox.
+# Titles, notes, column labels, band labels and the empty-table message
+# may hold `{name}`, `{name['key']}`, `{name[["key"]]}` or `{name$key}`.
+# The value is looked up in the calling environment when the verb runs.
+# Nothing is ever evaluated: a key is a quoted string, a number or
+# another name, and anything else between braces is an error. Text that
+# reaches a table from a file or an object therefore cannot run code.
 #
-# Escaping: a doubled brace is literal, `{{` -> `{` and `}}` -> `}`.
-#
-# Boundaries:
-# *   `md()` / `html()` strings are left untouched (already parsed to an
-#     inline AST before the verb sees them); `.interp_one` skips them by
-#     class.
-# *   Surfaces that already own a `{...}` token grammar are NEVER wired
-#     to this helper: `subgroup(label=)` ({col} data lookup),
-#     `preset(pagehead=/pagefoot=)` ({program}/{datetime}), page tokens
-#     ({page}/{npages}), footnote engine ({m}).
-#
-# Departures from glue (deliberate): no docstring trim (would mangle the
-# `\n` two-line-header convention) and a strict length-1 result (labels
-# are scalar). An NA produced INSIDE an `{expr}` renders as the literal
-# "NA" (glue parity, via paste0 coercion); a whole-value NA passes
-# through untouched.
+# A doubled brace is a literal one. `md()` / `html()` text is already
+# parsed and is left alone. Surfaces with their own token list (subgroup
+# labels, page header and footer, footnote markers) do not come here.
 
-# Guard + dispatch for a scalar surface (col_spec label, footnote text,
-# one headers band label). Returns `x` unchanged when it is an md() /
-# html() object or a whole-value NA; otherwise interpolates.
+.interp_name <- "[\\p{L}.][\\p{L}\\p{N}._]*|`[^`]+`"
+.interp_key <- paste0(
+  "'[^']*'|\"[^\"]*\"|[0-9]+|",
+  .interp_name
+)
+# Groups: 1 name, 2 key in [ ], 3 key in [[ ]], 4 key after $.
+.interp_placeholder <- paste0(
+  "\\{\\s*(",
+  .interp_name,
+  ")\\s*(?:\\[\\s*(",
+  .interp_key,
+  ")\\s*\\]|\\[\\[\\s*(",
+  .interp_key,
+  ")\\s*\\]\\]|\\$(",
+  .interp_name,
+  "))?\\s*\\}"
+)
+.interp_token <- paste0(
+  "(*UCP)\\{\\{|\\}\\}|",
+  .interp_placeholder,
+  "|[{}]"
+)
+
+# Guard for a scalar surface. Returns `x` unchanged when it is an md() /
+# html() object or not a single string.
 .interp_one <- function(x, env, call) {
-  if (inherits(x, "from_markdown") || inherits(x, "from_html")) {
+  if (!is.character(x) || length(x) != 1L) {
     return(x)
   }
-  if (!is.character(x) || length(x) != 1L || is.na(x)) {
-    return(x)
-  }
-  .interpolate(x, env = env, call = call)
+  .interpolate_vec(x, env = env, call = call)
 }
 
-# Elementwise interpolation for a character vector (titles / footnotes).
-# Whole-value md() / html() are short-circuited BEFORE the loop because
-# element subsetting (`x[[i]]`) drops their S3 class. NA elements pass
-# through untouched; length and names are preserved.
+# Fill every element of a character vector, keeping names and NAs.
 .interpolate_vec <- function(x, env, call) {
-  if (inherits(x, "from_markdown") || inherits(x, "from_html")) {
+  if (
+    inherits(x, "from_markdown") ||
+      inherits(x, "from_html") ||
+      !is.character(x)
+  ) {
     return(x)
   }
-  if (!is.character(x) || length(x) == 0L) {
-    return(x)
+  for (i in which(grepl("[{}]", x))) {
+    x[[i]] <- .interpolate(x[[i]], env = env, call = call)
   }
-  out <- x
-  for (i in seq_along(x)) {
-    xi <- x[[i]]
-    if (is.na(xi)) {
-      next
-    }
-    out[[i]] <- .interpolate(xi, env = env, call = call)
-  }
-  out
+  x
 }
 
-# Scalar `character(1)` -> `character(1)`. Fast-path returns the input
-# unchanged when it carries no brace, so every existing literal label is
-# zero-cost and behaviour-preserving; the scanner only runs on
-# brace-bearing strings.
 .interpolate <- function(x, env, call) {
-  if (!grepl("{", x, fixed = TRUE) && !grepl("}", x, fixed = TRUE)) {
+  x <- enc2utf8(x)
+  at <- gregexpr(.interp_token, x, perl = TRUE)
+  tokens <- regmatches(x, at)[[1L]]
+  if (length(tokens) == 0L) {
     return(x)
   }
-  chunks <- .interp_scan(x, call = call)
-  parts <- vapply(
-    chunks,
-    function(ch) {
-      if (identical(ch$type, "lit")) {
-        ch$value
-      } else {
-        .interp_eval(ch$value, env = env, call = call)
-      }
+  filled <- vapply(
+    tokens,
+    function(token) {
+      switch(
+        token,
+        "{{" = "{",
+        "}}" = "}",
+        "{" = ,
+        "}" = .interp_abort_brace(x, call = call),
+        .interp_lookup(token, env = env, call = call)
+      )
     },
     character(1L)
   )
-  paste0(parts, collapse = "")
+  regmatches(x, at) <- list(unname(filled))
+  x
 }
 
-# The glue state machine, ported to base R. Walks the string one UTF-8
-# character at a time and returns a list of `{type, value}` chunks
-# (alternating "lit" literal runs and "expr" interpolation bodies).
-# States: text, delim (inside `{...}`), squote / dquote / backtick
-# (string literals inside an expression), comment (`#` to end of line).
-# Braces inside quotes / comments / after a backslash do not affect the
-# nesting depth, so `{x['}']}` and `{f({y})}` parse correctly.
-.interp_scan <- function(x, call) {
-  cv <- strsplit(x, "", fixed = TRUE)[[1L]]
-  n <- length(cv)
-  chunks <- list()
-  nchunk <- 0L
-  lit <- character(0)
-  state <- "text"
-  depth <- 0L
-  expr_start <- NA_integer_
-  i <- 1L
+# The names a string looks up, keys included. Used to see whether a label
+# needs its column's name; text with a stray brace returns what it has.
+.interp_vars <- function(x) {
+  tokens <- regmatches(x, gregexpr(.interp_token, x, perl = TRUE))[[1L]]
+  parts <- lapply(tokens[nchar(tokens) > 2L], .interp_parts)
+  unlist(lapply(parts, function(p) {
+    c(p$name, if (!is.null(p$key) && !p$constant) p$key)
+  }))
+}
 
-  push_lit <- function() {
-    if (length(lit) > 0L) {
-      nchunk <<- nchunk + 1L
-      chunks[[nchunk]] <<- list(
-        type = "lit",
-        value = paste0(lit, collapse = "")
+# Split one placeholder into its name and, when it has one, its key.
+.interp_parts <- function(token) {
+  m <- regmatches(
+    token,
+    regexec(paste0("(*UCP)^", .interp_placeholder, "$"), token, perl = TRUE)
+  )[[1L]]
+  bare <- function(s) gsub("^`|`$", "", s)
+  key <- c(m[3:4][nzchar(m[3:4])], NA)[[1L]]
+  if (nzchar(m[[5L]])) {
+    return(list(name = bare(m[[2L]]), key = bare(m[[5L]]), constant = TRUE))
+  }
+  if (is.na(key)) {
+    return(list(name = bare(m[[2L]])))
+  }
+  if (grepl("^['\"]", key)) {
+    key <- substr(key, 2L, nchar(key) - 1L)
+    return(list(name = bare(m[[2L]]), key = key, constant = TRUE))
+  }
+  if (grepl("^[0-9]+$", key)) {
+    return(list(name = bare(m[[2L]]), key = as.integer(key), constant = TRUE))
+  }
+  list(name = bare(m[[2L]]), key = bare(key), constant = FALSE)
+}
+
+.interp_lookup <- function(token, env, call) {
+  p <- .interp_parts(token)
+  value <- .interp_get(p$name, token, env = env, call = call)
+  if (!is.null(p$key)) {
+    key <- if (p$constant) {
+      p$key
+    } else {
+      .interp_get(p$key, token, env = env, call = call)
+    }
+    value <- tryCatch(value[[key]], error = function(e) NULL)
+    if (is.null(value)) {
+      cli::cli_abort(
+        c(
+          "Cannot fill {.val {token}}.",
+          "x" = "{.var {p$name}} has no element {.val {key}}."
+        ),
+        class = "tabular_error_input",
+        call = call
       )
-      lit <<- character(0)
     }
   }
-
-  while (i <= n) {
-    ch <- cv[[i]]
-
-    if (identical(state, "text")) {
-      if (ch == "{") {
-        if (i < n && cv[[i + 1L]] == "{") {
-          lit <- c(lit, "{")
-          i <- i + 2L
-          next
-        }
-        push_lit()
-        state <- "delim"
-        depth <- 1L
-        expr_start <- i + 1L
-        i <- i + 1L
-        next
-      }
-      if (ch == "}") {
-        if (i < n && cv[[i + 1L]] == "}") {
-          lit <- c(lit, "}")
-          i <- i + 2L
-          next
-        }
-        .interp_abort_unmatched(x, call = call)
-      }
-      lit <- c(lit, ch)
-      i <- i + 1L
-      next
-    }
-
-    if (identical(state, "delim")) {
-      if (ch == "}") {
-        depth <- depth - 1L
-        if (depth == 0L) {
-          inner <- if (i > expr_start) {
-            paste0(cv[expr_start:(i - 1L)], collapse = "")
-          } else {
-            ""
-          }
-          nchunk <- nchunk + 1L
-          chunks[[nchunk]] <- list(type = "expr", value = inner)
-          state <- "text"
-          expr_start <- NA_integer_
-        }
-        i <- i + 1L
-        next
-      }
-      if (ch == "{") {
-        depth <- depth + 1L
-      } else if (ch == "'") {
-        state <- "squote"
-      } else if (ch == "\"") {
-        state <- "dquote"
-      } else if (ch == "`") {
-        state <- "backtick"
-      } else if (ch == "#") {
-        state <- "comment"
-      }
-      i <- i + 1L
-      next
-    }
-
-    if (identical(state, "squote")) {
-      if (ch == "\\") {
-        i <- i + 2L
-        next
-      }
-      if (ch == "'") {
-        state <- "delim"
-      }
-      i <- i + 1L
-      next
-    }
-
-    if (identical(state, "dquote")) {
-      if (ch == "\\") {
-        i <- i + 2L
-        next
-      }
-      if (ch == "\"") {
-        state <- "delim"
-      }
-      i <- i + 1L
-      next
-    }
-
-    if (identical(state, "backtick")) {
-      if (ch == "`") {
-        state <- "delim"
-      }
-      i <- i + 1L
-      next
-    }
-
-    # state == "comment": consume to end of line, then resume the
-    # expression. Single-line labels rarely contain a newline, so a `#`
-    # typically swallows the closing brace and the string aborts as
-    # unterminated, which matches glue's intent.
-    if (ch == "\n") {
-      state <- "delim"
-    }
-    i <- i + 1L
+  if (!is.atomic(value) || length(value) != 1L) {
+    cli::cli_abort(
+      c(
+        "{.val {token}} must stand for a single value.",
+        "x" = "It is {.obj_type_friendly {value}} of length {length(value)}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
   }
-
-  if (!identical(state, "text") || depth != 0L) {
-    .interp_abort_unterminated(x, call = call)
+  # Plain numbers never print as 1e+05.
+  if (is.numeric(value) && !is.object(value) && !is.na(value)) {
+    return(format(value[[1L]], digits = 15L, scientific = FALSE))
   }
-  push_lit()
-  chunks
+  paste0(as.character(value))
 }
 
-# Parse + evaluate one interpolation body and coerce to a length-1
-# string. Evaluation runs in a child of `env` so a stray assignment
-# (`{a <- 1; a}`) cannot pollute the user's environment, while ordinary
-# variable lookup still chains up to it.
-.interp_eval <- function(inner, env, call) {
-  if (!nzchar(trimws(inner))) {
-    .interp_abort_empty(call = call)
+.interp_get <- function(name, token, env, call) {
+  value <- get0(name, envir = env, ifnotfound = NULL)
+  if (is.null(value) || is.function(value)) {
+    cli::cli_abort(
+      c(
+        "Cannot fill {.val {token}}.",
+        "x" = "There is no value named {.val {name}}.",
+        "i" = "Double the braces to print them as text."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
   }
-  parsed <- tryCatch(
-    parse(text = inner),
-    error = function(e) .interp_abort_parse(inner, e, call = call)
-  )
-  result <- tryCatch(
-    eval(parsed, envir = new.env(parent = env)),
-    error = function(e) .interp_abort_eval(inner, e, call = call)
-  )
-  val <- tryCatch(
-    as.character(result),
-    error = function(e) .interp_abort_eval(inner, e, call = call)
-  )
-  if (length(val) != 1L) {
-    .interp_abort_length(inner, length(val), call = call)
-  }
-  val
+  value
 }
 
-# ---------------------------------------------------------------------
-# Error helpers (ASCII message strings, tabular_error_input class).
-# `inner` / `x` are inserted as cli SUBSTITUTION VALUES (`{.val {inner}}`),
-# which glue does not re-scan, so braces inside them are safe to display.
-# ---------------------------------------------------------------------
-
-.interp_abort_unmatched <- function(x, call) {
+.interp_abort_brace <- function(x, call) {
+  ok <- c("{n}", "{n['placebo']}")
   cli::cli_abort(
     c(
-      "Unbalanced braces in {.val {x}}.",
-      "x" = "Found a closing brace with no matching open brace.",
-      "i" = "Double a brace to write a literal one."
-    ),
-    class = "tabular_error_input",
-    call = call
-  )
-}
-
-.interp_abort_unterminated <- function(x, call) {
-  cli::cli_abort(
-    c(
-      "Unterminated interpolation in {.val {x}}.",
-      "x" = "An opening brace was never closed.",
-      "i" = "Double a brace to write a literal one."
-    ),
-    class = "tabular_error_input",
-    call = call
-  )
-}
-
-.interp_abort_empty <- function(call) {
-  cli::cli_abort(
-    c(
-      "Found an empty interpolation with nothing between the braces.",
-      "i" = "Put an R expression inside, or double a brace to write a literal one."
-    ),
-    class = "tabular_error_input",
-    call = call
-  )
-}
-
-.interp_abort_parse <- function(inner, e, call) {
-  cli::cli_abort(
-    c(
-      "Could not parse the interpolation {.val {inner}}.",
-      "x" = "R parse error: {conditionMessage(e)}."
-    ),
-    class = "tabular_error_input",
-    call = call
-  )
-}
-
-.interp_abort_eval <- function(inner, e, call) {
-  cli::cli_abort(
-    c(
-      "Could not evaluate the interpolation {.val {inner}}.",
-      "x" = "{conditionMessage(e)}."
-    ),
-    class = "tabular_error_input",
-    call = call
-  )
-}
-
-.interp_abort_length <- function(inner, n, call) {
-  cli::cli_abort(
-    c(
-      "The interpolation {.val {inner}} must produce a single value.",
-      "x" = "It produced {n} value{?s} after coercion to character."
+      "Cannot read the braces in {.val {x}}.",
+      "x" = "Braces hold a name, such as {.code {ok[[1L]]}}, or one element of it, such as {.code {ok[[2L]]}}. Text is never run as code.",
+      "i" = "Work the value out first and give it a name, or double a brace to print it."
     ),
     class = "tabular_error_input",
     call = call

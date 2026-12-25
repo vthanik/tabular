@@ -48,13 +48,13 @@
 #'   accepted here, unlike [`headers()`] band labels which are
 #'   strict.
 #'
-#'   Supports glue-style `{expr}` interpolation: braces are evaluated
-#'   as R code in the calling environment at build time, so a BigN
-#'   value folds inline, `label = "Placebo (N={n['placebo']})"`.
-#'   Double a brace (`{{` or `}}`) for a literal one. An `md()` /
-#'   `html()` label is passed through without interpolation.
+#'   `{name}` is replaced by the value of that variable, and
+#'   `{name['key']}` by one element of it, so a BigN value folds inline:
+#'   `label = "Placebo (N={n['placebo']})"`. Braces hold names only and
+#'   are never run as code. Double a brace (`{{` or `}}`) for a literal
+#'   one. An `md()` / `html()` label is left as it is.
 #'
-#'   **Per-column token.** `{.name}` (alias `{.col}`) inside a `{expr}`
+#'   **Per-column token.** `{.name}` (alias `{.col}`), also as a key,
 #'   is *deferred* and resolved to the matched column's name when the
 #'   spec is stamped by [`cols()`] / [`cols_apply()`], so one spec can
 #'   carry a variable-N arm header. See [`cols_apply()`] for the
@@ -471,7 +471,7 @@ col_spec <- function(
   align_val <- .check_col_align(align, call = call)
   valign_val <- .check_col_valign(valign, call = call)
   .check_col_label(label, call = call)
-  # A label whose `{expr}` references the column-stamp tokens `.name` /
+  # A label whose placeholder names the column-stamp tokens `.name` /
   # `.col` cannot interpolate here (the column name is bound later, at
   # the cols() / cols_apply() stamp). Defer it: keep the raw template
   # and let `.resolve_deferred_label()` fill it per column. Every other
@@ -506,13 +506,11 @@ col_spec <- function(
   )
 }
 
-# TRUE when `label` is a plain string carrying a `{expr}` chunk that
+# TRUE when `label` is a plain string carrying a placeholder that
 # references the per-column stamp tokens `.name` or `.col`. Such a label
 # cannot interpolate at `col_spec()` time (those names are unbound until
 # `cols()` / `cols_apply()` stamps the spec onto a column), so it is
-# deferred. md() / html() labels and labels with no brace never defer; a
-# malformed brace string returns FALSE so the eager `.interp_one()` path
-# raises the real (column-context) parse error with the caller's `call`.
+# deferred. md() / html() labels and labels with no brace never defer.
 .label_defers_to_column <- function(x) {
   if (inherits(x, "from_markdown") || inherits(x, "from_html")) {
     return(FALSE)
@@ -520,26 +518,7 @@ col_spec <- function(
   if (!is.character(x) || length(x) != 1L || is.na(x)) {
     return(FALSE)
   }
-  if (!grepl("{", x, fixed = TRUE)) {
-    return(FALSE)
-  }
-  chunks <- tryCatch(.interp_scan(x, call = NULL), error = function(e) NULL)
-  if (is.null(chunks)) {
-    return(FALSE)
-  }
-  for (ch in chunks) {
-    if (!identical(ch$type, "expr")) {
-      next
-    }
-    vars <- tryCatch(
-      all.vars(parse(text = ch$value)),
-      error = function(e) character()
-    )
-    if (any(c(".name", ".col") %in% vars)) {
-      return(TRUE)
-    }
-  }
-  FALSE
+  any(c(".name", ".col") %in% .interp_vars(x))
 }
 
 # Validate the `indent` argument. Two modes by type:

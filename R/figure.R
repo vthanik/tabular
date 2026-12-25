@@ -52,12 +52,12 @@
 #'   and a PNG path can share one multi-page figure.
 #'
 #' @param titles *Title lines above the figure.* `<character> | NULL`.
-#'   One element per line, up to four; same `{glue}` interpolation and
+#'   One element per line, up to four; same `{name}` placeholders and
 #'   [`md()`] / [`html()`] inline formatting as [`tabular()`]. `NULL`
 #'   draws no titles.
 #'
 #' @param footnotes *Footnote lines below the figure.* `<character> |
-#'   NULL`. One element per line; same interpolation and inline
+#'   NULL`. One element per line; same placeholders and inline
 #'   formatting as `titles`. `NULL` draws no footnotes.
 #'
 #' @param width *Drawn image width in inches.* `<numeric(1)> | NULL`.
@@ -553,11 +553,10 @@ figure <- function(
 
 # Interpolate one multi-page figure's raw titles / footnotes against a
 # single meta row, then parse to inline ASTs. The row's columns become
-# {token} values via an environment whose parent is baseenv() (so base
-# functions resolve inside an expression but no caller-scope variable
-# leaks in). Mirrors galley's per-page token map.
+# {token} values through an environment with no parent, so nothing outside
+# the row is found. Mirrors galley's per-page token map.
 .figure_page_chrome_ast <- function(titles, footnotes, meta_row, call) {
-  row_env <- list2env(as.list(meta_row), parent = baseenv())
+  row_env <- list2env(as.list(meta_row), parent = emptyenv())
   list(
     titles_ast = .parse_string_vec(
       .interpolate_vec(titles, env = row_env, call = call),

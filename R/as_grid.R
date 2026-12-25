@@ -553,7 +553,7 @@ as_grid <- function(.spec) {
   cells_text <- .engine_footnotes_mark_body(
     cells_text,
     registry,
-    data = spec@data,
+    source = .spec_source(spec),
     col_names = names(spec@data),
     call = call
   )
@@ -638,7 +638,7 @@ as_grid <- function(.spec) {
   pages <- .stamp_group_headers(
     pages,
     .collect_group_header_layers(spec),
-    spec@data,
+    .spec_source(spec),
     call = call
   )
 
@@ -1228,20 +1228,20 @@ as_grid <- function(.spec) {
 # background).
 #
 # Each layer is resolved ONCE up front (not per row): `j` to a set of
-# column names, `where` to a single vectorized `logical(nrow(data))`
-# mask via the same one-shot eval `engine_style()` uses. Per header row
+# column names, `where` to a single logical per current row, via the
+# same `.eval_row_mask()` the body uses. Per header row
 # then collapses to a band-column membership test plus a mask index --
 # no predicate eval, no allocation, in the page/row loops.
 .stamp_group_headers <- function(
   pages,
   layers,
-  data,
+  source,
   call = rlang::caller_env()
 ) {
   if (length(layers) == 0L || length(pages) == 0L) {
     return(pages)
   }
-  col_names <- names(data)
+  col_names <- names(source$data)
   # Pre-resolve every layer's column + row predicates once.
   resolved <- lapply(layers, function(layer) {
     loc <- layer@location
@@ -1253,7 +1253,12 @@ as_grid <- function(.spec) {
     where_mask <- if (is.null(loc$where)) {
       NULL
     } else {
-      .group_header_where_mask(loc$where, data, call = call)
+      .eval_row_mask(
+        loc$where,
+        source$data,
+        "cells_group_headers",
+        call = call
+      )[source$rows]
     }
     list(style = layer@style, cols_mask = cols_mask, where_mask = where_mask)
   })
@@ -1296,39 +1301,6 @@ as_grid <- function(.spec) {
     pages[[pi]]$cells_style <- mat
   }
   pages
-}
-
-# Evaluate a `cells_group_headers(where = )` predicate against the
-# source data, returning a `logical(nrow(data))` mask. Reuses the
-# `engine_style()` contract: `.eval_style_where()` for the data-mask
-# eval, length-1 recycling, and a `tabular_error_input` on a
-# non-logical result.
-.group_header_where_mask <- function(quo, data, call) {
-  result <- .eval_style_where(quo, data, call = call)
-  if (!is.logical(result)) {
-    cli::cli_abort(
-      c(
-        "{.fn cells_group_headers} {.arg where} must evaluate to a logical vector.",
-        "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  if (length(result) == 1L && nrow(data) > 1L) {
-    result <- rep(result, nrow(data))
-  }
-  if (length(result) != nrow(data)) {
-    cli::cli_abort(
-      c(
-        "{.fn cells_group_headers} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
-        "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  result
 }
 
 .stamp_stripe <- function(pages, stripe) {

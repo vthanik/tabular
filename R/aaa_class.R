@@ -1118,9 +1118,27 @@ tabular_spec <- S7::new_class(
     empty_text = S7::new_property(
       S7::class_character,
       default = NA_character_
-    )
+    ),
+    # source: NULL until the engine sorts or splits the rows, then
+    # list(data, rows): the table as the user passed it, and which of its
+    # rows each current row is. Row numbers and `where` conditions always
+    # refer to that input table; read it through `.spec_source()`.
+    source = S7::class_any
   )
 )
+
+# Input table behind a spec, whatever the engine has done to its rows.
+.spec_source <- function(spec) {
+  spec@source %||%
+    list(data = spec@data, rows = seq_len(nrow(spec@data)))
+}
+
+# Keep `rows` (positions in the current data) and remember their origin.
+.spec_take_rows <- function(spec, rows, data) {
+  src <- .spec_source(spec)
+  src$rows <- src$rows[rows]
+  S7::set_props(spec, data = data, source = src)
+}
 
 # Built-in fallback wording for the zero-row empty-state message, used
 # when neither the spec arg (`tabular(empty_text = ...)`) nor the preset

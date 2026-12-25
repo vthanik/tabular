@@ -48,11 +48,11 @@ across arms first, then refine an individual arm with a later
 \code{\link[=cols]{cols()}} call (or the reverse).
 
 \strong{Per-column label token.} A \code{label} that references \code{{.name}} (or
-its alias \code{{.col}}) inside a \code{{expr}} is resolved \emph{per matched
+its alias \code{{.col}}), also as a key, is resolved \emph{per matched
 column}, with \code{.name} and \code{.col} both bound to that column's name.
 This makes a variable-N arm header a single declarative call instead
-of a hand-written loop. The rest of the \code{{expr}} evaluates in the
-calling environment, so a per-arm BigN looked up from a named vector
+of a hand-written loop. Other names are looked up in the calling
+environment, so a per-arm BigN from a named vector
 works directly:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{n <- c(placebo = 86, drug_50 = 84, drug_100 = 84)
@@ -64,8 +64,8 @@ cols_apply(
 }\if{html}{\out{</div>}}
 
 The token is a plain-string feature; a label wrapped in \code{\link[=md]{md()}} /
-\code{\link[=html]{html()}} is parsed eagerly and does not interpolate. A failing
-token expression aborts naming the offending column.
+\code{\link[=html]{html()}} is parsed eagerly and is left as it is. A name that cannot
+be found aborts naming the offending column.
 
 \strong{\code{width} merge.} \code{width}'s default sentinel for the merge is
 \code{"auto"}: a later \code{cols()} / \code{cols_apply()} call carrying the default

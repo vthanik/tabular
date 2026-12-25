@@ -143,6 +143,7 @@ test_that("tabular() with NULL titles produces empty character()", {
 
 test_that("tabular(empty_text=) defaults, stores, and interpolates", {
   df <- data.frame(x = 1)
+  total <- 2
   # Unset is the NA sentinel; the built-in wording resolves at render
   # (spec arg -> preset knob -> .tabular_empty_text_default).
   expect_identical(tabular(df)@empty_text, NA_character_)
@@ -151,7 +152,7 @@ test_that("tabular(empty_text=) defaults, stores, and interpolates", {
     "No data available to report"
   )
   expect_identical(
-    tabular(df, empty_text = "Total {1 + 1}")@empty_text,
+    tabular(df, empty_text = "Total {total}")@empty_text,
     "Total 2"
   )
 })

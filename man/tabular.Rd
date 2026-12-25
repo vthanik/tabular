@@ -27,11 +27,11 @@ flush against the lowest used title.
 
 \strong{Restriction:} No NAs.
 
-Each element supports glue-style \code{{expr}} interpolation: braces
-are evaluated as R code in the calling environment at build time,
-e.g. \code{"N total = {sum(n)}"}. Double a brace (\verb{\{\{} or \verb{\}\}}) for a
-literal one. An \code{md()} / \code{html()} element is passed through
-without interpolation.
+\code{{name}} is replaced by the value of that variable, and
+\code{{name['key']}} by one element of it, e.g. \code{"N = {n['Total']}"}.
+Braces hold names only and are never run as code. Double a brace
+(\verb{\{\{} or \verb{\}\}}) for a literal one. An \code{md()} / \code{html()} element is
+left as it is.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{# Canonical 3-line title block with BigN-qualified population.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -49,8 +49,7 @@ timestamp band below them at render time.
 
 \strong{Restriction:} No NAs.
 
-Each element supports glue-style \code{{expr}} interpolation (see
-\code{titles}).
+\code{{name}} placeholders work as in \code{titles}.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{# Canonical 3-line footnote block.
 footnotes = c(
@@ -69,8 +68,8 @@ inherits the house-style wording from
 \code{preset(empty_text = ...)} when set, falling back to the built-in
 \code{"No data available to report"}. Pass any sponsor or study wording (a
 localized string, "No subjects met the criteria for this table.", a
-protocol-qualified line) to override per table; glue \code{{expr}}
-interpolation and \code{md()} / \code{html()} are honoured, exactly like a title
+protocol-qualified line) to override per table; \code{{name}}
+placeholders and \code{md()} / \code{html()} are honoured, exactly like a title
 line.
 
 The message renders as a single horizontally centred row in the table
@@ -242,7 +241,7 @@ tabular(
 # When the input has zero rows, `tabular()` still renders the full page
 # chrome and the column headers, with a centred placeholder where the
 # body would go. `empty_text` overrides the default "No data available
-# to report"; it accepts the same glue `{}` interpolation and
+# to report"; it accepts the same `{name}` placeholders and
 # `md()` / `html()` inline formatting as a title. Here a zero-row
 # demographics frame stands in for a subgroup that enrolled no subjects.
 tabular(
