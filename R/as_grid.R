@@ -524,7 +524,7 @@ as_grid <- function(.spec) {
         )
       )
     }
-    .resolve_afm_name(family)
+    .column_afm_names(fmt$cells_text, style_mat, cols_named, eff_preset)
   } else {
     NA_character_
   }
@@ -579,7 +579,8 @@ as_grid <- function(.spec) {
     col_labels_ast = fmt$col_labels_ast,
     cols_override = spec_cols_post,
     cells_style = style_mat,
-    chrome = chrome_style_mat
+    chrome = chrome_style_mat,
+    headers = headers
   )
 
   # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit

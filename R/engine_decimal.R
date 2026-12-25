@@ -194,7 +194,8 @@ engine_decimal <- function(
   afm_name = NA_character_
 ) {
   col_names <- colnames(cells_text)
-  measure <- .build_measure(metrics, afm_name, pad)
+  # `afm_name` is one font for all columns, or one per column by name.
+  measure <- .build_measure(metrics, afm_name[[1L]], pad)
   for (nm in col_names) {
     cs <- cols[[nm]]
     if (!is_col_spec(cs)) {
@@ -202,6 +203,9 @@ engine_decimal <- function(
     }
     if (!isTRUE(cs@align == "decimal")) {
       next
+    }
+    if (nm %in% names(afm_name)) {
+      measure <- .build_measure(metrics, afm_name[[nm]], pad)
     }
     cells_text[, nm] <- .align_decimal_column(
       cells_text[, nm],

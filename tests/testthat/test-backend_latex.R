@@ -620,7 +620,7 @@ test_that("header bands emit as \\SetCell[c=N]{c}", {
   txt <- render_tex(spec)
   expect_match(
     txt,
-    "\\\\SetCell\\[c=3\\]\\{c,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
+    "\\\\SetCell\\[c=3\\]\\{c,valign=b,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
   )
 })
 
@@ -695,7 +695,7 @@ test_that("continuation marker renders as italic noindent on pages 2+", {
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
   txt <- render_tex(spec)
-  expect_match(txt, "\\noindent\\textit{(continued)}", fixed = TRUE)
+  expect_match(txt, "\\noindent\\strut\\textit{(continued)}", fixed = TRUE)
 })
 
 # ---------------------------------------------------------------------
@@ -1167,7 +1167,7 @@ test_that("LaTeX scenario G: band emits an outer hline under the two drug arms",
   # SetCell colspan over visible columns 4-5 (drug_50 + drug_100).
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
+    "\\\\SetCell\\[c=2\\]\\{c,valign=b,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
     perl = TRUE
   )
   # Trimmed band underline under the same two columns, emitted as a
@@ -2114,7 +2114,7 @@ test_that("a cell over several columns is as wide as those columns", {
   # Without a width tabularray sizes the cell by its text, which cuts an
   # indented heading short and lets a long spanner widen its columns.
   expect_match(tex, "\\SetCell[c=3]{l,wd=2.850560in} {", fixed = TRUE)
-  expect_match(tex, "\\SetCell[c=2]{c,wd=1.850560in} ", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=2]{c,valign=b,wd=1.850560in} ", fixed = TRUE)
 
   skip_on_cran()
   skip_if_not_installed("pdftools")
@@ -2165,4 +2165,21 @@ test_that("a dash-dot rule is not drawn solid in LaTeX", {
   # Pieces of ink along the first ruled line from the top.
   top <- which(colSums(ink) > 5L)[[1L]]
   expect_gt(sum(diff(ink[, top]) == 1L), 3L)
+})
+
+test_that("spanners sit at the bottom of their row unless styled", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("One" = c("a", "b"), "Two\nlines" = "c")
+  band <- function(spec) {
+    grep(
+      "textbf{One}",
+      strsplit(render_tex(spec), "\n")[[1L]],
+      value = TRUE,
+      fixed = TRUE
+    )
+  }
+  expect_match(band(spec), "\\SetCell[c=2]{c,valign=b", fixed = TRUE)
+  expect_match(band(spec), "& \\SetCell{halign=c,valign=b", fixed = TRUE)
+  top <- spec |> style(valign = "top", .at = cells_headers(level = 1))
+  expect_match(band(top), "\\SetCell[c=2]{c,valign=t", fixed = TRUE)
 })

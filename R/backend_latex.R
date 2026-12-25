@@ -565,18 +565,21 @@ backend_latex <- function(grid, file) {
     ""
   }
   cont_marker <- if (nzchar(cont_text)) {
-    paste0("\\noindent\\textit{", .latex_escape(cont_text), "}\\par")
+    paste0("\\noindent\\strut\\textit{", .latex_escape(cont_text), "}\\par")
   } else {
     character()
   }
-  first_content <- c(
-    if (isTRUE(is_cont_panel)) cont_marker,
-    if (has_titles) titles
-  )
-  rest_content <- c(
-    if (isTRUE(rep_titles) && has_titles) titles,
-    cont_marker
-  )
+  # The marker takes the place of the blank line under the titles, so a
+  # continued page holds as many rows as the first.
+  continued <- function(titles) {
+    n <- length(titles)
+    if (length(cont_marker) > 0L && n > 0L && pad_bottom > 0L) {
+      titles <- titles[-n]
+    }
+    c(titles, cont_marker)
+  }
+  first_content <- if (isTRUE(is_cont_panel)) continued(titles) else titles
+  rest_content <- continued(if (isTRUE(rep_titles)) titles)
   c(
     .latex_def_tblr_template("firsthead", first_content),
     .latex_def_tblr_template("middlehead, lasthead", rest_content)
@@ -816,16 +819,21 @@ backend_latex <- function(grid, file) {
     wd = full_wd
   )
   banner_block <- if (length(banner_row) > 0L) {
+    # Blank lines, not table rows: they carry no row padding of their own.
+    banner_blank <- paste0(
+      "\\SetRow{abovesep=0pt,belowsep=0pt} ",
+      .latex_blank_row(length(col_names_vis))
+    )
     # Blank rows above / below the banner come from the `subgroup` spacing
     # gaps (default 1/1, so output is unchanged; a `spacing` knob tunes it).
     c(
       rep(
-        .latex_blank_row(length(col_names_vis)),
+        banner_blank,
         .meta_gap(meta, "subgroup_above", 1L)
       ),
       banner_row,
       rep(
-        .latex_blank_row(length(col_names_vis)),
+        banner_blank,
         .meta_gap(meta, "subgroup_to_body", 1L)
       )
     )
@@ -1316,6 +1324,9 @@ backend_latex <- function(grid, file) {
       " \\\\"
     )
   }
+  # The banner is a line between blank lines, so it has no padding by default.
+  vertical <- padding[c("top", "bottom")]
+  padding[names(vertical)] <- ifelse(is.na(vertical), 0, vertical)
   paste0(.latex_row_padding(list(padding)), row)
 }
 
@@ -1592,13 +1603,14 @@ backend_latex <- function(grid, file) {
         .node_padding(run$node)[c("left", "right")] - table_pad
       )
       letter <- .latex_halign_letter(halign)
+      valign <- .latex_valign_letter(.surface_valign(run$node, "bottom"))
+      valign <- paste0("valign=", valign)
       if (span == 1L) {
-        # A spanner over one column keeps that column's alignment unless
-        # its own style sets one.
-        own <- if (!is.na(run$node@halign)) paste0("halign=", letter)
-        cells <- c(cells, paste0(.latex_setcell(c(own, fill)), lbl))
+        keys <- c(paste0("halign=", letter), valign, fill)
+        cells <- c(cells, paste0(.latex_setcell(keys), lbl))
       } else {
-        keys <- paste(c(letter, span_wd(start, end), fill), collapse = ",")
+        keys <- c(letter, valign, span_wd(start, end), fill)
+        keys <- paste(keys, collapse = ",")
         cells <- c(
           cells,
           sprintf("\\SetCell[c=%d]{%s} %s", span, keys, lbl),
@@ -2492,6 +2504,9 @@ backend_latex <- function(grid, file) {
     font_lines,
     "\\setlength{\\parindent}{0pt}",
     "\\setlength{\\parskip}{0pt}",
+    # No extra point above a table that opens a page.
+    "\\setlength{\\lineskip}{0pt}",
+    "\\setlength{\\normallineskip}{0pt}",
     # No wider gap after a full stop or a colon than between words.
     "\\frenchspacing",
     chrome$style

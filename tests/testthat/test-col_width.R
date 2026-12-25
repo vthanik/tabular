@@ -432,3 +432,49 @@ test_that("a header cell with its own margin widens its column only", {
   expect_equal(gain[["aa"]], (20 - 5.4) / 72, tolerance = 1e-6)
   expect_equal(gain[["bb"]], 0)
 })
+
+test_that("a column is measured in the font its cells and header are set in", {
+  width <- function(...) {
+    spec <- tabular(data.frame(a = c("wide text here", "x"))) |>
+      cols(a = col_spec(label = "A")) |>
+      style(...)
+    as_grid(spec)@metadata$cols$a@width - 10.8 / 72
+  }
+  plain <- width(italic = TRUE, .at = cells_body())
+  expect_equal(
+    width(font_size = 20, .at = cells_body(i = 1)),
+    2 * plain,
+    tolerance = 1e-6
+  )
+  # Only the wide cell counts: the short one may be large.
+  expect_equal(width(font_size = 20, .at = cells_body(i = 2)), plain)
+  # A proportional font needs less room than the fixed-pitch default.
+  expect_lt(width(font_family = "Times", .at = cells_body()), plain)
+  # The header is bold Courier, one character of 0.6 em.
+  expect_equal(
+    width(font_size = 200, .at = cells_headers()),
+    0.6 * 200 / 72,
+    tolerance = 1e-6
+  )
+})
+
+test_that("the columns under a spanner hold its longest word", {
+  data <- data.frame(a = "1", b = "2", c = "3")
+  widths <- function(spec) {
+    vapply(as_grid(spec)@metadata$cols, \(x) x@width, 1)[c("a", "b", "c")]
+  }
+  plain <- widths(tabular(data))
+  spec <- tabular(data) |>
+    headers("Treatments given" = c("a", "b"), "Total" = "c")
+  # 10 and 5 characters of Courier at 10pt, and the cell padding.
+  got <- widths(spec)
+  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  expect_equal(got[["a"]], got[["b"]])
+  expect_equal(got[["c"]], (5 * 6 + 10.8) / 72, tolerance = 1e-6)
+  # A width that was asked for stays.
+  got <- widths(spec |> cols(a = col_spec(width = 0.3)))
+  expect_equal(got[["a"]], 0.3)
+  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  # A spanner that fits changes nothing.
+  expect_equal(widths(tabular(data) |> headers("x" = c("a", "b"))), plain)
+})

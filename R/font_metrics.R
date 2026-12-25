@@ -199,6 +199,64 @@
   key
 }
 
+# The font to measure each decimal column's padding in: the one all its
+# cells share, else the preset's.
+# ponytail: a column that mixes proportional fonts pads in the preset's
+# font, so its decimal points are close but not exact.
+.column_afm_names <- function(cells_text, cells_style, cols, preset) {
+  base <- .resolve_afm_name(preset@font_family)
+  fonts <- vapply(
+    .node_fonts(attr(cells_style, "nodes"), preset),
+    `[[`,
+    character(1L),
+    "afm"
+  )
+  vapply(
+    colnames(cells_text),
+    function(nm) {
+      if (
+        !is_col_spec(cols[[nm]]) || !isTRUE(cols[[nm]]@align == "decimal")
+      ) {
+        return(base)
+      }
+      filled <- grepl("[^ \u00a0]", cells_text[, nm])
+      used <- unique(fonts[unclass(cells_style)[filled, nm]])
+      if (length(used) == 1L) used else base
+    },
+    character(1L)
+  )
+}
+
+# The font each style node's text is set in: list(afm = , pt = ) per node.
+# What a node leaves open comes from the preset; `bold` is the weight of
+# text that sets none.
+.node_fonts <- function(nodes, preset, bold = FALSE) {
+  look <- lapply(nodes, function(node) {
+    if (!is_style_node(node)) {
+      node <- style_node()
+    }
+    list(
+      family = if (anyNA(node@font_family)) {
+        preset@font_family
+      } else {
+        node@font_family
+      },
+      pt = if (is.na(node@font_size)) preset@font_size else node@font_size,
+      bold = if (is.na(node@bold)) bold else node@bold,
+      italic = isTRUE(node@italic)
+    )
+  })
+  # Thousands of nodes share a few fonts, so look each font up once.
+  key <- vapply(look, \(x) paste(unlist(x), collapse = "|"), character(1L))
+  fonts <- lapply(look[!duplicated(key)], function(x) {
+    list(
+      afm = .resolve_afm_name(x$family, bold = x$bold, italic = x$italic),
+      pt = x$pt
+    )
+  })
+  fonts[match(key, unique(key))]
+}
+
 # Resolve a font_family chain + style to an AFM lookup key.
 # Returns one of the 12 weighted Core-12 names, or a
 # "device:<face>..." surrogate when the face has no bundled table but

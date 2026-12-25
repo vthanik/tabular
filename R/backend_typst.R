@@ -951,20 +951,27 @@ backend_typst <- function(grid, file) {
         surface_node,
         bold_default = TRUE
       )
+      valign <- .typst_valign(.surface_valign(surface_node, "bottom"))
       align <- paste(
         .typst_halign(.surface_halign(surface_node, "center")),
-        "+ bottom"
+        "+",
+        valign
       )
       content <- sprintf("#align(%s)[%s]", align, lbl)
       inset <- .typst_cell_inset(surface_node)
       if (!is.null(band_stroke)) {
         # The rule is part of the cell, so the padding goes above it.
         gap <- .node_padding(surface_node)[["bottom"]]
+        rule <- sprintf("line(length: 100%%, stroke: %s)", band_stroke)
+        # It stays at the bottom when the text does not.
+        if (valign != "bottom") {
+          rule <- sprintf("place(bottom + left, %s)", rule)
+        }
         content <- sprintf(
-          "%s #v(%spt) #line(length: 100%%, stroke: %s)",
+          "%s #v(%spt) #%s",
           content,
           .typst_num(if (is.na(gap)) .typst_row_pad_pt else gap),
-          band_stroke
+          rule
         )
         inset <- .typst_cell_inset(S7::set_props(
           surface_node,
@@ -1175,24 +1182,14 @@ backend_typst <- function(grid, file) {
     cells_style,
     preset
   )
-  body_afm <- if (is_preset_spec(preset)) {
-    .resolve_afm_name(preset@font_family, bold = FALSE)
-  } else {
-    NULL
-  }
-  body_font_pt <- if (is_preset_spec(preset)) preset@font_size else NA_real_
-  # Decimal-pad lowering: base horizontal inset + the width of one
-  # U+00A0 pad unit in pt, for `.typst_split_edge_pad()` cells.
+  # The font of each cell, and the width in pt of one U+00A0 in it: the
+  # unit of the decimal padding that becomes inset below.
+  own_font <- .own_font(cells_style, preset)
   pad_lr <- stats::setNames(
     .resolve_cell_padding_lr(cells_style, preset),
     c("left", "right")
   )
   own_padding <- .own_padding(cells_style, preset)
-  pad_unit_pt <- if (!is.null(body_afm) && is.finite(body_font_pt)) {
-    .text_width_em(.nbsp, body_afm) / 1000 * body_font_pt
-  } else {
-    NA_real_
-  }
   row_leads <- .typst_keep_leads(keep_with_next, nrow_data)
   no_text <- !apply(body$text, 1L, \(x) {
     any(grepl("[^\\s\u00a0]", x, perl = TRUE))
@@ -1249,6 +1246,7 @@ backend_typst <- function(grid, file) {
         raw <- cells_text[i, j]
         nm <- col_names_vis[[j]]
         own <- own_padding(i, nm)[c("left", "right", "top", "bottom")]
+        font <- own_font(i, nm)
         # The engine's fit decision, re-derived with the SAME AFM
         # machinery that sized the column — measured on the original
         # text (indent spaces still baked, matching what
@@ -1257,8 +1255,8 @@ backend_typst <- function(grid, file) {
           raw,
           content_pt[[j]] -
             sum((own - pad_lr[names(own)])[1:2], na.rm = TRUE),
-          body_afm,
-          body_font_pt
+          font$afm,
+          font$pt
         )
         # Carry the depth as native left padding (`#pad(left:)` indents
         # wrapped continuation lines too, the SAS PADDINGLEFT contract).
@@ -1279,15 +1277,15 @@ backend_typst <- function(grid, file) {
         if (
           !lines_padded &&
             (pad$lead > 0L || pad$trail > 0L) &&
-            is.finite(pad_unit_pt)
+            is.finite(font$pad)
         ) {
           raw <- pad$body
           if (!is.null(rich)) {
             rich <- .ast_trim(rich, pad$lead, pad$trail)
           }
           sides <- c(
-            left = if (pad$lead > 0L) pad$lead * pad_unit_pt,
-            right = if (pad$trail > 0L) pad$trail * pad_unit_pt
+            left = if (pad$lead > 0L) pad$lead * font$pad,
+            right = if (pad$trail > 0L) pad$trail * font$pad
           )
           from <- ifelse(is.na(own), pad_lr[names(own)], own)
           inset[names(sides)] <- from[names(sides)] + sides
@@ -1317,8 +1315,8 @@ backend_typst <- function(grid, file) {
           text <- .typst_box_words(text)
         }
         if (lines_padded) {
-          text <- gsub(" \\ ", "#box[] \\ #box[]", text, fixed = TRUE)
-          text <- paste0("#box[]", text, "#box[]")
+          text <- gsub(" \\ ", "#box[]; \\ #box[];", text, fixed = TRUE)
+          text <- paste0("#box[];", text, "#box[];")
         }
         sn <- cell$node
         wrapped <- .typst_wrap_text_props(text, sn)

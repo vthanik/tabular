@@ -1585,5 +1585,46 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
   if (nzchar(Sys.which("xelatex"))) {
     check("latex")
   }
-  if (!is.null(tabular:::.typst_bin())) check("typst")
+  if (!is.null(tabular:::.typst_bin())) {
+    check("typst")
+  }
+
+  # A bracket that opens a line is text, not a typst function call.
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  tabular(data.frame(v = c("10.0\n(0.5)", "3.0\n[n=1]"))) |>
+    cols(v = col_spec(align = "decimal")) |>
+    emit(f, format = "typst")
+  text <- pdftools::pdf_text(f)
+  expect_match(text, "( 0.5)", fixed = TRUE)
+  expect_match(text, "[n=1", fixed = TRUE)
+})
+
+test_that("decimal padding is measured in the font of the column's cells", {
+  data <- data.frame(a = c("1.5", "222.25", "33"))
+  text <- function(spec) {
+    grid <- as_grid(spec |> cols(a = col_spec(align = "decimal")))
+    unname(grid@pages[[1L]]$cells_text[, "a"])
+  }
+  times <- text(tabular(data) |> preset(font_family = "Times"))
+  styled <- text(
+    tabular(data) |> style(font_family = "Times", .at = cells_body())
+  )
+  expect_false(identical(times, text(tabular(data))))
+  expect_identical(styled, times)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  spec <- tabular(data) |>
+    cols(a = col_spec(align = "decimal", label = "A")) |>
+    style(font_family = "Times", .at = cells_body())
+  emit(spec, f, format = "typst")
+  w <- pdftools::pdf_data(f)[[1L]]
+  w <- w[grepl("^[0-9.]+$", w$text), ]
+  # Times digits are half an em, 5pt at 10pt.
+  units <- w$x + nchar(sub("[.].*", "", w$text)) * 5
+  expect_length(units, 3L)
+  expect_lte(diff(range(units)), 1)
 })

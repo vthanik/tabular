@@ -16,6 +16,8 @@
 
 * `col_spec(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
 
+* `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
+
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
 * `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
@@ -63,6 +65,8 @@
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style(font_family = )` and `style(font_size = )` now count when column widths and decimal padding are measured, so larger text no longer runs out of its column.
 
 * `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
 

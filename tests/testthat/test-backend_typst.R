@@ -1023,3 +1023,47 @@ test_that("the two PDF engines put every line at the same height", {
   expect_false(anyNA(tex))
   expect_lte(max(abs(tex - typ)), 1)
 })
+
+test_that("the two PDF engines break a long subgroup table at the same rows", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  spec <- tabular(
+    data.frame(
+      g = rep(c("one", "two"), each = 60),
+      a = sprintf("r%03d", 1:120),
+      b = "1"
+    ),
+    titles = "Heading"
+  ) |>
+    cols(g = col_spec(visible = FALSE)) |>
+    subgroup("g") |>
+    paginate(continuation = "(continued)")
+  layout <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    lapply(pdftools::pdf_data(f), \(w) {
+      w <- w[grepl("^r[0-9]{3}$|^Heading$|continued", w$text), ]
+      w <- w[order(w$y), ]
+      # XeTeX labels the brackets with look-alike characters.
+      stats::setNames(w$y, gsub("[^A-Za-z0-9]", "", w$text))
+    })
+  }
+  tex <- layout("latex")
+  typ <- layout("typst")
+  expect_gt(length(tex), 2L)
+  expect_identical(lapply(tex, names), lapply(typ, names))
+  expect_lte(max(abs(unlist(tex) - unlist(typ))), 1)
+})
+
+test_that("a spanner's own vertical alignment moves its text, not its rule", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("One" = c("a", "b"), "Two\nlines" = "c") |>
+    style(valign = "top", .at = cells_headers(level = 1))
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  one <- grep("[One]", readLines(f), value = TRUE, fixed = TRUE)
+  expect_match(one, "align: center + top", fixed = TRUE)
+  expect_match(one, "#place(bottom + left, line(", fixed = TRUE)
+})
