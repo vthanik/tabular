@@ -327,14 +327,8 @@
     max((high + pad) / 72, .min_auto_width_in)
   }
   # Text over several columns asks nothing of one column.
-  if (styled && nrow(cells_text) > 0L) {
-    seen <- intersect(vis_names, colnames(cells_text))
-    grid <- cells_style[, seen, drop = FALSE]
-    for (one in .merged_cells(nodes, unclass(grid), rep(TRUE, nrow(grid)))) {
-      if (length(one$cols) > 1L) {
-        cells_text[one$rows, seen[one$cols]] <- ""
-      }
-    }
+  if (styled) {
+    cells_text[.over_columns(cells_style, full_cols)] <- ""
   }
   auto_width <- function(nm) {
     label <- col_labels_ast[[nm]]

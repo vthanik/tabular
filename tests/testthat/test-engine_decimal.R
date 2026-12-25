@@ -1628,3 +1628,53 @@ test_that("decimal padding is measured in the font of the column's cells", {
   expect_length(units, 3L)
   expect_lte(diff(range(units)), 1)
 })
+
+test_that("single cells can join or leave the decimal alignment", {
+  # No verb sets this yet; `decimal` goes on the style by hand.
+  decimal_cells <- function(spec, i, j, on, ...) {
+    spec <- style(spec, ..., .at = cells_body(i = i, j = j))
+    layers <- spec@styles@layers
+    n <- length(layers)
+    node <- S7::set_props(layers[[n]]@style, decimal = on)
+    layers[[n]] <- S7::set_props(layers[[n]], style = node)
+    S7::set_props(spec, styles = S7::set_props(spec@styles, layers = layers))
+  }
+  df <- data.frame(a = c("1.25", "10.5", "a word", "100"))
+  text <- function(spec) as_grid(spec)@pages[[1L]]$cells_text[, "a"]
+  mark <- function(x) regexpr(".", x, fixed = TRUE)[1:2]
+
+  # A plain column: only the chosen cells are lined up.
+  some <- text(decimal_cells(tabular(df), 1:2, "a", TRUE, halign = "right"))
+  expect_equal(diff(mark(some)), 0)
+  expect_equal(nchar(some[[1L]]), nchar(some[[2L]]))
+  expect_identical(some[3:4], df$a[3:4])
+
+  # A decimal column: the chosen cells stay as they are typed.
+  decimal <- tabular(df) |> cols(a = col_spec(align = "decimal"))
+  rest <- text(decimal_cells(decimal, 3, "a", FALSE, halign = "left"))
+  expect_equal(diff(mark(rest)), 0)
+  expect_identical(rest[[3L]], "a word")
+})
+
+test_that("`halign` places the decimal block of a column", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  spec <- tabular(data.frame(a = c("1.25", "10.5"))) |>
+    cols(a = col_spec(align = "decimal", width = 3, label = "x"))
+  left <- function(halign, engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    style(spec, halign = halign, .at = cells_body(j = "a")) |>
+      emit(f, format = engine)
+    words <- pdftools::pdf_data(f)[[1L]]
+    x <- words$x[match(c("1.25", "10.5"), words$text)]
+    # One digit apart in every place: the marks stay lined up.
+    expect_equal(x[[1L]] - x[[2L]], 6, tolerance = 0.2)
+    x[[2L]]
+  }
+  for (engine in c("latex", "typst")) {
+    at <- vapply(c("left", "center", "right"), left, 0, engine)
+    expect_true(all(diff(at) > 60))
+  }
+})

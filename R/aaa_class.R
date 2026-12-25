@@ -613,6 +613,10 @@ style_node <- S7::new_class(
     # Neighbouring body cells with the same number print as one cell. It
     # travels with the style so that sorting, hiding and paging move it too.
     merge = S7::new_property(S7::class_integer, default = NA_integer_),
+    # TRUE lines a body cell up on the decimal mark with the others of its
+    # column, FALSE leaves it out, and NA follows the column. `halign`
+    # places the lined-up block in the column.
+    decimal = S7::new_property(S7::class_logical, default = NA),
     # Per-side line style / width / color for the four cell borders.
     # Default NA on every scalar. Per-side triples are the SOLE border
     # representation (no Boolean knobs). Width is numeric points

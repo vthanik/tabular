@@ -228,6 +228,23 @@
   out
 }
 
+# TRUE for the cells whose text runs over several visible columns.
+.over_columns <- function(grid, cols) {
+  out <- matrix(FALSE, nrow(grid), ncol(grid))
+  seen <- which(vapply(
+    colnames(grid),
+    \(nm) !is_col_spec(cols[[nm]]) || !isFALSE(cols[[nm]]@visible),
+    NA
+  ))
+  id <- unclass(grid)[, seen, drop = FALSE]
+  for (one in .merged_cells(attr(grid, "nodes"), id, rep(TRUE, nrow(id)))) {
+    if (length(one$cols) > 1L) {
+      out[one$rows, seen[one$cols]] <- TRUE
+    }
+  }
+  out
+}
+
 # Is the text of a cell turned on its side?
 .is_turned <- function(node) {
   is_style_node(node) && node@rotate %in% c(90, 270)

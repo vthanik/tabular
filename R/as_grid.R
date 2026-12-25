@@ -502,15 +502,9 @@ as_grid <- function(.spec) {
   if (identical(format, "md")) {
     decimal_metrics <- "chars"
   }
+  decimal_cells <- .decimal_cells(fmt$cells_text, cols_named, style_mat)
   afm_name <- if (identical(decimal_metrics, "afm")) {
     family <- eff_preset@font_family
-    has_decimal_col <- any(
-      vapply(
-        cols_named,
-        \(cs) is_col_spec(cs) && isTRUE(cs@align == "decimal"),
-        logical(1)
-      )
-    )
     # No metric table for this face AND no graphics device could
     # measure it (`.device_afm_register()`): be honest that we measure
     # with the serif (Times) fallback. Gated on a decimal column
@@ -518,7 +512,7 @@ as_grid <- function(.spec) {
     # the device probe succeeds the face is measured exactly, so
     # nothing warns.
     if (
-      has_decimal_col &&
+      any(decimal_cells) &&
         is.na(.font_chain_family_class(family, default = NA_character_)) &&
         is.na(.device_afm_register(family))
     ) {
@@ -531,7 +525,7 @@ as_grid <- function(.spec) {
         )
       )
     }
-    .column_afm_names(fmt$cells_text, style_mat, cols_named, eff_preset)
+    .column_afm_names(fmt$cells_text, style_mat, decimal_cells, eff_preset)
   } else {
     NA_character_
   }
@@ -554,7 +548,8 @@ as_grid <- function(.spec) {
     sections = decimal_sections,
     not_considered = eff_preset@decimal_markers,
     metrics = decimal_metrics,
-    afm_name = afm_name
+    afm_name = afm_name,
+    cells = decimal_cells
   )
 
   # Stamp footnote markers on body cells AFTER decimal alignment (so the

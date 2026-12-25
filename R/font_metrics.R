@@ -203,7 +203,7 @@
 # cells share, else the preset's.
 # ponytail: a column that mixes proportional fonts pads in the preset's
 # font, so its decimal points are close but not exact.
-.column_afm_names <- function(cells_text, cells_style, cols, preset) {
+.column_afm_names <- function(cells_text, cells_style, decimal, preset) {
   base <- .resolve_afm_name(preset@font_family)
   fonts <- vapply(
     .node_fonts(attr(cells_style, "nodes"), preset),
@@ -214,12 +214,7 @@
   vapply(
     colnames(cells_text),
     function(nm) {
-      if (
-        !is_col_spec(cols[[nm]]) || !isTRUE(cols[[nm]]@align == "decimal")
-      ) {
-        return(base)
-      }
-      filled <- grepl("[^ \u00a0]", cells_text[, nm])
+      filled <- decimal[, nm] & grepl("[^ \u00a0]", cells_text[, nm])
       used <- unique(fonts[unclass(cells_style)[filled, nm]])
       if (length(used) == 1L) used else base
     },

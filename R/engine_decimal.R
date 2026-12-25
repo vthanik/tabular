@@ -191,25 +191,23 @@ engine_decimal <- function(
   pad = .nbsp,
   edge_trim = TRUE,
   metrics = "chars",
-  afm_name = NA_character_
+  afm_name = NA_character_,
+  cells = .decimal_cells(cells_text, cols)
 ) {
   col_names <- colnames(cells_text)
   # `afm_name` is one font for all columns, or one per column by name.
   measure <- .build_measure(metrics, afm_name[[1L]], pad)
   for (nm in col_names) {
-    cs <- cols[[nm]]
-    if (!is_col_spec(cs)) {
-      next
-    }
-    if (!isTRUE(cs@align == "decimal")) {
+    on <- cells[, nm]
+    if (!any(on)) {
       next
     }
     if (nm %in% names(afm_name)) {
       measure <- .build_measure(metrics, afm_name[[nm]], pad)
     }
-    cells_text[, nm] <- .align_decimal_column(
-      cells_text[, nm],
-      sections = sections,
+    cells_text[on, nm] <- .align_decimal_column(
+      cells_text[on, nm],
+      sections = sections[on],
       not_considered = not_considered,
       pad = pad,
       edge_trim = edge_trim,
@@ -217,6 +215,31 @@ engine_decimal <- function(
     )
   }
   cells_text
+}
+
+# Which body cells line up on the decimal mark: those of a decimal column
+# and those whose style says so, but no text over several columns.
+.decimal_cells <- function(cells_text, cols, cells_style = NULL) {
+  names <- colnames(cells_text)
+  on <- vapply(
+    names,
+    \(nm) is_col_spec(cols[[nm]]) && isTRUE(cols[[nm]]@align == "decimal"),
+    NA
+  )
+  out <- matrix(
+    rep(on, each = nrow(cells_text)),
+    nrow(cells_text),
+    length(names),
+    dimnames = list(NULL, names)
+  )
+  if (is.null(cells_style)) {
+    return(out)
+  }
+  grid <- .as_style_grid(cells_style)
+  own <- vapply(attr(grid, "nodes"), \(x) x@decimal, NA)[unclass(grid)]
+  out[!is.na(own)] <- own[!is.na(own)]
+  out[.over_columns(grid, cols)] <- FALSE
+  out
 }
 
 # Build the measurement function used throughout the alignment

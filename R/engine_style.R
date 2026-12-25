@@ -246,7 +246,7 @@ engine_style <- function(spec) {
 # of the per-cell path) and .merge_style_node.
 .style_node_overrides <- function(incoming) {
   overrides <- list()
-  for (f in c(.style_node_fields, "merge")) {
+  for (f in c(.style_node_fields, "merge", "decimal")) {
     v <- S7::prop(incoming, f)
     if (.style_field_is_default(v)) {
       next
