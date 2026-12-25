@@ -173,7 +173,7 @@ test_that("as_grid() under preset(width_mode='fixed') collapses auto cols to the
       )
     ) |>
     cols(placebo, width = 1.5) |>
-    group_rows(by = "variable", display = "collapse") |>
+    row_groups(by = "variable", display = "collapse") |>
     preset(width_mode = "fixed")
   grid <- as_grid(spec)
   cols_resolved <- grid@metadata$cols
@@ -198,7 +198,7 @@ test_that("as_grid() under default preset(width_mode='content') matches today's 
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", display = "collapse")
+    row_groups(by = "variable", display = "collapse")
   spec_explicit <- tabular(cdisc_saf_demo) |>
     cols(
       label = c(
@@ -207,7 +207,7 @@ test_that("as_grid() under default preset(width_mode='content') matches today's 
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", display = "collapse") |>
+    row_groups(by = "variable", display = "collapse") |>
     preset(width_mode = "content")
   # suppress the incidental overflow warning (content mode, wide demo).
   g1 <- suppressWarnings(as_grid(spec_default))

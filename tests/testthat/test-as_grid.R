@@ -137,7 +137,7 @@ test_that("as_grid() sections decimal columns on group_skip so n_pct stays tight
   )
   spec <- tabular(d) |>
     cols(arm, align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   g <- as_grid(spec)
   out <- g@pages[[1L]]$cells_text[, "arm"]
   sex_rows <- out[grepl("16\\.3|83\\.7", out)]
@@ -196,7 +196,7 @@ test_that("as_grid() splits across pages when pagination forces it", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L, paper_size = "letter", orientation = "portrait")
   g <- as_grid(spec)
@@ -244,7 +244,7 @@ test_that("stripe fills synthesised group-header + blank rows (look-ahead parity
   spec <- tabular(cdisc_saf_demo) |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff"))
   page <- as_grid(spec)@pages[[1L]]
   st <- page$cells_style
@@ -274,7 +274,7 @@ test_that("explicit group headings (background=) beats the stripe fill", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff")) |>
     style(part = "group", background = "#abcdef")
   page <- as_grid(spec)@pages[[1L]]
@@ -351,7 +351,7 @@ mk_band_spec <- function() {
   )
   tabular(d) |>
     cols(label = c(label = "PT", placebo = "Placebo")) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 test_that("header_meta carries group_col + data_idx on header rows, NULL elsewhere", {
@@ -477,7 +477,7 @@ test_that("subgroup merge keeps every subgroup's QC rows (#cw2)", {
   )
   spec <- tabular(df) |>
     cols(label = c(stat = "Statistic", placebo = "Placebo")) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     subgroup("grp")
   g <- as_grid(spec)
   # the data_file QC snapshot must span ALL subgroups, not just the first
@@ -494,7 +494,7 @@ test_that("subgroup merge widens a column to the widest subgroup (#cw2)", {
   mk <- function(sub) {
     s <- tabular(df) |>
       cols(label = c(stat = "Statistic", val = "Value")) |>
-      group_rows(by = "grp")
+      row_groups(by = "grp")
     if (sub) {
       s <- subgroup(s, "grp")
     }
@@ -632,7 +632,7 @@ test_that("a PDF gets the same body as the source it is made from", {
   df <- data.frame(g = rep(1:40, each = 3), a = paste("item", 1:120))
   spec <- tabular(df) |>
     cols(g, visible = FALSE) |>
-    group_rows(by = "g", skip = "g")
+    row_groups(by = "g", skip = "g")
   pages <- function(format) {
     tabular:::.resolve_spec_to_grid(spec, format = format)@pages
   }

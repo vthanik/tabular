@@ -134,8 +134,7 @@ kernel. With neither, \code{emit()} stops before it starts and names both
 remedies. Every PDF save prints a message that names the engine,
 because the two can break pages at slightly different rows. Name the
 engine in \code{format} when a file must come out the same on another
-computer. Audit the toolchains with \code{\link[=check_typst]{check_typst()}} and
-\code{\link[=check_latex]{check_latex()}}.
+computer. \code{\link[=check_setup]{check_setup()}} shows which engines you have.
 
 \strong{Typst capability notes.} The Typst output matches the LaTeX
 layout contract, including the engine's keep-with-next mask
@@ -213,7 +212,7 @@ demo <- tabular(
     )
   ) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
 demo_md <- tempfile(fileext = ".md")

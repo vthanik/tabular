@@ -23,7 +23,7 @@ bold_red_spec <- function() {
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     style(
       rows = stat_label == "Mean (SD)",
       bold = TRUE,
@@ -65,7 +65,7 @@ test_that("HTML body cells with no style overrides emit no inline style attribut
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out_one <- paste(
     tabular:::.render_html_grid(as_grid(spec)),
     collapse = "\n"

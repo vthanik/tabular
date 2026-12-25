@@ -22,7 +22,7 @@ make_paginated_spec <- function(
   )
   spec <- tabular(df, titles = titles, footnotes = footnotes) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   preset <- preset_spec(
     font_size = font_size,
     paper_size = paper_size,
@@ -156,7 +156,7 @@ test_that("engine_paginate() honours orphan_floor escape on tall groups", {
   )
   spec <- tabular(df) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     paginate(keep_together = "soc", orphan_floor = 3L)
   preset <- preset_spec(font_size = 60)
   spec <- S7::set_props(spec, preset = preset)
@@ -178,7 +178,7 @@ test_that("engine_paginate() merges last page back when below widow_floor", {
   )
   spec <- tabular(df) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     paginate(widow_floor = 2L)
   preset <- preset_spec(font_size = 72, orientation = "portrait")
   spec <- S7::set_props(spec, preset = preset)
@@ -194,7 +194,7 @@ test_that("engine_paginate() splits columns into panels", {
   df <- data.frame(a = 1:3, b = 4:6, c = 7:9, d = 10:12, e = 13:15)
   spec <- tabular(df) |>
     cols(a, label = "A") |>
-    group_rows(by = "a") |>
+    row_groups(by = "a") |>
     paginate(panels = 2L)
   plan <- tabular:::engine_paginate(spec)
   expect_identical(plan$total_panels, 2L)
@@ -208,7 +208,7 @@ test_that("engine_paginate() caps panels at non-group column count", {
   df <- data.frame(g = 1:3, x = 4:6)
   spec <- tabular(df) |>
     cols(g, label = "G") |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     paginate(panels = 4L)
   plan <- tabular:::engine_paginate(spec)
   expect_identical(plan$total_panels, 1L)
@@ -218,7 +218,7 @@ test_that("engine_paginate() default (panels = 1) is a single panel", {
   df <- data.frame(g = 1:3, x = 4:6, y = 7:9)
   spec <- tabular(df) |>
     cols(g, label = "G") |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     paginate(panels = 1)
   plan <- tabular:::engine_paginate(spec)
   expect_identical(plan$total_panels, 1L)
@@ -233,7 +233,7 @@ test_that("engine_paginate() cross-product vertical x horizontal", {
   )
   spec <- tabular(df) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     paginate(panels = 2L)
   preset <- preset_spec(font_size = 36)
   spec <- S7::set_props(spec, preset = preset)
@@ -256,7 +256,7 @@ test_that("engine_paginate() repeats paginate(repeat_cols=) columns on every pan
     x4 = 1:4
   )
   spec <- tabular(df) |>
-    group_rows(by = "g", display = "collapse") |>
+    row_groups(by = "g", display = "collapse") |>
     paginate(panels = 2L, repeat_cols = c("g", "stat"))
   plan <- tabular:::engine_paginate(spec)
   expect_identical(plan$total_panels, 2L)
@@ -275,7 +275,7 @@ test_that("engine_paginate() records panel_spans excluding the stub", {
     x4 = 1:4
   )
   spec <- tabular(df) |>
-    group_rows(by = "g", display = "collapse") |>
+    row_groups(by = "g", display = "collapse") |>
     paginate(panels = 2L, repeat_cols = c("g", "stat"))
   plan <- tabular:::engine_paginate(spec)
   expect_length(plan$panel_spans, 2L)
@@ -295,7 +295,7 @@ test_that("engine_paginate(continuous = TRUE) collapses to one all-columns page"
     x4 = 1:4
   )
   spec <- tabular(df) |>
-    group_rows(by = "g", display = "collapse") |>
+    row_groups(by = "g", display = "collapse") |>
     paginate(panels = 2L)
   plan <- tabular:::engine_paginate(spec, continuous = TRUE)
   # One panel page, full column set in original order.
@@ -311,7 +311,7 @@ test_that("engine_paginate(continuous = TRUE) collapses to one all-columns page"
 test_that("engine_paginate() reports panel_spans = NULL for a single panel", {
   df <- data.frame(g = 1:3, x = 4:6, y = 7:9)
   spec <- tabular(df) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     paginate(panels = 1L)
   plan <- tabular:::engine_paginate(spec, continuous = TRUE)
   expect_null(plan$panel_spans)
@@ -385,7 +385,7 @@ test_that("engine_paginate() with panels > 1 and no non-group cols is single pan
   df <- data.frame(g = 1:3, h = c("x", "y", "z"))
   spec <- tabular(df) |>
     cols(label = c(g = "G", h = "H")) |>
-    group_rows(by = c("g", "h")) |>
+    row_groups(by = c("g", "h")) |>
     paginate(panels = 3L)
   plan <- tabular:::engine_paginate(spec)
   expect_identical(plan$total_panels, 1L)
@@ -462,7 +462,7 @@ test_that("engine_paginate() emits keep_with_next FALSE when keep_together is un
   df <- data.frame(grp = c("A", "A", "B", "B", "B"), val = 1:5)
   spec <- tabular(df) |>
     cols(grp, label = "Group") |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   plan <- tabular:::engine_paginate(spec)
   expect_type(plan$keep_with_next, "logical")
   expect_length(plan$keep_with_next, 5L)
@@ -476,7 +476,7 @@ test_that("engine_paginate() glues a small group fully via keep_with_next", {
   df <- data.frame(grp = c("A", "A", "A", "B", "B"), val = 1:5)
   spec <- tabular(df) |>
     cols(grp, label = "Group") |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp")
   plan <- tabular:::engine_paginate(spec)
   expect_equal(plan$keep_with_next, c(TRUE, TRUE, FALSE, TRUE, FALSE))
@@ -489,7 +489,7 @@ test_that("engine_paginate() applies edge protection on an oversized group", {
   df <- data.frame(grp = rep("A", 12L), val = 1:12)
   spec <- tabular(df) |>
     cols(grp, label = "Group") |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp", orphan_floor = 3L, widow_floor = 2L)
   spec <- S7::set_props(spec, preset = preset_spec(font_size = 72))
   plan <- tabular:::engine_paginate(spec)
@@ -513,7 +513,7 @@ test_that("engine_paginate(native = TRUE) emits one vertical page per panel", {
   df <- data.frame(grp = rep(c("A", "B"), each = 20L), val = 1:40)
   spec <- tabular(df) |>
     cols(grp, label = "Group") |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     preset(orientation = "portrait", font_size = 24)
 
   split <- tabular:::engine_paginate(spec, native = FALSE)
@@ -531,7 +531,7 @@ test_that("engine_paginate() returns repeat_titles/headers/footnotes flags", {
   df <- data.frame(grp = c("A", "B"), val = 1:2)
   spec <- tabular(df) |>
     cols(grp, label = "Group") |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(repeat_content = c("titles", "headers"))
   plan <- tabular:::engine_paginate(spec)
   expect_true(plan$repeat_titles)
@@ -585,7 +585,7 @@ test_that("RTF backend emits \\trkeep + \\keepn on non-last body rows", {
   df <- data.frame(grp = c("A", "A", "B"), val = c("1", "2", "3"))
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", val = "Value")) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -599,7 +599,7 @@ test_that("LaTeX backend emits \\\\* (no-page-break terminator) on non-last rows
   df <- data.frame(grp = c("A", "A", "B"), val = c("1", "2", "3"))
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", val = "Value")) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")

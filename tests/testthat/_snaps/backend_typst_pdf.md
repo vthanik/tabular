@@ -19,7 +19,7 @@
       ! PDF compilation via Typst failed.
       x The typst binary is version 0.10.0; tabular requires typst >= 0.11.0.
       i Update Quarto to >= 1.6 (which bundles a newer typst), or install a current standalone typst from <https://github.com/typst/typst>.
-      i Run `tabular::check_typst()` to audit the typst toolchain.
+      i Run `tabular::check_setup()` to audit the typst toolchain.
       i With a TeX installation present you can compile via LaTeX instead: `emit(spec, "out.pdf", format = "latex")`.
       i Fallback: render to HTML or RTF instead via `emit(spec, "out.html")` or `emit(spec, "out.rtf")`.
 
@@ -32,18 +32,9 @@
       ! PDF compilation via Typst failed.
       x The typst compiler reported:
         error: expected semicolon or line break
-      i Run `tabular::check_typst()` to audit the typst toolchain.
+      i Run `tabular::check_setup()` to audit the typst toolchain.
       i With a TeX installation present you can compile via LaTeX instead: `emit(spec, "out.pdf", format = "latex")`.
       i Fallback: render to HTML or RTF instead via `emit(spec, "out.html")` or `emit(spec, "out.rtf")`.
-
-# check_typst validates quiet
-
-    Code
-      check_typst(quiet = NA)
-    Condition
-      Error:
-      ! `quiet` must be a single <logical>.
-      x You supplied `NA`.
 
 # .check_typst_report prints every status branch
 

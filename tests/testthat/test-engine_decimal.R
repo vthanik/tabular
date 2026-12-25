@@ -1135,7 +1135,7 @@ test_that("as_grid threads preset@decimal_metrics='chars' end-to-end", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(decimal_metrics = "chars")
   grid <- as_grid(spec)
   expect_true(is.matrix(grid@pages[[1]]$cells_text))

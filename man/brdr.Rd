@@ -2,12 +2,9 @@
 % Please edit documentation in R/brdr.R
 \name{brdr}
 \alias{brdr}
-\alias{is_brdr}
 \title{Border-line specification}
 \usage{
 brdr(width = "thin", style = "solid", color = "ink")
-
-is_brdr(x)
 }
 \arguments{
 \item{width}{\emph{Stroke width.} \verb{<numeric(1) | character(1)>: default }"thin"\verb{*. Either a numeric in points (>= 0) or one of the four named keywords (}"hairline"\verb{, }"thin"\verb{, }"medium"\verb{, }"thick"`).}
@@ -18,9 +15,6 @@ is_brdr(x)
 The \code{"ink"} token (resolves to `#212529`), a hex (`"#RRGGBB"`), a
 CSS colour name, or `"currentColor"` to inherit the surrounding
 text colour.}
-
-\item{x}{\emph{Any R object} — tested by \code{is_brdr()} for membership
-in the \code{tabular_brdr} S3 class.}
 }
 \value{
 \emph{A \code{tabular_brdr} S3 object} — a length-3 named list
@@ -40,7 +34,7 @@ list with class \code{"tabular_brdr"}: \code{list(style, width, color)}.
 The shape is identical to the bare triple
 \code{\link[=style]{style()}}'s per-side scalars accept, so the resolver in
 \code{R/borders.R} can ingest either form transparently. Construct
-with \code{\link[=brdr]{brdr()}}; test with \code{\link[=is_brdr]{is_brdr()}}.
+with \code{\link[=brdr]{brdr()}}.
 
 \strong{Width keywords.} \code{width} accepts either a numeric in points
 (typical clinical values: 0.25, 0.5, 1, 1.5) or one of the four
@@ -134,13 +128,11 @@ tabular(cdisc_saf_n) |>
 # ---- Example 3: Width keyword vs numeric, every style enum value ----
 #
 # Width accepts both the four named keywords and a bare numeric
-# in points; style accepts six enum values. Use `is_brdr()` to
-# confirm the constructor returned a valid `tabular_brdr` rather
-# than a fallback list.
+# in points; style accepts six enum values.
 for (w in c("hairline", "thin", "medium", "thick")) {
   cat(w, "=", brdr(width = w)$width, "pt\n")
 }
-is_brdr(brdr(width = 0.75))
+brdr(width = 0.75)$width
 
 lapply(
   c("solid", "dashed", "dotted", "double", "dashdot", "none"),
@@ -163,7 +155,7 @@ tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
     )
   ) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   style(part = "table", border = brdr("medium")) |>
   preset(rules = list(colrule = brdr("hairline")))
 

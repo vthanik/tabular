@@ -12,7 +12,7 @@ make_spec <- function(n = 10L, with_group = TRUE) {
   spec <- tabular(df)
   if (with_group) {
     spec <- cols(spec, soc, label = "SOC") |>
-      group_rows(by = "soc")
+      row_groups(by = "soc")
   }
   spec
 }
@@ -197,8 +197,8 @@ test_that("paginate() snapshot errors", {
 # repeat_cols — the explicit panel stub -------------------------------
 
 test_that("paginate() stores validated repeat_cols and derives the default stub", {
-  spec <- make_spec(10L) |> group_rows(by = "soc", display = "collapse")
-  # NULL default: stub derives from the group_rows keys.
+  spec <- make_spec(10L) |> row_groups(by = "soc", display = "collapse")
+  # NULL default: stub derives from the row_groups keys.
   p_default <- paginate(spec, panels = 2L)
   expect_null(p_default@pagination@repeat_cols)
   expect_identical(tabular:::.stub_col_names(p_default), "soc")
@@ -214,7 +214,7 @@ test_that("paginate() stores validated repeat_cols and derives the default stub"
 test_that("paginate() default stub excludes break-only (visible = FALSE) keys", {
   spec <- make_spec(10L) |>
     cols(soc, visible = FALSE) |>
-    group_rows(by = c("soc", "val"), display = "collapse") |>
+    row_groups(by = c("soc", "val"), display = "collapse") |>
     paginate(panels = 2L)
   expect_identical(tabular:::.stub_col_names(spec), "val")
 })

@@ -12,10 +12,10 @@ how a table that is too long or too wide is split across pages. It assumes you
 already have a wide frame (see [Data in](data-in.html)) and does not cover
 cosmetics (see [Presentation](presentation.html)).
 
-## Row grouping: `group_rows()`
+## Row grouping: `row_groups()`
 
 Row structure is a fact about the whole table, so it is declared once with
-`group_rows()` — not per column. `by` names only the **structural** grouping
+`row_groups()` — not per column. `by` names only the **structural** grouping
 key columns (section headers and hidden break keys), ordered outer to inner.
 The visible row-label column (the statistic stub) is an ordinary `cols()`
 column, not a grouping key — it is indented automatically. `display` (a single
@@ -43,7 +43,7 @@ arms <- c("placebo", "drug_50", "drug_100", "Total")
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   cols(label = c(variable = "", stat_label = "")) |>
   cols(arms, align = "decimal") |>
-  group_rows(by = "variable")
+  row_groups(by = "variable")
 ```
 
 `arms` is an ordinary character vector here, so the same code serves any number
@@ -73,7 +73,7 @@ tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
   ) |>
   cols(paramcd, visible = FALSE) |>
   cols(placebo:drug_100, align = "decimal") |>
-  group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
+  row_groups(by = c("param", "visit"), display = "collapse", skip = FALSE)
 ```
 
 `skip` places the blank spacer rows between groups and follows the
@@ -90,7 +90,7 @@ tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
   ) |>
   cols(paramcd, visible = FALSE) |>
   cols(placebo:drug_100, align = "decimal") |>
-  group_rows(by = c("param", "visit"), skip = "param")
+  row_groups(by = c("param", "visit"), skip = "param")
 ```
 
 ## BigN in the column headers
@@ -103,7 +103,7 @@ data(cdisc_saf_n, package = "tabular")
 N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(
     label = c(
       stat_label = "",
@@ -127,7 +127,7 @@ adds the `N=` line under each label:
 arm_cols <- c("placebo", "drug_50", "drug_100", "Total")
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(stat_label, label = "") |>
   cols(arm_cols, align = "decimal", big_n = N)
 ```
@@ -138,7 +138,7 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 
 ```{r}
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(stat_label, label = "", width = "2.2in") |>
   cols(arms, align = "decimal", width = "1in") |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
@@ -211,14 +211,14 @@ emit(ae_pages, "ae_soc_pt.pdf") # continuation marker repeats on each continued 
 
 When the columns don't fit one page, `paginate(panels = N)` splits the
 **non-stub** columns into `N` chunks and repeats the stub on each panel (so the
-row labels reappear). The stub defaults to the `group_rows()` keys; name it
+row labels reappear). The stub defaults to the `row_groups()` keys; name it
 explicitly with `repeat_cols` to carry the row label too:
 
 ```{r}
 wide_split <- tabular(cdisc_saf_demo, titles = "Demographics (wide split)") |>
   cols(label = c(variable = "", stat_label = "")) |>
   cols(arms, align = "decimal") |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   paginate(
     panels = 2,
     repeat_cols = c("variable", "stat_label"), # both ride every panel
@@ -256,7 +256,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
   cols(c(sex, sex_n, paramcd), visible = FALSE) |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})") # page total in banner
 ```
@@ -278,7 +278,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n) # per-page (N=) per arm
 ```
@@ -311,7 +311,7 @@ tabular(
   footnotes = "No subjects met the inclusion criteria for this cohort.",
   empty_text = "No data available to report"
 ) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(
     label = c(
       stat_label = "Statistic",

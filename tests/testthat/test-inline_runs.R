@@ -240,7 +240,7 @@ test_that("a rich cell keeps its indent and its footnote mark", {
 test_that("a rich group header prints its formatting", {
   d <- data.frame(stat = c("F", "M"), a = c("1", "2"))
   d$g <- rep(as.character(md("Sex *(both)*")), 2L)
-  s <- tabular(d) |> group_rows(by = "g", display = "section")
+  s <- tabular(d) |> row_groups(by = "g", display = "section")
   expect_match(render(s, "html"), "Sex <em>(both)</em>", fixed = TRUE)
   expect_match(render(s, "rtf"), "{\\i (both)}", fixed = TRUE)
   expect_match(render(s, "tex"), "\\textit{(both)}", fixed = TRUE)

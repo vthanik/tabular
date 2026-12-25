@@ -294,7 +294,7 @@ test_that("subgroup auto-hide flips partition + template-ref cols from the body"
     ) |>
     cols(paramcd, visible = FALSE) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = c("visit", "param")) |>
+    row_groups(by = c("visit", "param")) |>
     subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
   g <- as_grid(spec)
@@ -313,7 +313,7 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
   spec <- tabular(cdisc_saf_subgroup) |>
     cols(label = c(visit = "Visit", param = "Parameter")) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("visit", "param"))
+    row_groups(by = c("visit", "param"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # `sex` and `sex_n` are visible by default when no subgroup is set:
@@ -348,7 +348,7 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
     ) |>
     cols(paramcd, visible = FALSE) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = c("visit", "param"))
+    row_groups(by = c("visit", "param"))
 }
 
 .bign_arms <- function() {
@@ -416,7 +416,7 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
       )
     ) |>
     cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
-    group_rows(by = c("visit", "param")) |>
+    row_groups(by = c("visit", "param")) |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
@@ -723,7 +723,7 @@ test_that("big_n applies to a leaf with no explicit col_spec", {
       )
     ) |>
     cols(c(paramcd, drug_50, drug_100), visible = FALSE) |>
-    group_rows(by = c("visit", "param")) |>
+    row_groups(by = c("visit", "param")) |>
     subgroup(
       "sex",
       big_n = data.frame(
@@ -886,7 +886,7 @@ test_that("big_n ambiguous target (data col and band label collide) errors", {
       )
     ) |>
     cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
-    group_rows(by = c("visit", "param")) |>
+    row_groups(by = c("visit", "param")) |>
     headers("placebo" = c("placebo", "placebo_pct")) # band label == data col
   expect_error(
     spec |>
@@ -1060,7 +1060,7 @@ test_that("non-contiguous band + big_n names the ORIGINAL band label", {
       )
     ) |>
     cols(c(sex, sex_n, paramcd), visible = FALSE) |>
-    group_rows(by = "param") |>
+    row_groups(by = "param") |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
@@ -1276,7 +1276,7 @@ test_that("subgroup gap leaves continuous HTML byte-identical (by design)", {
 .sg_gapped_spec <- function(keep_empty) {
   tabular(.sg_gapped_data()) |>
     cols(c(sex_n, paramcd), visible = FALSE) |>
-    group_rows(by = "param") |>
+    row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
       label = "Sex: {sex} / Visit: {visit}",
@@ -1342,7 +1342,7 @@ test_that("keep_empty=TRUE composes with big_n without index misalignment", {
   bn$Total <- bn$placebo + bn$drug_50 + bn$drug_100
   spec <- tabular(d) |>
     cols(c(sex_n, paramcd), visible = FALSE) |>
-    group_rows(by = "param") |>
+    row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
       label = "Sex: {sex} / Visit: {visit}",
@@ -1377,7 +1377,7 @@ test_that("continuous backends emit one subgroup banner per group, never repeate
     ) |>
     cols(c(sex_n, paramcd), visible = FALSE) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = c("param", "visit")) |>
+    row_groups(by = c("param", "visit")) |>
     # Large font shrinks the estimated rows-per-page so each sex group spans
     # more than one page under the old vertical split (deterministic repro).
     preset(font_size = 14) |>

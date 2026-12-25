@@ -96,7 +96,7 @@
 #' # cost.
 #' spec <- tabular(cdisc_saf_demo, titles = "Demographics") |>
 #'   cols(variable, label = "Characteristic") |>
-#'   group_rows(by = "variable")
+#'   row_groups(by = "variable")
 #'
 #' print(spec, output = "cli")
 #'

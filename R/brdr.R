@@ -89,7 +89,7 @@
 #' The shape is identical to the bare triple
 #' [`style()`]'s per-side scalars accept, so the resolver in
 #' `R/borders.R` can ingest either form transparently. Construct
-#' with [`brdr()`]; test with [`is_brdr()`].
+#' with [`brdr()`].
 #'
 #' **Width keywords.** `width` accepts either a numeric in points
 #' (typical clinical values: 0.25, 0.5, 1, 1.5) or one of the four
@@ -138,9 +138,6 @@
 #'   The `"ink"` token (resolves to `#212529`), a hex (`"#RRGGBB"`), a
 #'   CSS colour name, or `"currentColor"` to inherit the surrounding
 #'   text colour.
-#'
-#' @param x *Any R object* — tested by `is_brdr()` for membership
-#'   in the `tabular_brdr` S3 class.
 #'
 #' @return *A `tabular_brdr` S3 object* — a length-3 named list
 #'   suitable for `preset(rules = list(<rule> = .))` or `style(border_*
@@ -204,13 +201,11 @@
 #' # ---- Example 3: Width keyword vs numeric, every style enum value ----
 #' #
 #' # Width accepts both the four named keywords and a bare numeric
-#' # in points; style accepts six enum values. Use `is_brdr()` to
-#' # confirm the constructor returned a valid `tabular_brdr` rather
-#' # than a fallback list.
+#' # in points; style accepts six enum values.
 #' for (w in c("hairline", "thin", "medium", "thick")) {
 #'   cat(w, "=", brdr(width = w)$width, "pt\n")
 #' }
-#' is_brdr(brdr(width = 0.75))
+#' brdr(width = 0.75)$width
 #'
 #' lapply(
 #'   c("solid", "dashed", "dotted", "double", "dashdot", "none"),
@@ -233,7 +228,7 @@
 #'     )
 #'   ) |>
 #'   cols(placebo:Total, align = "decimal") |>
-#'   group_rows(by = "variable") |>
+#'   row_groups(by = "variable") |>
 #'   style(part = "table", border = brdr("medium")) |>
 #'   preset(rules = list(colrule = brdr("hairline")))
 #'
@@ -294,8 +289,6 @@ brdr <- function(
   out
 }
 
-#' @rdname brdr
-#' @export
 is_brdr <- function(x) inherits(x, "tabular_brdr")
 
 # Unwrap a `tabular_brdr` (or pass through a bare triple list) to

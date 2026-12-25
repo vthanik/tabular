@@ -1,4 +1,4 @@
-# group_rows.R — the table-level row-grouping verb.
+# row_groups.R — the table-level row-grouping verb.
 #
 # Row grouping is a row-structure fact about the whole table (which
 # columns define the hierarchy, how each level renders, where the
@@ -10,7 +10,7 @@
 
 #' Declare the row-grouping structure of the table
 #'
-#' `group_rows()` names the **structural** columns whose runs of
+#' `row_groups()` names the **structural** columns whose runs of
 #' identical values define the table's row hierarchy, ordered outer to
 #' inner. List only the keys that drive the structure — the section
 #' headers and any hidden break keys; the visible row-label column
@@ -20,7 +20,7 @@
 #' a repeat call.
 #'
 #' @details
-#' **One plan per table.** A second `group_rows()` call replaces the
+#' **One plan per table.** A second `row_groups()` call replaces the
 #' first (the [`sort_rows()`] contract); levels never accumulate
 #' across calls.
 #'
@@ -110,7 +110,7 @@
 #'     )
 #'   ) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   group_rows(by = "variable")
+#'   row_groups(by = "variable")
 #'
 #' # ---- Example 2: Nested parameter / visit with a hidden break key ----
 #' #
@@ -133,7 +133,7 @@
 #'   ) |>
 #'   cols(paramcd, visible = FALSE) |>
 #'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
-#'   group_rows(by = c("param", "visit"), skip = "param")
+#'   row_groups(by = c("param", "visit"), skip = "param")
 #'
 #' # ---- Example 3: Listing shape with a visible, collapsed key column ----
 #' #
@@ -155,7 +155,7 @@
 #'   ) |>
 #'   cols(paramcd, visible = FALSE) |>
 #'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
-#'   group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
+#'   row_groups(by = c("param", "visit"), display = "collapse", skip = FALSE)
 #'
 #' @seealso
 #' **Column display:** [`cols()`] for labels,
@@ -169,7 +169,7 @@
 #' breaks independently of grouping.
 #'
 #' @export
-group_rows <- function(.spec, by, display = "section", skip = TRUE) {
+row_groups <- function(.spec, by, display = "section", skip = TRUE) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
   check_chr(by, call = call)
@@ -178,7 +178,7 @@ group_rows <- function(.spec, by, display = "section", skip = TRUE) {
     cli::cli_abort(
       c(
         "{.arg by} must name at least one grouping column.",
-        "i" = "Drop the {.fn group_rows} call for an ungrouped table."
+        "i" = "Drop the {.fn row_groups} call for an ungrouped table."
       ),
       class = "tabular_error_input",
       call = call

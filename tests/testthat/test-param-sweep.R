@@ -11,10 +11,10 @@
 # cols() — every accepted parameter value
 # ---------------------------------------------------------------------
 
-test_that("group_rows() accepts every documented display value", {
+test_that("row_groups() accepts every documented display value", {
   df <- data.frame(g = c("a", "a", "b"), x = c("1", "2", "3"))
   for (d in c("section", "collapse", "repeat")) {
-    expect_silent(tabular(df) |> group_rows(by = "g", display = d))
+    expect_silent(tabular(df) |> row_groups(by = "g", display = d))
   }
 })
 

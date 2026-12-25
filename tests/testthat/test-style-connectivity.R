@@ -19,7 +19,7 @@ mk_one <- function(group = FALSE, sub = FALSE) {
   spec <- tabular(df, titles = "Solo title", footnotes = "Solo footnote.")
   if (group) {
     spec <- cols(spec, grp, label = "Group") |>
-      group_rows(by = "grp")
+      row_groups(by = "grp")
   } else {
     spec <- cols(spec, grp, label = "Group")
   }

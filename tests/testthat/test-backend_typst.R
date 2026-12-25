@@ -58,7 +58,7 @@ test_that("backend_typst renders cdisc_saf_demo golden pipeline end to end", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "Demographics", fixed = TRUE)
   # `\n` in col labels becomes ` \ ` (typst linebreak).
@@ -84,7 +84,7 @@ test_that("golden .typ source is stable (snapshot)", {
       )
     ) |>
     cols(c(placebo, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   grid <- tabular:::.resolve_spec_to_grid(spec, format = "typst")
   expect_snapshot(
     cat(tabular:::.render_typst_doc(grid), sep = "\n")
@@ -241,7 +241,7 @@ test_that("column labels honour decimal centring and bottom valign", {
 test_that("indent depth is stripped and re-applied as #pad", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "#pad(left: 12pt)[", fixed = TRUE)
 })
@@ -268,7 +268,7 @@ test_that("plain blank separators become discardable row-gutter entries", {
   # so the group separator is emitted as gutter, not as a row.
   spec <- tabular(cdisc_saf_demo) |>
     cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "row-gutter: (", fixed = TRUE)
   # Default 10pt body + 2pt/2pt inset -> a 16pt gap entry.
@@ -281,7 +281,7 @@ test_that("ruled tables keep real blank separator rows", {
   # grid; converting it to gutter would cut the rules.
   spec <- tabular(cdisc_saf_demo) |>
     cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(rules = "grid")
   txt <- render_typ(spec)
   expect_match(txt, "#hide[X]", fixed = TRUE)
@@ -635,7 +635,7 @@ test_that("nested group keys indent the inner group-header rows", {
   )
   spec <- tabular(df) |>
     cols(label = c(lbl = "Row", v = "V")) |>
-    group_rows(by = c("outer", "inner"))
+    row_groups(by = c("outer", "inner"))
   txt <- render_typ(spec)
   # Inner header cell carries the band-depth #pad indent.
   expect_match(txt, "#pad(left: ", fixed = TRUE)
@@ -779,7 +779,7 @@ test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt co
       )
     ) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("param", "visit"), display = "section") |>
+    row_groups(by = c("param", "visit"), display = "section") |>
     paginate(keep_together = "visit")
   txt <- render_typ(spec)
   expect_match(txt, "columns: (0pt, ", fixed = TRUE)
@@ -828,7 +828,7 @@ test_that("outer frame vlines shift right of the hidden keep column", {
       )
     ) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("param", "visit"), display = "section") |>
+    row_groups(by = c("param", "visit"), display = "section") |>
     paginate(keep_together = "visit") |>
     preset(rules = "frame")
   txt <- render_typ(spec)
@@ -882,7 +882,7 @@ test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
       )
     ) |>
     cols(c(placebo, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_typ(spec)
   # No literal U+00A0 anywhere: edges become per-cell inset padding,
   # interior gaps become the ~ shorthand.
@@ -1137,7 +1137,7 @@ test_that("row heights and header alignment match in both PDF engines", {
   # A gap before the last row is not repeated under it.
   gap <- same(
     tabular(df, footnotes = "Note") |>
-      group_rows("g", display = "collapse", skip = "g")
+      row_groups("g", display = "collapse", skip = "g")
   )
   expect_lt(gap[["Note"]] - gap[["three"]], 20)
 })

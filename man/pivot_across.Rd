@@ -149,7 +149,7 @@ variable of a two-variable \code{.by} (e.g. \code{SEX} in
 \code{ard_stack(.by = c(ARM, SEX))}). It widens into a leading row
 column (not a pivoted arm column), so the result composes with
 \code{\link[=subgroup]{subgroup(by = ...)}} or
-\code{\link[=group_rows]{group_rows()}} downstream.
+\code{\link[=row_groups]{row_groups()}} downstream.
 
 \strong{Why it is required.} cards encodes a crossing factor and a
 SOC/PT hierarchy identically (the second group variable appears

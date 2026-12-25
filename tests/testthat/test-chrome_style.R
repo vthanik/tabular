@@ -376,7 +376,7 @@ test_that("a LaTeX fill covers the cell, a blank row and a group row", {
   )
   render <- function(rows) {
     tabular(df[rows, ]) |>
-      group_rows(by = "grp") |>
+      row_groups(by = "grp") |>
       style(part = "group", background = fill) |>
       preset(stripe = fill) |>
       emit_text("tex")
@@ -456,7 +456,7 @@ test_that("a ruled cell beside a blank row keeps that row", {
     "G1" , "1" ,
     "G2" , "2"
   )
-  spec <- tabular(df) |> group_rows(by = "grp")
+  spec <- tabular(df) |> row_groups(by = "grp")
   gap <- "pt, solid, white}"
   expect_match(emit_text(spec, "tex"), gap, fixed = TRUE)
   ruled <- style(spec, rows = 2, cols = a, border_top = brdr())
@@ -519,7 +519,7 @@ style_all <- function(property, values = rep(list(TRUE), length(all_parts))) {
   ) |>
     tabular(titles = "Title", footnotes = "Note") |>
     headers("Span" = c("a", "b")) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     subgroup("sex") |>
     preset(pagehead = list(left = "Head"), pagefoot = list(left = "Foot"))
   for (k in seq_along(all_parts)) {
@@ -704,7 +704,7 @@ test_that("column rules run through header and blank rows in every format", {
     c = "3"
   )) |>
     headers(Active = c("a", "b")) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     preset(rules = list(colrule = brdr("hairline")))
   # Cells with a left rule, row by row: band, labels, A, n, blank, B, n.
   want <- c(2L, 3L, 0L, 3L, 3L, 0L, 3L)

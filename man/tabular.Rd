@@ -238,7 +238,7 @@ tabular(
   ) |>
   cols(paramcd, visible = FALSE) |>
   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
-  group_rows(by = c("param", "visit"))
+  row_groups(by = c("param", "visit"))
 
 # ---- Example 5: Empty-data placeholder with a custom message ----
 #

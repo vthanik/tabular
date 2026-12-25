@@ -9,7 +9,7 @@ A data frame with 11 rows and 6 columns:
 \describe{
 \item{\code{variable}}{Display-block label (\code{"Age (years)"},
 \code{"Sex, n (\%)"}, \code{"Race, n (\%)"}). Driven by
-\code{\link[=group_rows]{group_rows()}} to collapse repeat values at render.}
+\code{\link[=row_groups]{row_groups()}} to collapse repeat values at render.}
 \item{\code{stat_label}}{Statistic or level label
 (\code{"n"}, \code{"Mean (SD)"}, \code{"Median"}, \code{"M"}, \code{"WHITE"}, ...).}
 \item{\code{placebo}}{Placebo arm cell text.}

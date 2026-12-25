@@ -48,7 +48,7 @@ test_that("emit(.md) renders cdisc_saf_demo golden pipeline end to end", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   lines <- readLines(out)
@@ -141,7 +141,7 @@ test_that("two footnotes on one body cell render as a single ^a,b^ superscript",
   spec <- tabular(cdisc_saf_aesocpt) |>
     cols(label = c(label = "PT", Total = "Total")) |>
     cols(n_total, visible = FALSE) |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     footnote("First.", rows = n_total >= 50, cols = Total) |>
     footnote("Second.", rows = n_total >= 50, cols = Total)
   out <- withr::local_tempfile(fileext = ".md")
@@ -234,7 +234,7 @@ test_that("multi-page emit produces a single continuous pipe table", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
   out <- withr::local_tempfile(fileext = ".md")
@@ -314,7 +314,7 @@ test_that("continuation marker is a no-op for MD output", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
   out <- withr::local_tempfile(fileext = ".md")
@@ -332,7 +332,7 @@ test_that("horizontal panels collapse to one pipe table with a Panel note row (c
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -389,7 +389,7 @@ test_that("Markdown warns once per render when a group-header carries colour (#e
   )
   spec <- tabular(d) |>
     cols(label, label = "PT") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     style(part = "group", color = "#FF0000")
   out <- withr::local_tempfile(fileext = ".md")
   warns <- character()
@@ -559,7 +559,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .md snapshot", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   expect_snapshot_file(out, "saf_demo_golden.md")
@@ -608,7 +608,7 @@ test_that("Markdown preserves leading-space prefix on indented data rows (Change
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -648,7 +648,7 @@ test_that("Markdown emits bold cell-1 + &nbsp; trailing for header rows (Change 
       )
     ) |>
     cols(stat_label, indent = 1) |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -679,7 +679,7 @@ test_that("Markdown nested bands: band-1 header bold flush, band-2 header bold +
   )
   spec <- tabular(df, titles = "Nested") |>
     cols(label = c(label = "Item", n = "N")) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -795,7 +795,7 @@ test_that("nested MD section headers keep the indent outside the bold markers (#
       )
     ) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("param", "visit"), skip = "param")
+    row_groups(by = c("param", "visit"), skip = "param")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   lines <- readLines(out, warn = FALSE)

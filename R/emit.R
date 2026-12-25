@@ -119,8 +119,7 @@
 #' remedies. Every PDF save prints a message that names the engine,
 #' because the two can break pages at slightly different rows. Name the
 #' engine in `format` when a file must come out the same on another
-#' computer. Audit the toolchains with [`check_typst()`] and
-#' [`check_latex()`].
+#' computer. [`check_setup()`] shows which engines you have.
 #'
 #' **Typst capability notes.** The Typst output matches the LaTeX
 #' layout contract, including the engine's keep-with-next mask
@@ -268,7 +267,7 @@
 #'     )
 #'   ) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   group_rows(by = "variable") |>
+#'   row_groups(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
 #' demo_md <- tempfile(fileext = ".md")
@@ -619,7 +618,7 @@ emit <- function(
       "No PDF engine found.",
       "x" = "PDF output compiles via Typst (the typst binary, bundled with Quarto) or LaTeX (a TeX installation), and neither was found.",
       "i" = "Install Quarto (>= 1.4, which bundles typst) from {.url https://quarto.org}, or a TeX with {.run tinytex::install_tinytex(bundle = \"TinyTeX\")} or {.code quarto install tinytex}.",
-      "i" = "Audit either toolchain with {.run tabular::check_typst()} or {.run tabular::check_latex()}.",
+      "i" = "Run {.run tabular::check_setup()} to see what is missing.",
       "i" = "Or render to another format: {.code emit(spec, \"out.rtf\")} / {.code emit(spec, \"out.html\")}."
     ),
     class = "tabular_error_input",

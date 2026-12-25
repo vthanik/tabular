@@ -154,7 +154,7 @@ test_that("DOCX header-band underline is the SSOT spanrule (override + 'none' ho
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100"))
   band_xml <- function(spec) {
     out <- withr::local_tempfile(
@@ -220,7 +220,7 @@ test_that("DOCX footnoterule (opt-in) draws a table-width rule above the footnot
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   docxml <- function(spec) {
     out <- withr::local_tempfile(
       fileext = ".docx",
@@ -834,7 +834,7 @@ test_that("<w:gridCol> widths match engine-resolved meta$cols inches in twips (b
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable", display = "collapse")
+    row_groups(by = "variable", display = "collapse")
   out <- withr::local_tempfile(fileext = ".docx")
   suppressWarnings(emit(spec, out))
   unzipped <- .unzip_docx(out)
@@ -943,7 +943,7 @@ test_that("toprule + midrule bracket the column-label band from the SSOT chrome 
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(flat, out)
   doc <- paste(
@@ -980,7 +980,7 @@ test_that("toprule rides the first band row (not the label row) when bands exist
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(banded, out)
@@ -1025,7 +1025,7 @@ test_that("rules = list(toprule/midrule = 'none') suppress the bracket rules", {
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   doc_for <- function(spec) {
     out <- withr::local_tempfile(
       fileext = ".docx",
@@ -1554,7 +1554,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned word/document.xml s
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -1586,7 +1586,7 @@ test_that("DOCX panels = 2 emit one self-contained <w:tbl> per panel", {
   )
   spec <- tabular(d) |>
     cols(label = c(grp = "Char", rl = "Stat")) |>
-    group_rows(by = "grp", display = "collapse") |>
+    row_groups(by = "grp", display = "collapse") |>
     paginate(panels = 2L, repeat_cols = c("grp", "rl"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1627,7 +1627,7 @@ test_that("DOCX panels = 2 emit one self-contained <w:tbl> per panel", {
 test_that("DOCX panels = 1 emit a single <w:tbl> with no inter-panel break", {
   d <- data.frame(grp = c("a", "b"), c1 = 1:2, c2 = 3:4)
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(panels = 1L)
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1650,7 +1650,7 @@ test_that("DOCX repeats the title block on every panel", {
   # page must carry the table number, not just panel 1.
   d <- data.frame(grp = c("a", "b"), c1 = 1:2, c2 = 3:4, c3 = 5:6)
   spec <- tabular(d, titles = c("RepeatTitleZ", "Demographics")) |>
-    group_rows(by = "grp", display = "collapse") |>
+    row_groups(by = "grp", display = "collapse") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1749,7 +1749,7 @@ test_that("DOCX emits <w:ind w:left=...> on data rows but NOT on header rows (Ch
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, width = "1in", indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -1796,7 +1796,7 @@ test_that("DOCX emits <w:gridSpan> + <w:b/> on synthesised header rows (Change D
       )
     ) |>
     cols(stat_label, indent = 1) |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -1833,7 +1833,7 @@ test_that("DOCX nested bands: band-1 header no <w:ind>, band-2 header <w:ind w:l
   )
   spec <- tabular(df, titles = "Nested") |>
     cols(label = c(label = "Item", n = "N")) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   td <- withr::local_tempdir()
@@ -1926,7 +1926,7 @@ test_that("cell_padding emits per-side w:tcMar (padding SSOT)", {
   )
   tabular(d) |>
     cols(label, label = "PT") |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 .docx_doc_xml <- function(spec) {
@@ -2120,7 +2120,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
       )
     ) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("param", "visit"), skip = "param") |>
+    row_groups(by = c("param", "visit"), skip = "param") |>
     subgroup(by = "param")
   doc <- .docx_doc_xml(spec)
   grid_cells <- regmatches(doc, gregexpr("<w:tc>.*?</w:tc>", doc))[[1L]]
@@ -2148,7 +2148,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
           placebo = "Placebo"
         )
       ) |>
-      group_rows(by = "variable")
+      row_groups(by = "variable")
   )
   cells2 <- regmatches(doc2, gregexpr("<w:tc>.*?</w:tc>", doc2))[[1L]]
   blank_cells <- grep(
@@ -2166,7 +2166,7 @@ test_that("rules='frame' draws <w:left/right> on table-proper rows incl. blank/g
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".docx")
@@ -2207,7 +2207,7 @@ test_that("stripe + header background reach special rows in DOCX (#thread-B)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
@@ -2261,7 +2261,7 @@ test_that("DOCX title / footnote / header honor style() text overrides (#docx-ch
   )
   spec <- tabular(d, titles = "MYTITLE", footnotes = "MYFOOT") |>
     cols(label = c(grp = "G", x = "MYHEADER")) |>
-    group_rows(by = "grp", display = "collapse", skip = "grp") |>
+    row_groups(by = "grp", display = "collapse", skip = "grp") |>
     style(part = "title", color = "#FF0000", italic = TRUE) |>
     style(part = "footnote", color = "#00FF00") |>
     style(part = "header", color = "#0000FF")
@@ -2329,7 +2329,7 @@ test_that("DOCX group-header rows honor the halign cascade (#PAR2)", {
       )
     ) |>
     cols(stat_label, indent = 1) |>
-    group_rows(by = "group_label") |>
+    row_groups(by = "group_label") |>
     style(part = "group", align = "center")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -2520,7 +2520,7 @@ test_that("keep_together glues group runs consistently across docx / rtf / latex
   )
   spec <- tabular(df, titles = "T") |>
     cols(label = c(grp = "Group", lab = "L", a = "A")) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp")
 
   docx <- withr::local_tempfile(fileext = ".docx")
@@ -2558,7 +2558,7 @@ test_that("keep_together glues group runs consistently across docx / rtf / latex
 
 test_that("a group heading stays on the page of its first row in Word", {
   spec <- tabular(data.frame(g = rep(c("A", "B"), each = 2), v = 1:4)) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     paginate(keep_together = "g")
   f <- withr::local_tempfile(fileext = ".docx")
   emit(spec, f)
@@ -2579,7 +2579,7 @@ test_that("every Word cell lists its properties in schema order", {
     titles = "T"
   ) |>
     headers(Active = c("a", "b")) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     preset(rules = "grid") |>
     style(background = "#eeeeee", valign = "middle") |>
     style(part = "header", background = "#eeeeee") |>

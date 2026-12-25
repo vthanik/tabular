@@ -9,7 +9,7 @@ A data frame with 64 rows and 7 columns:
 \describe{
 \item{\code{paramcd}}{CDISC parameter code (\code{SYSBP} / \code{DIABP} /
 \code{PULSE} / \code{TEMP}). Repeats across visit and statistic; use
-\code{\link[=group_rows]{group_rows()}} to collapse.}
+\code{\link[=row_groups]{row_groups()}} to collapse.}
 \item{\code{param}}{Decoded parameter name.}
 \item{\code{visit}}{Analysis visit label (\code{"Baseline"} / \code{"Week 8"} /
 \code{"Week 16"} / \code{"End of Treatment"}).}

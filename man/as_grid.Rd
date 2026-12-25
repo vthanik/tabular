@@ -112,7 +112,7 @@ demo <- tabular(
     )
   ) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
 demo_grid <- as_grid(demo)
@@ -170,7 +170,7 @@ sg_spec <- tabular(cdisc_saf_subgroup) |>
     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   subgroup("sex")
 
 sg_grid <- as_grid(sg_spec)

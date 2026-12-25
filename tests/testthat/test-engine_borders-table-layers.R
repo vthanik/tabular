@@ -91,7 +91,7 @@ test_that("rules='frame' draws L/R structurally via the manifest, not per-cell (
   spec <- tabular(cdisc_saf_demo, titles = "t", footnotes = "f") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(rules = "frame")
   cs <- tabular:::engine_style(spec)
   expect_true(is.na(cs[[1L, "stat_label"]]@border_left_style))

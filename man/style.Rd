@@ -106,7 +106,7 @@ is lost without a word.\tabular{llll}{
    \code{part} \tab \code{rows} \tab \code{cols} \tab Properties besides text \cr
    \code{"body"} \tab condition or row numbers \tab columns \tab all except \verb{blank_*} \cr
    \code{"header"} \tab 1 = column labels, 2 = the spanners above them, or labels \tab columns \tab \code{align}, \code{valign}, \code{padding}, borders, \code{rotate} (labels only) \cr
-   \code{"group"} \tab condition on the first row of the group \tab the \code{group_rows()} key \tab \code{align}, \code{padding}, borders \cr
+   \code{"group"} \tab condition on the first row of the group \tab the \code{row_groups()} key \tab \code{align}, \code{padding}, borders \cr
    \code{"subgroup"} \tab condition on the first row of the subgroup \tab  \tab \code{align}, \code{padding}, \code{border_top}, \code{border_bottom} \cr
    \code{"title"} \tab line numbers \tab  \tab \code{align}, \code{border_top}, \code{border_bottom}, \code{blank_above}, \code{blank_below} \cr
    \code{"footnote"} \tab line numbers, marked notes included \tab  \tab \code{align}, \code{border_top}, \code{border_bottom}, \code{blank_above} \cr

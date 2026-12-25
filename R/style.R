@@ -25,7 +25,7 @@
 #' |---|---|---|---|
 #' | `"body"` | condition or row numbers | columns | all except `blank_*` |
 #' | `"header"` | 1 = column labels, 2 = the spanners above them, or labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
-#' | `"group"` | condition on the first row of the group | the `group_rows()` key | `align`, `padding`, borders |
+#' | `"group"` | condition on the first row of the group | the `row_groups()` key | `align`, `padding`, borders |
 #' | `"subgroup"` | condition on the first row of the subgroup | | `align`, `padding`, `border_top`, `border_bottom` |
 #' | `"title"` | line numbers | | `align`, `border_top`, `border_bottom`, `blank_above`, `blank_below` |
 #' | `"footnote"` | line numbers, marked notes included | | `align`, `border_top`, `border_bottom`, `blank_above` |

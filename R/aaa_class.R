@@ -25,7 +25,7 @@
 .sh_quote <- function(x) shQuote(x, type = "sh")
 
 # Recognised values for `row_group_spec@display` (set table-wide via
-# `group_rows(display = )`, a single value). Controls how the grouping
+# `row_groups(display = )`, a single value). Controls how the grouping
 # keys' unique values render in the body:
 #
 #   "section" (default) — each unique value emits as a section
@@ -210,7 +210,7 @@
 #' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`cols()`]                        |
 #' | `header_node`       | one node in the multi-level header tree               | internal — built by [`headers()`] |
 #' | `sort_spec`         | sort keys + per-key direction                         | internal — built by [`sort_rows()`]|
-#' | `row_group_spec`    | row-grouping plan (keys + per-key display / skip)     | internal — built by [`group_rows()`]|
+#' | `row_group_spec`    | row-grouping plan (keys + per-key display / skip)     | internal — built by [`row_groups()`]|
 #' | `style_node`        | one resolved style attribute set (per-cell)           | internal — built by [`style()`]   |
 #' | `style_layer`       | one `tabular_location` + style_node                   | internal — built by [`style()`]   |
 #' | `style_spec`        | the cascade root (defaults + cols + headers + layers) | internal — built by [`style()`]   |
@@ -224,11 +224,8 @@
 #' as a last-line defense behind the cli-friendly verb-level
 #' validators).
 #'
-#' **Class predicates.** Each class has a matching `is_<name>()`
-#' predicate; see [`tabular_predicates`] for the full list.
-#'
 #' @seealso
-#' **Class predicates:** [`tabular_predicates`].
+#' **Test for a table:** [`is_tabular_spec()`].
 #'
 #' **Pipeline entry verbs:** [`tabular()`], [`as_grid()`],
 #' [`emit()`].
@@ -303,7 +300,7 @@ NULL
     #     `strrep(" ", preset@indent_size * depth)`. The referenced
     #     column is auto-hidden unless the user set `visible = TRUE`.
     # `NA` (the default) means no indent. An explicit `indent` on the
-    # host column of a `group_rows(display = "section")` section
+    # host column of a `row_groups(display = "section")` section
     # suppresses the section auto-indent (the user takes control of
     # depth).
     indent = S7::new_property(
@@ -413,7 +410,7 @@ sort_spec <- S7::new_class(
 # row_group_spec — the table-level row-grouping plan
 # ---------------------------------------------------------------------
 #
-# Built by group_rows() and stored on tabular_spec@row_groups. `by` is
+# Built by row_groups() and stored on tabular_spec@row_groups. `by` is
 # the ordered (outer -> inner) set of structural grouping key columns.
 # `display` is one mode recycled across every key (the verb takes a
 # single value). `skip` is a parallel per-key logical, recycled to
@@ -435,7 +432,7 @@ row_group_spec <- S7::new_class(
     # break-only (visible = FALSE) key, FALSE for the visible column
     # modes. Resolved by .effective_row_group_skip() at engine time
     # (where column visibility is known), kept raw here so a later
-    # group_rows() replacement sees what the user actually asked for.
+    # row_groups() replacement sees what the user actually asked for.
     skip = S7::new_property(S7::class_logical, default = logical())
   ),
   validator = function(self) {
@@ -771,7 +768,7 @@ pagination_spec <- S7::new_class(
     # split). Validated by `.check_panels()` at `paginate()` call time.
     panels = S7::new_property(S7::class_any, default = 1L),
     # Stub columns repeated on every horizontal panel. NULL (default)
-    # derives the stub from the group_rows() keys (excluding
+    # derives the stub from the row_groups() keys (excluding
     # break-only visible = FALSE keys); an explicit character vector
     # REPLACES that
     # default (character() = no stub). Validated at paginate() call
@@ -1080,7 +1077,7 @@ tabular_spec <- S7::new_class(
     cols = S7::new_property(S7::class_list, default = list()),
     headers = S7::new_property(S7::class_list, default = list()),
     # row_groups — NULL (no grouping) or a row_group_spec built by
-    # group_rows(). The single source of truth for row structure:
+    # row_groups(). The single source of truth for row structure:
     # section headers, repeat suppression, skip spacers, decimal
     # sections, and the default panel stub all derive from it.
     row_groups = S7::class_any,
@@ -1321,167 +1318,67 @@ tabular_grid <- S7::new_class(
 # Predicates
 # ---------------------------------------------------------------------
 
-#' Test for tabular S7 class instances
+#' Test whether an object is a table built with `tabular()`
 #'
-#' Class predicates returning a single logical indicating whether
-#' `x` inherits from the corresponding tabular S7 class. Use them
-#' to gate user-side code that branches on what a verb has
-#' returned, to write defensive helpers that wrap tabular pipelines,
-#' or to assert intermediate shapes during pipeline debugging.
+#' For code that takes a table from someone else, such as a wrapper of your
+#' own, and has to refuse anything that is not one.
 #'
-#' @details
+#' @param x *Any R object.*
 #'
-#' Twelve predicates cover the full S7 surface:
-#'
-#' | predicate              | tests for          | produced by                       |
-#' |------------------------|--------------------|-----------------------------------|
-#' | `is_tabular_spec()`    | `tabular_spec`     | [`tabular()`] and every build verb|
-#' | `is_tabular_grid()`    | `tabular_grid`     | [`as_grid()`]                     |
-#' | `is_col_spec()`        | `col_spec`         | [`cols()`]                        |
-#' | `is_header_node()`     | `header_node`      | [`headers()`] (internal nodes)    |
-#' | `is_sort_spec()`       | `sort_spec`        | [`sort_rows()`]                   |
-#' | `is_style_node()`      | `style_node`       | [`style()`] (per-cell style)      |
-#' | `is_style_layer()`     | `style_layer`      | [`style()`] (one per call)        |
-#' | `is_style_spec()`      | `style_spec`       | [`style()`] (the cascade root)    |
-#' | `is_pagination_spec()` | `pagination_spec`  | [`paginate()`]                    |
-#' | `is_preset_spec()`     | `preset_spec`      | [`preset()`], [`set_preset()`]    |
-#' | `is_subgroup_spec()`   | `subgroup_spec`    | [`subgroup()`]                    |
-#' | `is_inline_ast()`      | `inline_ast`       | `.parse_inline()` (post-format)    |
-#'
-#' Predicates never error — they return `FALSE` for `NULL`, vectors,
-#' objects of any other class, and S7 objects from other packages.
-#' Use them at any layer of a user's pipeline without a defensive
-#' `tryCatch()`.
-#'
-#' @param x *Any R object.* The predicate inspects the S7 class
-#'   chain via [`S7::S7_inherits()`]; no other introspection is
-#'   performed.
-#'
-#' @return *A single `TRUE` / `FALSE`.* Use in `if` / `stopifnot`
-#'   guards, or chain into validation helpers.
+#' @return *`<logical(1)>`.* `TRUE` for a `tabular_spec`, `FALSE` for
+#'   anything else, `NULL` included. It never stops with an error.
 #'
 #' @examples
-#' # ---- Example 1: Gate user-side code on the spec class ----
+#' # ---- Example 1: A house-style wrapper that checks its input ----
 #' #
-#' # A user-side helper that pre-validates its input before piping
-#' # into a downstream tabular chain. The predicate returns FALSE
-#' # for any non-spec input without raising, so the helper can emit
-#' # a friendlier error than tabular's own S7 validator would.
-#' add_safety_footnote <- function(spec) {
+#' # The wrapper adds a source line to every table of a report, and says
+#' # what it needs when it is given the data instead of the table.
+#' add_source <- function(spec, program) {
 #'   if (!is_tabular_spec(spec)) {
-#'     stop("`spec` must be a tabular_spec; build one with tabular().")
+#'     stop("`spec` must be a table built with tabular().")
 #'   }
-#'   spec
+#'   footnote(spec, paste("Source:", program))
 #' }
 #'
-#' demo <- tabular(cdisc_saf_demo, titles = "Demographics")
-#' is_tabular_spec(demo) # TRUE
-#' is_tabular_spec("not a spec") # FALSE — does not raise
-#' add_safety_footnote(demo)
+#' tabular(cdisc_saf_demo, titles = c("Table 14.1.1", "Demographics")) |>
+#'   cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = "variable") |>
+#'   add_source("t_dm.R")
 #'
-#' # ---- Example 2: Assert intermediate shapes during debugging ----
+#' # ---- Example 2: Data is not a table yet ----
 #' #
-#' # When chaining many verbs, dropping `stopifnot()` between verbs
-#' # gives a clear stack trace if a verb silently returns the wrong
-#' # type. Predicates are cheap (single S7 dispatch each) and never
-#' # error, so they are safe to leave in pipelines during dev.
-#' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+#' # The data frame has to go through tabular() first.
+#' is_tabular_spec(cdisc_saf_demo)
 #'
-#' spec <- tabular(
-#'   cdisc_saf_demo,
-#'   titles = c("Table 14.1.1", "Demographics", "Safety Population")
-#' ) |>
-#'   cols(
-#'     label = c(
-#'       variable = "Characteristic",
-#'       stat_label = "Statistic",
-#'       placebo = "Placebo",
-#'       drug_50 = "Drug 50",
-#'       drug_100 = "Drug 100",
-#'       Total = "Total"
-#'     )
-#'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   group_rows(by = "variable", display = "collapse") |>
-#'   sort_rows(by = c("variable", "stat_label"))
+#' @seealso [`tabular()`] to build a table.
 #'
-#' stopifnot(
-#'   is_tabular_spec(spec),
-#'   is_col_spec(spec@cols[["placebo"]]),
-#'   is_sort_spec(spec@sort)
-#' )
-#'
-#' grid <- as_grid(spec)
-#' stopifnot(is_tabular_grid(grid))
-#'
-#' @param x *Object to test.* Any R value. Each predicate returns
-#'   `TRUE` if `x` inherits from the named class, `FALSE` otherwise.
-#'
-#' @return *A length-1 `logical`* — `TRUE` or `FALSE`. Never `NA`.
-#'
-#' @seealso
-#' **Class definitions:** [`tabular_classes`].
-#'
-#' **Verbs producing each class:** [`tabular()`], [`cols()`],
-#' [`headers()`], [`sort_rows()`], [`style()`], [`paginate()`],
-#' [`preset()`], [`as_grid()`].
-#'
-#' @keywords internal
-#' @name tabular_predicates
-NULL
-
-#' @rdname tabular_predicates
 #' @export
 is_tabular_spec <- function(x) S7::S7_inherits(x, tabular_spec)
 
-#' @rdname tabular_predicates
-#' @export
+# The other class tests are for the package itself.
 is_figure_spec <- function(x) S7::S7_inherits(x, figure_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_tabular_grid <- function(x) S7::S7_inherits(x, tabular_grid)
 
-#' @rdname tabular_predicates
-#' @export
 is_col_spec <- function(x) S7::S7_inherits(x, .col_spec_class)
 
-#' @rdname tabular_predicates
-#' @export
 is_header_node <- function(x) S7::S7_inherits(x, header_node)
 
-#' @rdname tabular_predicates
-#' @export
 is_sort_spec <- function(x) S7::S7_inherits(x, sort_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_row_group_spec <- function(x) S7::S7_inherits(x, row_group_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_style_node <- function(x) S7::S7_inherits(x, style_node)
 
-#' @rdname tabular_predicates
-#' @export
 is_style_layer <- function(x) S7::S7_inherits(x, style_layer)
 
-#' @rdname tabular_predicates
-#' @export
 is_style_spec <- function(x) S7::S7_inherits(x, style_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_pagination_spec <- function(x) S7::S7_inherits(x, pagination_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_preset_spec <- function(x) S7::S7_inherits(x, preset_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_subgroup_spec <- function(x) S7::S7_inherits(x, subgroup_spec)
 
-#' @rdname tabular_predicates
-#' @export
 is_inline_ast <- function(x) S7::S7_inherits(x, inline_ast)

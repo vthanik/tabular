@@ -56,7 +56,7 @@
 #'   of levels, or the name of a column that holds the level of each row.
 #'   That column is hidden unless you set `visible = TRUE` on it.
 #'
-#'   **Interaction:** rows under a [`group_rows()`] heading are already
+#'   **Interaction:** rows under a [`row_groups()`] heading are already
 #'   indented; `indent` on that column replaces that.
 #'
 #' @param big_n *Number of subjects to print under the label.* `<numeric>`.
@@ -85,7 +85,7 @@
 #'     drug_100 = "Drug 100"
 #'   )) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   group_rows(by = "variable")
+#'   row_groups(by = "variable")
 #'
 #' # ---- Example 2: Adverse events with an indent column ----
 #' #
@@ -102,7 +102,7 @@
 #'
 #' @seealso
 #' **Around the columns:** [`headers()`] for spanning headers,
-#' [`group_rows()`] for group headings.
+#' [`row_groups()`] for group headings.
 #'
 #' **Single cells:** [`style()`].
 #'

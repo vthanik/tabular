@@ -4,11 +4,17 @@
 
 * Braces in titles, footnotes, labels, and band labels hold a name (`{n}`) or one element of it (`{n['placebo']}`) and are never run as R code: work out `{sum(n)}` first and give the result a name. A key that does not exist is now an error, not `NA`.
 
+* `check_setup()` replaces `check_fonts()`, `check_latex()` and `check_typst()`: one report on the PDF engines and fonts of this computer, or on the fonts of one table with `check_setup(spec)`.
+
 * `cols()` has a new form: choose the columns, then name the properties, as in `cols(placebo:Total, align = "decimal")` or `cols(label = c(placebo = "Placebo", Total = "Total"))`. A later call changes only the properties it names. `col_spec()`, `cols_apply()`, `.hide`, `.default` and the `{.name}` label token are gone, and vertical alignment is set with `style(valign = )`.
 
 * `footnote()` marks what `rows`, `cols` and `part` choose, instead of a `cells_*()` location: `cols` alone marks the column header, `rows` alone the first visible column, and text alone is a plain line under the table. Notes with the same text share one marker, so `id` is gone, and one `symbol` for two notes is an error.
 
 * `preset(.template =, .style =)`, `preset_minimal()`, `style_template()` and `get_preset()` are gone: `preset()` and `set_preset()` set the same looks, and `set_preset()` returns the previous preset.
+
+* `is_*()` functions are gone, except `is_tabular_spec()`.
+
+* `row_groups()` is the new name of `group_rows()`, which dplyr also has: loading dplyr after tabular hid ours.
 
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
 

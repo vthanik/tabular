@@ -1,4 +1,4 @@
-# group_rows() skip + blank-row injection. PROC REPORT
+# row_groups() skip + blank-row injection. PROC REPORT
 # `BREAK AFTER var / SKIP` semantics, lifted to per-key control.
 #
 # `skip` is TRUE / FALSE / a character subset of `by` (the readr
@@ -23,7 +23,7 @@ test_that("as_grid() default section group injects blanks between sections", {
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_equal(sum(page1$is_blank_row), sum(page1$is_header_row) - 1L)
@@ -41,7 +41,7 @@ test_that("empty skip on a section key suppresses blanks", {
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", skip = character())
+    row_groups(by = "variable", skip = character())
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_blank_row))
@@ -58,7 +58,7 @@ test_that("naming a 'column' key in skip injects blanks too", {
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", display = "collapse", skip = "variable")
+    row_groups(by = "variable", display = "collapse", skip = "variable")
   g <- suppressWarnings(as_grid(spec)) # incidental overflow warn
   page1 <- g@pages[[1L]]
   # Variable visible (column mode); blanks between variable transitions.
@@ -81,7 +81,7 @@ test_that("blank row sits BEFORE the header row of the next group", {
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   blank_idx <- which(page1$is_blank_row)
@@ -114,7 +114,7 @@ test_that("two group columns ending on the same row produce ONE blank, not two",
         val = "Value"
       )
     ) |>
-    group_rows(by = c("outer", "inner"))
+    row_groups(by = c("outer", "inner"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
 
@@ -147,7 +147,7 @@ test_that("non-coincident transitions across two group columns each emit a blank
         val = "Value"
       )
     ) |>
-    group_rows(by = c("outer", "inner"))
+    row_groups(by = c("outer", "inner"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
 
@@ -174,7 +174,7 @@ test_that("column-mode group_skip blanks between groups, not after first row", {
   )
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", stat = "Statistic", val = "Value")) |>
-    group_rows(by = "grp", display = "collapse", skip = "grp")
+    row_groups(by = "grp", display = "collapse", skip = "grp")
   page1 <- as_grid(spec)@pages[[1L]]
 
   # n_groups - 1 = 1 blank (between A and B). The bug produced 3.
@@ -207,7 +207,7 @@ test_that("break-only (visible = FALSE) group key injects breaks but no headers"
       label = c(grp = "Characteristic", stat = "Statistic", val = "Value")
     ) |>
     cols(blk, visible = FALSE) |>
-    group_rows(by = c("grp", "blk"), display = "collapse")
+    row_groups(by = c("grp", "blk"), display = "collapse")
   page1 <- as_grid(spec)@pages[[1L]]
 
   # No section-header rows; the marker column is hidden and its values
@@ -239,7 +239,7 @@ test_that("a break-only key stays out of the body and drives only its breaks", {
       label = c(grp = "Characteristic", stat = "Statistic", val = "Value")
     ) |>
     cols(blk, visible = FALSE) |>
-    group_rows(by = c("grp", "blk"), display = "collapse") |>
+    row_groups(by = c("grp", "blk"), display = "collapse") |>
     as_grid()
   page <- break_form@pages[[1L]]
   expect_false("blk" %in% page$col_names)

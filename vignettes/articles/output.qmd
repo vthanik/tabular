@@ -45,7 +45,7 @@ scripted batch runs. One spec, any backend:
 data(cdisc_saf_demo, package = "tabular")
 spec <- tabular(cdisc_saf_demo, titles = "Demographics") |>
   cols(label = c(variable = "", stat_label = "")) |>
-  group_rows(by = "variable")
+  row_groups(by = "variable")
 
 path <- emit(spec, tempfile(fileext = ".rtf"))
 file.exists(path)
@@ -101,13 +101,12 @@ engine satisfies it:
   binary, or Quarto's bundled copy (`quarto typst`). Fonts are typst's one
   quiet failure mode — a missing family substitutes silently — so `emit()`
   warns when a family you explicitly named cannot be found, and
-  `check_typst()` names the face PDFs actually render in.
+  `check_setup()` names the face PDFs actually render in.
 
 Check readiness and, on a fresh machine, install an engine once:
 
 ```{r eval = FALSE}
-check_latex() # LaTeX engine: probes via kpsewhich — what a compile will find
-check_typst() # Typst engine: binary, version floor, font chain
+check_setup() # Typst, LaTeX and fonts: what is here, what is missing
 tinytex::install_tinytex(bundle = "TinyTeX") # one-time, fresh machines only
 # or install Quarto (https://quarto.org), which bundles the typst engine
 ```
@@ -115,14 +114,14 @@ tinytex::install_tinytex(bundle = "TinyTeX") # one-time, fresh machines only
 > **OS-managed TeX Live (RHEL/dnf, Debian/apt):** `tlmgr` is locked and refuses
 > to install ("will likely destroy the … TeXLive install"). Do **not** force it
 > with `--ignore-warning`. Usually nothing is needed anyway — the bundled
-> copies cover the gap; if `check_latex()` still reports a missing package,
+> copies cover the gap; if `check_setup()` still reports a missing package,
 > install a user-space TinyTeX you control:
 > `tinytex::install_tinytex(bundle = "TinyTeX")`, then restart R. On images
 > whose TeX Live is frozen on a pre-2023 kernel (too old for `tabularray`),
 > `emit()` skips LaTeX automatically and compiles through typst instead.
 
 For decimal alignment in paper backends, metric-compatible fonts matter — check
-with `check_fonts(spec)`.
+with `check_setup(spec)`.
 
 ## Troubleshooting
 
@@ -132,11 +131,11 @@ with `check_fonts(spec)`.
   needed.
 - **If a PDF build appears to hang,** it is the LaTeX engine stopping at an
   interactive error prompt — fix the underlying LaTeX dependency (run
-  `check_latex()`), or sidestep TeX entirely with
+  `check_setup()`), or sidestep TeX entirely with
   `emit(spec, "out.pdf", format = "typst")`; render RTF/HTML to keep working
   in the meantime.
 - **If a typst-compiled PDF renders in an unexpected font,** run
-  `check_typst()` — it names the first available family of the chain, i.e.
+  `check_setup()` — it names the first available family of the chain, i.e.
   the face typst actually uses. Missing *later* members of the built-in
   fallback chain are normal cross-OS variance and are not warned about;
   only a family you explicitly named triggers the `emit()` warning.
@@ -159,7 +158,7 @@ pilot tables across all four file backends give a 16/16 PASS matrix:
 | 14-3.04 TEAE by SOC/PT | PASS | PASS | PASS | PASS |
 
 ¹ The PDF column is verified **manually in a local environment** with a LaTeX
-engine (`check_latex()`) and `pdftotext` for the text-parity check. It is **not
+engine (`check_setup()`) and `pdftotext` for the text-parity check. It is **not
 run in continuous integration**, which carries no TeX install; CI exercises the
 RTF, HTML, and DOCX backends.
 

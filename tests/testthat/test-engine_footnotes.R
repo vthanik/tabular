@@ -3,7 +3,7 @@
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
     cols(label = c(label = "PT", Total = "Total")) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 # ---------------------------------------------------------------------
@@ -110,7 +110,7 @@ mk_hidden_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
     cols(label = c(label = "PT", Total = "Total")) |>
     cols(n_total, visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 test_that("a body footnote on a hidden column warns and is dropped (no orphan)", {
@@ -252,7 +252,7 @@ test_that("an anchor that matches nothing warns and is dropped", {
 test_that("a title-anchored footnote marks the last title line", {
   spec <- tabular(cdisc_saf_aesocpt, titles = c("Table 1", "AE Table")) |>
     cols(label = c(label = "PT", Total = "Total")) |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     footnote("Source: ADAE.", part = "title")
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
@@ -281,7 +281,7 @@ test_that("the marker is identical across subgroups and the block emits once", {
   spec <- tabular(cdisc_saf_vital) |>
     cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = "visit") |>
+    row_groups(by = "visit") |>
     subgroup("param") |>
     footnote("Across groups.", rows = stat_label == "n", cols = placebo)
   out <- withr::local_tempfile(fileext = ".html")

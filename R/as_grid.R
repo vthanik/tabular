@@ -138,7 +138,7 @@
 #'     )
 #'   ) |>
 #'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   group_rows(by = "variable") |>
+#'   row_groups(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
 #' demo_grid <- as_grid(demo)
@@ -196,7 +196,7 @@
 #'     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
 #'   ) |>
 #'   cols(c(sex_n, paramcd), visible = FALSE) |>
-#'   group_rows(by = c("param", "visit")) |>
+#'   row_groups(by = c("param", "visit")) |>
 #'   subgroup("sex")
 #'
 #' sg_grid <- as_grid(sg_spec)
@@ -437,7 +437,7 @@ as_grid <- function(.spec) {
   # column from `names(spec@data)`.
   data_cells_text <- fmt$cells_text
 
-  # Apply the group_rows() plan. "section" mode splices
+  # Apply the row_groups() plan. "section" mode splices
   # section-header rows above each grouping-key transition; "collapse"
   # mode suppresses repeats; "repeat" is a no-op; a break-only key
   # (visible = FALSE) contributes only its skip transitions. The phase

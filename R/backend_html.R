@@ -2402,7 +2402,7 @@ backend_html <- function(grid, file) {
     # folded into the column header), the banner carries the closing rule
     # itself so it stays separated from the data block.
     ".tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }",
-    # Synthesised section-header rows (group_rows(display =
+    # Synthesised section-header rows (row_groups(display =
     # "section")) — bold, flush-left, slight extra
     # padding above so each band reads as a unit. Blank-gap rows: a
     # thin spacer (no borders) between consecutive sections.

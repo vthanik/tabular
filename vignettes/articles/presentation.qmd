@@ -11,7 +11,7 @@ N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 base <- tabular(cdisc_saf_demo) |>
   cols(label = c(variable = "", stat_label = "")) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(arms, align = "decimal")
 ```
 
@@ -38,7 +38,7 @@ tabular(
   )
 ) |>
   cols(label = c(variable = "", stat_label = "")) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(arms, align = "decimal")
 ```
 
@@ -136,7 +136,7 @@ tabular(
   )
 ) |>
   cols(label = c(variable = "", stat_label = "")) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   cols(arms, align = "decimal")
 ```
 

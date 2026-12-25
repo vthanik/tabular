@@ -26,7 +26,7 @@ used as the section sort / partition key.}
 \item{\code{group_label}}{Character section label, repeating across
 every row of its groupid block ("Best Overall Response" x7,
 "Objective Response Rate" x2, ...). Drives the engine's
-\code{\link[=group_rows]{group_rows()}} section-header synthesis.}
+\code{\link[=row_groups]{row_groups()}} section-header synthesis.}
 }
 }
 \source{
@@ -43,7 +43,7 @@ rate rows each followed by an exact (Clopper-Pearson) 95\% CI row.
 Four sections (Best Overall Response, Objective Response Rate,
 Clinical Benefit Rate, Disease Control Rate) are encoded via the
 \code{groupid} + \code{group_label} pair so a single
-\code{group_rows(by = "group_label")} synthesises one
+\code{row_groups(by = "group_label")} synthesises one
 bold section band per groupid block; the body rows render below
 each band, auto-indented one level by the \code{"section"} display
 itself (the stub needs no \code{indent} — the section supplies it).
@@ -75,7 +75,7 @@ tabular(
   ) |>
   cols(c(groupid, row_type), visible = FALSE) |>
   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
-  group_rows(by = "group_label")
+  row_groups(by = "group_label")
 }
 \seealso{
 \link{cdisc_eff_n} for BigN denominators.

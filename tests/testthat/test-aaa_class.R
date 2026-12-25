@@ -237,7 +237,7 @@ test_that("preset_spec() accepts NA (unset) and a string empty_text", {
 
 
 # ---------------------------------------------------------------------
-# row_group_spec — the group_rows() plan (S7 validator last-line checks)
+# row_group_spec — the row_groups() plan (S7 validator last-line checks)
 # ---------------------------------------------------------------------
 
 test_that("row_group_spec stores by/display/skip and satisfies its predicate", {

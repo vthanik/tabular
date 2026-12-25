@@ -1,4 +1,4 @@
-# group_rows() display semantics + engine_group_display + per-page
+# row_groups() display semantics + engine_group_display + per-page
 # header row injection. Four modes:
 #
 #   "section" (default) — promote group values to section headers
@@ -189,7 +189,7 @@ test_that("as_grid() with default usage='group' promotes the variable column to 
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # variable column hidden from visible body.
@@ -218,7 +218,7 @@ test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE
       )
     ) |>
     cols(paramcd, visible = FALSE) |>
-    group_rows(by = c("param", "visit"))
+    row_groups(by = c("param", "visit"))
   g <- suppressWarnings(as_grid(spec))
   page1 <- g@pages[[1L]]
   # Break-only key never renders.
@@ -243,7 +243,7 @@ test_that("as_grid() with explicit display='repeat' keeps the variable column vi
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", display = "repeat")
+    row_groups(by = "variable", display = "repeat")
   g <- suppressWarnings(as_grid(spec)) # incidental overflow warn
   page1 <- g@pages[[1L]]
   # Variable column visible; every row repeats the value.
@@ -263,7 +263,7 @@ test_that("as_grid() with explicit display='collapse' keeps column + suppresses 
         placebo = "Placebo"
       )
     ) |>
-    group_rows(by = "variable", display = "collapse")
+    row_groups(by = "variable", display = "collapse")
   g <- suppressWarnings(as_grid(spec)) # incidental overflow warn
   page1 <- g@pages[[1L]]
   expect_true("variable" %in% page1$col_names)
@@ -299,7 +299,7 @@ mk_soc_pt_spec <- function(indent = NULL) {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   if (!is.null(indent)) {
     spec <- preset(spec, indent_size = indent)
   }
@@ -337,7 +337,7 @@ test_that("indent prefix lands on cells_ast as a leading plain run", {
       page1$cells_text[, "label"] == "  Atrial fib"
   )[[1L]]
   ast <- page1$cells_ast[[pt_idx, "label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   expect_equal(ast@runs[[1L]]$type, "plain")
   expect_equal(ast@runs[[1L]]$text, "  ")
 })
@@ -347,7 +347,7 @@ test_that("synthetic header rows do NOT carry the indent prefix", {
   page1 <- g@pages[[1L]]
   syn_idx <- which(page1$is_header_row)[[1L]]
   ast <- page1$cells_ast[[syn_idx, "label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   # First run is the group value (e.g. "CARDIAC"), not the indent.
   first <- ast@runs[[1L]]
   expect_equal(first$type, "plain")
@@ -438,7 +438,7 @@ test_that("no indent applied under display='collapse' mode", {
   )
   spec <- tabular(df, titles = "AE", footnotes = "") |>
     cols(label = c(label = "PT", n = "N")) |>
-    group_rows(by = "soc", display = "collapse")
+    row_groups(by = "soc", display = "collapse")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -1199,7 +1199,7 @@ mk_indent_spec <- function(indent_size = 2L, level = 1L) {
   spec <- tabular(df, titles = "T", footnotes = "") |>
     cols(label = c(stat_label = "Stat", placebo = "Placebo")) |>
     cols(stat_label, indent = level) |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   preset(spec, indent_size = indent_size)
 }
 
@@ -1259,7 +1259,7 @@ test_that("indent = 1 prefix lands on cells_ast as a leading plain run", {
   page1 <- g@pages[[1L]]
   body_idx <- which(!page1$is_header_row & !page1$is_blank_row)[[1L]]
   ast <- page1$cells_ast[[body_idx, "stat_label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   expect_equal(ast@runs[[1L]]$type, "plain")
   expect_equal(ast@runs[[1L]]$text, "  ")
 })
@@ -1331,7 +1331,7 @@ mk_nested_band_spec <- function(host_indent = FALSE) {
     cols(label = c(label = "Item", n = "N")) |>
     cols(label, indent = if (host_indent) "indent_lv") |>
     cols(indent_lv, visible = FALSE) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
 }
 
 test_that("nested section bands: header_row_plan$bands has correct depth + transitions", {
@@ -1404,7 +1404,7 @@ test_that("a fixed indent = 1 on a section host gives a SINGLE indent, not doubl
   spec <- tabular(df, titles = "T") |>
     cols(label = c(label = "Item", n = "N")) |>
     cols(label, indent = 1L) |>
-    group_rows(by = "section")
+    row_groups(by = "section")
   p1 <- as_grid(spec)@pages[[1L]]
   host_idx <- match("label", p1$col_names)
   body_idx <- which(!p1$is_header_row & !p1$is_blank_row)
@@ -1468,7 +1468,7 @@ test_that("a single-row grouped table renders without crashing (#cw1)", {
   )
   spec <- tabular(df) |>
     cols(label = c(label = "PT", Total = "Total")) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   expect_no_error(suppressWarnings(emit(spec, out)))
 })
@@ -1487,7 +1487,7 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
   spec <- tabular(df) |>
     cols(label = c(label = "PT", Total = "Total")) |>
     cols(depth, visible = FALSE) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1518,7 +1518,7 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
   tabular(df) |>
     cols(label, align = "left") |>
     cols(c(Placebo, Total), align = "decimal") |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
 }
 
 .collapse_host_row <- function(p, pattern) {
@@ -1555,7 +1555,7 @@ test_that("section emits no header for an empty / NA group value", {
   spec <- tabular(df) |>
     cols(label, align = "left") |>
     cols(Total, align = "decimal") |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- readLines(out)
@@ -1577,7 +1577,7 @@ test_that("section renders an all-singleton table flush-left with no headers", {
   spec <- tabular(df) |>
     cols(label, align = "left") |>
     cols(Total, align = "decimal") |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   expect_no_error(emit(spec, out))
   md <- readLines(out)
@@ -1599,7 +1599,7 @@ test_that("a one-row group merges only when no label is lost", {
       label = c("Palpitations", "Tachycardia", label),
       Total = c("10", "5", "3")
     )
-    p <- as_grid(tabular(df) |> group_rows(by = "grp"))@pages[[1L]]
+    p <- as_grid(tabular(df) |> row_groups(by = "grp"))@pages[[1L]]
     last <- which(p$is_blank_row)
     list(
       text = unname(p$cells_text[-seq_len(last), "label"]),
@@ -1634,7 +1634,7 @@ test_that("multi-band section leaves a single-member inner run as a header", {
   spec <- tabular(df) |>
     cols(label, align = "left") |>
     cols(Total, align = "decimal") |>
-    group_rows(by = c("soc", "pt"))
+    row_groups(by = c("soc", "pt"))
   p <- as_grid(spec)@pages[[1L]]
   expect_true(any(p$is_header_row))
   hdr_text <- p$cells_text[p$is_header_row, , drop = FALSE]

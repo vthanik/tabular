@@ -166,10 +166,10 @@ test_that(".tabular_required_tex_packages is a superset of every emitted directi
   )
 })
 
-test_that("check_latex() runs and returns the required set invisibly (#B3)", {
+test_that(".check_latex() runs and returns the required set invisibly (#B3)", {
   out <- withr::with_options(
     list(cli.default_handler = function(...) invisible()),
-    check_latex(quiet = TRUE)
+    .check_latex(quiet = TRUE)
   )
   expect_s3_class(out, "data.frame")
   expect_named(out, c("package", "installed", "bundled"))
@@ -181,14 +181,7 @@ test_that("check_latex() runs and returns the required set invisibly (#B3)", {
     names(tabular:::.tabular_bundled_sty)
   )
   # Invisible return: capturing autoprint yields nothing.
-  expect_output(invisible(check_latex(quiet = TRUE)), regexp = NA)
-})
-
-test_that("check_latex() rejects a non-scalar quiet (#B3)", {
-  expect_error(
-    check_latex(quiet = c(TRUE, FALSE)),
-    class = "tabular_error_input"
-  )
+  expect_output(invisible(.check_latex(quiet = TRUE)), regexp = NA)
 })
 
 # ---------------------------------------------------------------------
@@ -372,9 +365,9 @@ test_that("emit() to a relative .pdf path lands in the caller's directory (#pdf-
   expect_true(file.exists(file.path(dir, "relative.pdf")))
 })
 
-test_that("check_latex(quiet = FALSE) reaches the cli report", {
+test_that(".check_latex(quiet = FALSE) reaches the cli report", {
   out <- suppressMessages(utils::capture.output(
-    res <- check_latex(quiet = FALSE)
+    res <- .check_latex(quiet = FALSE)
   ))
   expect_true(is.data.frame(res))
 })
@@ -573,8 +566,8 @@ test_that(".check_latex_report passes a current TeX Live year", {
   expect_snapshot(tabular:::.check_latex_report(out, texlive_year = 2026L))
 })
 
-test_that("check_latex() attaches the probed TeX Live year", {
-  res <- suppressMessages(check_latex(quiet = TRUE))
+test_that(".check_latex() attaches the probed TeX Live year", {
+  res <- suppressMessages(.check_latex(quiet = TRUE))
   expect_true("texlive_year" %in% names(attributes(res)))
   expect_true(
     is.na(attr(res, "texlive_year")) ||
@@ -596,7 +589,7 @@ test_that(".pdf_compile_abort explains a too-old LaTeX kernel", {
   expect_s3_class(err, "tabular_error_backend")
   msg <- conditionMessage(err)
   expect_match(msg, "2022-11-01", fixed = TRUE)
-  expect_match(msg, "check_latex", fixed = TRUE)
+  expect_match(msg, "check_setup", fixed = TRUE)
   expect_match(msg, "install_tinytex", fixed = TRUE)
 })
 
@@ -640,7 +633,7 @@ test_that(".local_path_prepend is a no-op on character(0)", {
   expect_identical(Sys.getenv("PATH"), old)
 })
 
-test_that("check_latex() sees a TinyTeX that is not on the PATH", {
+test_that(".check_latex() sees a TinyTeX that is not on the PATH", {
   # The compile (tinytex::latexmk) prefers the TinyTeX root over the
   # PATH; the diagnostic must resolve identically or it reports a
   # different TeX than the one emit() will use.
@@ -657,6 +650,6 @@ test_that("check_latex() sees a TinyTeX that is not on the PATH", {
   )
   skip_if(!nzchar(root), "no TinyTeX at the standard root")
   withr::local_envvar(PATH = "")
-  res <- suppressMessages(check_latex(quiet = TRUE))
+  res <- suppressMessages(.check_latex(quiet = TRUE))
   expect_true(any(tabular:::.is_true_vec(res$installed)))
 })

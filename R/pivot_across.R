@@ -165,7 +165,7 @@
 #'   `ard_stack(.by = c(ARM, SEX))`). It widens into a leading row
 #'   column (not a pivoted arm column), so the result composes with
 #'   [`subgroup(by = ...)`][subgroup()] or
-#'   [`group_rows()`] downstream.
+#'   [`row_groups()`] downstream.
 #'
 #'   **Why it is required.** cards encodes a crossing factor and a
 #'   SOC/PT hierarchy identically (the second group variable appears

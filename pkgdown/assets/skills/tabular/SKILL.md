@@ -41,7 +41,7 @@ data(cdisc_saf_demo, package = "tabular")
 
 tabular(cdisc_saf_demo, titles = c("Table 14-2.01", "Demographics", "ITT")) |>
   cols(label = c(variable = "", stat_label = "")) |>
-  group_rows(by = "variable") |>
+  row_groups(by = "variable") |>
   emit("table.rtf")
 ```
 
@@ -61,7 +61,7 @@ spec.
 Describe each column's role, label, width, alignment, and visibility.
 
 - `cols`: Choose columns (`a`, `a:d`, `c(a, b)`, `-a`, or a character vector), then set `label`, `align`, `width`, `format`, `visible`, `na_text`, `indent` or `big_n`. One value goes to every chosen column; a named vector sets one per column
-- `group_rows`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
+- `row_groups`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
 
 ### Column headers
 
@@ -105,18 +105,11 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 
 ### Toolchain and font diagnostics
 
-- `check_fonts`: Verify the fonts a spec needs are available for decimal alignment
-- `check_latex`: Verify the LaTeX toolchain for `.pdf` (LaTeX engine) / `.tex` output
-- `check_typst`: Verify the Typst toolchain for `.pdf` (typst engine) / `.typ` output — binary, version floor, and the font chain PDFs render in (no TeX needed)
+- `check_setup`: Report whether this computer can make PDFs (Typst, LaTeX) and which fonts it has; pass a table to check the fonts of that table
 
-### Predicates
+### Checking input
 
-Class checks for the spec types.
-
-- `is_tabular_spec`, `is_figure_spec`, `is_col_spec`, `is_header_node`
-- `is_row_group_spec`, `is_sort_spec`, `is_subgroup_spec`, `is_pagination_spec`
-- `is_preset_spec`, `is_style_spec`, `is_style_layer`, `is_style_node`
-- `is_brdr`, `is_inline_ast`, `is_tabular_grid`
+- `is_tabular_spec`: Test whether an object is a table built with `tabular()`
 
 ### Built-in datasets
 
@@ -135,7 +128,7 @@ of inventing toy data.
   lexically; derive an integer key, hide it with `cols(visible = FALSE)`,
   then `sort_rows(by = key)`.
 - **BigN goes inline in the label string**, not a field.
-- **`group_rows()` sections auto-indent their child rows** — don't
+- **`row_groups()` sections auto-indent their child rows** — don't
   also add `cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
 - Cosmetic knobs are named lists keyed by surface; per-surface specs are flat

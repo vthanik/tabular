@@ -392,7 +392,7 @@ test_that("emit() data_file carries raw values, never column-mode suppression", 
   )
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", v = "Value")) |>
-    group_rows(by = "grp", display = "collapse")
+    row_groups(by = "grp", display = "collapse")
   render_path <- tempfile(fileext = ".md")
   qc_path <- tempfile(fileext = ".csv")
   emit(spec, render_path, data_file = qc_path)
@@ -415,7 +415,7 @@ test_that("emit() data_file carries raw values under group_skip + section", {
   )
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", v = "Value")) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   render_path <- tempfile(fileext = ".md")
   qc_path <- tempfile(fileext = ".csv")
   emit(spec, render_path, data_file = qc_path)
@@ -443,7 +443,7 @@ test_that("emit() data_file handles section group injection without dim mismatch
   )
   spec <- tabular(df) |>
     cols(label = c(grp = "Group", v = "Value")) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   render_path <- tempfile(fileext = ".md")
   qc_path <- tempfile(fileext = ".csv")
   expect_no_error(emit(spec, render_path, data_file = qc_path))

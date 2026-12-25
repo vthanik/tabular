@@ -446,7 +446,7 @@ test_that("RTF blank spacer rows re-stamp preset font size, not RTF 12pt default
   # 12 in the size box on the blank line). It must carry the body \fsN.
   spec <- tabular(cdisc_saf_demo) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(font_size = 8)
   rtf <- .rtf_emit_text(spec)
   # Buggy blank-row first cell was "\pard\plain\intbl\ql\cell" (no \fsN).
@@ -466,7 +466,7 @@ test_that("RTF footnote + non-repeating-title spacers re-stamp font size", {
     footnotes = "Note: a footnote."
   ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     paginate(repeat_content = "footnotes") |>
     preset(font_size = 8, spacing = list(footnote = c(above = 1L)))
   rtf <- .rtf_emit_text(spec)
@@ -670,7 +670,7 @@ test_that("group-aware keep: \\trkeep follows keep_with_next, not every row", {
   )
   spec <- tabular(df) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     paginate(keep_together = "soc")
   g <- tabular:::.resolve_spec_to_grid(
     spec,
@@ -737,7 +737,7 @@ test_that("split (non-native) grid concatenates into one continuous table", {
   )
   spec <- tabular(df) |>
     cols(grp, label = "SOC") |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate()
   grid <- as_grid(spec) # non-native split: > 1 page
@@ -827,7 +827,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .rtf snapshot", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   expect_snapshot_file(out, "saf_demo_golden.rtf")
@@ -948,7 +948,7 @@ test_that("RTF emits \\li on data rows but NOT on header rows (Change C)", {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, width = "1in", indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   rtf <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -985,7 +985,7 @@ test_that("RTF emits single-\\cellx merged-cell row for section headers (Change 
       )
     ) |>
     cols(stat_label, indent = 1) |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   rtf <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1015,7 +1015,7 @@ test_that("RTF nested bands: band-1 header has no \\li, band-2 header has \\liN 
   )
   spec <- tabular(df, titles = "Nested") |>
     cols(label = c(label = "Item", n = "N")) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
   rtf <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1121,7 +1121,7 @@ test_that("repeat_content drops title + header repeat on continuation pages", {
   )
   spec <- tabular(df, titles = "Tbl X") |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate(repeat_content = character())
   txt <- .rtf_emit_text(spec)
@@ -1136,7 +1136,7 @@ test_that("default repeat_content emits the title as a repeating \\trhdr row", {
   )
   spec <- tabular(df, titles = "Tbl Y") |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24)
   txt <- .rtf_emit_text(spec)
   # Native pagination: the title is emitted ONCE as a \trhdr merged row;
@@ -1157,7 +1157,7 @@ test_that("footnotes are page-anchored in the {\\footer} group, not the body", {
     footnotes = "Source: ADSL."
   ) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24)
   txt <- .rtf_emit_text(spec)
   # Footnote text appears inside a {\footer} group.
@@ -1176,7 +1176,7 @@ test_that("repeat_content without footnotes shows them on the last page only", {
     footnotes = "Source: ADSL."
   ) |>
     cols(soc, label = "SOC") |>
-    group_rows(by = "soc") |>
+    row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate(repeat_content = c("titles", "headers"))
   txt <- .rtf_emit_text(spec)
@@ -1415,7 +1415,7 @@ test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".rtf")
@@ -1447,7 +1447,7 @@ test_that("stripe fills merged blank / group rows in RTF (#thread-B)", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff"))
   out <- withr::local_tempfile(fileext = ".rtf")
   suppressWarnings(emit(spec, out))
@@ -1631,7 +1631,7 @@ test_that("RTF grid rows share the body \\trgaph under a custom cell_padding (#r
     ) |>
     cols(paramcd, visible = FALSE) |>
     headers("Arms" = "placebo") |>
-    group_rows(by = c("param", "visit"), skip = "param") |>
+    row_groups(by = c("param", "visit"), skip = "param") |>
     subgroup(by = "param") |>
     preset(cell_padding = 10)
   out <- withr::local_tempfile(fileext = ".rtf")

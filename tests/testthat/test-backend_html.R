@@ -69,7 +69,7 @@ test_that("emit(.html) renders cdisc_saf_demo golden pipeline end to end", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   lines <- readLines(out)
@@ -538,7 +538,7 @@ test_that("horizontal panels collapse to one scroll wrapper on HTML (continuous)
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -571,7 +571,7 @@ test_that("default preset emits a width-less content-fitted <table> end-to-end",
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -820,7 +820,7 @@ test_that("LaTeX / RTF / DOCX widths agree byte-for-byte; HTML is responsive (no
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   html_file <- withr::local_tempfile(fileext = ".html")
   tex_file <- withr::local_tempfile(fileext = ".tex")
   rtf_file <- withr::local_tempfile(fileext = ".rtf")
@@ -948,7 +948,7 @@ test_that("multi-page emit produces a single continuous table with print-only pa
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
   out <- withr::local_tempfile(fileext = ".html")
@@ -995,7 +995,7 @@ test_that("continuation marker is a no-op for HTML output", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
   out <- withr::local_tempfile(fileext = ".html")
@@ -1014,7 +1014,7 @@ test_that("horizontal panels collapse to one <table> with a panel-spanner note (
     c4 = 7:8
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp", display = "collapse") |>
+    row_groups(by = "grp", display = "collapse") |>
     paginate(panels = 2L)
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1346,7 +1346,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .html snapshot", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   # The CSS scope id is substr(rlang::hash(body), 1, 10); rlang::hash embeds
@@ -1687,7 +1687,7 @@ test_that("HTML indent cells emit padding-left and strip engine prefix", {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1788,7 +1788,7 @@ test_that("indent padding-left is AFM-derived per preset font", {
       cols(label = c(label = "Category", n = "N")) |>
       cols(label, indent = "indent_level") |>
       cols(c(indent_level, row_type), visible = FALSE) |>
-      group_rows(by = "soc")
+      row_groups(by = "soc")
   }
 
   # Courier: "  " is 1200/1000-em -> 1.2em at depth 1, additive
@@ -1911,7 +1911,7 @@ test_that("indent padding-left is additive via calc + uses %g format", {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1953,7 +1953,7 @@ test_that("indent calc trims trailing zeros for proportional fonts too", {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2315,7 +2315,7 @@ mk_wrap_indent_spec <- function() {
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, width = "1in", indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 test_that("HTML emits padding-left on data rows but NOT on header rows (Change C)", {
@@ -2361,7 +2361,7 @@ test_that("HTML emits <tr class='tabular-group-header'> with bold spanning cell 
     ) |>
     cols(stat_label, indent = 1) |>
     cols(c(placebo, drug_50), align = "decimal") |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2404,7 +2404,7 @@ test_that("HTML nested bands: band-1 header flush, band-2 header indented (Chang
   )
   spec <- tabular(df, titles = "Nested") |>
     cols(label = c(label = "Item", n = "N")) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -2493,7 +2493,7 @@ test_that("HTML structural rules are SSOT-driven: overrides and the 'none' clear
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
 
   # Default: bottomrule present at the SSOT width.
   f0 <- withr::local_tempfile(fileext = ".html")
@@ -2549,7 +2549,7 @@ test_that("HTML folds footnoterule into the bottomrule (continuous format, no fo
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   f <- withr::local_tempfile(fileext = ".html")
   emit(
     base |>
@@ -2588,7 +2588,7 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
         Total = "Tot"
       )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   emit_str <- function(spec) {
     f <- withr::local_tempfile(
       fileext = ".html",
@@ -2622,7 +2622,7 @@ test_that("rules='frame' draws L/R as table-level CSS borders spanning all rows 
   spec <- tabular(cdisc_saf_demo, titles = "t", footnotes = "f") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -2678,7 +2678,7 @@ test_that("stripe + header background reach special rows in HTML (#thread-B)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
@@ -2881,7 +2881,7 @@ test_that("HTML keeps the group spacer when a transition falls on a page boundar
     ) |>
     cols(paramcd, visible = FALSE) |>
     cols(placebo:drug_100, align = "decimal") |>
-    group_rows(by = c("param", "visit"), skip = "param")
+    row_groups(by = c("param", "visit"), skip = "param")
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")

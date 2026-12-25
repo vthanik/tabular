@@ -61,7 +61,7 @@
 #' **`panels` and the stub.** With `panels > 1`, the engine splits
 #' the non-stub columns into approximately equal slices and repeats
 #' the stub — `repeat_cols` when set, otherwise the visible
-#' [`group_rows()`] keys — on every panel for row context.
+#' [`row_groups()`] keys — on every panel for row context.
 #'
 #' @param .spec *The `tabular_spec` to attach pagination to.*
 #'   `<tabular_spec>: required`.
@@ -69,7 +69,7 @@
 #' @param keep_together *Columns whose runs of identical values
 #'   must not be split across a page break.*
 #'   `<character>: default character()`. Every entry must be a column
-#'   of `data` — typically a [`group_rows()`] key, or a hidden
+#'   of `data` — typically a [`row_groups()`] key, or a hidden
 #'   block-key column (`.hide` in [`cols()`]) when the block
 #'   structure lives in the row text rather than a grouping key (the
 #'   AE SOC/PT idiom).
@@ -90,7 +90,7 @@
 #'
 #' @param repeat_cols *Stub columns repeated on every horizontal
 #'   panel.* `<character | NULL>: default NULL`. `NULL` derives the
-#'   stub from the [`group_rows()`] keys, excluding break-only
+#'   stub from the [`row_groups()`] keys, excluding break-only
 #'   `cols(visible = FALSE)` keys (hidden columns never repeat). An explicit
 #'   character vector REPLACES that default — name every column the
 #'   stub should carry (e.g. the grouping key plus a per-row
@@ -274,7 +274,7 @@
 #'   ) |>
 #'   cols(placebo:drug_100, align = "decimal") |>
 #'   cols(paramcd, visible = FALSE) |>
-#'   group_rows(by = c("param", "visit")) |>
+#'   row_groups(by = c("param", "visit")) |>
 #'   paginate(
 #'     keep_together = "param",
 #'     orphan_floor = 4L,
@@ -476,7 +476,7 @@ paginate <- function(
 # Stub columns: the columns that repeat on every horizontal panel and
 # show once on the left of a collapsed continuous table. An explicit
 # `paginate(repeat_cols = )` REPLACES the default (character() = no
-# stub); the default derives from the `group_rows()` keys, excluding
+# stub); the default derives from the `row_groups()` keys, excluding
 # break-only (visible = FALSE) keys (hidden, so they never repeat).
 # Used only on
 # the panel-repeat path (`engine_paginate` ->

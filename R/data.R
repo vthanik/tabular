@@ -22,7 +22,7 @@
 #' \describe{
 #'   \item{`variable`}{Display-block label (`"Age (years)"`,
 #'     `"Sex, n (%)"`, `"Race, n (%)"`). Driven by
-#'     [`group_rows()`] to collapse repeat values at render.}
+#'     [`row_groups()`] to collapse repeat values at render.}
 #'   \item{`stat_label`}{Statistic or level label
 #'     (`"n"`, `"Mean (SD)"`, `"Median"`, `"M"`, `"WHITE"`, ...).}
 #'   \item{`placebo`}{Placebo arm cell text.}
@@ -218,7 +218,7 @@
 #' \describe{
 #'   \item{`paramcd`}{CDISC parameter code (`SYSBP` / `DIABP` /
 #'     `PULSE` / `TEMP`). Repeats across visit and statistic; use
-#'     [`group_rows()`] to collapse.}
+#'     [`row_groups()`] to collapse.}
 #'   \item{`param`}{Decoded parameter name.}
 #'   \item{`visit`}{Analysis visit label (`"Baseline"` / `"Week 8"` /
 #'     `"Week 16"` / `"End of Treatment"`).}
@@ -327,7 +327,7 @@
 #' Four sections (Best Overall Response, Objective Response Rate,
 #' Clinical Benefit Rate, Disease Control Rate) are encoded via the
 #' `groupid` + `group_label` pair so a single
-#' `group_rows(by = "group_label")` synthesises one
+#' `row_groups(by = "group_label")` synthesises one
 #' bold section band per groupid block; the body rows render below
 #' each band, auto-indented one level by the `"section"` display
 #' itself (the stub needs no `indent` — the section supplies it).
@@ -353,7 +353,7 @@
 #'   \item{`group_label`}{Character section label, repeating across
 #'     every row of its groupid block ("Best Overall Response" x7,
 #'     "Objective Response Rate" x2, ...). Drives the engine's
-#'     [`group_rows()`] section-header synthesis.}
+#'     [`row_groups()`] section-header synthesis.}
 #' }
 #'
 #' @source Derived in `data-raw/bundle-demo.R` from
@@ -388,7 +388,7 @@
 #'   ) |>
 #'   cols(c(groupid, row_type), visible = FALSE) |>
 #'   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
-#'   group_rows(by = "group_label")
+#'   row_groups(by = "group_label")
 "cdisc_eff_resp"
 
 #' Treatment-effect estimates by model

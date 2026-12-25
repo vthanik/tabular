@@ -61,7 +61,7 @@ still sort, group, indent or pick rows.}
 of levels, or the name of a column that holds the level of each row.
 That column is hidden unless you set \code{visible = TRUE} on it.
 
-\strong{Interaction:} rows under a \code{\link[=group_rows]{group_rows()}} heading are already
+\strong{Interaction:} rows under a \code{\link[=row_groups]{row_groups()}} heading are already
 indented; \code{indent} on that column replaces that.}
 
 \item{big_n}{\emph{Number of subjects to print under the label.} \verb{<numeric>}.
@@ -104,7 +104,7 @@ tabular(
     drug_100 = "Drug 100"
   )) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
-  group_rows(by = "variable")
+  row_groups(by = "variable")
 
 # ---- Example 2: Adverse events with an indent column ----
 #
@@ -122,7 +122,7 @@ tabular(
 }
 \seealso{
 \strong{Around the columns:} \code{\link[=headers]{headers()}} for spanning headers,
-\code{\link[=group_rows]{group_rows()}} for group headings.
+\code{\link[=row_groups]{row_groups()}} for group headings.
 
 \strong{Single cells:} \code{\link[=style]{style()}}.
 }

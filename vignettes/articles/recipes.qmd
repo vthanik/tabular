@@ -45,7 +45,7 @@ demo_tbl <- tabular(
     )
   ) |>
   cols(placebo:Total, align = "decimal", big_n = n) |>
-  group_rows(by = "variable")
+  row_groups(by = "variable")
 
 demo_tbl
 ```
@@ -159,7 +159,7 @@ resp_tbl <- tabular(
   ) |>
   cols(c(groupid, row_type), visible = FALSE) |>
   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
-  group_rows(by = "group_label")
+  row_groups(by = "group_label")
 
 resp_tbl
 ```

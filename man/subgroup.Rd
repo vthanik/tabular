@@ -195,7 +195,7 @@ tabular(
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex")
 
 # ---- Example 2: Partition by Sex with inline BigN via template ----
@@ -220,7 +220,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
   ) |>
   cols(paramcd, visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
 # ---- Example 3: Multi-variable crossing (Sex x Visit) ----
@@ -244,7 +244,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = "param") |>
+  row_groups(by = "param") |>
   subgroup(
     by = c("sex", "visit"),
     label = "Sex: {sex} / Visit: {visit}"
@@ -281,7 +281,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 
 # ---- Example 5: Clear a partition with subgroup(character()) ----
@@ -309,7 +309,7 @@ tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
   ) |>
   cols(c(sex_n, paramcd), visible = FALSE) |>
   cols(placebo:Total, align = "decimal") |>
-  group_rows(by = c("sex", "param", "visit")) |>
+  row_groups(by = c("sex", "param", "visit")) |>
   subgroup("sex", label = "Sex: {sex}") |>
   # Decide later that the sex split was the wrong default —
   # clear it before rendering.

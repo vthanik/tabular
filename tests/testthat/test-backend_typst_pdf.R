@@ -209,14 +209,9 @@ test_that("end-to-end typst compile produces a real PDF", {
 # check_typst()
 # ---------------------------------------------------------------------
 
-test_that("check_typst validates quiet", {
-  expect_error(check_typst(quiet = "yes"), class = "tabular_error_input")
-  expect_snapshot(error = TRUE, check_typst(quiet = NA))
-})
-
 test_that("check_typst returns the font-chain frame with attributes", {
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
-  out <- check_typst(quiet = TRUE)
+  out <- .check_typst(preset_spec(), quiet = TRUE)
   expect_s3_class(out, "data.frame")
   expect_named(out, c("font", "available"))
   expect_true(nrow(out) >= 1L)
@@ -229,7 +224,7 @@ test_that("check_typst returns the font-chain frame with attributes", {
 
 test_that("check_typst handles a machine with no binary", {
   withr::local_envvar(PATH = "")
-  out <- check_typst(quiet = TRUE)
+  out <- .check_typst(preset_spec(), quiet = TRUE)
   expect_true(all(is.na(out$available)))
   expect_identical(attr(out, "typst_command"), NA_character_)
   expect_identical(attr(out, "typst_version"), NA)

@@ -23,7 +23,7 @@
 
 # ---------------------------------------------------------------------
 # Required TeX packages — the preamble emitted by backend_latex
-# uses these. `check_latex()` reports per-package availability and
+# uses these. `.check_latex()` reports per-package availability and
 # bundles the missing ones into a tinytex::tlmgr_install() call.
 #
 # This list is a SUPERSET of every `\usepackage{}` / `\RequirePackage{}`
@@ -89,7 +89,7 @@
 )
 
 # One representative `.sty` file per required CTAN package, probed via
-# kpsewhich by check_latex() / the compile-time staging. kpathsea is
+# kpsewhich by .check_latex() / the compile-time staging. kpathsea is
 # what xelatex itself uses to resolve files, so this is ground truth on
 # every TeX layout; tinytex::check_installed() queries the tlmgr package
 # database instead, which is absent or non-functional on apt-installed
@@ -204,7 +204,7 @@ backend_pdf <- function(grid, file, .compile = .tabular_latexmk) {
 # Why this matters: tinytex::latexmk(), the compile path, prepends this
 # bin dir to the PATH for the compile (its internal tweak_path()), so a
 # TinyTeX at the root is used even when it is not on the caller's PATH.
-# Every diagnostic probe (check_latex(), the bundled-sty staging) must
+# Every diagnostic probe (.check_latex(), the bundled-sty staging) must
 # resolve TeX the same way, or the report describes a different TeX
 # than the one the compile will actually run.
 .tinytex_bin_dir <- function() {
@@ -250,7 +250,7 @@ backend_pdf <- function(grid, file, .compile = .tabular_latexmk) {
 # onward. Older kernels die at `\ProvidesExplPackage` (pre-2020, where
 # expl3 is not preloaded into the format) or at tabularray's own
 # "latex-too-old" guard (2020-2022) — no bundled `.sty` can fix a
-# kernel, so check_latex() must surface the age up front.
+# kernel, so .check_latex() must surface the age up front.
 .tabular_min_texlive_year <- 2023L
 
 # TeX Live release year of the active xelatex, parsed from the first
@@ -332,7 +332,7 @@ backend_pdf <- function(grid, file, .compile = .tabular_latexmk) {
   hints <- if (kernel_too_old) {
     c(
       "x" = "The LaTeX kernel is too old for tabularray: it requires the 2022-11-01 kernel, shipped from TeX Live 2023 onward.",
-      "i" = "Run {.run tabular::check_latex()} to see the TeX Live year of the active installation.",
+      "i" = "Run {.run tabular::check_setup()} to see the TeX Live year of the active installation.",
       "i" = "Update the TeX installation, or install a user-space TinyTeX with {.run tinytex::install_tinytex(bundle = \"TinyTeX\")} or {.code quarto install tinytex} (a GitHub download, so it also works behind proxies that block CTAN); both land in the standard TinyTeX location, which the PDF compile prefers over the {.envvar PATH} automatically.",
       "i" = "In a containerised workspace (Domino / Posit Workbench / Databricks): ask the image admin to update TeX Live; 2018-era images fail exactly this way."
     )
@@ -340,7 +340,7 @@ backend_pdf <- function(grid, file, .compile = .tabular_latexmk) {
     c(
       "x" = "Missing LaTeX package{?s}: {.val {missing_pkg}}.",
       "i" = "On a local machine: install via {.run tinytex::tlmgr_install(c({paste(.sh_quote(install_pkg), collapse = ', ')}))}.",
-      "i" = "See {.fn tabular::check_latex} for the full required-package set and remediation.",
+      "i" = "See {.fn tabular::check_setup} for the full required-package set and remediation.",
       "i" = "In a containerised workspace (Domino / Posit Workbench / Databricks): ask admin to add {.val {paste(install_pkg, collapse = ' ')}} to the image build.",
       "i" = "On an OS-managed TeX Live (RHEL/dnf, Debian/apt) or wherever tlmgr is locked: install a user-space TinyTeX with {.run tinytex::install_tinytex(bundle = \"TinyTeX\")} instead. Never pass {.code --ignore-warning} to force a locked tlmgr.",
       "i" = "Where no install is possible at all: download each missing {.code .sty} from CTAN into {.path ~/texmf/tex/latex/<package>/} and set {.envvar TEXMFHOME} to {.path ~/texmf}."
@@ -409,141 +409,12 @@ backend_pdf <- function(grid, file, .compile = .tabular_latexmk) {
 }
 
 # ---------------------------------------------------------------------
-# check_latex() — local-availability diagnostic for PDF output
+# The LaTeX part of check_setup()
 # ---------------------------------------------------------------------
 
-#' Check LaTeX-package availability for PDF output
-#'
-#' Reports, for every TeX package the LaTeX / PDF backend can emit,
-#' whether the local TeX installation can resolve it, and prints the
-#' exact [`tinytex::tlmgr_install()`] call that installs any that are
-#' genuinely missing. Run this before `emit(spec, "out.pdf")` on a
-#' fresh machine to turn a cryptic mid-compile `File 'tabularray.sty'
-#' not found` into an up-front, actionable checklist.
-#'
-#' @details
-#'
-#' The required set is a superset of every `\\usepackage{}` /
-#' `\\UseTblrLibrary{}` directive the backend emits, across all
-#' conditional branches (running headers / footers pull `fancyhdr` +
-#' `lastpage`; `xelatex` pulls `fontspec`; `pdflatex` pulls the
-#' classic font bundles). The check is informational, it does not
-#' install anything.
-#'
-#' **Minimum TeX Live version.** Package availability alone is not
-#' sufficient: the bundled `tabularray` requires the 2022-11-01 LaTeX
-#' kernel, shipped from **TeX Live 2023** onward. The report therefore
-#' opens with the TeX Live year of the active `xelatex` and fails the
-#' check when the kernel predates it — the classic symptom is an
-#' OS-managed or containerised image (Domino, Posit Workbench) frozen
-#' on TeX Live 2018, where every package resolves but the compile dies
-#' at `\\ProvidesExplPackage`. The remedy is a newer TeX, not a package
-#' install: update the image, or install a user-space TinyTeX with
-#' [`tinytex::install_tinytex()`]`(bundle = "TinyTeX")` or
-#' `quarto install tinytex` — the Quarto route downloads from GitHub,
-#' so it also works behind corporate proxies that block CTAN mirrors.
-#' Both land in the standard TinyTeX location, which the compile (and
-#' this check) prefer over the `PATH` automatically. MiKTeX is
-#' rolling-release (always current), so its version reports as
-#' undetermined (`?`) rather than failing.
-#'
-#' **How availability is probed.** The check first resolves TeX the
-#' way the compile does: [`tinytex::latexmk()`] prefers a TinyTeX at
-#' the standard root (`~/.TinyTeX` on Linux, `~/Library/TinyTeX` on
-#' macOS, `%APPDATA%/TinyTeX` on Windows — the location used by both
-#' [`tinytex::install_tinytex()`] and `quarto install tinytex`) over
-#' whatever is on the `PATH`, and the report probes that same tree.
-#' Each package is then resolved through
-#' `kpsewhich`, the same file resolver `xelatex` uses at compile time,
-#' so the report reflects what a compile will actually find. This works
-#' on every TeX layout — TinyTeX, a full TeX Live, or an OS-managed
-#' install (Debian/apt, RHEL/dnf) where the `tlmgr` package database is
-#' absent and database-backed checks report everything as missing.
-#'
-#' **Bundled fallback packages.** tabular ships verbatim copies of
-#' `tabularray` and `ninecolors` (the only requirements not included in
-#' any TinyTeX flavor) and stages them next to the generated `.tex`
-#' at compile time whenever the local TeX cannot resolve them. A
-#' bundled package therefore always passes the check — no
-#' `tlmgr_install()` is ever needed for those two. On the community
-#' TinyTeX bundle (`tinytex::install_tinytex(bundle = "TinyTeX")`) or
-#' any larger installation, everything else is already present, so PDF
-#' emission needs no package installs at all — including on restricted
-#' servers where `tlmgr` is locked.
-#'
-#' **OS-managed TeX Live gotcha.** On Linux distributions that ship
-#' TeX Live through the system package manager (RHEL / Fedora via
-#' `dnf`, Debian / Ubuntu via `apt`), `tlmgr` is locked against
-#' user installs and `tlmgr_install()` will fail. The fix is to
-#' install a user-space TinyTeX with
-#' [`tinytex::install_tinytex()`]`(bundle = "TinyTeX")` and let that
-#' tree own the packages. Never force a locked `tlmgr` with
-#' `--ignore-warning`: it leaves the system tree half-written. Where no
-#' TeX install is possible at all, a missing single-file macro package
-#' can be sideloaded without `tlmgr`: download its `.sty` from CTAN
-#' into `~/texmf/tex/latex/<package>/` and set the `TEXMFHOME`
-#' environment variable to `~/texmf`.
-#'
-#' **Slow / stuck install (often Windows).** The default CTAN
-#' repository `mirror.ctan.org` redirects to a random mirror on
-#' every call, and a slow or stale one makes [`tinytex::tlmgr_install()`]
-#' appear to hang. Pin a concrete mirror once with
-#' [`tinytex::tlmgr_repo()`]`("auto")` (it follows the redirect a
-#' single time and remembers the result), then retry the install.
-#'
-#' **Status markers:**
-#'
-#' * `v` — package resolves in the local TeX tree, or is missing but
-#'   covered by a bundled copy (marked `bundled copy used`).
-#' * `x` — package is missing; the `tlmgr_install()` line at the
-#'   bottom of the report installs every missing package at once.
-#' * `?` — availability could not be determined (`kpsewhich` not on
-#'   the `PATH`, i.e. no TeX installation); treated as missing for
-#'   remediation.
-#'
-#' @param quiet *Suppress the printed cli report.*
-#'   `<logical(1)>: default FALSE`. When `TRUE`, runs the checks and
-#'   returns the result invisibly without printing. Use in scripts
-#'   that branch on the return value.
-#'
-#' @return *Invisibly returns a data frame* with one row per
-#'   required package and columns `package` (`<character>`),
-#'   `installed` (`<logical>`, `NA` when undeterminable), and
-#'   `bundled` (`<logical>`, `TRUE` for packages tabular ships a
-#'   fallback copy of), plus a `texlive_year` attribute
-#'   (`<integer(1) | NA_integer_>`, the TeX Live release year of the
-#'   active `xelatex`). Side effect: prints a cli report with a
-#'   per-package status marker and, when anything is missing or the
-#'   TeX Live release is older than 2023, the exact remedy.
-#'
-#' @examples
-#' # ---- Example 1: Audit the PDF toolchain before emitting ----
-#' #
-#' # Run check_latex() on a fresh machine to confirm every LaTeX
-#' # package the PDF backend needs is present. The call prints a
-#' # status line per package and, if any are missing, the exact
-#' # tinytex::tlmgr_install() command to fix them in one shot. Where
-#' # no TeX is installed every row reports `?` and the remedy lines
-#' # print; the call never errors.
-#' check_latex()
-#'
-#' @seealso
-#' **Companion diagnostic:** [`check_fonts()`].
-#'
-#' **Consumes the result:** [`emit()`].
-#'
-#' @export
-check_latex <- function(quiet = FALSE) {
-  if (!is.logical(quiet) || length(quiet) != 1L || anyNA(quiet)) {
-    cli::cli_abort(
-      c(
-        "{.arg quiet} must be a single {.cls logical}.",
-        "x" = "You supplied {.obj_type_friendly {quiet}}."
-      ),
-      class = "tabular_error_input",
-      call = rlang::caller_env()
-    )
-  }
+# Whether the local TeX has every package the LaTeX writer may use. Returns
+# one row per package, with the TeX Live year as an attribute.
+.check_latex <- function(quiet = FALSE) {
   # Resolve TeX exactly like the compile does: tinytex::latexmk()
   # prefers a TinyTeX at the standard root (installed by either
   # tinytex::install_tinytex() or `quarto install tinytex`) over the
@@ -576,7 +447,7 @@ check_latex <- function(quiet = FALSE) {
   .latex_sty_available(unname(.tabular_pkg_probe_sty[pkgs]))
 }
 
-# Print the cli report for a check_latex() result data frame. A
+# Print the cli report for a .check_latex() result data frame. A
 # `bundled` package that the local TeX cannot resolve still passes: the
 # shipped copy in inst/tex/ is staged next to the .tex at compile
 # time, so it never needs a tlmgr install.

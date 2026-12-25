@@ -78,7 +78,7 @@ reference:
         spec and returns the updated spec for chaining.
   contents:
   - cols
-  - group_rows
+  - row_groups
   - headers
   - sort_rows
   - subgroup
@@ -120,20 +120,18 @@ reference:
 
 - title: Rendering and inspection
   desc: Terminal verbs. `emit()` writes a file; `as_grid()` resolves the
-        spec without I/O; `check_fonts()`, `check_latex()`, and
-        `check_typst()` audit font and PDF-toolchain availability; the
+        spec without I/O; `check_setup()` says whether this computer can make PDFs; the
         print and `as.tags()` methods drive the live HTML preview.
   contents:
   - emit
   - as_grid
-  - check_fonts
-  - check_latex
-  - check_typst
+  - check_setup
   - print.tabular_spec
   - as.tags.tabular_spec
+  - is_tabular_spec
 
-- title: Predicates
-  desc: Class predicates for tabular's S7 objects.
+- title: Classes
+  desc: The S7 classes behind a table, for people who work on the package.
   contents:
   - has_keyword("internal")
   - -starts_with(".col_spec_class")

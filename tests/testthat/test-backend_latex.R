@@ -54,7 +54,7 @@ test_that("emit(.tex) renders cdisc_saf_demo golden pipeline end to end", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_tex(spec)
   expect_match(txt, "Demographics", fixed = TRUE)
   # `\n` in col labels becomes ` \\ ` (LaTeX in-cell line break).
@@ -668,7 +668,7 @@ test_that("multi-page emit is ONE longtblr (native pagination, no \\newpage)", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L)
   txt <- render_tex(spec)
@@ -687,7 +687,7 @@ test_that("continuation marker renders as italic noindent on pages 2+", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
   txt <- render_tex(spec)
@@ -860,7 +860,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .tex snapshot", {
       )
     ) |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   expect_snapshot_file(out, "saf_demo_golden.tex")
@@ -1042,7 +1042,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
     cols(label = c(label = "Category", n = "N")) |>
     cols(label, width = "1in", indent = "indent_level") |>
     cols(c(indent_level, row_type), visible = FALSE) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1088,7 +1088,7 @@ test_that("LaTeX emits \\SetCell[c=N]{l} \\textbf{...} for synthesised header ro
       )
     ) |>
     cols(stat_label, indent = 1) |>
-    group_rows(by = "group_label")
+    row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1120,7 +1120,7 @@ test_that("LaTeX nested bands: band-1 header bare {l}, band-2 header gets leftse
   )
   spec <- tabular(df, titles = "Nested") |>
     cols(label = c(label = "Item", n = "N")) |>
-    group_rows(by = c("section", "subsection"))
+    row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1585,7 +1585,7 @@ test_that("long table emit() warns about tabularray compile cost", {
 test_that("keep_together drives \\* glue inside ONE longtblr (native)", {
   d <- data.frame(grp = rep(letters[1:6], each = 4L), x = seq_len(24L))
   spec <- tabular(d) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp")
   tex <- render_tex(spec)
   expect_match(tex, "\\\\*", fixed = TRUE) # at least one glued row
@@ -1602,7 +1602,7 @@ test_that("subgroup emits one longtblr per group separated by \\clearpage", {
     val = c("10", "5.1", "1.2", "12", "5.4", "1.0")
   )
   spec <- tabular(d) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     subgroup(by = "g")
   tex <- render_tex(spec)
   expect_match(tex, "\\clearpage", fixed = TRUE)
@@ -1640,7 +1640,7 @@ test_that("subgroup + panel spec compiles to PDF with template lines", {
     titles = c("Table X", "Demographics"),
     footnotes = "Note: x."
   ) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     subgroup(by = "g")
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -1717,7 +1717,7 @@ test_that("multi-line cell whose next line starts with '[' is bracket-safe (#lat
     cols(label = c(g = "Char", stat = "Statistic", x = "p-value\n[1]")) |>
     cols(c(g, stat), align = "left") |>
     cols(x, align = "decimal") |>
-    group_rows(by = "g", display = "collapse")
+    row_groups(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
   tex <- paste(readLines(f), collapse = "\n")
@@ -1741,7 +1741,7 @@ test_that("multi-line header with bracket footnote marker compiles to PDF (#late
     cols(label = c(g = "Char", stat = "Statistic", x = "p-value\n[1]")) |>
     cols(c(g, stat), align = "left") |>
     cols(x, align = "decimal") |>
-    group_rows(by = "g", display = "collapse")
+    row_groups(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
   pdf <- withr::with_dir(tempdir(), tinytex::xelatex(f))
@@ -1957,7 +1957,7 @@ test_that("plain blank separators become discardable white hline bands", {
   # repeated bottom rule.
   spec <- tabular(cdisc_saf_demo) |>
     cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   txt <- render_tex(spec)
   # Default 10pt body + 2pt/2pt rowsep -> a 16pt white band.
   expect_match(txt, "={16pt, solid, white}", fixed = TRUE)
@@ -1969,7 +1969,7 @@ test_that("plain blank separators become discardable white hline bands", {
 test_that("ruled tables keep real blank separator rows", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     preset(rules = "grid")
   txt <- render_tex(spec)
   expect_false(grepl("solid, white", txt, fixed = TRUE))
@@ -2018,7 +2018,7 @@ test_that("LaTeX notes follow the font size of the table", {
 test_that("an indented cell keeps its alignment in both PDF engines", {
   spec <- tabular(data.frame(g = "Age", a = c("Mean", "Median"), v = "1")) |>
     cols(a, label = "Stat", width = 3) |>
-    group_rows(by = "g")
+    row_groups(by = "g")
   tex <- render_tex(style(spec, cols = a, align = "center"))
   # A plain `\leftskip=` would drop the stretch that centres the text.
   expect_match(tex, "{\\advance\\leftskip by 12pt\\relax Mean}", fixed = TRUE)
@@ -2054,7 +2054,7 @@ test_that("a cell over several columns is as wide as those columns", {
     cols(s, label = "Stat", width = 1) |>
     cols(c(a, b), width = 1) |>
     headers("Number of patients with at least one event" = c("a", "b")) |>
-    group_rows(by = c("p", "w"))
+    row_groups(by = c("p", "w"))
   tex <- render_tex(spec)
   # Without a width tabularray sizes the cell by its text, which cuts an
   # indented heading short and lets a long spanner widen its columns.
@@ -2080,7 +2080,7 @@ test_that("a plain group heading on two lines stays in its cell", {
     s = c("n", "Mean"),
     v = "1"
   )) |>
-    group_rows(by = "g") |>
+    row_groups(by = "g") |>
     style(part = "group", bold = FALSE)
   expect_match(render_tex(spec), "{Age \\\\{} (years)}", fixed = TRUE)
 })

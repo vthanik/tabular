@@ -18,7 +18,7 @@ mk_empty <- function(...) {
     footnotes = "F",
     empty_text = "No data."
   ) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   if (...length() > 0L) {
     spec <- preset(spec, ...)
   }
@@ -34,7 +34,7 @@ mk_empty_subgroup <- function() {
   d <- d[!(as.character(d$sex) == "F" & as.character(d$visit) == vis), ]
   tabular(d, titles = "T", footnotes = "F", empty_text = "No data here.") |>
     cols(c(sex_n, paramcd), visible = FALSE) |>
-    group_rows(by = "param") |>
+    row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
       label = "Sex: {sex} / Visit: {visit}",
@@ -317,7 +317,7 @@ test_that("empty-state default message (no empty_text) renders on every backend 
     data.frame(grp = character(), x = character()),
     titles = "T"
   ) |>
-    group_rows(by = "grp")
+    row_groups(by = "grp")
   msg <- tabular:::.tabular_empty_text_default
   for (ext in c(".rtf", ".tex", ".html", ".md")) {
     expect_match(emit_read(spec, ext), msg, fixed = TRUE)

@@ -1,4 +1,4 @@
-# engine_group_display.R — apply the `group_rows()` plan.
+# engine_group_display.R — apply the `row_groups()` plan.
 #
 # Runs AFTER engine_format (cells_text + cells_ast carry their final
 # per-cell values) and BEFORE engine_decimal. Four behaviours, one
@@ -31,7 +31,7 @@
 #
 # Pure function. No I/O.
 
-#' Apply the `group_rows()` row-grouping plan in the resolve pipeline
+#' Apply the `row_groups()` row-grouping plan in the resolve pipeline
 #'
 #' @param cells_text Character matrix of formatted cell strings
 #'   (one row per data row, one column per data column).
@@ -41,7 +41,7 @@
 #'   to `cells_text`.
 #' @param cols Named list of `col_spec` objects keyed by data column
 #'   name (cosmetics only — indent, visibility).
-#' @param row_groups A `row_group_spec` from `group_rows()`, or NULL
+#' @param row_groups A `row_group_spec` from `row_groups()`, or NULL
 #'   for an ungrouped table. `@by` order is outer -> inner.
 #' @return A list with six named slots: `cells_text`, `cells_ast`,
 #'   `cells_style` (the possibly-blanked matrices), `cols` (the
@@ -113,7 +113,7 @@ engine_group_display <- function(
   # `strrep(indent_unit, depth)` where `indent_unit` is
   # `strrep(" ", indent_size)`.
   #
-  # Independent of `group_rows(display = "section")` — works in plain
+  # Independent of `row_groups(display = "section")` — works in plain
   # listings (no group cols) just as well as in SOC/PT tables. An
   # explicit `indent` on a section host suppresses the section
   # auto-indent below (the host carries the depth itself).
@@ -155,7 +155,7 @@ engine_group_display <- function(
     }
   }
 
-  # The row-grouping plan. Keys come from `group_rows(by = )`, ordered
+  # The row-grouping plan. Keys come from `row_groups(by = )`, ordered
   # outer -> inner; per-key display / skip ride on the same spec. Keys
   # absent from the matrices (defensive; verb-time validation checks
   # `data`) are dropped with their plan entries.

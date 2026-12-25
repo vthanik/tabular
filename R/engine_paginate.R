@@ -150,7 +150,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   # against whatever space remains on the consumer's current page;
   # runs short enough for the edges to meet ride as one.
   # Stub columns repeat on every panel: `paginate(repeat_cols = )`
-  # when set, otherwise the visible `group_rows()` keys.
+  # when set, otherwise the visible `row_groups()` keys.
   # keep_together is driven independently by `kt_idx` above, so this
   # is the only consumer here.
   stub_cols <- .stub_col_names(spec)
@@ -726,7 +726,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 
 # Horizontal pagination: split non-stub columns into approximately
 # equal slices; repeat stub columns on every panel. The stub set is
-# `paginate(repeat_cols = )` or the visible `group_rows()` keys (see
+# `paginate(repeat_cols = )` or the visible `row_groups()` keys (see
 # `.stub_col_names`). Returns a list of integer column-index vectors
 # — one per panel.
 .compute_horizontal_panels <- function(col_names, stub_col_names, panels) {

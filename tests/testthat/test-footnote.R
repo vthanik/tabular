@@ -3,7 +3,7 @@
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
     cols(label = c(label = "PT", Total = "Total")) |>
-    group_rows(by = "soc")
+    row_groups(by = "soc")
 }
 
 test_that("footnote() appends a record to @footnote_refs", {
@@ -105,7 +105,7 @@ test_that("spanners, group headings, banners and titles take a mark", {
   expect_identical(part(part = "header", rows = 1, cols = a), "Low^a")
   expect_identical(part(part = "title"), "Adverse events^a")
   expect_identical(part(part = "title", rows = 1), "Table 1^a")
-  grouped <- group_rows(spec, by = "soc")
+  grouped <- row_groups(spec, by = "soc")
   expect_identical(part(part = "group", spec = grouped), c("GI^a", "Eye^a"))
   expect_identical(
     part(part = "group", rows = soc == "Eye", spec = grouped),

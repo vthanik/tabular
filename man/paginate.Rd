@@ -22,7 +22,7 @@ paginate(
 \item{keep_together}{\emph{Columns whose runs of identical values
 must not be split across a page break.}
 \verb{<character>: default character()}. Every entry must be a column
-of \code{data} — typically a \code{\link[=group_rows]{group_rows()}} key, or a hidden
+of \code{data} — typically a \code{\link[=row_groups]{row_groups()}} key, or a hidden
 block-key column (\code{.hide} in \code{\link[=cols]{cols()}}) when the block
 structure lives in the row text rather than a grouping key (the
 AE SOC/PT idiom).
@@ -42,7 +42,7 @@ columns into \code{N} chunks and repeats the stub on every panel.}
 
 \item{repeat_cols}{\emph{Stub columns repeated on every horizontal
 panel.} \verb{<character | NULL>: default NULL}. \code{NULL} derives the
-stub from the \code{\link[=group_rows]{group_rows()}} keys, excluding break-only
+stub from the \code{\link[=row_groups]{row_groups()}} keys, excluding break-only
 \code{cols(visible = FALSE)} keys (hidden columns never repeat). An explicit
 character vector REPLACES that default — name every column the
 stub should carry (e.g. the grouping key plus a per-row
@@ -162,7 +162,7 @@ enough for the two edges to meet ride as one block.
 \strong{\code{panels} and the stub.} With \code{panels > 1}, the engine splits
 the non-stub columns into approximately equal slices and repeats
 the stub — \code{repeat_cols} when set, otherwise the visible
-\code{\link[=group_rows]{group_rows()}} keys — on every panel for row context.
+\code{\link[=row_groups]{row_groups()}} keys — on every panel for row context.
 }
 \examples{
 # ---- Example 1: AE table paginated by SOC ----
@@ -278,7 +278,7 @@ tabular(
   ) |>
   cols(placebo:drug_100, align = "decimal") |>
   cols(paramcd, visible = FALSE) |>
-  group_rows(by = c("param", "visit")) |>
+  row_groups(by = c("param", "visit")) |>
   paginate(
     keep_together = "param",
     orphan_floor = 4L,

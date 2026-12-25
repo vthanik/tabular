@@ -32,7 +32,7 @@ combined_spec <- function() {
     ) |>
     cols(c(placebo, drug_50, drug_100), align = "decimal") |>
     cols(helper_sort, visible = FALSE) |>
-    group_rows(by = c("arm", "cohort")) |>
+    row_groups(by = c("arm", "cohort")) |>
     headers("Arms" = c("placebo", "drug_50", "drug_100")) |>
     sort_rows(by = c("arm", "helper_sort")) |>
     style(rows = n > 50, bold = TRUE) |>
@@ -138,7 +138,7 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
   ) |>
     cols(stat_label, align = "left") |>
     cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
       rules = "frame",
