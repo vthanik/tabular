@@ -295,3 +295,18 @@ test_that("upright cells keep to the edge of a row with a turned cell", {
   expect_lt(gap("latex"), 25)
   expect_lt(gap("typst"), 25)
 })
+
+test_that("line height and no-wrap work with a font size and formatted lines", {
+  tex <- function(spec) {
+    f <- withr::local_tempfile(fileext = ".tex")
+    emit(spec, f)
+    paste(readLines(f), collapse = "\n")
+  }
+  spec <- tabular(data.frame(a = "one two\nthree four", b = "x"))
+  # 8pt text on lines of 8 x 1.2 x 1.5 points.
+  out <- tex(style(spec, font_size = 8, line_height = 1.5))
+  expect_match(out, "\\fontsize{8}{14.4}\\selectfont\\strut", fixed = TRUE)
+  # The spaces are tied and the line break stays.
+  out <- tex(style(spec, wrap = FALSE))
+  expect_match(out, "one~two\\mbox{}\\\\{}\\mbox{}three~four", fixed = TRUE)
+})

@@ -434,3 +434,22 @@ test_that("inline-format snapshot errors", {
   expect_snapshot(error = TRUE, html(c("a", "b")))
   expect_snapshot(error = TRUE, .parse_inline(c("a", "b")))
 })
+
+test_that("<mark> and a slant or weight set by <span> reach every format", {
+  df <- data.frame(a = "x")
+  df$a <- list(html(paste0(
+    "<mark>m</mark>",
+    "<span style='font-style:italic;font-weight:bold'>on</span>",
+    "<span style='font-style:normal'>off</span>"
+  )))
+  spec <- tabular(df) |> style(italic = TRUE)
+  out <- function(ext) {
+    f <- withr::local_tempfile(fileext = ext)
+    suppressWarnings(emit(spec, f))
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  expect_match(out(".md"), "***on***", fixed = TRUE)
+  expect_match(out(".rtf"), "\\i0 off", fixed = TRUE)
+  expect_match(out(".tex"), "\\textup{off}", fixed = TRUE)
+  expect_match(out(".html"), "background-color: #FFFF00", ignore.case = TRUE)
+})

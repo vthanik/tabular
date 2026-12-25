@@ -1263,7 +1263,7 @@ test_that("LaTeX multi-page banded table compiles cleanly (regression: cmidrule 
   emit(mk_multipage_band_spec(), out)
   # On main this aborts with `! Undefined control sequence \cmidrule`
   # at \end{longtblr} once the body overflows onto a second page.
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf))
   info <- suppressWarnings(
@@ -1682,7 +1682,7 @@ test_that("subgroup + panel spec compiles to PDF with template lines", {
     "\\DefTblrTemplate{firstfoot, middlefoot, lastfoot}{default}",
     fixed = TRUE
   )
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
 })
@@ -1700,7 +1700,7 @@ test_that("pagefoot band + user footnotes coexist (chrome/template no overlap)",
     )
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
 })
@@ -1717,7 +1717,7 @@ test_that("~400-row table compiles (tabularray whole-table cost benchmark)", {
   out <- withr::local_tempfile(fileext = ".tex")
   suppressWarnings(emit(spec, out))
   elapsed <- system.time({
-    pdf <- tinytex::xelatex(out)
+    pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   })[["elapsed"]]
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
@@ -1785,7 +1785,7 @@ test_that("multi-line header with bracket footnote marker compiles to PDF (#late
     group_rows(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
-  pdf <- tinytex::xelatex(f)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(f))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf))
 })
