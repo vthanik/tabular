@@ -12,7 +12,7 @@
       )
       #set text(font: ("Courier New", "Courier", "Nimbus Mono PS", "Liberation Mono", "DejaVu Sans Mono",), size: 10pt, top-edge: 0.84em, bottom-edge: -0.36em)
       #set box(baseline: 0.36em)
-      #set par(leading: 0em)
+      #set par(leading: 0em, spacing: 0em)
       #set block(spacing: 0pt)
       #align(center)[#table(
         columns: (0pt, 2.984in, 1.0669in, 1.0669in, 1.0669in, 1.1503in,),

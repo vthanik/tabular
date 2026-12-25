@@ -100,7 +100,7 @@ test_that("default prelude uses preset defaults", {
     "top-edge: 0.84em, bottom-edge: -0.36em",
     fixed = TRUE
   )
-  expect_match(txt, "#set par(leading: 0em)", fixed = TRUE)
+  expect_match(txt, "#set par(leading: 0em, spacing: 0em)", fixed = TRUE)
   expect_match(txt, "#set block(spacing: 0pt)", fixed = TRUE)
 })
 
@@ -762,11 +762,11 @@ test_that("page bands anchor to the body edges, not fixed page positions", {
   txt <- render_typ(spec)
   # RTF/DOCX/LaTeX parity (font 10, line pitch 12): the header band's
   # bottom edge sits exactly ON the top-margin line (ascent = 0) and
-  # the footer's first baseline ON the bottom-margin line (descent =
-  # -top_edge = -8.4pt), instead of typst's margin-proportional
+  # the footer's first baseline one line under the bottom-margin line
+  # (descent = 12 - 8.4 = 3.6pt), instead of typst's margin-proportional
   # default.
   expect_match(txt, "header-ascent: 0pt,", fixed = TRUE)
-  expect_match(txt, "footer-descent: -8.4pt,", fixed = TRUE)
+  expect_match(txt, "footer-descent: 3.6pt,", fixed = TRUE)
   # The header bottom-aligns in the top margin (rows grow upward from
   # the body edge); the footer top-aligns (rows grow downward).
   expect_match(txt, "#align(bottom)[", fixed = TRUE)
@@ -1066,4 +1066,41 @@ test_that("a spanner's own vertical alignment moves its text, not its rule", {
   one <- grep("[One]", readLines(f), value = TRUE, fixed = TRUE)
   expect_match(one, "align: center + top", fixed = TRUE)
   expect_match(one, "#place(bottom + left, line(", fixed = TRUE)
+})
+
+test_that("the two PDF engines agree on header, footer, panels and spaces", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  spec <- tabular(
+    data.frame(
+      id = c("one", "two"),
+      a = c("11 (2.5%)", "7       "),
+      b = c("33", "44")
+    ),
+    titles = "Heading"
+  ) |>
+    cols(
+      a = col_spec(label = "Wide\nlabel", align = "right"),
+      b = col_spec(label = "Other")
+    ) |>
+    paginate(panels = 2, repeat_cols = "id", continuation = "(continued)") |>
+    preset(pagefoot = list(left = c("Program", "Second")))
+  words <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    pages <- pdftools::pdf_data(f)
+    expect_length(pages, 2L)
+    out <- do.call(rbind, Map(cbind, page = seq_along(pages), pages))
+    out$text <- gsub("[^A-Za-z0-9.%]", "", out$text)
+    out[order(out$page, out$text), c("page", "text", "x", "y")]
+  }
+  tex <- words("latex")
+  typ <- words("typst")
+  expect_identical(tex$text, typ$text)
+  expect_lte(max(abs(tex$y - typ$y)), 1)
+  expect_lte(max(abs(tex$x - typ$x)), 1)
+  # The footer starts where the body ends, 1in above the page's edge.
+  expect_gte(typ$y[typ$text == "Program"][[1L]], 612 - 72)
 })

@@ -739,11 +739,15 @@ backend_typst <- function(grid, file) {
       .meta_gap(meta, "title_to_body", 1L)
     )
     blank_line <- .typst_blank_line(meta$preset)
+    if (length(title_lines) == 0L) {
+      pad_top <- pad_bottom <- 0L
+    }
+    # A panel's own marker takes the place of a blank line under the titles.
     content <- c(
-      if (length(title_lines) > 0L) rep(blank_line, pad_top),
-      cont_marker,
+      rep(blank_line, pad_top),
       title_lines,
-      if (length(title_lines) > 0L) rep(blank_line, pad_bottom),
+      rep(blank_line, max(0L, pad_bottom - length(cont_marker))),
+      cont_marker,
       cont_spot
     )
     out <- c(
@@ -2187,21 +2191,18 @@ backend_typst <- function(grid, file) {
   #   line (ascent = 0) and rows grow upward into the margin (the
   #   band is bottom-anchored); the one-blank-line gap to the title
   #   is the engine's `above_title` reservation inside the body.
-  # * Footer: LaTeX's tightened `\footskip` puts the footer's first
-  #   BASELINE on the bottom-margin line, i.e. the footer starts
-  #   exactly where the bottom margin starts. Typst measures descent
-  #   to the line-box TOP, so descent = -top_edge (the box extends
-  #   top_edge above its baseline); rows 2+ flow downward into the
-  #   margin (see the `#align(top)` in `.typst_page_band_arg`).
-  top_edge_pt <- round(0.7 * .tabular_baseline_ratio * size, 2L)
-  header_ascent_pt <- 0
-  footer_descent_pt <- -top_edge_pt
+  # * Footer: LaTeX puts the first baseline one line (`\footskip`) under
+  #   the bottom-margin line. Typst measures descent to the line-box TOP,
+  #   which is 0.7 of a line above its baseline, so descent is the other
+  #   0.3. Rows 2+ flow downward into the margin (see the `#align(top)`
+  #   in `.typst_page_band_arg`).
+  footer_descent_pt <- round(0.3 * .tabular_baseline_ratio * size, 2L)
   page_args <- c(
     sprintf("  paper: \"%s\",", .typst_paper(preset@paper_size)),
     if (identical(preset@orientation, "landscape")) "  flipped: true,",
     sprintf("  margin: %s,", .typst_margin_dict(preset@margins)),
     if (.page_band_is_populated(pagehead_ast)) {
-      sprintf("  header-ascent: %spt,", .typst_num(header_ascent_pt))
+      "  header-ascent: 0pt,"
     },
     if (.page_band_is_populated(pagefoot_ast)) {
       sprintf("  footer-descent: %spt,", .typst_num(footer_descent_pt))
@@ -2236,7 +2237,7 @@ backend_typst <- function(grid, file) {
     # A box rests its bottom edge on the line of text around it, so lower
     # it by that edge to keep a boxed word level with its neighbours.
     sprintf("#set box(baseline: %sem)", .typst_num(bottom_edge)),
-    "#set par(leading: 0em)",
+    "#set par(leading: 0em, spacing: 0em)",
     # Zero inter-block spacing is the `\parskip=0pt` parity line: title /
     # footnote lines and the explicit `#v()` pads stack at the normal
     # line pitch, with every gap carried by an explicit pad.

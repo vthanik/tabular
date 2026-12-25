@@ -1768,7 +1768,8 @@ backend_latex <- function(grid, file) {
     "\\raggedright "
   )
   v <- switch(valign, top = "t", middle = "c", bottom = "b", "b")
-  sprintf("\\parbox[%s]{\\hsize}{%s%s}", v, align_cmd, content)
+  # The struts give the first and last line their full height.
+  sprintf("\\parbox[%s]{\\hsize}{%s\\strut %s\\strut}", v, align_cmd, content)
 }
 
 .render_latex_body_rows <- function(
@@ -2392,6 +2393,9 @@ backend_latex <- function(grid, file) {
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "~")
   }
+  # TeX drops a space that ends a paragraph, which would shift a number
+  # that was padded by hand; an empty box ends it instead.
+  text <- sub("~$", "~\\\\mbox{}", text)
   if (any(peeled$has)) {
     text[peeled$has] <- paste0(
       text[peeled$has],
