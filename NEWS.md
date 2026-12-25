@@ -42,6 +42,8 @@
 
 * `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
 
+* `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
+
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
 
 * `style()` padding on a header cell now widens its column when the label would no longer fit.

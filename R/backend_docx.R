@@ -1789,6 +1789,8 @@ backend_docx <- function(grid, file) {
     for (i in seq_len(nrows)) {
       row <- body$rows[[i]]
       first <- row$cells[[1L]]
+      # `<w:keepNext/>` keeps the row on the page of the next one.
+      keep_next_tok <- if (row$keep) "<w:keepNext/>" else ""
       if (row$kind == "blank") {
         # Merged full-width cell: both frame edges ride this single cell,
         # plus the stripe fill stamped onto the row's node (so the zebra
@@ -1809,7 +1811,9 @@ backend_docx <- function(grid, file) {
             blank_shd,
             .docx_tcMar_from_style(NULL, preset),
             "</w:tcPr>",
-            "<w:p><w:pPr></w:pPr><w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>",
+            "<w:p><w:pPr>",
+            keep_next_tok,
+            "</w:pPr><w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>",
             "</w:tc></w:tr>"
           )
         )
@@ -1884,6 +1888,7 @@ backend_docx <- function(grid, file) {
             .docx_tcMar_from_style(host_node, preset),
             "</w:tcPr>",
             "<w:p><w:pPr>",
+            keep_next_tok,
             header_ind_tok,
             header_jc_tok,
             "</w:pPr>",
@@ -1894,15 +1899,6 @@ backend_docx <- function(grid, file) {
         )
         next
       }
-      # Word-side keep-with-next: `<w:keepNext/>` is a paragraph
-      # property that glues a paragraph to the next paragraph on the
-      # same page. The engine `page$keep_with_next` mask (shared with
-      # the RTF / LaTeX backends) says which rows must NOT break apart:
-      # keep_together groups glue fully, section headers glue to their
-      # following row, blanks break freely. Only those rows get the
-      # token, so an un-paginated table flows and breaks naturally
-      # instead of Word forcing the whole body onto one page.
-      keep_next_tok <- if (row$keep) "<w:keepNext/>" else ""
       cells <- vapply(
         row$cells,
         function(cell) {

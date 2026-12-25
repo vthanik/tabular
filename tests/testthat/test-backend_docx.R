@@ -1819,12 +1819,12 @@ test_that("DOCX emits <w:gridSpan> + <w:b/> on synthesised header rows (Change D
   # carrying the body's base cell margins (RTF \trgaph parity).
   expect_match(
     doc,
-    "<w:gridSpan w:val=\"3\"/><w:tcMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Best Overall Response</w:t>",
+    "<w:gridSpan w:val=\"3\"/><w:tcMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar></w:tcPr><w:p><w:pPr><w:keepNext/><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Best Overall Response</w:t>",
     fixed = TRUE
   )
   expect_match(
     doc,
-    "<w:gridSpan w:val=\"3\"/><w:tcMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Objective Response Rate</w:t>",
+    "<w:gridSpan w:val=\"3\"/><w:tcMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar></w:tcPr><w:p><w:pPr><w:keepNext/><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Objective Response Rate</w:t>",
     fixed = TRUE
   )
 })
@@ -1861,13 +1861,13 @@ test_that("DOCX nested bands: band-1 header no <w:ind>, band-2 header <w:ind w:l
   # carries <w:jc w:val="left"/> WITHOUT a preceding <w:ind>.
   expect_match(
     doc,
-    "<w:pPr><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Safety</w:t>",
+    "<w:pPr><w:keepNext/><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Safety</w:t>",
     fixed = TRUE
   )
   # Band 2 ("AE", depth 1) -> <w:ind w:left="N"/> BEFORE <w:jc>.
   expect_match(
     doc,
-    "<w:pPr><w:ind w:left=\"[0-9]+\"/><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">AE</w:t>",
+    "<w:pPr><w:keepNext/><w:ind w:left=\"[0-9]+\"/><w:jc w:val=\"left\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">AE</w:t>",
     perl = TRUE
   )
 })
@@ -2604,4 +2604,21 @@ test_that("keep_together glues group runs consistently across docx / rtf / latex
   expect_gt(n_docx_rows, 0L)
   expect_gt(n_rtf, 0L)
   expect_gt(n_tex, 0L)
+})
+
+test_that("a group heading stays on the page of its first row in Word", {
+  spec <- tabular(data.frame(g = rep(c("A", "B"), each = 2), v = 1:4)) |>
+    group_rows(by = "g") |>
+    paginate(keep_together = "g")
+  f <- withr::local_tempfile(fileext = ".docx")
+  emit(spec, f)
+  dir <- withr::local_tempdir()
+  utils::unzip(f, "word/document.xml", exdir = dir)
+  xml <- paste(readLines(file.path(dir, "word/document.xml")), collapse = "")
+  rows <- regmatches(xml, gregexpr("<w:tr>.*?</w:tr>", xml, perl = TRUE))[[
+    1L
+  ]]
+  heading <- grep(">(A|B)</w:t>", rows, value = TRUE)
+  expect_length(heading, 2L)
+  expect_match(heading, "<w:keepNext/>", fixed = TRUE)
 })

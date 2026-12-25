@@ -59,22 +59,41 @@
   } else {
     seq_len(nr) %in% which(keep_with_next)
   }
+  # Styles are few and cells are many: look each style up once.
+  nodes <- list(style_node())
+  id <- matrix(1L, nr, nc)
+  known <- which(col_names %in% colnames(cells_style))
+  if (length(known) > 0L) {
+    grid <- .as_style_grid(cells_style)
+    nodes <- c(nodes, attr(grid, "nodes"))
+    id[, known] <- unclass(grid)[, col_names[known]] + 1L
+  }
+  halign <- vapply(nodes, .effective_body_halign, "", NULL)
+  valign <- vapply(nodes, .effective_body_valign, "", NULL)
   specs <- lapply(col_names, \(nm) if (!is.na(nm)) cols[[nm]])
+  col_halign <- vapply(specs, \(x) .effective_body_halign(NULL, x), "")
+  col_valign <- vapply(specs, \(x) .effective_body_valign(NULL, x), "")
 
   one_cell <- function(i, j, span) {
-    node <- if (is.na(j)) {
-      style_node()
-    } else {
-      .cell_style_at(cells_style, i, col_names[[j]])
+    k <- if (is.na(j)) 1L else id[[i, j]]
+    h <- halign[[k]]
+    v <- valign[[k]]
+    # A column aligns its own cells, not one that spans the table.
+    if (span == 1L && !is.na(j)) {
+      if (is.na(h)) {
+        h <- col_halign[[j]]
+      }
+      if (is.na(v)) {
+        v <- col_valign[[j]]
+      }
     }
-    spec <- if (span == 1L && !is.na(j)) specs[[j]]
     list(
       col = j,
       span = span,
-      node = node,
+      node = nodes[[k]],
       depth = if (is.na(j)) 0L else depth[[i, j]],
-      halign = .effective_body_halign(node, spec),
-      valign = .effective_body_valign(node, spec)
+      halign = h,
+      valign = v
     )
   }
   out$rows <- lapply(seq_len(nr), function(i) {
