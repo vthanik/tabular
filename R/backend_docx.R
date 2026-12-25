@@ -1636,8 +1636,13 @@ backend_docx <- function(grid, file) {
       col <- cols[[nm]]
       halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
       valign <- .header_label_align(cs, nm, col, "valign", "bottom")
-      jc <- .docx_align_token(halign)
-      valign_tok <- .docx_valign_token(valign)
+      side <- .turned_align(surface_node, halign, valign)
+      jc <- .docx_align_token(side$halign)
+      # textDirection stands right before vAlign in CT_TcPr.
+      valign_tok <- paste0(
+        .docx_turn(surface_node),
+        .docx_valign_token(side$valign)
+      )
       # Toprule rides the label row only when no band rows preceded it
       # (caller passes "" otherwise); the midrule (chrome `header_bottom`)
       # always closes the column-label band, full table width.
@@ -1688,10 +1693,34 @@ backend_docx <- function(grid, file) {
     character(1L)
   )
   paste0(
-    "<w:tr><w:trPr><w:tblHeader/></w:trPr>",
+    "<w:tr><w:trPr>",
+    .docx_row_height(
+      .label_row_height(col_labels_ast, col_names_vis, cs, preset)
+    ),
+    "<w:tblHeader/></w:trPr>",
     paste(cells, collapse = ""),
     "</w:tr>"
   )
+}
+
+# Least height of a row, in points.
+.docx_row_height <- function(height) {
+  if (!is.na(height)) {
+    sprintf(
+      "<w:trHeight w:val=\"%d\" w:hRule=\"atLeast\"/>",
+      as.integer(round(height * 20))
+    )
+  }
+}
+
+# Direction of a turned cell's text.
+.docx_turn <- function(node) {
+  if (.is_turned(node)) {
+    sprintf(
+      "<w:textDirection w:val=\"%s\"/>",
+      if (node@rotate == 90) "btLr" else "tbRl"
+    )
+  }
 }
 
 .docx_indent_token <- function(depth, twips_per_level) {
@@ -1904,8 +1933,12 @@ backend_docx <- function(grid, file) {
         function(cell) {
           j <- cell$col
           style <- cell$node
-          align_tok <- .docx_align_token(cell$halign)
-          valign_tok <- .docx_valign_token(cell$valign)
+          side <- .turned_align(style, cell$halign, cell$valign)
+          align_tok <- .docx_align_token(side$halign)
+          valign_tok <- paste0(
+            .docx_turn(style),
+            .docx_valign_token(side$valign)
+          )
           tc_pr <- .docx_tcPr_inject_valign(
             .docx_tcPr_from_style(
               style,
@@ -1956,12 +1989,7 @@ backend_docx <- function(grid, file) {
       # the row-to-row glue.
       tr_pr <- paste0(
         "<w:trPr><w:cantSplit/>",
-        if (!is.na(row$height)) {
-          sprintf(
-            "<w:trHeight w:val=\"%d\" w:hRule=\"atLeast\"/>",
-            as.integer(round(row$height * 20))
-          )
-        },
+        .docx_row_height(row$height),
         "</w:trPr>"
       )
       page_rows[[i]] <- paste0(

@@ -1090,7 +1090,10 @@ backend_html <- function(grid, file) {
             class_attr,
             style_attr,
             ">",
-            .html_highlight(markup[[i, cell$col]], cell$node),
+            .html_turn(
+              .html_highlight(markup[[i, cell$col]], cell$node),
+              cell$node
+            ),
             "</td>"
           )
         },
@@ -1283,13 +1286,26 @@ backend_html <- function(grid, file) {
         attr,
         .html_header_style_attr(node),
         ">",
-        .html_highlight(label, node),
+        .html_turn(.html_highlight(label, node), node),
         "</th>"
       )
     },
     character(1L)
   )
   paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+}
+
+# Text turned on its side. CSS writes downwards; half a turn makes it
+# read upwards.
+.html_turn <- function(html, node) {
+  if (!.is_turned(node)) {
+    return(html)
+  }
+  sprintf(
+    "<span style=\"display: inline-block; white-space: nowrap; writing-mode: vertical-rl;%s\">%s</span>",
+    if (node@rotate == 90) " transform: rotate(180deg);" else "",
+    html
+  )
 }
 
 # ` style="..."` of one header cell: text, fill, padding and its borders.

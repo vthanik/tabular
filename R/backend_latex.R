@@ -1658,7 +1658,13 @@ backend_latex <- function(grid, file) {
       halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
       valign <- .header_label_align(cs, nm, col, "valign", "bottom")
       parts <- sprintf("valign=%s", .latex_valign_letter(valign))
-      body <- .latex_brace_lines(body)
+      body <- .latex_turn(
+        .latex_brace_lines(body),
+        if (is.null(ast)) nm else .ast_flatten_text(ast),
+        node,
+        preset,
+        bold = TRUE
+      )
       if (
         !is.na(halign) && !(is_col_spec(col) && identical(col@align, halign))
       ) {
@@ -1711,6 +1717,30 @@ backend_latex <- function(grid, file) {
   } else {
     content
   }
+}
+
+# Text turned on its side. Text turned downwards hangs under its line, so
+# lift it: tabularray then places both directions alike.
+.latex_turn <- function(content, text, node, preset, bold = FALSE) {
+  if (!.is_turned(node) || !is_preset_spec(preset)) {
+    return(content)
+  }
+  content <- sprintf(
+    "\\parbox[b]{%gpt}{\\raggedright\\strut %s\\strut}",
+    ceiling(.turned_length_pt(text, node, preset, bold)) + 1,
+    content
+  )
+  angle <- if (node@rotate == 90) "90" else "270"
+  # tabularray lines up a row by the height of each cell's first line and
+  # the depth of its last. A turned box is one tall line, which would push
+  # the upright cells away from the edge. So a rule stands in for a normal
+  # first line, and the box reports only what is left of its length.
+  paste0(
+    "{\\vadjust pre{\\hrule height \\ht\\strutbox width 0pt}",
+    "\\raisebox{\\dimexpr\\depth-\\dp\\strutbox}",
+    "[\\dimexpr\\totalheight-\\ht\\strutbox-\\dp\\strutbox][\\dp\\strutbox]",
+    sprintf("{\\rotatebox{%s}{%s}}}", angle, content)
+  )
 }
 
 # Keep each line of a cell whole.
@@ -1920,7 +1950,12 @@ backend_latex <- function(grid, file) {
             .latex_line_height(sn),
             .latex_margin_wrap(
               .latex_indent_wrap(
-                .latex_brace_lines(wrapped),
+                .latex_turn(
+                  .latex_brace_lines(wrapped),
+                  body$text[i, cell$col],
+                  sn,
+                  preset
+                ),
                 indent_pt_per_level * cell$depth
               ),
               own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -

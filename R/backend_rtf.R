@@ -1822,8 +1822,9 @@ backend_rtf <- function(grid, file) {
     halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
     # Bottom by default, so a wrapped header sits flush with its neighbours.
     valign <- .header_label_align(cs, nm, col, "valign", "bottom")
-    align_tok <- .rtf_align_token(halign)
-    valign_tok <- .rtf_valign_token(valign)
+    side <- .turned_align(node, halign, valign)
+    align_tok <- .rtf_align_token(side$halign)
+    valign_tok <- paste0(.rtf_valign_token(side$valign), .rtf_turn(node))
     cellx_lines[[i]] <- paste0(
       .rtf_header_edges(node, top_tok, bot_tok, colors),
       .rtf_cell_shading(node, colors),
@@ -1856,13 +1857,23 @@ backend_rtf <- function(grid, file) {
       # Preset-resolved gap so column-label text shares the body's
       # left margin under a custom cell_padding (default 108).
       sprintf("\\trgaph%d\\trqc", .rtf_body_trgaph(NULL, preset)),
-      .rtf_row_height_str(preset),
+      .rtf_row_height_str(
+        preset,
+        .label_row_height(col_labels_ast, col_names_vis, cs, preset)
+      ),
       .rtf_row_frame_edges(body_borders)
     ),
     cellx_lines,
     cell_bodies,
     "\\row"
   )
+}
+
+# Direction of a turned cell's text.
+.rtf_turn <- function(node) {
+  if (.is_turned(node)) {
+    if (node@rotate == 90) "\\cltxbtlr" else "\\cltxtbrl"
+  }
 }
 
 # Body rows: one `\trowd ... \row` per data row, one cell per
@@ -2031,8 +2042,9 @@ backend_rtf <- function(grid, file) {
     for (cell in row$cells) {
       i <- cell$col
       sn <- cell$node
-      align_tok <- .rtf_align_token(cell$halign)
-      valign_tok <- .rtf_valign_token(cell$valign)
+      side <- .turned_align(sn, cell$halign, cell$valign)
+      align_tok <- .rtf_align_token(side$halign)
+      valign_tok <- paste0(.rtf_valign_token(side$valign), .rtf_turn(sn))
       # Backend default per-side borders for a body cell: top and left
       # and right are clear; bottom carries the closing solid rule only
       # on the table's final rendered row (the canonical

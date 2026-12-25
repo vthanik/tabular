@@ -79,6 +79,7 @@
     id[, known] <- unclass(grid)[, col_names[known]] + 1L
   }
   height <- vapply(nodes, \(x) x@row_height, 0)
+  turned <- vapply(nodes, .is_turned, NA)
   halign <- vapply(nodes, .effective_body_halign, "", NULL)
   valign <- vapply(nodes, .effective_body_valign, "", NULL)
   specs <- lapply(col_names, \(nm) if (!is.na(nm)) cols[[nm]])
@@ -115,6 +116,10 @@
       lapply(seq_len(nc), \(j) one_cell(i, j, 1L))
     )
     own <- height[id[i, ]]
+    for (j in which(turned[id[i, ]])) {
+      need <- .turned_row_pt(out$text[[i, j]], nodes[[id[[i, j]]]], preset)
+      own[[j]] <- max(own[[j]], need, na.rm = TRUE)
+    }
     list(
       kind = kind[[i]],
       keep = keep[[i]],
@@ -123,6 +128,67 @@
     )
   })
   out
+}
+
+# Is the text of a cell turned on its side?
+.is_turned <- function(node) {
+  is_style_node(node) && node@rotate %in% c(90, 270)
+}
+
+# Length in points of a turned cell's longest line.
+.turned_length_pt <- function(text, node, preset, bold = FALSE) {
+  font <- .node_fonts(list(node), preset, bold)[[1L]]
+  lines <- strsplit(.fn_width_text(text), "\n", fixed = TRUE)[[1L]]
+  max(0, .text_width_em(lines, font$afm)) / 1000 * font$pt
+}
+
+# The row height that a turned cell needs: its text, and the space above
+# and below it (2pt where unset, as in the PDF formats).
+.turned_row_pt <- function(text, node, preset, bold = FALSE) {
+  if (!is_preset_spec(preset)) {
+    return(NA_real_)
+  }
+  pad <- .node_padding(node)[c("top", "bottom")]
+  .turned_length_pt(text, node, preset, bold) +
+    sum(ifelse(is.na(pad), 2, pad))
+}
+
+# The least height of the column label row, NA when no label is turned.
+.label_row_height <- function(col_labels_ast, col_names, cs, preset) {
+  need <- vapply(
+    col_names,
+    function(nm) {
+      node <- .header_node(cs, nm)
+      if (.is_turned(node)) {
+        ast <- col_labels_ast[[nm]]
+        text <- if (is.null(ast)) nm else .ast_flatten_text(ast)
+        .turned_row_pt(text, node, preset, bold = TRUE)
+      } else {
+        NA_real_
+      }
+    },
+    0
+  )
+  if (all(is.na(need))) NA_real_ else max(need, na.rm = TRUE)
+}
+
+# Word and RTF align turned text along its own direction. `halign` and
+# `valign` always mean the page, so swap them for those two.
+.turned_align <- function(node, halign, valign) {
+  if (!.is_turned(node)) {
+    return(list(halign = halign, valign = valign))
+  }
+  h <- match(halign, c("left", "center", "right"), nomatch = 1L)
+  v <- match(valign, c("top", "middle", "bottom"), nomatch = 1L)
+  if (node@rotate == 90) {
+    v <- 4L - v
+  } else {
+    h <- 4L - h
+  }
+  list(
+    halign = c("left", "center", "right")[[v]],
+    valign = c("top", "middle", "bottom")[[h]]
+  )
 }
 
 # TRUE for each row with a rule on the left of any cell.

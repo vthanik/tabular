@@ -36,7 +36,7 @@
 
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
 
-* `style()` gains `halign = "justify"`, `line_height`, `row_height`, and `wrap` for body cells.
+* `style()` gains `halign = "justify"`, `line_height`, `row_height`, and `wrap` for body cells, and `rotate` for body cells and column labels.
 
 * `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 

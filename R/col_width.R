@@ -319,6 +319,13 @@
     vapply(fonts, \(f) paste(f$afm, f$pt), character(1L)),
     pmax(pads, pad_h)
   )
+  look <- paste(look, vapply(nodes, .is_turned, NA))
+  # A turned cell is as wide as its lines are high.
+  turned_width <- function(text, font, pad) {
+    lines <- lengths(strsplit(text, "\n", fixed = TRUE))
+    high <- max(1L, lines) * font$pt * .tabular_baseline_ratio
+    max((high + pad) / 72, .min_auto_width_in)
+  }
   auto_width <- function(nm) {
     label <- col_labels_ast[[nm]]
     head <- .header_node(chrome, nm)
@@ -330,6 +337,13 @@
       max(pad_h, sum(ifelse(is.na(head_pad), base_pad, head_pad))),
       head_font = .node_fonts(list(head), preset, bold = TRUE)[[1L]]
     )
+    if (.is_turned(head)) {
+      width <- turned_width(
+        .ast_flatten_text(label),
+        .node_fonts(list(head), preset, bold = TRUE)[[1L]],
+        max(pad_h, sum(ifelse(is.na(head_pad), base_pad, head_pad)))
+      )
+    }
     if (!nm %in% colnames(cells_text)) {
       return(width)
     }
@@ -340,6 +354,14 @@
     }
     for (one in unique(look[ids])) {
       k <- match(one, look)
+      if (.is_turned(nodes[[k]])) {
+        text <- cells_text[look[ids] == one, nm]
+        width <- max(
+          width,
+          turned_width(text, fonts[[k]], max(pads[[k]], pad_h))
+        )
+        next
+      }
       width <- max(
         width,
         .compute_col_width(

@@ -1092,6 +1092,13 @@ backend_typst <- function(grid, file) {
         raw <- .typst_box_words(raw)
       }
       body <- .typst_wrap_text_props(raw, surface_node, bold_default = TRUE)
+      body <- .typst_turn(
+        body,
+        if (is.null(ast)) nm else .ast_flatten_text(ast),
+        surface_node,
+        preset,
+        bold = TRUE
+      )
       col <- cols[[nm]]
       halign <- .header_label_align(cs, nm, col, "halign", "left")
       valign <- .header_label_align(cs, nm, col, "valign", "bottom")
@@ -1370,6 +1377,7 @@ backend_typst <- function(grid, file) {
         wrapped <- .typst_wrap_text_props(text, sn)
         wrapped <- .typst_indent_wrap(wrapped, indent_pt)
         wrapped <- .typst_paragraph(wrapped, sn)
+        wrapped <- .typst_turn(wrapped, body$text[i, j], sn, preset)
         if (cell$col == 1L && !is.na(body$rows[[i]]$height)) {
           # A table row has no least height; an empty track of that height
           # beside the first cell's text gives it one.
@@ -1730,6 +1738,20 @@ backend_typst <- function(grid, file) {
     return(text)
   }
   sprintf("#[%s\n%s]", paste(set, collapse = "\n"), text)
+}
+
+# Text turned on its side, in a box as long as its longest line so that it
+# does not wrap at the width of the column.
+.typst_turn <- function(markup, text, node, preset, bold = FALSE) {
+  if (!.is_turned(node) || !is_preset_spec(preset)) {
+    return(markup)
+  }
+  sprintf(
+    "#rotate(%ddeg, reflow: true)[#box(width: %spt)[%s]]",
+    if (node@rotate == 90) -90L else 90L,
+    .typst_num(ceiling(.turned_length_pt(text, node, preset, bold)) + 1),
+    markup
+  )
 }
 
 # Space above plus below the text of a row, in points.

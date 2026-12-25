@@ -67,6 +67,9 @@
 #'   * Lines and rows of body cells — `wrap` (`FALSE` keeps the text on
 #'     one line), `line_height` (a multiple of the normal height, such as
 #'     `1.5`), `row_height` (the least height of the row, in points)
+#'   * Direction of body cells and column labels — `rotate` (`90` reads
+#'     upwards, `270` downwards). The column needs only the height of the
+#'     text, and the row grows to its length
 #'   * Borders — `border` (umbrella), `border_top`, `border_bottom`,
 #'     `border_left`, `border_right` (each takes a `brdr()` value
 #'     or the literal `"none"`); per-side scalars
@@ -279,6 +282,7 @@ style <- function(.spec, ..., .at = cells_body()) {
   "wrap",
   "line_height",
   "row_height",
+  "rotate",
   "border_top_style",
   "border_top_width",
   "border_top_color",
