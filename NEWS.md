@@ -34,6 +34,12 @@
 
 ## Bug fixes
 
+* PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
+
+* PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.
+
+* PDF tables made with Typst no longer break a word at its hyphen or slash when the whole word fits the column.
+
 * `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
 * `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.

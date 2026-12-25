@@ -995,6 +995,20 @@ backend_typst <- function(grid, file) {
   row_lead = ""
 ) {
   ws_preserve <- .preset_ws_preserve(preset)
+  afm <- if (is_preset_spec(preset)) {
+    .resolve_afm_name(preset@font_family, bold = TRUE)
+  }
+  # Does one word fit the column, inside the label's own margins?
+  fits <- function(word, nm, node) {
+    width <- if (is_col_spec(cols[[nm]])) cols[[nm]]@width else NA
+    if (is.null(afm) || !is.numeric(width)) {
+      return(FALSE)
+    }
+    pad <- .node_padding(node)[c("left", "right")]
+    pad <- sum(ifelse(is.na(pad), .cell_padding_lr(preset), pad))
+    size <- if (is.na(node@font_size)) preset@font_size else node@font_size
+    .typst_cell_fits(word, width * 72 - pad, afm, size)
+  }
   cells <- vapply(
     col_names_visible,
     function(nm) {
@@ -1004,6 +1018,13 @@ backend_typst <- function(grid, file) {
         .typst_escape(nm)
       } else {
         .render_typst_inline(ast, preserve = ws_preserve)
+      }
+      words <- strsplit(
+        if (is.null(ast)) nm else .ast_flatten_text(ast),
+        "[ \t\r\n]+"
+      )[[1L]]
+      if (all(vapply(words, fits, NA, nm = nm, node = surface_node))) {
+        raw <- .typst_box_words(raw)
       }
       body <- .typst_wrap_text_props(raw, surface_node, bold_default = TRUE)
       col <- cols[[nm]]
@@ -1265,6 +1286,9 @@ backend_typst <- function(grid, file) {
             })
           }
           .render_typst_inline(rich, preserve = ws_preserve)
+        }
+        if (no_wrap) {
+          text <- .typst_box_words(text)
         }
         sn <- cell$node
         wrapped <- .typst_wrap_text_props(text, sn)
@@ -1925,9 +1949,10 @@ backend_typst <- function(grid, file) {
 # markers (`*`, `_`), code/math/label/ref sigils (`` ` ``, `$`, `#`,
 # `<`, `>`, `@`), list/term markers (`-`, `+`, `/`), headings (`=`),
 # content brackets and code braces (`[`, `]`, `{`, `}`), the NBSP
-# shorthand (`~`), and backslash itself. Straight quotes are NOT
-# escaped: typst's smartquote pass matches the LaTeX engines' ligature
-# behaviour, so the two PDF paths render quotes identically.
+# shorthand (`~`), and backslash itself. Straight quotes and `...` are
+# escaped too, or typst would curl them and print an ellipsis; so is the
+# dot of a leading `1. `, which would start a numbered list, and `;`,
+# which would vanish after a command such as `#super[2]`.
 # NULL / NA / length-0 collapse to the empty string.
 .typst_escape <- function(text) {
   if (is.null(text) || length(text) == 0L) {
@@ -1935,10 +1960,23 @@ backend_typst <- function(grid, file) {
   }
   text <- as.character(text)
   text[is.na(text)] <- ""
-  gsub(
-    "([\\\\`#\\$\\*_<>@=\\+/\\[\\]~\\{\\}-])",
+  text <- gsub(
+    "([\\\\`#\\$\\*_<>@=\\+/\\[\\]~\\{\\}\"';-])",
     "\\\\\\1",
     text,
+    perl = TRUE
+  )
+  text <- gsub("...", "\\.\\.\\.", text, fixed = TRUE)
+  sub("^(\\s*\\d+)\\.(?=\\s|$)", "\\1\\\\.", text, perl = TRUE)
+}
+
+# Box every word of escaped markup that holds a hyphen or a slash, where
+# typst would otherwise break the line.
+.typst_box_words <- function(markup) {
+  gsub(
+    "((?:\\\\\\S|[^\\\\\\s\\[\\]~#])+?\\\\[-/](?:\\\\\\S|[^\\\\\\s\\[\\]~#])+)",
+    "#box[\\1]",
+    markup,
     perl = TRUE
   )
 }

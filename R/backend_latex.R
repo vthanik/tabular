@@ -410,9 +410,8 @@ backend_latex <- function(grid, file) {
   )
 }
 
-# Footnote block: each footnote line emits as a paragraph at
-# slightly smaller font (\small ... \normalsize) whose alignment
-# comes from `chrome_style$surfaces$footer@halign` (scalar broadcasts;
+# Footnote block: each footnote line emits as a paragraph at 0.9 of
+# the table's font size, whose alignment comes from `chrome_style$surfaces$footer@halign` (scalar broadcasts;
 # vector zips per-line). Cascade default left.
 .render_latex_footnote_block <- function(
   footnotes_ast,
@@ -429,7 +428,11 @@ backend_latex <- function(grid, file) {
     bold = FALSE,
     ws_preserve = .preset_ws_preserve(preset)
   )
-  c("\\noindent\\small", rendered, "\\normalsize")
+  c(
+    paste0("\\noindent", .latex_body_font_size_line(preset, 0.9)),
+    rendered,
+    .latex_body_font_size_line(preset)
+  )
 }
 
 # Shared title/footnote per-line renderer: each AST line resolves its
@@ -465,7 +468,7 @@ backend_latex <- function(grid, file) {
 # produces the requested horizontal alignment. We use the standard
 # `center` / `flushleft` / `flushright` environments rather than
 # inline `\centering` so the alignment scope is unambiguous (and
-# composes inside `\noindent\small ... \normalsize` blocks).
+# composes inside the footnote block).
 .latex_aligned_paragraph <- function(body, halign) {
   # A glue-free group, NOT a list environment (`center`/`flushleft` add
   # `\topsep`+`\partopsep` between every line). With `\parskip=0pt` in the
@@ -1834,13 +1837,22 @@ backend_latex <- function(grid, file) {
             markup[[i, cell$col]],
             .without_fill(sn)
           )
+          content <- .latex_margin_wrap(
+            .latex_indent_wrap(wrapped, indent_pt_per_level * cell$depth),
+            own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
+              table_pad
+          )
+          # The indent and margin groups already brace the cell. Without
+          # braces a `\\` would end the table row, not the line.
+          if (
+            identical(content, wrapped) &&
+              grepl("\\\\", content, fixed = TRUE)
+          ) {
+            content <- paste0("{", content, "}")
+          }
           paste0(
             .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
-            .latex_margin_wrap(
-              .latex_indent_wrap(wrapped, indent_pt_per_level * cell$depth),
-              own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
-                table_pad
-            )
+            content
           )
         },
         character(1L)
@@ -2275,7 +2287,13 @@ backend_latex <- function(grid, file) {
   text <- gsub("\1BSL\1", "\\textbackslash{}", text, fixed = TRUE)
   text <- gsub("\1TILDE\1", "\\textasciitilde{}", text, fixed = TRUE)
   text <- gsub("\1CARET\1", "\\textasciicircum{}", text, fixed = TRUE)
-  text
+  # Pass 4: TeX fonts curl straight quotes and join `--`, `<<`, `>>` and
+  # `,,` into other characters. Print what was typed. The box also keeps
+  # the line from breaking inside the pair.
+  text <- gsub("\"", "\\textquotedbl{}", text, fixed = TRUE)
+  text <- gsub("'", "\\textquotesingle{}", text, fixed = TRUE)
+  text <- gsub("`", "\\textasciigrave{}", text, fixed = TRUE)
+  gsub("(?<=([-<>,]))\\1", "\\\\mbox{\\1}", text, perl = TRUE)
 }
 
 # Cell-level escape — full LaTeX escape PLUS `\n` (and `\r\n`)
@@ -2416,6 +2434,8 @@ backend_latex <- function(grid, file) {
     font_lines,
     "\\setlength{\\parindent}{0pt}",
     "\\setlength{\\parskip}{0pt}",
+    # No wider gap after a full stop or a colon than between words.
+    "\\frenchspacing",
     chrome$style
   )
 }
@@ -2763,7 +2783,7 @@ backend_latex <- function(grid, file) {
 # the preamble is silently discarded. Standard classes have no 8pt option, so
 # an 8pt body MUST set its size in the document body or every line (and the
 # title / footnote chrome a figure box is sized around) renders too tall.
-.latex_body_font_size_line <- function(preset) {
+.latex_body_font_size_line <- function(preset, scale = 1) {
   if (is.null(preset) || !is_preset_spec(preset)) {
     preset <- preset_spec()
   }
@@ -2774,6 +2794,7 @@ backend_latex <- function(grid, file) {
   if (length(size) == 0L || !is.finite(size)) {
     size <- .latex_default_class_pt
   }
+  size <- size * scale
   sprintf(
     "\\fontsize{%g}{%g}\\selectfont",
     size,

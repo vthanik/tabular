@@ -279,3 +279,61 @@ test_that("a link address cannot break out of LaTeX or RTF", {
   )
   expect_match(tabular:::.render_rtf_inline(ast), "org/%22", fixed = TRUE)
 })
+
+# ---- PDF text is the text that was typed ---------------------------------
+
+typed <- "\"Y\" 'x' `z` it's -- --- << >> ,, ?` !` ... 1/2"
+
+test_that("LaTeX and Typst source keep typed punctuation from changing", {
+  tex <- tabular:::.latex_escape(typed)
+  expect_no_match(tex, "[\"'`]|--|<<|>>|,,")
+  typ <- tabular:::.typst_escape(typed)
+  expect_no_match(typ, "(^|[^\\\\])[\"']", perl = TRUE)
+  expect_no_match(typ, "..", fixed = TRUE)
+  # Typst reads "1. " at the start of a text as a numbered list.
+  expect_identical(tabular:::.typst_escape("12. Foo 3.5"), "12\\. Foo 3.5")
+  expect_identical(tabular:::.typst_escape("12.5"), "12.5")
+})
+
+test_that("both PDF engines print the text that was typed", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  spec <- tabular(data.frame(a = c(typed, "1. Foo")), titles = typed) |>
+    cols(a = col_spec(label = typed, width = 5))
+  for (engine in c("latex", "typst")) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    text <- paste(pdftools::pdf_text(f), collapse = "\n")
+    hits <- gregexpr(typed, text, fixed = TRUE)[[1L]]
+    expect_identical(sum(hits > 0L), 3L, info = engine)
+    expect_match(text, "1. Foo", fixed = TRUE, info = engine)
+  }
+})
+
+test_that("Typst keeps a semicolon that follows formatted text", {
+  spec <- tabular(data.frame(a = "1"), footnotes = md("kg/m^2^; n = count"))
+  # A bare `;` would end the `#super[2]` command and vanish.
+  expect_match(render(spec, "typ"), "#super[2]\\;", fixed = TRUE)
+})
+
+test_that("Typst breaks no word that fits its column", {
+  box <- tabular:::.typst_box_words
+  expect_identical(box("p\\-value"), "#box[p\\-value]")
+  expect_identical(box("a (U\\/L), b"), "a #box[(U\\/L),] b")
+  expect_identical(
+    box("#text(weight: \"bold\")[p\\-v]"),
+    "#text(weight: \"bold\")[#box[p\\-v]]"
+  )
+  expect_identical(box("x\\-y \\ z"), "#box[x\\-y] \\ z")
+  expect_identical(box("\\-2.31~\\[1\\]"), "\\-2.31~\\[1\\]")
+  spec <- tabular(data.frame(a = "NON-CR/NON-PD", b = "0.5")) |>
+    cols(b = col_spec(label = "p-value"))
+  typ <- render(spec, "typ")
+  expect_match(typ, "#box[p\\-value]", fixed = TRUE)
+  expect_match(typ, "#box[NON\\-CR\\/NON\\-PD]", fixed = TRUE)
+  # A label too long for its column may still break.
+  narrow <- cols(spec, b = col_spec(label = "p-value", width = 0.4))
+  expect_no_match(render(narrow, "typ"), "#box[p\\-value]", fixed = TRUE)
+})

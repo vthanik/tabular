@@ -275,7 +275,7 @@ test_that("titles render as bold centred paragraphs preserving order", {
   expect_no_match(txt, "\\begin{center}", fixed = TRUE)
 })
 
-test_that("footnotes render in small font with \\par separators", {
+test_that("footnotes render below the body font size with \\par separators", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c("Foot A", "Foot B")
@@ -283,7 +283,11 @@ test_that("footnotes render in small font with \\par separators", {
   txt <- render_tex(spec)
   expect_match(txt, "Foot A\\par", fixed = TRUE)
   expect_match(txt, "Foot B\\par", fixed = TRUE)
-  expect_match(txt, "\\noindent\\small", fixed = TRUE)
+  expect_match(
+    txt,
+    "\\noindent\\fontsize{9}{10.8}\\selectfont",
+    fixed = TRUE
+  )
 })
 
 test_that(".latex_table_width_in is the rendered table width (no sep double-count)", {
@@ -348,11 +352,11 @@ test_that("LaTeX colspec width correction honours per-cell body padding (#fig-bl
   expect_lt(wd_of(padded), wd_of(base))
 })
 
-test_that("no titles -> no \\begin{center}; no footnotes -> no \\small", {
+test_that("no titles -> no \\begin{center}; no footnotes -> no footnote block", {
   spec <- tabular(data.frame(x = 1L))
   txt <- render_tex(spec)
   expect_false(grepl("\\begin{center}", txt, fixed = TRUE))
-  expect_false(grepl("\\noindent\\small", txt, fixed = TRUE))
+  expect_false(grepl("\\noindent", txt, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------
@@ -1902,13 +1906,9 @@ test_that("LaTeX body font size is set after begin{document}, not in preamble (#
     fixed = FALSE
   )
   expect_length(begin_at, 1L)
-  expect_length(size_at, 1L)
-  expect_gt(size_at, begin_at)
-  # And it does NOT also linger in the preamble (exactly one occurrence).
-  expect_identical(
-    sum(grepl("\\\\selectfont", lines) & grepl("fontsize\\{8\\}", lines)),
-    1L
-  )
+  # Right after it, once more behind the notes, and never in the preamble.
+  expect_identical(size_at[1L], begin_at + 1L)
+  expect_length(size_at, 2L)
 
   # Same for a table.
   tspec <- tabular(data.frame(x = 1:2), titles = "T") |> preset(font_size = 8)
@@ -2025,4 +2025,42 @@ test_that("ruled tables keep real blank separator rows", {
   expect_false(grepl("solid, white", txt, fixed = TRUE))
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
   expect_true(any(grepl("^\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
+})
+
+test_that("a value on two lines stays in its cell", {
+  d <- data.frame(row = c("one", "two\nlines"), v = c("1.0", "2.0\n(0.5)"))
+  spec <- tabular(d) |> cols(v = col_spec(align = "center"))
+  f <- withr::local_tempfile(fileext = ".tex")
+  emit(spec, f)
+  row <- grep("2.0", readLines(f), value = TRUE, fixed = TRUE)
+  # Outside braces, `\\` would end the table row.
+  expect_match(row, "{two \\\\{} lines} & {2.0 \\\\{} (0.5)}", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, pdf, format = "latex")
+  words <- pdftools::pdf_data(pdf)[[1L]]
+  at <- function(w) words[words$text == w, ]
+  # The second line sits under the first one, in the same column.
+  expect_lt(abs(at("(0.5)")$x - at("2.0")$x), 12)
+  expect_gt(at("(0.5)")$y, at("2.0")$y)
+  expect_identical(at("(0.5)")$y, at("lines")$y)
+})
+
+test_that("LaTeX notes follow the font size of the table", {
+  spec <- tabular(data.frame(a = "1"), footnotes = "Note") |>
+    preset(font_size = 6)
+  f <- withr::local_tempfile(fileext = ".tex")
+  emit(spec, f)
+  tex <- readLines(f)
+  expect_false(any(grepl("\\small", tex, fixed = TRUE)))
+  expect_true(any(grepl(
+    "\\fontsize{5.4}{6.48}\\selectfont",
+    tex,
+    fixed = TRUE
+  )))
+  # No wider gap after a full stop than between words.
+  expect_true(any(grepl("\\frenchspacing", tex, fixed = TRUE)))
 })
