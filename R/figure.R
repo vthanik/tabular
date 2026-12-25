@@ -29,8 +29,11 @@
 #' `halign` still applies but `valign` is a no-op there.
 #'
 #' **Format-aware rasterisation.** Plot inputs render to vector PDF for
-#' `.pdf` / `.tex` targets and to PNG at `dpi` for every other backend;
-#' file inputs pass through byte-for-byte. No raster work happens until
+#' `.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
+#' backend; file inputs pass through byte-for-byte. Vector plots in Typst
+#' need Typst 0.14 or later; with an older one the plot is a PNG and a
+#' message says so. The plot's fonts are embedded on macOS and wherever
+#' R's cairo device works. No raster work happens until
 #' [`emit()`].
 #'
 #' **Styling the chrome.** A figure carries the same chrome surfaces as a
@@ -441,6 +444,12 @@ figure <- function(
 
   plots <- spec@plots
   n_pages <- length(plots)
+  is_file <- vapply(
+    plots,
+    \(p) identical(.figure_single_kind(p), "file"),
+    logical(1L)
+  )
+  plot_format <- if (all(is_file)) format else .figure_vector_format(format)
 
   pages <- lapply(seq_len(n_pages), function(i) {
     page_ast <- if (has_meta) {
@@ -492,7 +501,7 @@ figure <- function(
     }
     img <- .resolve_figure_page(
       plot = plots[[i]],
-      format = format,
+      format = plot_format,
       geom = page_geom,
       w_user = spec@width,
       h_user = spec@height,

@@ -16,6 +16,8 @@
 
 * `col_spec(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
 
+* `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
+
 * `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.

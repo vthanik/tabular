@@ -105,8 +105,11 @@ Markdown) render the figure responsively, contained to the viewport, so
 \code{halign} still applies but \code{valign} is a no-op there.
 
 \strong{Format-aware rasterisation.} Plot inputs render to vector PDF for
-\code{.pdf} / \code{.tex} targets and to PNG at \code{dpi} for every other backend;
-file inputs pass through byte-for-byte. No raster work happens until
+\code{.pdf}, \code{.tex} and \code{.typ} targets and to PNG at \code{dpi} for every other
+backend; file inputs pass through byte-for-byte. Vector plots in Typst
+need Typst 0.14 or later; with an older one the plot is a PNG and a
+message says so. The plot's fonts are embedded on macOS and wherever
+R's cairo device works. No raster work happens until
 \code{\link[=emit]{emit()}}.
 
 \strong{Styling the chrome.} A figure carries the same chrome surfaces as a

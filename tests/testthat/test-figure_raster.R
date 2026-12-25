@@ -171,3 +171,61 @@ test_that("a ggplot figure renders end-to-end through HTML", {
   h <- paste(readLines(out), collapse = "\n")
   expect_true(grepl("data:image/png;base64,", h, fixed = TRUE))
 })
+
+test_that("a plot goes to Typst as a vector PDF from version 0.14 on", {
+  takes <- tabular:::.figure_vector_format
+  expect_identical(takes("latex"), "latex")
+  expect_identical(takes("html"), "html")
+  new <- numeric_version("0.14.0")
+  expect_identical(takes("typst", new), "pdf")
+  expect_identical(takes("typst_pdf", new), "pdf")
+  expect_message(
+    expect_identical(takes("typst", numeric_version("0.13.1")), "typst"),
+    "0.13.1",
+    class = "tabular_message_backend"
+  )
+  expect_message(
+    expect_identical(takes("typst", NA), "typst"),
+    class = "tabular_message_backend"
+  )
+})
+
+test_that("the vector device is the first that opens", {
+  before <- grDevices::dev.list()
+  f <- withr::local_tempfile(fileext = ".pdf")
+  tabular:::.open_vector_device(
+    f,
+    3,
+    2,
+    devices = list(
+      \(path, w, h) NULL,
+      \(path, w, h) stop("no such device"),
+      \(path, w, h) grDevices::pdf(path, w, h)
+    )
+  )
+  graphics::plot.new()
+  grDevices::dev.off()
+  expect_identical(grDevices::dev.list(), before)
+  expect_identical(rawToChar(readBin(f, "raw", 4L)), "%PDF")
+})
+
+test_that("a plot keeps its text in a PDF made with Typst", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  bin <- tabular:::.typst_bin()
+  skip_if(is.null(bin), "no typst")
+  skip_if(tabular:::.typst_version(bin) < "0.14.0", "typst before 0.14")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  figure(
+    \() graphics::plot(1, main = "Axiswords"),
+    titles = "Figure 1"
+  ) |>
+    emit(f, format = "typst")
+  expect_match(pdftools::pdf_text(f), "Axiswords", fixed = TRUE)
+  fonts <- pdftools::pdf_fonts(f)
+  skip_if(
+    !capabilities("aqua") && !capabilities("cairo"),
+    "no device that embeds fonts"
+  )
+  expect_true(all(fonts$embedded))
+})
