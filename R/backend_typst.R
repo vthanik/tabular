@@ -1194,6 +1194,9 @@ backend_typst <- function(grid, file) {
     NA_real_
   }
   row_leads <- .typst_keep_leads(keep_with_next, nrow_data)
+  no_text <- !apply(body$text, 1L, \(x) {
+    any(grepl("[^\\s\u00a0]", x, perl = TRUE))
+  })
 
   # One slot per row plus one per possible inter-row rule; filled by
   # index, NULLs dropped by the final unlist (no O(n^2) c() growth).
@@ -1298,8 +1301,8 @@ backend_typst <- function(grid, file) {
           }
           .render_typst_inline(rich, preserve = ws_preserve)
         }
-        # Spaces alone have no height in typst.
-        if (cell$col == 1L && isTRUE(is_blank_row[i])) {
+        # A row without any text has no height in typst.
+        if (cell$col == 1L && no_text[i]) {
           text <- "#hide[X]"
         }
         if (no_wrap) {
@@ -2220,6 +2223,9 @@ backend_typst <- function(grid, file) {
       .typst_num(top_edge),
       .typst_num(bottom_edge)
     ),
+    # A box rests its bottom edge on the line of text around it, so lower
+    # it by that edge to keep a boxed word level with its neighbours.
+    sprintf("#set box(baseline: %sem)", .typst_num(bottom_edge)),
     "#set par(leading: 0em)",
     # Zero inter-block spacing is the `\parskip=0pt` parity line: title /
     # footnote lines and the explicit `#v()` pads stack at the normal

@@ -42,7 +42,11 @@
 
 * PDF tables made with LaTeX no longer wrap a short indented group heading, let a long spanner widen its columns, or make narrow columns wider than the other formats do.
 
+* PDF tables made with LaTeX no longer add 6 points between the titles, the table, and the footnotes, and draw a `"dashdot"` rule with dots instead of solid.
+
 * PDF tables made with Typst no longer break a word at its hyphen or slash when the word fits its line, keep the padding between a spanner and its rule, and let a long page footer use the free middle of its line.
+
+* PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
 
 * `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 

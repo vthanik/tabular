@@ -98,7 +98,8 @@ backend_latex <- function(grid, file) {
   end <- "\\end{document}"
 
   if (total == 0L) {
-    return(c(preamble, begin, .render_latex_empty(grid), end))
+    empty <- .render_latex_empty(grid)
+    return(c(preamble, .latex_dash_definitions(empty), begin, empty, end))
   }
 
   # Warn once when the whole table is long enough that tabularray's
@@ -114,7 +115,16 @@ backend_latex <- function(grid, file) {
     }
     body[[length(body) + 1L]] <- .render_latex_panel(panels[[k]], meta, cs)
   }
-  c(preamble, begin, unlist(body, use.names = FALSE), end)
+  body <- unlist(body, use.names = FALSE)
+  c(preamble, .latex_dash_definitions(body), begin, body, end)
+}
+
+# tabularray has no dash-dot rule and draws a style it does not know as a
+# solid line, so a table that uses one gets the definition.
+.latex_dash_definitions <- function(body) {
+  if (any(grepl("dashdotted", body, fixed = TRUE))) {
+    "\\NewTblrDashStyle{dashdotted}{on 3pt off 2pt on 0.6pt off 2pt}"
+  }
 }
 
 # ---------------------------------------------------------------------
@@ -429,7 +439,9 @@ backend_latex <- function(grid, file) {
     ws_preserve = .preset_ws_preserve(preset)
   )
   c(
-    paste0("\\noindent", .latex_body_font_size_line(preset, 0.9)),
+    # The strut gives the first line its full height, so it does not
+    # climb towards the rule above it.
+    paste0("\\noindent", .latex_body_font_size_line(preset, 0.9), "\\strut"),
     rendered,
     .latex_body_font_size_line(preset)
   )
@@ -956,12 +968,14 @@ backend_latex <- function(grid, file) {
     ),
     collapse = ", "
   )
-  # `presep=0pt, postsep=0pt` so the head/foot templates (titles /
-  # footnotes) butt directly against the table rather than gaining
-  # tabularray's default outer padding.
+  # No gap of tabularray's own around the table (`presep`, `postsep`) or
+  # between it and its titles (`headsep`): the blank lines in the head
+  # template are the only ones. The footnotes stand off by a row's own
+  # padding (`footsep`), as in the other formats.
   c(
     paste0(
-      "\\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt]{",
+      "\\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, ",
+      "headsep=0pt, footsep=2pt]{",
       outer_args,
       "}"
     ),

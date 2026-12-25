@@ -71,7 +71,8 @@ or \code{NULL} for every slot.}
 \verb{<character(1) | NULL>}. One of \code{"outer"} (all four outer
 edges), \code{"outer_top"}, \code{"outer_bottom"}, \code{"outer_left"},
 \code{"outer_right"}, \code{"rows"} (horizontal separator between body
-rows), \code{"cols"} (vertical separator between body columns), or
+rows), \code{"cols"} (vertical separator between columns, header
+included; a cell over several columns has none inside), or
 \code{NULL} for whole-body (same as \code{cells_body()}).}
 
 \item{x}{\emph{Any R object} — tested by \code{is_tabular_location()} for

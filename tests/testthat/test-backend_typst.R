@@ -971,3 +971,55 @@ test_that("a long page footer uses the free middle of the line", {
   typ <- render_typ(preset(spec, pagefoot = list(left = "a", center = "b")))
   expect_match(typ, "columns: (1fr, 1fr, 1fr),", fixed = TRUE)
 })
+
+test_that("a word kept whole sits on the same line as its neighbours in Typst", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  spec <- tabular(
+    data.frame(a = "aged 65-80 years", b = "1"),
+    titles = "Table 14-2.01",
+    footnotes = "Uses a one-way model."
+  ) |>
+    preset(
+      pagehead = list(left = "Protocol ABC-123"),
+      pagefoot = list(left = "Program t-14.R")
+    )
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "typst")
+  words <- pdftools::pdf_data(f)[[1L]]
+  y <- function(w) {
+    expect_equal(sum(words$text == w), 1L)
+    words$y[words$text == w]
+  }
+  expect_identical(y("14-2.01"), y("Table"))
+  expect_identical(y("65-80"), y("aged"))
+  expect_identical(y("one-way"), y("Uses"))
+  expect_identical(y("ABC-123"), y("Protocol"))
+  expect_identical(y("t-14.R"), y("Program"))
+})
+
+test_that("the two PDF engines put every line at the same height", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  # The third row is empty in the data itself.
+  spec <- tabular(
+    data.frame(a = c("one", "two", "", "four"), b = c("1", "2", "", "4")),
+    titles = c("Heading", "Second"),
+    footnotes = "Note"
+  )
+  heights <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    words <- pdftools::pdf_data(f)[[1L]]
+    stats::setNames(words$y, words$text)[
+      c("Heading", "Second", "one", "two", "four", "Note")
+    ]
+  }
+  tex <- heights("latex")
+  typ <- heights("typst")
+  expect_false(anyNA(tex))
+  expect_lte(max(abs(tex - typ)), 1)
+})

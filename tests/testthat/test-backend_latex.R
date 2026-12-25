@@ -2145,3 +2145,24 @@ test_that("a narrow LaTeX column keeps the width the engine gave it", {
   # 0.3 inch in total, 10.8pt of it padding.
   expect_match(tex, "Q[l,wd=0.150560in] Q[l,wd=0.150560in]", fixed = TRUE)
 })
+
+test_that("a dash-dot rule is not drawn solid in LaTeX", {
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    preset(rules = list(toprule = brdr("medium", "dashdot")))
+  tex <- render_tex(spec)
+  expect_match(tex, "1pt, dashdotted", fixed = TRUE)
+  # tabularray draws a style it does not know as a solid line.
+  expect_match(tex, "\\NewTblrDashStyle{dashdotted}{on 3pt off", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "latex")
+  page <- pdftools::pdf_render_page(f, dpi = 144)
+  ink <- strtoi(page[1L, , ], 16L) < 128L
+  ink <- matrix(ink, dim(page)[[2L]])
+  # Pieces of ink along the first ruled line from the top.
+  top <- which(colSums(ink) > 5L)[[1L]]
+  expect_gt(sum(diff(ink[, top]) == 1L), 3L)
+})
