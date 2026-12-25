@@ -71,8 +71,11 @@ attribute names:
 \itemize{
 \item Text — \code{bold}, \code{italic}, \code{underline}, \code{color}, \code{background},
 \code{font_family}, \code{font_size}
-\item Alignment — \code{halign} (\code{"left" / "center" / "right"}),
+\item Alignment — \code{halign} (\code{"left" / "center" / "right" / "justify"}),
 \code{valign} (\code{"top" / "middle" / "bottom"})
+\item Lines and rows of body cells — \code{wrap} (\code{FALSE} keeps the text on
+one line), \code{line_height} (a multiple of the normal height, such as
+\code{1.5}), \code{row_height} (the least height of the row, in points)
 \item Borders — \code{border} (umbrella), \code{border_top}, \code{border_bottom},
 \code{border_left}, \code{border_right} (each takes a \code{brdr()} value
 or the literal \code{"none"}); per-side scalars

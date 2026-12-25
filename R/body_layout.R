@@ -9,6 +9,7 @@
 # Returns the `.body_text()` fields plus `rows`, one entry per row:
 #   kind   "data", "group" (one label across the table) or "blank"
 #   keep   TRUE when no page break may follow the row
+#   height least height in points, NA when no cell asks for one
 #   cells  list of cells, left to right:
 #     col     first column (NA for a group row without a label)
 #     span    number of columns
@@ -77,6 +78,7 @@
     nodes <- c(nodes, attr(grid, "nodes"))
     id[, known] <- unclass(grid)[, col_names[known]] + 1L
   }
+  height <- vapply(nodes, \(x) x@row_height, 0)
   halign <- vapply(nodes, .effective_body_halign, "", NULL)
   valign <- vapply(nodes, .effective_body_valign, "", NULL)
   specs <- lapply(col_names, \(nm) if (!is.na(nm)) cols[[nm]])
@@ -112,7 +114,13 @@
       group = list(one_cell(i, out$host[[i]], nc)),
       lapply(seq_len(nc), \(j) one_cell(i, j, 1L))
     )
-    list(kind = kind[[i]], keep = keep[[i]], cells = cells)
+    own <- height[id[i, ]]
+    list(
+      kind = kind[[i]],
+      keep = keep[[i]],
+      height = if (all(is.na(own))) NA_real_ else max(own, na.rm = TRUE),
+      cells = cells
+    )
   })
   out
 }

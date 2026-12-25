@@ -1868,6 +1868,19 @@ backend_html <- function(grid, file) {
   }
   # Per-side padding overrides. Emit only the sides explicitly set;
   # unset sides inherit the table-level `.tabular-table td` baseline.
+  if (cell_style@halign %in% "justify") {
+    decls <- c(decls, "text-align: justify;")
+  }
+  if (isFALSE(cell_style@wrap)) {
+    decls <- c(decls, "white-space: nowrap;")
+  }
+  if (!is.na(cell_style@line_height)) {
+    decls <- c(decls, sprintf("line-height: %g;", cell_style@line_height))
+  }
+  if (!is.na(cell_style@row_height)) {
+    # A table cell grows past its `height`, so this is a least height.
+    decls <- c(decls, sprintf("height: %gpt;", cell_style@row_height))
+  }
   for (side in c("top", "right", "bottom", "left")) {
     pad <- S7::prop(cell_style, paste0("padding_", side))
     if (length(pad) == 1L && !is.na(pad)) {

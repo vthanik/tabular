@@ -1713,6 +1713,39 @@ backend_latex <- function(grid, file) {
   }
 }
 
+# Keep each line of a cell whole.
+.latex_no_wrap <- function(content) {
+  lines <- strsplit(content, " \\\\{} ", fixed = TRUE)[[1L]]
+  if (length(lines) > 1L) {
+    # ponytail: styled text can open on one line and close on another, so
+    # only the spaces are tied; a hyphen may still break.
+    return(paste(gsub(" ", "~", lines, fixed = TRUE), collapse = " \\\\{} "))
+  }
+  paste0("\\mbox{", content, "}")
+}
+
+# Set the height of a line, and of the strut that opens the cell, to a
+# multiple of the normal one. It stands in front of the cell's own groups
+# because TeX reads it where the paragraph ends.
+.latex_line_height <- function(style) {
+  if (is.na(style@line_height)) {
+    return("")
+  }
+  size <- style@font_size
+  sprintf(
+    "%s\\selectfont\\strut ",
+    if (is.na(size)) {
+      sprintf("\\linespread{%g}", style@line_height)
+    } else {
+      sprintf(
+        "\\fontsize{%g}{%g}",
+        size,
+        size * .tabular_baseline_ratio * style@line_height
+      )
+    }
+  )
+}
+
 # Width key of a cell over several columns. Without it tabularray sizes the
 # cell by its text and leaves out the indent, so a short heading wraps and a
 # long one widens the columns. NULL while a column has no resolved width.
@@ -1879,8 +1912,12 @@ backend_latex <- function(grid, file) {
             markup[[i, cell$col]],
             .without_fill(sn)
           )
+          if (isFALSE(sn@wrap)) {
+            wrapped <- .latex_no_wrap(wrapped)
+          }
           paste0(
             .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
+            .latex_line_height(sn),
             .latex_margin_wrap(
               .latex_indent_wrap(
                 .latex_brace_lines(wrapped),
@@ -1895,7 +1932,8 @@ backend_latex <- function(grid, file) {
       )
       row_pad <- .latex_row_padding(
         lapply(col_names_vis, \(nm) own_padding(i, nm)),
-        .grid_default(cells_style)
+        .grid_default(cells_style),
+        row$height
       )
       # `\\*` (no page break after) vs `\\` is decided per row by the
       # keep-with-next mask: tabularray paginates the body natively and
@@ -2044,18 +2082,24 @@ backend_latex <- function(grid, file) {
 # `.node_padding()` vector per cell.
 # ponytail: tabularray spaces whole rows, so the tallest cell sets the
 # distance and its neighbours move with it.
-.latex_row_padding <- function(cells, table = style_node()) {
+.latex_row_padding <- function(
+  cells,
+  table = style_node(),
+  height = NA_real_
+) {
   sides <- do.call(rbind, cells)
   base <- .node_padding(table)
   keys <- character()
+  gap <- ifelse(is.na(base), 2, base)[c("top", "bottom")]
   for (side in c("top", "bottom")) {
     own <- sides[!is.na(sides[, side]), side]
     if (length(own) == 0L) {
       next
     }
     if (length(own) < nrow(sides)) {
-      own <- c(own, if (is.na(base[[side]])) 2 else base[[side]])
+      own <- c(own, gap[[side]])
     }
+    gap[[side]] <- max(own)
     keys <- c(
       keys,
       sprintf(
@@ -2064,6 +2108,10 @@ backend_latex <- function(grid, file) {
         format(max(own), trim = TRUE, scientific = FALSE)
       )
     )
+  }
+  if (!is.na(height)) {
+    # tabularray's height leaves out the space above and below the text.
+    keys <- c(keys, sprintf("ht=%gpt", max(0, height - sum(gap))))
   }
   if (length(keys) == 0L) {
     return("")
@@ -2177,7 +2225,7 @@ backend_latex <- function(grid, file) {
 # first or last line of text, so in a row that has both, a one-line cell
 # set to the top lands beside the last line of its neighbours.
 .latex_halign_letter <- function(halign) {
-  switch(halign, left = "l", center = "c", right = "r", "l")
+  switch(halign, left = "l", center = "c", right = "r", justify = "j", "l")
 }
 .latex_valign_letter <- function(valign) {
   switch(valign, top = "h", middle = "m", bottom = "f", "h")

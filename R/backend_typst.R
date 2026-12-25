@@ -629,7 +629,11 @@ backend_typst <- function(grid, file) {
   # does not affect breakability: the table still paginates natively
   # with its repeating header. A full-window table centres as a no-op.
   c(
-    "#align(center)[#table(",
+    "#align(center)[",
+    if (.typst_rows_fit_page(src, col_names_vis, cols, meta$preset)) {
+      "#set table.cell(breakable: false)"
+    },
+    "#table(",
     args,
     header_block$lines,
     vlines,
@@ -638,6 +642,44 @@ backend_typst <- function(grid, file) {
     footer_block,
     ")]"
   )
+}
+
+# FALSE when a row might need more than half a page. Typst cuts off a row
+# that may not break and is taller than its page, so such a table keeps
+# rows that break; in every other table a row moves to the next page whole,
+# as in the other formats.
+# ponytail: counts 0.6em a character and half a page for the titles and
+# notes; measure the row with the font metrics if a table needs it closer.
+.typst_rows_fit_page <- function(src, col_names, cols, preset) {
+  text <- src$cells_text
+  if (length(text) == 0L || !is_preset_spec(preset)) {
+    return(TRUE)
+  }
+  body <- .effective_font_size(preset)
+  sizes <- lines <- heights <- 0
+  for (node in attr(.as_style_grid(src$cells_style), "nodes")) {
+    sizes <- max(sizes, node@font_size, na.rm = TRUE)
+    lines <- max(lines, node@line_height, na.rm = TRUE)
+    heights <- max(heights, node@row_height, na.rm = TRUE)
+  }
+  size <- max(body, sizes)
+  width <- .typst_content_widths_pt(col_names, cols, src$cells_style, preset)
+  per_line <- pmax(1, floor(width / (0.6 * size)))
+  per_line[is.na(per_line)] <- 1
+  wrapped <- ceiling(t(nchar(text)) / per_line) +
+    t(1 + nchar(text) - nchar(gsub("\n", "", text, fixed = TRUE)))
+  tallest <- max(
+    heights,
+    max(wrapped, na.rm = TRUE) *
+      size *
+      .tabular_baseline_ratio *
+      max(1, lines)
+  )
+  page <- .paper_dims_twips(preset@paper_size, preset@orientation)[[
+    "height"
+  ]] -
+    sum(.margin_top_bottom_twips(preset@margins))
+  tallest <= page / 20 / 2
 }
 
 # One full-span, horizontally centred empty-state message row for a
@@ -1263,6 +1305,7 @@ backend_typst <- function(grid, file) {
           font$afm,
           font$pt
         )
+        no_wrap <- no_wrap || isFALSE(cell$node@wrap)
         # Carry the depth as native left padding (`#pad(left:)` indents
         # wrapped continuation lines too, the SAS PADDINGLEFT contract).
         indent_pt <- indent_pt_per_level * cell$depth
@@ -1326,6 +1369,19 @@ backend_typst <- function(grid, file) {
         sn <- cell$node
         wrapped <- .typst_wrap_text_props(text, sn)
         wrapped <- .typst_indent_wrap(wrapped, indent_pt)
+        wrapped <- .typst_paragraph(wrapped, sn)
+        if (cell$col == 1L && !is.na(body$rows[[i]]$height)) {
+          # A table row has no least height; an empty track of that height
+          # beside the first cell's text gives it one.
+          # ponytail: the table's own padding is subtracted, not a cell's.
+          wrapped <- sprintf(
+            "#grid(columns: (0pt, 1fr), [#v(%spt)], [%s])",
+            .typst_num(
+              max(0, body$rows[[i]]$height - .typst_row_gap_pt(cells_style))
+            ),
+            wrapped
+          )
+        }
         .typst_cell(
           wrapped,
           align = .typst_cell_align(sn),
@@ -1654,6 +1710,33 @@ backend_typst <- function(grid, file) {
 # ---------------------------------------------------------------------
 # Columns, alignment array, inset
 # ---------------------------------------------------------------------
+
+# Justified text and a line height of its own, for one cell. The line
+# height splits 0.7 above and 0.3 below the baseline, as in the prelude.
+.typst_paragraph <- function(text, style) {
+  h <- style@line_height * .tabular_baseline_ratio
+  set <- c(
+    if (style@halign %in% "justify") "#set par(justify: true)",
+    if (!is.na(h)) {
+      sprintf(
+        "#set text(top-edge: %sem, bottom-edge: -%sem)\n#set box(baseline: %sem)",
+        .typst_num(0.7 * h),
+        .typst_num(0.3 * h),
+        .typst_num(0.3 * h)
+      )
+    }
+  )
+  if (length(set) == 0L) {
+    return(text)
+  }
+  sprintf("#[%s\n%s]", paste(set, collapse = "\n"), text)
+}
+
+# Space above plus below the text of a row, in points.
+.typst_row_gap_pt <- function(cells_style) {
+  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
+  sum(ifelse(is.na(sides), .typst_row_pad_pt, sides))
+}
 
 # Compose the `columns:` tuple. One entry per visible column: the
 # engine-resolved width in inches (the TOTAL column footprint — typst's

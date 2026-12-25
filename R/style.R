@@ -62,8 +62,11 @@
 #'
 #'   * Text — `bold`, `italic`, `underline`, `color`, `background`,
 #'     `font_family`, `font_size`
-#'   * Alignment — `halign` (`"left" / "center" / "right"`),
+#'   * Alignment — `halign` (`"left" / "center" / "right" / "justify"`),
 #'     `valign` (`"top" / "middle" / "bottom"`)
+#'   * Lines and rows of body cells — `wrap` (`FALSE` keeps the text on
+#'     one line), `line_height` (a multiple of the normal height, such as
+#'     `1.5`), `row_height` (the least height of the row, in points)
 #'   * Borders — `border` (umbrella), `border_top`, `border_bottom`,
 #'     `border_left`, `border_right` (each takes a `brdr()` value
 #'     or the literal `"none"`); per-side scalars
@@ -273,6 +276,9 @@ style <- function(.spec, ..., .at = cells_body()) {
   "posttext",
   "halign",
   "valign",
+  "wrap",
+  "line_height",
+  "row_height",
   "border_top_style",
   "border_top_width",
   "border_top_color",

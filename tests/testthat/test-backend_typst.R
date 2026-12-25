@@ -781,7 +781,7 @@ test_that("no page bands -> no ascent/descent overrides", {
 
 test_that("the table centres on the page like the other backends", {
   txt <- render_typ(tabular(data.frame(x = 1L)))
-  expect_match(txt, "#align(center)[#table(", fixed = TRUE)
+  expect_match(txt, "#align(center)[\n", fixed = TRUE)
 })
 
 test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt column", {
@@ -804,7 +804,7 @@ test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt co
 test_that("keep-free tables emit no hidden keep column", {
   txt <- render_typ(tabular(data.frame(x = 1:3)))
   expect_no_match(txt, "columns: (0pt", fixed = TRUE)
-  expect_no_match(txt, "breakable: false", fixed = TRUE)
+  expect_no_match(txt, "rowspan", fixed = TRUE)
 })
 
 test_that(".typst_keep_leads maps the keep mask to rowspan lead cells", {
@@ -1152,4 +1152,25 @@ test_that("row heights and header alignment match in both PDF engines", {
       group_rows("g", display = "collapse", skip = "g")
   )
   expect_lt(gap[["Note"]] - gap[["three"]], 20)
+})
+
+test_that("a row stays on one page unless it is taller than a page", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  pages <- function(tall, before) {
+    lines <- paste0("w", seq_len(tall), "w")
+    df <- data.frame(a = c(rep("x", before), paste(lines, collapse = "\n")))
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(tabular(df), f, format = "typst"))
+    list(lines = lines, text = pdftools::pdf_text(f))
+  }
+  short <- pages(tall = 6, before = 25)
+  expect_length(short$text, 2L)
+  expect_no_match(short$text[[1L]], "w1w")
+  expect_match(short$text[[2L]], "w1w")
+  # No line is lost when the row cannot fit on any page.
+  long <- pages(tall = 90, before = 3)
+  text <- paste(long$text, collapse = " ")
+  expect_true(all(vapply(long$lines, grepl, NA, text, fixed = TRUE)))
 })

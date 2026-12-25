@@ -1934,6 +1934,12 @@ backend_docx <- function(grid, file) {
             tc_pr,
             "<w:p><w:pPr>",
             keep_next_tok,
+            if (!is.na(style@line_height)) {
+              sprintf(
+                "<w:spacing w:line=\"%d\" w:lineRule=\"auto\"/>",
+                as.integer(round(style@line_height * 240))
+              )
+            },
             ind_tok,
             align_tok,
             "</w:pPr>",
@@ -1948,7 +1954,16 @@ backend_docx <- function(grid, file) {
       # cell value). Applies to every body row regardless of
       # position; the paragraph-level `<w:keepNext/>` above handles
       # the row-to-row glue.
-      tr_pr <- "<w:trPr><w:cantSplit/></w:trPr>"
+      tr_pr <- paste0(
+        "<w:trPr><w:cantSplit/>",
+        if (!is.na(row$height)) {
+          sprintf(
+            "<w:trHeight w:val=\"%d\" w:hRule=\"atLeast\"/>",
+            as.integer(round(row$height * 20))
+          )
+        },
+        "</w:trPr>"
+      )
       page_rows[[i]] <- paste0(
         "<w:tr>",
         tr_pr,
@@ -2078,6 +2093,7 @@ backend_docx <- function(grid, file) {
     left = "<w:jc w:val=\"left\"/>",
     center = "<w:jc w:val=\"center\"/>",
     right = "<w:jc w:val=\"right\"/>",
+    justify = "<w:jc w:val=\"both\"/>",
     # decimal: the engine_decimal phase pads every cell to a uniform column
     # width with NBSP, so the block centres under the (centred) decimal
     # header rather than hugging the right edge (HTML / RTF / LaTeX parity).
@@ -3019,7 +3035,10 @@ backend_docx <- function(grid, file) {
       )
     }
   }
-  # CT_TcPr is a sequence: margins follow borders and shading.
+  if (is_style_node(style) && isFALSE(style@wrap)) {
+    parts <- c(parts, "<w:noWrap/>")
+  }
+  # CT_TcPr is a sequence: margins follow borders, shading and noWrap.
   parts <- c(parts, .docx_tcMar_from_style(style, preset))
   paste0("<w:tcPr>", paste(parts, collapse = ""), "</w:tcPr>")
 }

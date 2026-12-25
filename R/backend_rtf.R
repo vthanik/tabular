@@ -1294,8 +1294,12 @@ backend_rtf <- function(grid, file) {
 # strips Word's default top/bottom cell margins, so every row renders
 # at the same compact height regardless of content (continuous-stat
 # rows no longer sit taller than categorical rows).
-.rtf_row_height_str <- function(preset) {
-  rh <- .row_height_twips(.effective_font_size(preset))
+.rtf_row_height_str <- function(preset, height = NA_real_) {
+  rh <- if (is.na(height)) {
+    .row_height_twips(.effective_font_size(preset))
+  } else {
+    as.integer(round(height * 20))
+  }
   sprintf("\\trrh%d\\trpaddt0\\trpaddft3\\trpaddb0\\trpaddfb3", rh)
 }
 
@@ -2047,6 +2051,7 @@ backend_rtf <- function(grid, file) {
         .rtf_border_seg("right", sn, "none", colors),
         shading,
         .rtf_cell_padding(sn),
+        if (isFALSE(sn@wrap)) "\\clNoWrap",
         valign_tok,
         sprintf("\\cellx%d", as.integer(cellx[[i]]))
       )
@@ -2062,6 +2067,9 @@ backend_rtf <- function(grid, file) {
         keepn_tok,
         li_tok,
         align_tok,
+        if (!is.na(sn@line_height)) {
+          sprintf("\\sl%d\\slmult1", as.integer(round(sn@line_height * 240)))
+        },
         " ",
         cf_tok,
         text_props,
@@ -2072,7 +2080,7 @@ backend_rtf <- function(grid, file) {
     out[[r]] <- c(
       paste0(
         sprintf("\\trowd\\trgaph%d\\trqc", trgaph),
-        .rtf_row_height_str(preset),
+        .rtf_row_height_str(preset, row$height),
         trkeep_tok,
         .rtf_row_frame_edges(body_borders)
       ),
@@ -2224,6 +2232,7 @@ backend_rtf <- function(grid, file) {
     left = "\\ql",
     center = "\\qc",
     right = "\\qr",
+    justify = "\\qj",
     decimal = "\\qc",
     "\\ql"
   )

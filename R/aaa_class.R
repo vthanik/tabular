@@ -603,6 +603,11 @@ style_node <- S7::new_class(
     posttext = S7::new_property(S7::class_character, default = NA_character_),
     halign = S7::new_property(S7::class_character, default = NA_character_),
     valign = S7::new_property(S7::class_character, default = NA_character_),
+    # `line_height` multiplies the height of a line; `row_height` is the
+    # least height of the row in points; `wrap = FALSE` keeps one line.
+    wrap = S7::new_property(S7::class_logical, default = NA),
+    line_height = S7::new_property(S7::class_numeric, default = NA_real_),
+    row_height = S7::new_property(S7::class_numeric, default = NA_real_),
     # Per-side line style / width / color for the four cell borders.
     # Default NA on every scalar. Per-side triples are the SOLE border
     # representation (no Boolean knobs). Width is numeric points
@@ -649,11 +654,11 @@ style_node <- S7::new_class(
     if (
       length(self@halign) == 1L &&
         !is.na(self@halign) &&
-        !(self@halign %in% .align_anchor_values)
+        !(self@halign %in% c(.align_anchor_values, "justify"))
     ) {
       return(paste0(
         "@halign must be one of ",
-        paste(.sh_quote(.align_anchor_values), collapse = ", "),
+        paste(.sh_quote(c(.align_anchor_values, "justify")), collapse = ", "),
         "; got ",
         .sh_quote(self@halign)
       ))
@@ -694,6 +699,12 @@ style_node <- S7::new_class(
           "_width must be non-negative; got ",
           wid
         ))
+      }
+    }
+    for (nm in c("line_height", "row_height")) {
+      v <- S7::prop(self, nm)
+      if (length(v) == 1L && !is.na(v) && v <= 0) {
+        return(paste0("@", nm, " must be greater than 0; got ", v))
       }
     }
     for (side in c("top", "right", "bottom", "left")) {

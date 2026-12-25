@@ -36,6 +36,8 @@
 
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
 
+* `style()` gains `halign = "justify"`, `line_height`, `row_height`, and `wrap` for body cells.
+
 * `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 
 * The package now requires S7 1.0.1 or later, and installs without the property-default warnings that S7 will turn into errors (#48).
@@ -59,6 +61,8 @@
 * PDF tables made with LaTeX now make a row as tall as its `font_size` needs, and `valign = "top"` and `"bottom"` now hold beside a cell or label of several lines.
 
 * PDF tables made with Typst no longer repeat the blank line between groups under the last row when that row is a group of its own.
+
+* PDF tables made with Typst now move a row of several lines to the next page whole, as the other formats do, instead of splitting it. A row taller than a page still splits.
 
 * PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
 
