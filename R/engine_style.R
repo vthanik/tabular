@@ -1,10 +1,8 @@
 # engine_style.R — resolve-engine phase that materialises the
-# style cascade on spec into a per-cell style matrix.
-#
-# Output: a list-matrix with nrow(spec@data) rows and ncol(spec@data)
-# columns, each cell holding one style_node. Cells with no matched
-# layer carry the default (all-NA) style_node. Backends index this
-# matrix by (row, col) when rendering body cells.
+# style cascade on spec into a style grid (see style_grid.R) with
+# nrow(spec@data) rows and ncol(spec@data) columns. Cells with no
+# matched layer carry the default (all-NA) style_node. Backends index
+# the grid by (row, col) when rendering body cells.
 #
 # Cascade ordering (low -> high priority):
 #   1. Session preset's @style layers   — set via `set_preset(style = ...)`
@@ -19,12 +17,12 @@
 #' Resolve the style cascade to a per-cell style matrix
 #'
 #' Pure function. Called by the resolve engine after `engine_sort()`
-#' so predicates see the final row order. Returns a list-matrix
+#' so predicates see the final row order. Returns a style grid
 #' aligned with `spec@data`: `[i, j]` holds the resolved
 #' `style_node` for the cell at row `i`, column `j`.
 #'
 #' @param spec A `tabular_spec`.
-#' @return A list-matrix of `style_node` objects with `nrow(spec@data)`
+#' @return A style grid of `style_node`s with `nrow(spec@data)`
 #'   rows and `ncol(spec@data)` columns. Column names are preserved.
 #'   Empty cells carry the default `style_node()`.
 #' @keywords internal
@@ -35,7 +33,7 @@ engine_style <- function(spec) {
   ncol_data <- ncol(data)
   col_names <- names(data)
 
-  grid <- .empty_style_grid(nrow_data, ncol_data, col_names)
+  grid <- .style_grid(nrow_data, ncol_data, col_names)
 
   call <- rlang::caller_env()
 
@@ -86,15 +84,6 @@ engine_style <- function(spec) {
 # Internal helpers
 # ---------------------------------------------------------------------
 
-# Build the empty nrow x ncol list-matrix of default style_nodes.
-.empty_style_grid <- function(nrow_data, ncol_data, col_names) {
-  default <- style_node()
-  cells <- rep(list(default), nrow_data * ncol_data)
-  dim(cells) <- c(nrow_data, ncol_data)
-  colnames(cells) <- col_names
-  cells
-}
-
 # Apply one style_layer to the grid. Only body-surface layers
 # affect the per-cell style matrix; layers with any other surface
 # (headers, footnotes, table-edges, etc.) are routed by other
@@ -109,26 +98,10 @@ engine_style <- function(spec) {
     return(grid)
   }
   target_cols <- .resolve_layer_cols(loc, col_names, call = call)
-  # The layer's override list is identical for every stamped cell, so
-  # extract it ONCE and re-apply, instead of re-walking the incoming
-  # node's fields per cell (.merge_style_node would redo that O(rows
-  # x cols) times). Merged results repeat too (most cells still hold
-  # the shared default node), so memoise by existing-node identity.
   overrides <- .style_node_overrides(layer@style)
-  merged_default <- NULL
-  for (r in target_rows) {
-    for (c in target_cols) {
-      existing <- grid[[r, c]]
-      grid[[r, c]] <- if (.style_node_is_default(existing)) {
-        merged_default <- merged_default %||%
-          do.call(S7::set_props, c(list(existing), overrides))
-        merged_default
-      } else {
-        do.call(S7::set_props, c(list(existing), overrides))
-      }
-    }
-  }
-  grid
+  .restyle(grid, target_rows, target_cols, function(node) {
+    do.call(S7::set_props, c(list(node), overrides))
+  })
 }
 
 # Resolve a location's row filters (`i` and/or `where`) to a set of
@@ -292,12 +265,6 @@ engine_style <- function(spec) {
     overrides[[f]] <- v
   }
   overrides
-}
-
-# TRUE when every field of the node is still at its default (the
-# shared .empty_style_grid node, before any layer touched it).
-.style_node_is_default <- function(node) {
-  length(.style_node_overrides(node)) == 0L
 }
 
 # Detect "no override" state on a style_node field. Defaults across

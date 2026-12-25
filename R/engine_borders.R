@@ -70,6 +70,7 @@ engine_borders <- function(
   if (length(visible_idx) == 0L) {
     return(cells_style)
   }
+  cells_style <- .as_style_grid(cells_style)
   for (layer in layers) {
     cells_style <- .apply_table_layer(
       layer = layer,
@@ -290,18 +291,15 @@ engine_borders <- function(
   prop_style <- paste0("border_", side, "_style")
   prop_width <- paste0("border_", side, "_width")
   prop_color <- paste0("border_", side, "_color")
-  for (r in rows) {
-    for (c in cols) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
-        prop_style = prop_style,
-        prop_width = prop_width,
-        prop_color = prop_color,
-        triple = triple
-      )
-    }
-  }
-  cells_style
+  .restyle(cells_style, rows, cols, function(node) {
+    .force_border_triple(
+      node,
+      prop_style = prop_style,
+      prop_width = prop_width,
+      prop_color = prop_color,
+      triple = triple
+    )
+  })
 }
 
 .stamp_body_rows_force <- function(cells_style, visible_idx, triple) {
@@ -309,18 +307,15 @@ engine_borders <- function(
   if (nrow_data < 2L) {
     return(cells_style)
   }
-  for (r in seq(2L, nrow_data)) {
-    for (c in visible_idx) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
-        prop_style = "border_top_style",
-        prop_width = "border_top_width",
-        prop_color = "border_top_color",
-        triple = triple
-      )
-    }
-  }
-  cells_style
+  .restyle(cells_style, seq(2L, nrow_data), visible_idx, function(node) {
+    .force_border_triple(
+      node,
+      prop_style = "border_top_style",
+      prop_width = "border_top_width",
+      prop_color = "border_top_color",
+      triple = triple
+    )
+  })
 }
 
 .stamp_body_cols_force <- function(cells_style, visible_idx, triple) {
@@ -328,19 +323,20 @@ engine_borders <- function(
   if (ncol_visible < 2L) {
     return(cells_style)
   }
-  nrow_data <- nrow(cells_style)
-  for (r in seq_len(nrow_data)) {
-    for (c in visible_idx[-1L]) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
+  .restyle(
+    cells_style,
+    seq_len(nrow(cells_style)),
+    visible_idx[-1L],
+    function(node) {
+      .force_border_triple(
+        node,
         prop_style = "border_left_style",
         prop_width = "border_left_width",
         prop_color = "border_left_color",
         triple = triple
       )
     }
-  }
-  cells_style
+  )
 }
 
 # Read the first cell carrying any non-NA per-side padding from a

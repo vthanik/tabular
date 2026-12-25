@@ -1275,6 +1275,7 @@ as_grid <- function(.spec) {
     if (is.null(mat) || nrow(mat) == 0L || ncol(mat) == 0L) {
       next
     }
+    mat <- .as_style_grid(mat)
     is_hdr <- pages[[pi]]$is_header_row %||% rep(FALSE, nrow(mat))
     meta <- pages[[pi]]$header_meta %||% vector("list", nrow(mat))
     for (r in seq_len(nrow(mat))) {
@@ -1299,13 +1300,9 @@ as_grid <- function(.spec) {
         ) {
           next
         }
-        for (cn in colnames(mat)) {
-          sn <- mat[[r, cn]]
-          if (!is_style_node(sn)) {
-            sn <- style_node()
-          }
-          mat[[r, cn]] <- .merge_style_node(sn, res$style)
-        }
+        mat <- .restyle(mat, r, seq_len(ncol(mat)), function(node) {
+          .merge_style_node(node, res$style)
+        })
       }
     }
     pages[[pi]]$cells_style <- mat
@@ -1356,8 +1353,10 @@ as_grid <- function(.spec) {
     if (is.null(mat) || nrow(mat) == 0L || ncol(mat) == 0L) {
       next
     }
+    mat <- .as_style_grid(mat)
     is_hdr <- pages[[pi]]$is_header_row %||% rep(FALSE, nrow(mat))
     is_blk <- pages[[pi]]$is_blank_row %||% rep(FALSE, nrow(mat))
+    fills <- rep(NA_character_, nrow(mat))
     for (r in seq_len(nrow(mat))) {
       is_special <- isTRUE(is_hdr[[r]]) || isTRUE(is_blk[[r]])
       if (is_special) {
@@ -1379,19 +1378,21 @@ as_grid <- function(.spec) {
           stripe[["even"]]
         }
       }
-      if (is.na(fill)) {
-        next
-      }
-      for (cn in colnames(mat)) {
-        sn <- mat[[r, cn]]
-        if (!is_style_node(sn)) {
-          sn <- style_node()
+      fills[[r]] <- fill
+    }
+    for (fill in stats::na.omit(unique(fills))) {
+      mat <- .restyle(
+        mat,
+        which(fills == fill),
+        seq_len(ncol(mat)),
+        function(node) {
+          bg <- node@background
+          if (length(bg) == 0L || is.na(bg)) {
+            node <- S7::set_props(node, background = fill)
+          }
+          node
         }
-        bg <- sn@background
-        if (length(bg) == 0L || is.na(bg)) {
-          mat[[r, cn]] <- S7::set_props(sn, background = fill)
-        }
-      }
+      )
     }
     pages[[pi]]$cells_style <- mat
   }
