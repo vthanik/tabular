@@ -40,8 +40,8 @@
         table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Race, n (%)]],
         [#pad(left: 12pt)[WHITE]], table.cell(inset: (right: 17.4pt))[78~(90.7)], [90~(93.8)], [62~(86.1)], table.cell(inset: (right: 17.4pt))[230~(90.6)],
         [], [#pad(left: 12pt)[BLACK~OR~AFRICAN~AMERICAN]], table.cell(inset: (left: 11.4pt, right: 17.4pt))[8~(~9.3)], [6~(6.2)], [9~(12.5)], table.cell(inset: (left: 11.4pt, right: 17.4pt))[23~(~9.1)],
-        [], [#pad(left: 12pt)[ASIAN]], table.cell(inset: (left: 11.4pt, right: 59.4pt))[0], [0~(0.0)], [0~(0.0)], table.cell(inset: (left: 17.4pt, right: 59.4pt))[0],
-        [], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[#pad(left: 12pt)[AMERICAN~INDIAN~OR~ALASKA~NATIVE]], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 11.4pt, right: 59.4pt))[0], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[0~(0.0)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[1~(1.4)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 17.4pt, right: 17.4pt))[1~(~0.4)],
+        [], [#pad(left: 12pt)[ASIAN]], table.cell(inset: (left: 11.4pt, right: 17.4pt))[0~(~0.0)], [0~(0.0)], [0~(0.0)], table.cell(inset: (left: 17.4pt, right: 17.4pt))[0~(~0.0)],
+        [], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[#pad(left: 12pt)[AMERICAN~INDIAN~OR~ALASKA~NATIVE]], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 11.4pt, right: 17.4pt))[0~(~0.0)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[0~(0.0)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[1~(1.4)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 17.4pt, right: 17.4pt))[1~(~0.4)],
         table.hline(stroke: 0.5pt + rgb("#212529")),
         table.footer(repeat: true,
           [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, bottom: 0pt))[#[

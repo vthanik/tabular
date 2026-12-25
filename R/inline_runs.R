@@ -54,8 +54,8 @@
 }
 
 # Weave decorations an engine added to a cell's plain text into its runs.
-# `text` must be the runs' own text plus inserted characters; a plain
-# space may have become a non-breaking one. What was added before the
+# `text` must be the runs' own text with spaces added or removed; a
+# plain space may have become a non-breaking one. What was added before the
 # first or after the last character stays outside the formatting, so
 # padding is never underlined. A trailing footnote marker becomes a
 # superscript run. Returns the runs unchanged when `text` is not such a
@@ -71,19 +71,33 @@
   own_key <- as_space(own)
   new_key <- as_space(new)
 
-  # Position of each own character in the new text, leftmost first.
-  at <- integer(length(own))
-  p <- 0L
+  # Position of each own character in the new text, leftmost first. An
+  # engine adds and removes spaces only: a dropped one has position NA,
+  # and any other difference means `text` is not this cell's text.
+  at <- rep(NA_integer_, length(own))
+  p <- 1L
   for (k in seq_along(own)) {
-    p <- p + 1L
-    while (p <= length(new) && new_key[[p]] != own_key[[k]]) {
+    if (own_key[[k]] == " ") {
+      if (p <= length(new) && new_key[[p]] == " ") {
+        at[[k]] <- p
+        p <- p + 1L
+      }
+      next
+    }
+    while (p <= length(new) && new_key[[p]] == " ") {
       p <- p + 1L
     }
-    if (p > length(new)) {
+    if (p > length(new) || new_key[[p]] != own_key[[k]]) {
       return(ast)
     }
     at[[k]] <- p
+    p <- p + 1L
   }
+  if (any(new_key[seq_along(new) >= p] != " ")) {
+    return(ast)
+  }
+  leaf_of <- leaf_of[!is.na(at)]
+  at <- at[!is.na(at)]
 
   runs <- ast@runs
   lead <- trail <- character()

@@ -19,15 +19,14 @@
 # The helper defaults `pad = " "` (ASCII space) so existing
 # `expect_equal()` assertions stay readable; the public
 # `engine_decimal()` defaults to U+00A0 NBSP for production
-# rendering. Likewise `zero_suppress` and `edge_trim` default OFF
+# rendering. Likewise `edge_trim` defaults OFF
 # in the helper so Layer 1 - 7 tests are byte-stable; Layer 10
-# tests opt them in explicitly.
+# tests opt in explicitly.
 align <- function(
   values,
   sections = NULL,
   not_considered = character(),
   pad = " ",
-  zero_suppress = FALSE,
   edge_trim = FALSE
 ) {
   tabular:::.align_decimal_column(
@@ -35,7 +34,6 @@ align <- function(
     sections = sections,
     not_considered = not_considered,
     pad = pad,
-    zero_suppress = zero_suppress,
     edge_trim = edge_trim
   )
 }
@@ -641,7 +639,7 @@ test_that("snapshot: per-section all four arm columns (full cdisc_saf_demo)", {
 # formats.txt. The snapshot captures BOTH my engine's output AND
 # galley's expected output side-by-side; divergences are visible as
 # the snapshot file's "actual" vs "expected" markers. Several galley
-# features (missing-token NR/BLQ handling, zero-suppression in
+# features (missing-token NR/BLQ handling, per-section widths in
 # n_pct, sibling type sharing across literal-different signatures,
 # compound-shape gap padding) are deferred to v0.2.0+; the snapshot
 # documents the current gap.
@@ -935,28 +933,25 @@ test_that("not_considered is empty by default and nothing is treated opaque", {
   expect_match(out[[2L]], "NR")
 })
 
-test_that("zero_suppress=TRUE collapses 0 in an n_pct column", {
-  v <- c("85 (98.8)", "0 (0.0)", "42 (50.0)")
-  out <- align(v, zero_suppress = TRUE)
-  # Row 2 renders only the "0" portion; the paren tail is replaced
-  # by pad characters of equal width so column nchar stays uniform.
-  expect_match(out[[2L]], "^ 0\\s+$")
-  expect_true(all(nchar(out) == nchar(out[[1L]])))
+test_that("a zero count keeps its percentage", {
+  out <- align(c("85 (98.8)", "0 (0.0)", "42 (50.0)"))
+  expect_identical(out[[2L]], " 0 ( 0.0)")
 })
 
-test_that("zero_suppress=FALSE keeps the (0.0) paren rendered", {
-  v <- c("85 (98.8)", "0 (0.0)", "42 (50.0)")
-  out <- align(v, zero_suppress = FALSE)
-  # Row 2 keeps its parenthesised tail.
-  expect_match(out[[2L]], "0.*\\(.*0\\.0.*\\)")
+test_that("a decimal comma aligns like a decimal point", {
+  point <- c("1.5", "22.25 (1.234.5)", "3", "< 0.05")
+  comma <- chartr(".,", ",.", point)
+  expect_identical(align(comma), chartr(".,", ",.", align(point)))
+  expect_identical(align(c("1,5", "22,25")), c(" 1,5 ", "22,25"))
 })
 
-test_that("zero_suppress ignores non-paren shapes", {
-  # The dominant shape here is "F" (single float), not an n_pct.
-  # Even though "0.0" parses as zero, no suppression should fire.
-  v <- c("0.0", "12.3", "100.5")
-  out <- align(v, zero_suppress = TRUE)
-  expect_match(out[[1L]], "0\\.0")
+test_that("a comma is a thousands separator unless it cannot be", {
+  is_comma <- tabular:::.is_decimal_comma
+  expect_false(is_comma(c("1,234", "12")))
+  expect_false(is_comma(c("1,5", "2.5")))
+  expect_true(is_comma(c("1.234,5", "12,345")))
+  expect_true(is_comma("0,0001"))
+  expect_false(is_comma("2, 45"))
 })
 
 test_that("edge_trim preserves output when no shared edge pad exists", {
@@ -1033,17 +1028,6 @@ test_that(".trim_symmetric stops between left and right when row becomes single 
   expect_equal(trimmed, c("a", "b", "c"))
 })
 
-test_that(".is_zero_n returns FALSE when float has prefix or sign", {
-  # Prefix present -> never zero-suppressed.
-  expect_false(tabular:::.is_zero_n(
-    list(prefix = "<", sign = "", int = "0", dec = "001")
-  ))
-  # Sign present -> never zero-suppressed.
-  expect_false(tabular:::.is_zero_n(
-    list(prefix = "", sign = "-", int = "0", dec = "0")
-  ))
-})
-
 test_that(".compute_column_floor returns NULL when no cells have floats", {
   # All cells are non-numeric text.
   floor <- tabular:::.compute_column_floor(c("Total", "Yes", "No"))
@@ -1083,39 +1067,17 @@ test_that("engine_decimal() threads not_considered through to columns", {
   expect_match(out[2L, "x"], "^NR")
 })
 
-test_that("engine_decimal() threads zero_suppress + edge_trim", {
-  m <- matrix(
-    c("85 (98.8)", "0 (0.0)", "42 (50.0)"),
-    nrow = 3L,
-    dimnames = list(NULL, "x")
-  )
-  cols <- list(x = col_spec(align = "decimal"))
-  out <- tabular:::engine_decimal(
-    m,
-    cols,
-    zero_suppress = TRUE,
-    edge_trim = TRUE,
-    pad = " "
-  )
-  # Row 2 is zero-suppressed; trim removed any column-wide leading
-  # / trailing pads.
-  expect_match(out[2L, "x"], "^0|^ 0")
-})
-
 # ---------------------------------------------------------------------
-# Layer 11 — combined: sections + opaque + zero-suppress on the
-# cdisc_saf_demo Total column. The Total column has "0 (0.0)" rows in
-# Race / Ethnicity that should now zero-suppress, and "NR" — though
-# absent here — could be opaque in a future fixture.
+# Layer 11 — combined: sections + opaque + edge-trim on the
+# cdisc_saf_demo Total column.
 # ---------------------------------------------------------------------
 
-test_that("snapshot: per-section + zero-suppress + edge-trim on cdisc_saf_demo Total", {
+test_that("snapshot: per-section + edge-trim on cdisc_saf_demo Total", {
   v <- cdisc_saf_demo$Total
   sec <- cdisc_saf_demo$variable
   out <- align(
     v,
     sections = sec,
-    zero_suppress = TRUE,
     edge_trim = TRUE
   )
   expect_snapshot(cat(out, sep = "\n"))
@@ -1153,7 +1115,6 @@ test_that("engine_decimal in afm mode keeps uniform column widths in proportiona
     c("12.3", "1.45", "100.5"),
     pad = tabular:::.nbsp,
     measure = m,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   widths <- m(out)
@@ -1230,7 +1191,6 @@ test_that("afm mode aligns the slot-1 decimal mark in proportional fonts", {
     v,
     pad = nbsp,
     measure = m_afm,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   spread_afm <- diff(range(anchor_em(out_afm)))
@@ -1243,7 +1203,6 @@ test_that("afm mode aligns the slot-1 decimal mark in proportional fonts", {
     v,
     pad = nbsp,
     measure = m_chars,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   spread_chars <- diff(range(anchor_em(out_chars)))
@@ -1262,14 +1221,12 @@ test_that("afm output is byte-identical to chars output under Courier", {
     v,
     pad = nbsp,
     measure = m_afm,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   out_chars <- tabular:::.align_decimal_column(
     v,
     pad = nbsp,
     measure = m_chars,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   expect_identical(out_afm, out_chars)
@@ -1526,7 +1483,6 @@ test_that("production NBSP pad aligns a fully-NBSP-padded column", {
   out <- tabular:::.align_decimal_column(
     full,
     pad = nbsp,
-    zero_suppress = FALSE,
     edge_trim = FALSE
   )
   # No signature fragmentation: both rows reach equal column width.

@@ -36,9 +36,19 @@ test_that(".ast_weave turns a footnote marker into a superscript", {
   expect_identical(flat(out), "12a")
 })
 
+test_that(".ast_weave follows spaces the aligner removed", {
+  ast <- parse(html(" <b>1</b>  (  2.0)"))
+  text <- paste0(nb, "1 (2.0)")
+  out <- tabular:::.ast_weave(ast, text)
+  expect_identical(flat(out), text)
+  expect_identical(out@runs[[2L]]$type, "bold")
+})
+
 test_that(".ast_weave leaves runs alone when the text is another text", {
   ast <- parse(md("**12**"))
   expect_identical(tabular:::.ast_weave(ast, "99"), ast)
+  expect_identical(tabular:::.ast_weave(ast, "1x2"), ast)
+  expect_identical(tabular:::.ast_weave(ast, "123"), ast)
 })
 
 test_that(".ast_weave accepts a space that became non-breaking", {

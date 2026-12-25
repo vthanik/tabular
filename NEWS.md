@@ -4,7 +4,11 @@
 
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
 
+* Decimal alignment (`col_spec(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
+
 ## Improvements
+
+* `col_spec(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 

@@ -282,7 +282,7 @@
       
       === summary: 36 / 57 match galley (63.2%) ===
 
-# snapshot: per-section + zero-suppress + edge-trim on cdisc_saf_demo Total
+# snapshot: per-section + edge-trim on cdisc_saf_demo Total
 
     Code
       cat(out, sep = "\n")
@@ -296,6 +296,6 @@
       111 (43.7)  
       230 (90.6)  
        23 ( 9.1)  
-        0         
+        0 ( 0.0)  
         1 ( 0.4)  
 
