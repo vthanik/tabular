@@ -5,6 +5,16 @@
 # layout contract. Output renders identically in Microsoft Word
 # and LibreOffice; no JVM, no shell-out, no `pandoc`.
 #
+# CELL PADDING: WORD SWAPS LEFT AND TOP. DO NOT "CORRECT" THIS.
+#   left padding   -> write \clpadt<twips>\clpadft3
+#   top padding    -> write \clpadl<twips>\clpadfl3
+#   right, bottom  -> \clpadr, \clpadb, as their names say
+# The RTF specification says the opposite for left and top, but Word does
+# not follow it. Checked in Word 16.118.1 for Mac on 2026-12-25 by asking
+# Word for each cell's padding: the spelling above gave left 40 / top 40
+# where asked, the one in the specification gave them swapped.
+# LibreOffice's importer makes the same swap. See `.rtf_cell_padding()`.
+#
 # Output layout — one `\sect` per `grid@pages` entry. Each section
 # carries its own `\sectd` (page geometry: paper size, orientation,
 # four margins), optional `{\header}` and `{\footer}` groups
@@ -2179,8 +2189,7 @@ backend_rtf <- function(grid, file) {
 # flag (3 = twips) is mandatory; 1pt = 20 twips. Only explicitly-set
 # sides emit, so unset sides keep the row's `\trgaph` default. Lets
 # `preset(padding = list(header = c(top = , bottom = )))` reach RTF.
-# Against the RTF specification, Word reads `\clpadl` as the TOP margin
-# and `\clpadt` as the LEFT one (LibreOffice swaps them on import too).
+# `t` for left and `l` for top is on purpose: see the top of this file.
 .rtf_cell_padding <- function(style = NULL) {
   if (!is_style_node(style)) {
     return("")
