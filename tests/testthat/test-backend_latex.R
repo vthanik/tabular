@@ -528,7 +528,7 @@ test_that("col_spec valign surfaces as a tabularray valign token (end-to-end)", 
   spec <- tabular(data.frame(a = c("x", "y"))) |>
     cols(a = col_spec(valign = "top"))
   txt <- render_tex(spec)
-  expect_match(txt, "valign=t", fixed = TRUE)
+  expect_match(txt, "valign=h", fixed = TRUE)
 })
 
 test_that("col_spec width respects align letter", {
@@ -620,7 +620,7 @@ test_that("header bands emit as \\SetCell[c=N]{c}", {
   txt <- render_tex(spec)
   expect_match(
     txt,
-    "\\\\SetCell\\[c=3\\]\\{c,valign=b,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
+    "\\\\SetCell\\[c=3\\]\\{c,valign=f,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
   )
 })
 
@@ -727,7 +727,7 @@ test_that("zero-row spec renders the message as a centred longtblr body row", {
   # Header band still renders above the message.
   expect_match(
     txt,
-    "\\SetCell{valign=b} \\textbf{x} & \\SetCell{valign=b} \\textbf{y} \\\\",
+    "\\SetCell{valign=f} \\textbf{x} & \\SetCell{valign=f} \\textbf{y} \\\\",
     fixed = TRUE
   )
   # The message is a full-span centred body row inside the table.
@@ -783,11 +783,11 @@ test_that(".render_latex_col_labels_row falls back to column name on missing AST
   )
   expect_identical(
     out,
-    "\\SetCell{valign=b} \\textbf{x} & \\SetCell{valign=b} \\textbf{y} \\\\"
+    "\\SetCell{valign=f} \\textbf{x} & \\SetCell{valign=f} \\textbf{y} \\\\"
   )
 })
 
-test_that("decimal column header gets \\SetCell{halign=c,valign=b}; non-decimal gets valign only", {
+test_that("decimal column header gets \\SetCell{halign=c,valign=f}; non-decimal gets valign only", {
   out <- tabular:::.render_latex_col_labels_row(
     col_labels_ast = list(),
     col_names_visible = c("grp", "n"),
@@ -799,9 +799,9 @@ test_that("decimal column header gets \\SetCell{halign=c,valign=b}; non-decimal 
   # Decimal header centres + bottom; non-decimal omits halign (inherits
   # the Q[...] colspec) but still gets the bottom valign default. Labels are
   # bold by default (header-bold parity).
-  expect_match(out, "\\SetCell{halign=c,valign=b} \\textbf{n}", fixed = TRUE)
-  expect_match(out, "\\SetCell{valign=b} \\textbf{grp}", fixed = TRUE)
-  expect_false(grepl("halign=c,valign=b} \\textbf{grp}", out, fixed = TRUE))
+  expect_match(out, "\\SetCell{halign=c,valign=f} \\textbf{n}", fixed = TRUE)
+  expect_match(out, "\\SetCell{valign=f} \\textbf{grp}", fixed = TRUE)
+  expect_false(grepl("halign=c,valign=f} \\textbf{grp}", out, fixed = TRUE))
 })
 
 test_that("column headers render bold by default on LaTeX (header-bold parity)", {
@@ -1167,7 +1167,7 @@ test_that("LaTeX scenario G: band emits an outer hline under the two drug arms",
   # SetCell colspan over visible columns 4-5 (drug_50 + drug_100).
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{c,valign=b,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
+    "\\\\SetCell\\[c=2\\]\\{c,valign=f,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
     perl = TRUE
   )
   # Trimmed band underline under the same two columns, emitted as a
@@ -2114,7 +2114,7 @@ test_that("a cell over several columns is as wide as those columns", {
   # Without a width tabularray sizes the cell by its text, which cuts an
   # indented heading short and lets a long spanner widen its columns.
   expect_match(tex, "\\SetCell[c=3]{l,wd=2.850560in} {", fixed = TRUE)
-  expect_match(tex, "\\SetCell[c=2]{c,valign=b,wd=1.850560in} ", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=2]{c,valign=f,wd=1.850560in} ", fixed = TRUE)
 
   skip_on_cran()
   skip_if_not_installed("pdftools")
@@ -2178,8 +2178,8 @@ test_that("spanners sit at the bottom of their row unless styled", {
       fixed = TRUE
     )
   }
-  expect_match(band(spec), "\\SetCell[c=2]{c,valign=b", fixed = TRUE)
-  expect_match(band(spec), "& \\SetCell{halign=c,valign=b", fixed = TRUE)
+  expect_match(band(spec), "\\SetCell[c=2]{c,valign=f", fixed = TRUE)
+  expect_match(band(spec), "& \\SetCell{halign=c,valign=f", fixed = TRUE)
   top <- spec |> style(valign = "top", .at = cells_headers(level = 1))
-  expect_match(band(top), "\\SetCell[c=2]{c,valign=t", fixed = TRUE)
+  expect_match(band(top), "\\SetCell[c=2]{c,valign=h", fixed = TRUE)
 })

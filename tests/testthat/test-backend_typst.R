@@ -1104,3 +1104,52 @@ test_that("the two PDF engines agree on header, footer, panels and spaces", {
   # The footer starts where the body ends, 1in above the page's edge.
   expect_gte(typ$y[typ$text == "Program"][[1L]], 612 - 72)
 })
+
+test_that("row heights and header alignment match in both PDF engines", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  y <- function(spec, engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(spec, f, format = engine))
+    p <- pdftools::pdf_data(f)[[1L]]
+    p <- p[order(p$text, p$y), ]
+    stats::setNames(p$y, p$text)
+  }
+  same <- function(spec) {
+    tex <- y(spec, "latex")
+    typ <- y(spec, "typst")
+    expect_identical(names(tex), names(typ))
+    expect_lte(max(abs(tex - typ)), 1)
+    invisible(typ)
+  }
+  df <- data.frame(g = c("A", "A", "B"), x = c("one", "two", "three"))
+
+  # Larger text makes its rows taller.
+  same(
+    tabular(df, footnotes = "Note") |>
+      style(font_size = 18, .at = cells_body())
+  )
+  # A label set to the top of its row starts beside the first line.
+  top <- same(
+    tabular(df) |>
+      cols(
+        g = col_spec(label = "Group", valign = "top"),
+        x = col_spec(label = "First\nsecond")
+      )
+  )
+  expect_equal(top[["Group"]], top[["First"]])
+  # In the body, a value set to the bottom sits beside the last line.
+  low <- same(
+    tabular(data.frame(a = "top", b = "low", x = "First\nsecond")) |>
+      style(valign = "bottom", .at = cells_body(j = "b"))
+  )
+  expect_equal(low[["low"]], low[["second"]])
+  # A gap before the last row is not repeated under it.
+  gap <- same(
+    tabular(df, footnotes = "Note") |>
+      group_rows("g", display = "collapse", skip = "g")
+  )
+  expect_lt(gap[["Note"]] - gap[["three"]], 20)
+})

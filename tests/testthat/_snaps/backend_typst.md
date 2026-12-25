@@ -19,7 +19,7 @@
         align: (left + top, left + top, center + top, left + top, left + top, center + top,),
         stroke: none,
         inset: (left: 5.4pt, right: 5.4pt, top: 2pt, bottom: 2pt),
-        row-gutter: (0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 16pt, 0pt, 0pt, 16pt, 0pt, 0pt, 0pt, 0pt,),
+        row-gutter: (0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 16pt, 0pt, 0pt, 16pt, 0pt, 0pt, 0pt, 0pt, 0pt,),
         table.header(
           repeat: true,
           [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, top: 0pt, bottom: 0pt))[#v(12pt)

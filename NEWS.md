@@ -56,6 +56,10 @@
 
 * PDF tables made with LaTeX now keep a space typed at the end of a right-aligned value, and give a column label of several lines its full height.
 
+* PDF tables made with LaTeX now make a row as tall as its `font_size` needs, and `valign = "top"` and `"bottom"` now hold beside a cell or label of several lines.
+
+* PDF tables made with Typst no longer repeat the blank line between groups under the last row when that row is a group of its own.
+
 * PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
 
 * PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.

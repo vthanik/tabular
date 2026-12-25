@@ -598,9 +598,10 @@ backend_typst <- function(grid, file) {
   # whole point of the conversion above.
   gutter_arg <- if (length(gap_before) > 0L) {
     total_rows <- header_block$n_rows + body_rows$n_rows
-    gutters <- rep("0pt", max(total_rows - 1L, 0L))
+    # Typst repeats the last entry for all later rows, so end on zero.
+    gutters <- rep("0pt", total_rows)
     idx <- header_block$n_rows + gap_before - 1L
-    idx <- idx[idx >= 1L & idx <= length(gutters)]
+    idx <- idx[idx >= 1L & idx < total_rows]
     gutters[idx] <- sprintf(
       "%spt",
       .typst_num(.separator_gap_pt(src$cells_style, meta$preset))

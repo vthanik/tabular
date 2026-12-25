@@ -1595,9 +1595,7 @@ backend_latex <- function(grid, file) {
         .without_fill(run$node),
         bold_default = TRUE
       )
-      # Multi-line spanner labels wrap so the `\\` breaks the line inside
-      # the (merged) cell rather than ending the band row.
-      lbl <- .latex_linebreak_wrap(lbl, halign = halign, valign = "bottom")
+      lbl <- .latex_brace_lines(lbl)
       lbl <- .latex_margin_wrap(
         lbl,
         .node_padding(run$node)[c("left", "right")] - table_pad
@@ -1660,15 +1658,8 @@ backend_latex <- function(grid, file) {
       halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
       valign <- .header_label_align(cs, nm, col, "valign", "bottom")
       parts <- sprintf("valign=%s", .latex_valign_letter(valign))
-      if (grepl("\\\\", body, fixed = TRUE)) {
-        # Multi-line header: wrap so the in-cell `\\` is a line break, not
-        # a row separator. The parbox then carries the halign.
-        body <- .latex_linebreak_wrap(
-          body,
-          halign = if (is.na(halign)) "left" else halign,
-          valign = valign
-        )
-      } else if (
+      body <- .latex_brace_lines(body)
+      if (
         !is.na(halign) && !(is_col_spec(col) && identical(col@align, halign))
       ) {
         # A label aligned like its column inherits that from the colspec.
@@ -1696,7 +1687,7 @@ backend_latex <- function(grid, file) {
 # engine_decimal `cells_text` slice; embedded `\n` becomes `\\`
 # inside the cell. `&` and other LaTeX specials are escaped.
 # Per-cell predicate overrides from `cells_style@halign / @valign`
-# emit `\SetCell{halign=l/c/r,valign=t/m/b}` ahead of the cell
+# emit `\SetCell{halign=l/c/r,valign=h/m/f}` ahead of the cell
 # content; column-level alignment from `col_spec@align` is carried
 # by the colspec at the longtblr level. The table-level row
 # baseline carries the preset's body_valign (`rows={valign=...}`)
@@ -1744,32 +1735,6 @@ backend_latex <- function(grid, file) {
     return(content)
   }
   sprintf("{\\advance\\leftskip by %gpt\\relax %s}", pt, content)
-}
-
-# Wrap multi-line cell content in a `\parbox` so an in-cell `\\` becomes a
-# LINE break within the cell instead of a tabularray ROW separator (a bare
-# `\\` ends the row and fragments the table). Single-line content (no
-# `\\`) is returned unchanged. galley's construct: `\hsize` is the
-# Q-column content width; `[b]`/`[t]`/`[c]` sets the box baseline so a
-# multi-line header bottom-aligns with single-line neighbours; the
-# `\raggedright`/`\centering`/`\raggedleft` inside aligns every line.
-.latex_linebreak_wrap <- function(
-  content,
-  halign = "left",
-  valign = "bottom"
-) {
-  if (!grepl("\\\\", content, fixed = TRUE)) {
-    return(content)
-  }
-  align_cmd <- switch(
-    halign,
-    center = "\\centering ",
-    right = "\\raggedleft ",
-    "\\raggedright "
-  )
-  v <- switch(valign, top = "t", middle = "c", bottom = "b", "b")
-  # The struts give the first and last line their full height.
-  sprintf("\\parbox[%s]{\\hsize}{%s\\strut %s\\strut}", v, align_cmd, content)
 }
 
 .render_latex_body_rows <- function(
@@ -2000,7 +1965,8 @@ backend_latex <- function(grid, file) {
   fs <- style@font_size
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
     out <- sprintf(
-      "{\\fontsize{%s}{%s}\\selectfont %s}",
+      # The struts give the lines the height that belongs to this size.
+      "{\\fontsize{%s}{%s}\\selectfont\\strut %s\\strut}",
       format(fs, trim = TRUE),
       format(fs * .tabular_baseline_ratio, trim = TRUE),
       out
@@ -2207,12 +2173,14 @@ backend_latex <- function(grid, file) {
 
 # halign / valign letter helpers for tabularray's `\SetCell{...}`
 # argument keys. tabularray uses single letters for both axes:
-# l/c/r for halign; t/m/b for valign.
+# l/c/r for halign; h/m/f for valign. Its t and b line cells up by the
+# first or last line of text, so in a row that has both, a one-line cell
+# set to the top lands beside the last line of its neighbours.
 .latex_halign_letter <- function(halign) {
   switch(halign, left = "l", center = "c", right = "r", "l")
 }
 .latex_valign_letter <- function(valign) {
-  switch(valign, top = "t", middle = "m", bottom = "b", "t")
+  switch(valign, top = "h", middle = "m", bottom = "f", "h")
 }
 
 # ---------------------------------------------------------------------
