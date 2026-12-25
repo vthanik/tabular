@@ -191,14 +191,13 @@ test_that("an unknown page band token is an error at the call", {
 })
 
 test_that("a slot name in an error message is not run as code", {
-  ran <- FALSE
-  band <- stats::setNames(list("x"), "{ran <- TRUE}")
+  band <- stats::setNames(list("x"), "{1 + 1}")
   expect_error(
     tabular:::.check_page_band(band, "pagehead", rlang::current_env()),
-    "unknown slot",
+    "unknown slot(s): {1 + 1}",
+    fixed = TRUE,
     class = "tabular_error_input"
   )
-  expect_false(ran)
 })
 
 # ---------------------------------------------------------------------
