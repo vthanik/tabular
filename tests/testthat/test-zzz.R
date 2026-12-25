@@ -66,3 +66,13 @@ test_that("multi-value preset and pagination defaults are unchanged (#48)", {
     c("titles", "headers", "footnotes")
   )
 })
+
+test_that(".onUnload runs S7's unload hook", {
+  called <- FALSE
+  testthat::local_mocked_bindings(
+    S7_on_unload = function(...) called <<- TRUE,
+    .package = "S7"
+  )
+  tabular:::.onUnload("unused")
+  expect_true(called)
+})
