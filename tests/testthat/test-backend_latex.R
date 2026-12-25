@@ -318,17 +318,17 @@ test_that("footnote minipage matches the resolved table width", {
 })
 
 test_that(".latex_table_width_in sums footprints, not raw widths, for narrow pins (#fig-blank)", {
-  # A pinned column narrower than sep + .min_auto_width_in hits the wd floor
-  # in .latex_col_token, so its footprint (.min + sep) EXCEEDS its width.
-  # The table width must reflect that or the footnote rule renders narrower
-  # than the table (the inverse of the double-count bug above).
-  widths <- c(a = 0.4, b = 0.4)
+  # A column narrower than its own padding still takes the padding, so its
+  # footprint EXCEEDS its width. The table width must reflect that or the
+  # footnote rule renders narrower than the table (the inverse of the
+  # double-count bug above).
+  widths <- c(a = 0.1, b = 0.4)
   cols <- lapply(widths, function(w) col_spec(width = w))
   spec <- tabular(data.frame(a = "x", b = "y"))
   preset <- tabular:::.effective_preset(spec)
   sep <- tabular:::.latex_colsep_in(NULL, preset)
   tw <- tabular:::.latex_table_width_in(names(widths), cols, NULL, preset)
-  expected <- sum(pmax(widths - sep, tabular:::.min_auto_width_in) + sep)
+  expected <- sum(pmax(widths - sep, tabular:::.latex_min_wd_in) + sep)
   expect_equal(tw, expected)
   expect_gt(tw, sum(widths)) # floored columns make the table wider than raw sum
 })
@@ -503,10 +503,10 @@ test_that("col_spec width character with unit -> resolved inches", {
   txt <- render_tex(spec)
   # wd = resolved width minus the 0.14944in column separation (see above):
   # 0.787402 - 0.14944 = 0.637962; 2.362205 - 0.14944 = 2.212765;
-  # 0.416667 - 0.14944 floors at the 0.3in minimum sliver.
+  # 0.416667 - 0.14944 = 0.267227.
   expect_match(txt, "Q[l,wd=0.637962in]", fixed = TRUE)
   expect_match(txt, "Q[l,wd=2.212765in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=0.300000in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=0.267227in]", fixed = TRUE)
 })
 
 test_that("col_spec width percent -> resolved against available content width", {
@@ -618,7 +618,10 @@ test_that("header bands emit as \\SetCell[c=N]{c}", {
   ) |>
     headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
   txt <- render_tex(spec)
-  expect_match(txt, "\\SetCell[c=3]{c} \\textbf{Treatment Arm}", fixed = TRUE)
+  expect_match(
+    txt,
+    "\\\\SetCell\\[c=3\\]\\{c,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
+  )
 })
 
 test_that(".group_contiguous_runs preserves order and handles NA", {
@@ -730,8 +733,7 @@ test_that("zero-row spec renders the message as a centred longtblr body row", {
   # The message is a full-span centred body row inside the table.
   expect_match(
     txt,
-    "\\SetCell[c=2]{c} No data available to report",
-    fixed = TRUE
+    "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} No data available to report"
   )
   expect_no_match(txt, "\\vfill", fixed = TRUE)
 })
@@ -742,7 +744,7 @@ test_that("LaTeX empty message honours empty_text", {
     empty_text = "None."
   )
   txt <- render_tex(spec)
-  expect_match(txt, "\\SetCell[c=2]{c} None.", fixed = TRUE)
+  expect_match(txt, "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} None\\.")
 })
 
 # ---------------------------------------------------------------------
@@ -1066,7 +1068,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # Data row PT cells carry a `\leftskip` indent group around the label.
   expect_match(
     tex,
-    "\\{\\\\leftskip=[0-9.]+pt\\\\relax [^&]*Atrial",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax [^&]*Atrial",
     perl = TRUE
   )
   # The invalid column key `leftsep+=` never appears (it broke the PDF).
@@ -1074,7 +1076,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # The depth-0 CARDIAC band header gets no indent group.
   expect_no_match(
     tex,
-    "\\{\\\\leftskip=[0-9.]+pt\\\\relax \\\\textbf\\{CARDIAC\\}",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{CARDIAC\\}",
     perl = TRUE
   )
 })
@@ -1111,12 +1113,12 @@ test_that("LaTeX emits \\SetCell[c=N]{l} \\textbf{...} for synthesised header ro
   # trailing `&` placeholders for tabularray column-count balance.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=3\\]\\{l\\} \\\\textbf\\{Best Overall Response\\} & & \\\\\\\\",
+    "\\\\SetCell\\[c=3\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Best Overall Response\\} & & \\\\\\\\",
     perl = TRUE
   )
   expect_match(
     tex,
-    "\\\\SetCell\\[c=3\\]\\{l\\} \\\\textbf\\{Objective Response Rate\\} & &",
+    "\\\\SetCell\\[c=3\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Objective Response Rate\\} & &",
     perl = TRUE
   )
 })
@@ -1147,13 +1149,13 @@ test_that("LaTeX nested bands: band-1 header bare {l}, band-2 header gets leftse
   # Band 1 ("Safety", depth 0) -> `\SetCell[c=2]{l} \textbf{Safety}`.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{l\\} \\\\textbf\\{Safety\\}",
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Safety\\}",
     perl = TRUE
   )
-  # Band 2 ("AE", depth 1) -> `\SetCell[c=2]{l} {\leftskip=Xpt\relax \textbf{AE}}`.
+  # Band 2 ("AE", depth 1) -> `\SetCell[c=2]{l} {\advance\leftskip by Xpt\relax \textbf{AE}}`.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{l\\} \\{\\\\leftskip=[0-9.]+pt\\\\relax \\\\textbf\\{AE\\}\\}",
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{AE\\}\\}",
     perl = TRUE
   )
 })
@@ -1165,7 +1167,7 @@ test_that("LaTeX scenario G: band emits an outer hline under the two drug arms",
   # SetCell colspan over visible columns 4-5 (drug_50 + drug_100).
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{c\\} \\\\textbf\\{Active Treatment\\}",
+    "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
     perl = TRUE
   )
   # Trimmed band underline under the same two columns, emitted as a
@@ -2024,7 +2026,7 @@ test_that("ruled tables keep real blank separator rows", {
   txt <- render_tex(spec)
   expect_false(grepl("solid, white", txt, fixed = TRUE))
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
-  expect_true(any(grepl("^\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
+  expect_true(any(grepl("^\u00a0\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
 })
 
 test_that("a value on two lines stays in its cell", {
@@ -2063,4 +2065,83 @@ test_that("LaTeX notes follow the font size of the table", {
   )))
   # No wider gap after a full stop than between words.
   expect_true(any(grepl("\\frenchspacing", tex, fixed = TRUE)))
+})
+
+test_that("an indented cell keeps its alignment in both PDF engines", {
+  spec <- tabular(data.frame(g = "Age", a = c("Mean", "Median"), v = "1")) |>
+    cols(a = col_spec(label = "Stat", width = 3)) |>
+    group_rows(by = "g")
+  tex <- render_tex(style(spec, halign = "center", .at = cells_body(j = "a")))
+  # A plain `\leftskip=` would drop the stretch that centres the text.
+  expect_match(tex, "{\\advance\\leftskip by 12pt\\relax Mean}", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  x <- function(halign, engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    style(spec, halign = halign, .at = cells_body(j = "a")) |>
+      emit(f, format = engine)
+    words <- pdftools::pdf_data(f)[[1L]]
+    words$x[words$text == "Mean"] - words$x[words$text == "Stat"]
+  }
+  for (halign in c("left", "center", "right")) {
+    expect_lt(abs(x(halign, "latex") - x(halign, "typst")), 2, label = halign)
+  }
+  expect_gt(x("center", "latex"), 60)
+  expect_gt(x("right", "latex"), 120)
+})
+
+test_that("a cell over several columns is as wide as those columns", {
+  spec <- tabular(
+    data.frame(
+      p = "Pulse",
+      w = "Week 8",
+      s = c("n", "Mean"),
+      a = "1",
+      b = "2"
+    )
+  ) |>
+    cols(
+      s = col_spec(label = "Stat", width = 1),
+      a = col_spec(width = 1),
+      b = col_spec(width = 1)
+    ) |>
+    headers("Number of patients with at least one event" = c("a", "b")) |>
+    group_rows(by = c("p", "w"))
+  tex <- render_tex(spec)
+  # Without a width tabularray sizes the cell by its text, which cuts an
+  # indented heading short and lets a long spanner widen its columns.
+  expect_match(tex, "\\SetCell[c=3]{l,wd=2.850560in} {", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=2]{c,wd=1.850560in} ", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "latex")
+  words <- pdftools::pdf_data(f)[[1L]]
+  at <- function(w) words[words$text == w, ][1L, ]
+  expect_identical(at("Week")$y, at("8")$y)
+  expect_lt(at("Number")$y, at("event")$y)
+  # One inch from column to column, whatever the spanner says.
+  expect_lt(abs(at("2")$x - at("1")$x - 72), 2)
+})
+
+test_that("a plain group heading on two lines stays in its cell", {
+  spec <- tabular(data.frame(
+    g = "Age\n(years)",
+    s = c("n", "Mean"),
+    v = "1"
+  )) |>
+    group_rows(by = "g") |>
+    style(bold = FALSE, .at = cells_group_headers())
+  expect_match(render_tex(spec), "{Age \\\\{} (years)}", fixed = TRUE)
+})
+
+test_that("a narrow LaTeX column keeps the width the engine gave it", {
+  tex <- render_tex(tabular(data.frame(a = "1", b = "2")))
+  # 0.3 inch in total, 10.8pt of it padding.
+  expect_match(tex, "Q[l,wd=0.150560in] Q[l,wd=0.150560in]", fixed = TRUE)
 })

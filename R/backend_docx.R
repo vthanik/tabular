@@ -2962,10 +2962,6 @@ backend_docx <- function(grid, file) {
   if (!is.na(gridspan) && gridspan > 1L) {
     parts <- c(parts, sprintf("<w:gridSpan w:val=\"%d\"/>", gridspan))
   }
-  tc_mar <- .docx_tcMar_from_style(style, preset)
-  if (nzchar(tc_mar)) {
-    parts <- c(parts, tc_mar)
-  }
   if (is_style_node(style)) {
     # Per-side border resolution via the shared cascade helper —
     # explicit border_<side>_style/width/color win over the legacy
@@ -3023,6 +3019,8 @@ backend_docx <- function(grid, file) {
       )
     }
   }
+  # CT_TcPr is a sequence: margins follow borders and shading.
+  parts <- c(parts, .docx_tcMar_from_style(style, preset))
   paste0("<w:tcPr>", paste(parts, collapse = ""), "</w:tcPr>")
 }
 

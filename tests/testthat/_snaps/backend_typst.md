@@ -14,7 +14,7 @@
       #set par(leading: 0em)
       #set block(spacing: 0pt)
       #align(center)[#table(
-        columns: (0pt, 2.9833in, 1.0667in, 1.0667in, 1.0667in, 1.15in,),
+        columns: (0pt, 2.984in, 1.0669in, 1.0669in, 1.0669in, 1.1503in,),
         align: (left + top, left + top, center + top, left + top, left + top, center + top,),
         stroke: none,
         inset: (left: 5.4pt, right: 5.4pt, top: 2pt, bottom: 2pt),

@@ -686,7 +686,7 @@ test_that("RTF/LaTeX place the subgroup banner above the header band, left", {
   t_banner <- grep("Sex: F", tex)[[1L]]
   t_header <- grep("Statistic", tex)[[1L]]
   expect_lt(t_banner, t_header)
-  expect_match(tex[[t_banner]], "{l}", fixed = TRUE) # \SetCell[c=N]{l}
+  expect_match(tex[[t_banner]], "{l,wd=", fixed = TRUE) # \SetCell[c=N]{l}
 })
 
 test_that("HTML banner is unboxed; the closing rule rides the (N=x) row", {

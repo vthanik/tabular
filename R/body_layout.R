@@ -30,7 +30,8 @@
   keep_with_next = NULL,
   preset = NULL,
   glue = FALSE,
-  strip = TRUE
+  strip = TRUE,
+  rules = TRUE
 ) {
   nr <- nrow(cells_text)
   nc <- ncol(cells_text)
@@ -54,6 +55,14 @@
   kind <- rep("data", nr)
   kind[is_header_row %in% TRUE] <- "group"
   kind[is_blank_row %in% TRUE] <- "blank"
+  # Rules between columns run through a blank row, so it keeps its cells.
+  # The no-break space gives it the height of a line.
+  if (rules) {
+    for (i in which(kind == "blank" & .has_left_rule(cells_style, nr))) {
+      kind[[i]] <- "data"
+      out$text[[i, 1L]] <- "\u00a0"
+    }
+  }
   keep <- if (is.null(keep_with_next)) {
     rep(glue, nr) & seq_len(nr) < nr
   } else {
@@ -106,4 +115,18 @@
     list(kind = kind[[i]], keep = keep[[i]], cells = cells)
   })
   out
+}
+
+# TRUE for each row with a rule on the left of any cell.
+.has_left_rule <- function(cells_style, nr) {
+  if (is.null(cells_style)) {
+    return(rep(FALSE, nr))
+  }
+  grid <- .as_style_grid(cells_style)
+  ruled <- vapply(
+    attr(grid, "nodes"),
+    \(x) !is.null(.style_node_border_triple(x, "left")),
+    NA
+  )
+  rowSums(matrix(ruled[unclass(grid)], nr)) > 0
 }

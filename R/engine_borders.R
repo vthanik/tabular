@@ -318,14 +318,20 @@ engine_borders <- function(
   })
 }
 
-.stamp_body_cols_force <- function(cells_style, visible_idx, triple) {
-  ncol_visible <- length(visible_idx)
-  if (ncol_visible < 2L) {
-    return(cells_style)
-  }
+# A border triple, or NULL when it draws nothing.
+.drawn <- function(triple) {
+  if (!identical(triple$style, "none")) triple
+}
+
+.stamp_body_cols_force <- function(
+  cells_style,
+  visible_idx,
+  triple,
+  rows = seq_len(nrow(cells_style))
+) {
   .restyle(
     cells_style,
-    seq_len(nrow(cells_style)),
+    rows,
     visible_idx[-1L],
     function(node) {
       .force_border_triple(
@@ -419,7 +425,11 @@ engine_chrome_borders <- function(spec) {
     cs <- .apply_chrome_layer(layer = layer, cs = cs)
   }
   if (is_tabular_spec(spec)) {
-    cs$header <- .header_style_grid(spec, layers)
+    cs$header <- .header_style_grid(
+      spec,
+      layers,
+      col_rule = .drawn(.body_border_manifest(spec)$cols)
+    )
   }
   cs
 }

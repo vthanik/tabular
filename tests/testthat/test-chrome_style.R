@@ -386,7 +386,10 @@ test_that("a LaTeX fill covers the cell, a blank row and a group row", {
     "\\definecolor{tabularfillABCDEF}{HTML}{ABCDEF}",
     fixed = TRUE
   )
-  expect_match(tex, "\\SetCell[c=2]{l,bg=tabularfillABCDEF} ", fixed = TRUE)
+  expect_match(
+    tex,
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in,bg=tabularfillABCDEF\\} "
+  )
   # Groups of one row have no heading, so a blank row parts them.
   expect_match(
     render(c(1, 3)),
@@ -588,8 +591,7 @@ test_that("a group heading follows its own alignment", {
   )
   expect_match(
     emit_text(spec, "tex"),
-    "\\SetCell[c=3]{r} \\textbf{G1}",
-    fixed = TRUE
+    "\\\\SetCell\\[c=3\\]\\{r,wd=[0-9.]+in\\} \\\\textbf\\{G1\\}"
   )
   expect_match(emit_text(spec, "typ"), "align: right + top", fixed = TRUE)
   expect_match(emit_text(spec, "html"), "text-align: right", fixed = TRUE)
@@ -685,4 +687,43 @@ test_that("group rows, headers and banners take padding in every writer", {
       )
     }
   }
+})
+
+test_that("column rules run through header and blank rows in every format", {
+  spec <- tabular(data.frame(
+    g = c("A", "B"),
+    s = "n",
+    a = "1",
+    b = "2",
+    c = "3"
+  )) |>
+    headers(Active = c("a", "b")) |>
+    group_rows(by = "g") |>
+    style(border_left = brdr("hairline"), .at = cells_table(side = "cols"))
+  # Cells with a left rule, row by row: band, labels, A, n, blank, B, n.
+  want <- c(2L, 3L, 0L, 3L, 3L, 0L, 3L)
+
+  html <- strsplit(emit_text(spec, "html"), "\n")[[1L]]
+  rows <- grep("^<tr", html, value = TRUE)
+  expect_identical(
+    lengths(regmatches(rows, gregexpr("border-left", rows))),
+    want
+  )
+  expect_match(rows[[5L]], "tabular-blank-row", fixed = TRUE)
+
+  typ <- strsplit(emit_text(spec, "typ"), "\n")[[1L]]
+  rows <- grep("\\],$", typ, value = TRUE)
+  expect_identical(
+    lengths(regmatches(rows, gregexpr("left: 0.25pt", rows, fixed = TRUE))),
+    want
+  )
+
+  f <- withr::local_tempfile(fileext = ".docx")
+  emit(spec, f)
+  xml <- readLines(unz(f, "word/document.xml"), warn = FALSE)
+  rows <- strsplit(paste(xml, collapse = ""), "<w:tr>|<w:tr ")[[1L]][-1L]
+  expect_identical(
+    lengths(regmatches(rows, gregexpr("<w:left w:val=\"single\"", rows))),
+    want
+  )
 })

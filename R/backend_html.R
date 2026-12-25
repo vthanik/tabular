@@ -1096,7 +1096,12 @@ backend_html <- function(grid, file) {
         },
         character(1L)
       )
-      paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+      open <- if (isTRUE(page$is_blank_row[i])) {
+        "<tr class=\"tabular-blank-row\">"
+      } else {
+        "<tr>"
+      }
+      paste0(open, paste(cells, collapse = ""), "</tr>")
     },
     character(1L)
   )

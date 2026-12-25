@@ -170,8 +170,8 @@ test_that("page bands emit header/footer grids with page tokens", {
   txt <- render_typ(spec)
   expect_match(txt, "header: context [", fixed = TRUE)
   expect_match(txt, "footer: context [", fixed = TRUE)
-  expect_match(txt, "columns: (1fr, 1fr, 1fr),", fixed = TRUE)
-  expect_match(txt, "Protocol: ABC\\-123", fixed = TRUE)
+  expect_match(txt, "columns: (1fr, auto, auto),", fixed = TRUE)
+  expect_match(txt, "Protocol: #box[ABC\\-123]", fixed = TRUE)
   expect_match(txt, "#counter(page).display()", fixed = TRUE)
   expect_match(txt, "#counter(page).final().first()", fixed = TRUE)
 })
@@ -443,7 +443,7 @@ test_that(".typst_columns emits inch widths and auto fallbacks", {
   cols$a@width <- 1.25
   expect_identical(
     tabular:::.typst_columns(c("a", "b"), cols),
-    "(1.25in, auto,)"
+    "(1.2503in, auto,)"
   )
 })
 
@@ -901,4 +901,73 @@ test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
   expect_match(txt, "table.cell(inset: (left: ", fixed = TRUE)
   # Interior decimal gap 8~( 9.3): tilde between digits, not raw bytes.
   expect_match(txt, "8~(~9.3)", fixed = TRUE)
+})
+
+test_that("a Typst column is never narrower than its measured width", {
+  spec <- tabular(data.frame(a = "0.004")) |>
+    cols(a = col_spec(label = "p-value", align = "center"))
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  # 7 characters of 0.6001em (Courier New) at 10pt, and 10.8pt of padding.
+  line <- grep("columns:", readLines(f), value = TRUE)
+  width <- as.numeric(sub(".*\\(([0-9.]+)in.*", "\\1", line))
+  expect_gt(width * 72, 7 * 10 * 1229 / 2048 + 10.8)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, pdf, format = "typst")
+  expect_true("p-value" %in% pdftools::pdf_data(pdf)[[1L]]$text)
+})
+
+test_that("a Typst spanner keeps its bottom padding above its rule", {
+  spec <- tabular(data.frame(s = "x", a = "1", b = "2")) |>
+    headers(Active = c("a", "b"))
+  expect_match(render_typ(spec), "[Active]] #v(2pt) #line(", fixed = TRUE)
+  own <- style(
+    spec,
+    padding_bottom = 7,
+    .at = cells_headers(labels = "Active")
+  )
+  expect_match(render_typ(own), "[Active]] #v(7pt) #line(", fixed = TRUE)
+})
+
+test_that("Typst marks every continued page, and only those", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  text <- function(spec) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = "typst")
+    pdftools::pdf_text(f)
+  }
+  d <- data.frame(g = rep(c("A", "B"), each = 50), a = as.character(1:100))
+  spec <- tabular(d, titles = "Listing") |>
+    subgroup(by = "g") |>
+    paginate(continuation = "(cont'd)")
+  pages <- text(spec)
+  first <- grepl("\\b(1|51)\\b", pages)
+  expect_identical(sum(first), 2L)
+  expect_gt(length(pages), 3L)
+  expect_identical(grepl("(cont'd)", pages, fixed = TRUE), !first)
+  # The marker takes no room: the rows break where they did without it.
+  bare <- text(subgroup(tabular(d, titles = "Listing"), by = "g"))
+  expect_identical(length(bare), length(pages))
+  # Without a title it still prints.
+  expect_match(
+    text(tabular(d) |> paginate(continuation = "(cont'd)"))[[2L]],
+    "(cont'd)",
+    fixed = TRUE
+  )
+})
+
+test_that("a long page footer uses the free middle of the line", {
+  spec <- tabular(data.frame(a = "1"))
+  path <- "/a/long/program/path/that/needs/more/than/a/third/of/the/line.R"
+  typ <- render_typ(preset(spec, pagefoot = list(left = path, right = "x")))
+  expect_match(typ, "columns: (1fr, auto, auto),", fixed = TRUE)
+  # A filled middle slot stays centred on the page.
+  typ <- render_typ(preset(spec, pagefoot = list(left = "a", center = "b")))
+  expect_match(typ, "columns: (1fr, 1fr, 1fr),", fixed = TRUE)
 })

@@ -24,6 +24,8 @@
 
 * `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
 
+* `paginate(continuation =)` now marks every continued page in PDFs made with Typst, as LaTeX does.
+
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
 
 * `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
@@ -36,9 +38,11 @@
 
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
 
-* PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.
+* PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, centre and right-align indented cells, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.
 
-* PDF tables made with Typst no longer break a word at its hyphen or slash when the whole word fits the column.
+* PDF tables made with LaTeX no longer wrap a short indented group heading, let a long spanner widen its columns, or make narrow columns wider than the other formats do.
+
+* PDF tables made with Typst no longer break a word at its hyphen or slash when the word fits its line, keep the padding between a spanner and its rule, and let a long page footer use the free middle of its line.
 
 * `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
@@ -53,6 +57,10 @@
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
+
+* Word files now list the properties of a cell in the order the file format asks for; strict readers could reject the old order.
 
 * `style()` padding on a header cell now widens its column when the label would no longer fit.
 

@@ -835,7 +835,8 @@ backend_md <- function(grid, file) {
     is_header_row = is_header_row,
     is_blank_row = is_blank_row,
     preset = preset,
-    strip = FALSE
+    strip = FALSE,
+    rules = FALSE
   )
   markup <- .cell_markup(
     body,

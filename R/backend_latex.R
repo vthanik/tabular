@@ -706,22 +706,10 @@ backend_latex <- function(grid, file) {
     return(NA_real_)
   }
   # The rendered table width is the sum of each column's FOOTPRINT, which
-  # must mirror `.latex_col_token` exactly: `wd = max(width - sep, .min)`
-  # and the footprint is `wd + sep`. When `width - sep >= .min` the
-  # footprint is exactly `width` (so a normal table is still `sum(widths)`),
-  # but a narrow pinned column hits the `.min_auto_width_in` floor, making
-  # its footprint `.min + sep > width`. Summing raw `widths` there
-  # under-measured the table, so the footnote rule rendered NARROWER than
-  # the table. Use the same separation the colspec uses (from the body
-  # cells_style). The branch (not `width - sep + sep`) keeps the unfloored
-  # footprint bit-identical to `width`.
+  # must mirror `.latex_col_token`: a column narrower than its padding
+  # still takes the padding, or the footnote rule is shorter than the table.
   sep_in <- .latex_colsep_in(cells_style, preset)
-  footprints <- ifelse(
-    widths - sep_in >= .min_auto_width_in,
-    widths,
-    .min_auto_width_in + sep_in
-  )
-  sum(footprints)
+  sum(pmax(widths, .latex_min_wd_in + sep_in))
 }
 
 # ---------------------------------------------------------------------
@@ -792,6 +780,11 @@ backend_latex <- function(grid, file) {
     sep_in = .latex_colsep_in(src$cells_style, meta$preset)
   )
 
+  table_pad <- if (is_preset_spec(meta$preset)) {
+    .resolve_cell_padding_lr(src$cells_style, meta$preset)
+  }
+  full_wd <- .latex_span_wd(col_names_vis, cols, table_pad)
+
   # Per-page BigN: one longtblr per subgroup, so read that subgroup's
   # SUFFIXED bands + leaf labels from the page descriptor via the shared
   # resolver. Inert (global metadata) without big_n.
@@ -807,7 +800,8 @@ backend_latex <- function(grid, file) {
     page$subgroup_line_ast,
     n_cols = length(col_names_vis),
     preset = meta$preset,
-    cs = cs
+    cs = cs,
+    wd = full_wd
   )
   banner_block <- if (length(banner_row) > 0L) {
     # Blank rows above / below the banner come from the `subgroup` spacing
@@ -841,15 +835,13 @@ backend_latex <- function(grid, file) {
     )
   }
 
-  table_pad <- if (is_preset_spec(meta$preset)) {
-    .resolve_cell_padding_lr(src$cells_style, meta$preset)
-  }
   bands <- .render_latex_header_bands(
     page_headers,
     col_names_vis,
     cs,
     offset = head_offset,
-    table_pad = table_pad
+    table_pad = table_pad,
+    cols = cols
   )
   band_rows <- bands$rows
   label_row <- .render_latex_col_labels_row(
@@ -891,7 +883,7 @@ backend_latex <- function(grid, file) {
     # row makes `nrow_body = 1`, so the normal `outer_bottom` directive closes
     # the data region below it. A natural-height single row + trailing footnote
     # cannot overflow, so no phantom page.
-    .latex_empty_message_row(meta, length(col_names_vis))
+    .latex_empty_message_row(meta, length(col_names_vis), full_wd)
   } else {
     .render_latex_body_rows(
       src$cells_text,
@@ -956,6 +948,8 @@ backend_latex <- function(grid, file) {
         cs$header,
         col_names_vis,
         head_offset + 1L,
+        shared = meta$body_borders["cols"],
+        header = TRUE,
         extra = ", leftpos=1, rightpos=1"
       ),
       if (!isTRUE(page$is_empty_page)) own_rules(src, rowhead + 1L)
@@ -983,7 +977,7 @@ backend_latex <- function(grid, file) {
 # column count consistent (mirrors `.render_latex_subgroup_banner_row`). It is
 # a real body row, so the table's `outer_bottom` directive closes the data
 # region below it.
-.latex_empty_message_row <- function(meta, n_cols) {
+.latex_empty_message_row <- function(meta, n_cols, wd = NULL) {
   msg <- if (is.null(meta$empty_text_ast)) {
     .tabular_empty_text_default
   } else {
@@ -993,7 +987,12 @@ backend_latex <- function(grid, file) {
     sprintf("\\SetCell{halign=c} %s \\\\", msg)
   } else {
     paste0(
-      sprintf("\\SetCell[c=%d]{c} %s", n_cols, msg),
+      sprintf(
+        "\\SetCell[c=%d]{%s} %s",
+        n_cols,
+        paste(c("c", wd), collapse = ","),
+        .latex_brace_lines(msg)
+      ),
       paste(rep(" &", n_cols - 1L), collapse = ""),
       " \\\\"
     )
@@ -1089,6 +1088,7 @@ backend_latex <- function(grid, file) {
   cols,
   first_row,
   shared = NULL,
+  header = FALSE,
   extra = NULL
 ) {
   if (!.is_style_grid(cells_style) || nrow(cells_style) == 0L) {
@@ -1115,7 +1115,8 @@ backend_latex <- function(grid, file) {
         }
         text <- .latex_border_spec(own)
         # Clearing a side takes a rule of no width, where there is a rule.
-        clears <- is.null(shared) || nzchar(table[[side]])
+        # The header has rules that `shared` does not list.
+        clears <- header || is.null(shared) || nzchar(table[[side]])
         if (!nzchar(text) && clears) "0pt" else text
       },
       character(1L)
@@ -1255,7 +1256,8 @@ backend_latex <- function(grid, file) {
   subgroup_line_ast,
   n_cols,
   preset = NULL,
-  cs = NULL
+  cs = NULL,
+  wd = NULL
 ) {
   if (
     is.null(subgroup_line_ast) ||
@@ -1290,7 +1292,12 @@ backend_latex <- function(grid, file) {
     sprintf("\\SetCell{halign=%s} %s \\\\", letter, body)
   } else {
     paste0(
-      sprintf("\\SetCell[c=%d]{%s} %s", n_cols, letter, body),
+      sprintf(
+        "\\SetCell[c=%d]{%s} %s",
+        n_cols,
+        paste(c(letter, wd), collapse = ","),
+        .latex_brace_lines(body)
+      ),
       paste(rep(" &", n_cols - 1L), collapse = ""),
       " \\\\"
     )
@@ -1402,6 +1409,8 @@ backend_latex <- function(grid, file) {
   (lr[[1L]] + lr[[2L]]) / 72.27
 }
 
+.latex_min_wd_in <- 0.01
+
 # Compose one tabularray column token from an align value and a
 # width value. Routes percent widths to the proportional `X[...]`
 # column type and fixed dimensions to `Q[<align>,wd=<dim>]`.
@@ -1415,9 +1424,9 @@ backend_latex <- function(grid, file) {
     return(sprintf("Q[%s]", align_letter))
   }
   # Resolved width is the total column width; tabularray adds the
-  # separation outside `wd`, so subtract it (floored at the minimum
-  # sliver) to keep the rendered column at the resolved width.
-  wd <- max(width - sep_in, .min_auto_width_in)
+  # separation outside `wd`, so subtract it to keep the rendered column at
+  # the resolved width. A width must stay above zero.
+  wd <- max(width - sep_in, .latex_min_wd_in)
   sprintf("Q[%s,wd=%fin]", align_letter, wd)
 }
 
@@ -1459,7 +1468,8 @@ backend_latex <- function(grid, file) {
   col_names_visible,
   cs = NULL,
   offset = 0L,
-  table_pad = NULL
+  table_pad = NULL,
+  cols = NULL
 ) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(rows = character(), band_hlines = character()))
@@ -1476,7 +1486,8 @@ backend_latex <- function(grid, file) {
   for (k in seq_along(depths)) {
     band <- .runs_to_band_row(
       .header_runs(headers, k, col_names_visible, cs),
-      table_pad
+      table_pad,
+      \(from, to) .latex_span_wd(col_names_visible[from:to], cols, table_pad)
     )
     rows[[k]] <- band$row
     if (length(band$ranges) > 0L && nzchar(band_spec)) {
@@ -1536,7 +1547,11 @@ backend_latex <- function(grid, file) {
 # pages, where `\cmidrule` is no longer a live control sequence (->
 # `! Undefined control sequence` at `\end{longtblr}`). The outer hline
 # directive is pagination-aware and survives the replay.
-.runs_to_band_row <- function(runs, table_pad = NULL) {
+.runs_to_band_row <- function(
+  runs,
+  table_pad = NULL,
+  span_wd = \(from, to) NULL
+) {
   cells <- character()
   ranges <- list()
   cursor <- 1L
@@ -1569,7 +1584,7 @@ backend_latex <- function(grid, file) {
         own <- if (!is.na(run$node@halign)) paste0("halign=", letter)
         cells <- c(cells, paste0(.latex_setcell(c(own, fill)), lbl))
       } else {
-        keys <- paste(c(letter, fill), collapse = ",")
+        keys <- paste(c(letter, span_wd(start, end), fill), collapse = ",")
         cells <- c(
           cells,
           sprintf("\\SetCell[c=%d]{%s} %s", span, keys, lbl),
@@ -1661,7 +1676,28 @@ backend_latex <- function(grid, file) {
 # baseline carries the preset's body_valign (`rows={valign=...}`)
 # so non-style cells inherit the cascade default for vertical
 # alignment without per-cell emission.
-# Wrap cell content in a `\leftskip` group for indent depth. `pt <= 0`
+# Braces round a cell's lines. Without them a `\\` would end the table row,
+# not the line.
+.latex_brace_lines <- function(content) {
+  if (grepl("\\\\", content, fixed = TRUE)) {
+    paste0("{", content, "}")
+  } else {
+    content
+  }
+}
+
+# Width key of a cell over several columns. Without it tabularray sizes the
+# cell by its text and leaves out the indent, so a short heading wraps and a
+# long one widens the columns. NULL while a column has no resolved width.
+.latex_span_wd <- function(col_names, cols, table_pad) {
+  width <- .latex_table_width_in(col_names, cols)
+  if (!is.na(width) && !is.null(table_pad)) {
+    sprintf("wd=%fin", width - sum(table_pad) / 72.27)
+  }
+}
+
+# Wrap cell content in a `\leftskip` group for indent depth. `\advance`
+# keeps the stretch that centres or right-aligns the text. `pt <= 0`
 # returns the content unchanged. `\leftskip` is paragraph-level, so a
 # wrapped cell's continuation lines align with the indented first line
 # (SAS PADDINGLEFT). Used for grouped body rows + section-header rows;
@@ -1671,7 +1707,7 @@ backend_latex <- function(grid, file) {
   if (!is.numeric(pt) || length(pt) != 1L || is.na(pt) || pt <= 0) {
     return(content)
   }
-  sprintf("{\\leftskip=%gpt\\relax %s}", pt, content)
+  sprintf("{\\advance\\leftskip by %gpt\\relax %s}", pt, content)
 }
 
 # Wrap multi-line cell content in a `\parbox` so an in-cell `\\` becomes a
@@ -1791,6 +1827,7 @@ backend_latex <- function(grid, file) {
           ),
           .without_fill(host_node)
         )
+        label <- .latex_brace_lines(label)
         label <- .latex_indent_wrap(label, indent_pt_per_level * first$depth)
         padding <- if (is.na(host_idx)) {
           .node_padding(style_node())
@@ -1818,7 +1855,10 @@ backend_latex <- function(grid, file) {
           sprintf(
             "\\SetCell[c=%d]{%s} ",
             ncol_data,
-            paste(c(letter, fill), collapse = ",")
+            paste(
+              c(letter, .latex_span_wd(col_names_vis, cols, table_pad), fill),
+              collapse = ","
+            )
           ),
           label,
           paste(rep(" &", ncol_data - 1L), collapse = ""),
@@ -1837,22 +1877,16 @@ backend_latex <- function(grid, file) {
             markup[[i, cell$col]],
             .without_fill(sn)
           )
-          content <- .latex_margin_wrap(
-            .latex_indent_wrap(wrapped, indent_pt_per_level * cell$depth),
-            own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
-              table_pad
-          )
-          # The indent and margin groups already brace the cell. Without
-          # braces a `\\` would end the table row, not the line.
-          if (
-            identical(content, wrapped) &&
-              grepl("\\\\", content, fixed = TRUE)
-          ) {
-            content <- paste0("{", content, "}")
-          }
           paste0(
             .latex_setcell(c(.latex_align_keys(sn), .latex_fill_key(sn))),
-            content
+            .latex_margin_wrap(
+              .latex_indent_wrap(
+                .latex_brace_lines(wrapped),
+                indent_pt_per_level * cell$depth
+              ),
+              own_padding(i, col_names_vis[[cell$col]])[c("left", "right")] -
+                table_pad
+            )
           )
         },
         character(1L)

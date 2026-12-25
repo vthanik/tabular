@@ -34,10 +34,6 @@
 #
 # KNOWN DEVIATIONS from the LaTeX backend (documented, by design):
 #
-# * **Continuation marker is panel-level.** The repeating header is
-#   identical on every page, so the `paginate(continuation=)` marker
-#   appears on continuation PANELS only (RTF-tier capability), not on
-#   every continued physical page (LaTeX-tier).
 # * **Spanner underline trim is inset-based.** The band underline is a
 #   `#line(length: 100%)` inside the spanning cell, so it is trimmed by
 #   the cell's horizontal inset at BOTH ends (HTML's inset-gradient
@@ -93,7 +89,8 @@ backend_typst <- function(grid, file) {
     preset = meta$preset,
     pagehead_ast = meta$pagehead_ast,
     pagefoot_ast = meta$pagefoot_ast,
-    cs = cs
+    cs = cs,
+    continuation = if (total > 0L) grid@pages[[1L]]$continuation
   )
 
   if (total == 0L) {
@@ -309,7 +306,10 @@ backend_typst <- function(grid, file) {
     is_cont_panel = is_cont_panel,
     continuation = continuation
   )
-  c(pre_table, tbl)
+  start <- if (length(continuation) > 0L && nzchar(continuation[[1L]])) {
+    "#metadata(none)<tabular-start>"
+  }
+  c(pre_table, start, tbl)
 }
 
 # ---------------------------------------------------------------------
@@ -393,7 +393,9 @@ backend_typst <- function(grid, file) {
   bodies <- character(n)
   for (i in seq_len(n)) {
     haligns[[i]] <- .surface_halign(surface_node, default_halign)
-    inner <- .render_typst_inline(ast[[i]], preserve = ws_preserve)
+    inner <- .typst_box_words(
+      .render_typst_inline(ast[[i]], preserve = ws_preserve)
+    )
     if (
       bold &&
         !(is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE))
@@ -719,7 +721,11 @@ backend_typst <- function(grid, file) {
   } else {
     character()
   }
-  if (length(title_lines) > 0L || length(cont_marker) > 0L) {
+  # Where `.typst_continuation()` draws the marker on a continued page.
+  cont_spot <- if (!isTRUE(is_cont_panel) && nzchar(cont_text)) {
+    "#metadata(none)<tabular-head>"
+  }
+  if (length(c(title_lines, cont_marker, cont_spot)) > 0L) {
     pad_top <- .chrome_blank_count(
       cs,
       "title",
@@ -737,7 +743,8 @@ backend_typst <- function(grid, file) {
       if (length(title_lines) > 0L) rep(blank_line, pad_top),
       cont_marker,
       title_lines,
-      if (length(title_lines) > 0L) rep(blank_line, pad_bottom)
+      if (length(title_lines) > 0L) rep(blank_line, pad_bottom),
+      cont_spot
     )
     out <- c(
       out,
@@ -847,7 +854,7 @@ backend_typst <- function(grid, file) {
   ) {
     return(character())
   }
-  inner <- .render_typst_inline(subgroup_line_ast)
+  inner <- .typst_box_words(.render_typst_inline(subgroup_line_ast))
   surface_node <- .chrome_surface_at(cs, "subgroup")
   halign <- .surface_halign(surface_node, "left")
   if (!(is_style_node(surface_node) && isTRUE(surface_node@bold == FALSE))) {
@@ -951,9 +958,13 @@ backend_typst <- function(grid, file) {
       content <- sprintf("#align(%s)[%s]", align, lbl)
       inset <- .typst_cell_inset(surface_node)
       if (!is.null(band_stroke)) {
-        content <- paste0(
+        # The rule is part of the cell, so the padding goes above it.
+        gap <- .node_padding(surface_node)[["bottom"]]
+        content <- sprintf(
+          "%s #v(%spt) #line(length: 100%%, stroke: %s)",
           content,
-          sprintf(" #line(length: 100%%, stroke: %s)", band_stroke)
+          .typst_num(if (is.na(gap)) .typst_row_pad_pt else gap),
+          band_stroke
         )
         inset <- .typst_cell_inset(S7::set_props(
           surface_node,
@@ -1286,6 +1297,10 @@ backend_typst <- function(grid, file) {
             })
           }
           .render_typst_inline(rich, preserve = ws_preserve)
+        }
+        # Spaces alone have no height in typst.
+        if (cell$col == 1L && isTRUE(is_blank_row[i])) {
+          text <- "#hide[X]"
         }
         if (no_wrap) {
           text <- .typst_box_words(text)
@@ -1638,7 +1653,10 @@ backend_typst <- function(grid, file) {
       if (!is.numeric(width) || length(width) != 1L || is.na(width)) {
         "auto"
       } else {
-        sprintf("%sin", .typst_num(round(width, 4L)))
+        # Round up, and allow for real fonts: a Courier New character is
+        # 0.6001em wide where the Courier metrics say 0.6. A word that just
+        # fits would break.
+        sprintf("%sin", .typst_num(ceiling(width * 1.0002 * 1e4) / 1e4))
       }
     },
     character(1L)
@@ -1703,17 +1721,21 @@ backend_typst <- function(grid, file) {
 # Table-level `inset:` dict from the horizontal cell-padding SSOT
 # (`.resolve_cell_padding_lr`, so the rendered per-side margin matches
 # the measured column width) and the vertical padding override
-# (tabularray's 2pt above/belowsep default fills in, keeping the row
+# (`.typst_row_pad_pt`, tabularray's default, fills in, keeping the row
 # pitch at LaTeX parity). Returns character(0) without a preset so
 # headless callers keep typst's own default inset.
+.typst_row_pad_pt <- 2
+
 .typst_table_inset <- function(cells_style = NULL, preset = NULL) {
   if (!is_preset_spec(preset)) {
     return(character())
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
   sides <- .node_padding(.grid_default(cells_style))
-  top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
-  bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
+  top <- sides[["top"]]
+  bottom <- sides[["bottom"]]
+  top <- if (is.na(top)) .typst_row_pad_pt else top
+  bottom <- if (is.na(bottom)) .typst_row_pad_pt else bottom
   sprintf(
     "(left: %spt, right: %spt, top: %spt, bottom: %spt)",
     .typst_num(lr[[1L]]),
@@ -1971,7 +1993,8 @@ backend_typst <- function(grid, file) {
 }
 
 # Box every word of escaped markup that holds a hyphen or a slash, where
-# typst would otherwise break the line.
+# typst would otherwise break the line. A word longer than its line still
+# breaks inside the box.
 .typst_box_words <- function(markup) {
   gsub(
     "((?:\\\\\\S|[^\\\\\\s\\[\\]~#])+?\\\\[-/](?:\\\\\\S|[^\\\\\\s\\[\\]~#])+)",
@@ -2096,11 +2119,39 @@ backend_typst <- function(grid, file) {
 # * `orientation`  -> `#set page(flipped: true)` for landscape.
 # * `paper_size`   -> `#set page(paper: "...")`.
 # * `margins`      -> `#set page(margin: (...))` (CSS shorthand).
+# The `paginate(continuation = )` text on every continued page. A repeated
+# table header is the same on each page, so it cannot hold the text itself.
+# It holds an invisible spot instead (`<tabular-head>`), and the page draws
+# the text there, in the blank line above the table. A page on which a table
+# starts (`<tabular-start>`) gets none.
+.typst_continuation <- function(text) {
+  text <- as.character(text %||% "")
+  if (length(text) == 0L || !nzchar(text[[1L]])) {
+    return(character())
+  }
+  c(
+    "  foreground: context {",
+    "    let here-only(x) = query(x).filter(m => m.location().page() == here().page())",
+    "    if here-only(<tabular-start>).len() == 0 {",
+    "      for m in here-only(<tabular-head>) {",
+    "        let p = m.location().position()",
+    sprintf(
+      "        place(top + left, dx: p.x, dy: p.y - %sem, text(style: \"italic\")[%s])",
+      .typst_num(.tabular_baseline_ratio),
+      .typst_escape(text[[1L]])
+    ),
+    "      }",
+    "    }",
+    "  },"
+  )
+}
+
 .typst_prelude <- function(
   preset = NULL,
   pagehead_ast = NULL,
   pagefoot_ast = NULL,
-  cs = NULL
+  cs = NULL,
+  continuation = NULL
 ) {
   if (is.null(preset) || !is_preset_spec(preset)) {
     preset <- preset_spec()
@@ -2143,7 +2194,8 @@ backend_typst <- function(grid, file) {
       sprintf("  footer-descent: %spt,", .typst_num(footer_descent_pt))
     },
     .typst_page_band_arg(pagehead_ast, head = TRUE, cs = cs, size = size),
-    .typst_page_band_arg(pagefoot_ast, head = FALSE, cs = cs, size = size)
+    .typst_page_band_arg(pagefoot_ast, head = FALSE, cs = cs, size = size),
+    .typst_continuation(continuation)
   )
   # Vertical metrics follow TeX's strut model so the line pitch is
   # deterministic and matches the LaTeX backend (and the engine's page
@@ -2267,7 +2319,13 @@ backend_typst <- function(grid, file) {
     # chrome must not print larger than an 8pt table).
     sprintf("    #set text(size: %spt)", .typst_num(size)),
     "    #grid(",
-    "      columns: (1fr, 1fr, 1fr),",
+    # Three equal parts keep a centre slot in the middle of the page.
+    # Without one, a long left slot may use the free room.
+    if (identical(slots[["center"]], "[]")) {
+      "      columns: (1fr, auto, auto),"
+    } else {
+      "      columns: (1fr, 1fr, 1fr),"
+    },
     "      align: (left, center, right),",
     sprintf("      %s,", paste(slots, collapse = ", ")),
     "    )"
@@ -2310,7 +2368,7 @@ backend_typst <- function(grid, file) {
       if (!is_inline_ast(ast) || length(ast@runs) == 0L) {
         return("")
       }
-      .typst_resolve_page_tokens(.render_typst_inline(ast))
+      .typst_resolve_page_tokens(.typst_box_words(.render_typst_inline(ast)))
     },
     character(1L)
   )

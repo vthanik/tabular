@@ -246,7 +246,8 @@
 #'   `<character(1) | NULL>`. One of `"outer"` (all four outer
 #'   edges), `"outer_top"`, `"outer_bottom"`, `"outer_left"`,
 #'   `"outer_right"`, `"rows"` (horizontal separator between body
-#'   rows), `"cols"` (vertical separator between body columns), or
+#'   rows), `"cols"` (vertical separator between columns, header
+#'   included; a cell over several columns has none inside), or
 #'   `NULL` for whole-body (same as `cells_body()`).
 #'
 #' @param x *Any R object* — tested by `is_tabular_location()` for

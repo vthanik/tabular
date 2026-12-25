@@ -337,3 +337,16 @@ test_that("Typst breaks no word that fits its column", {
   narrow <- cols(spec, b = col_spec(label = "p-value", width = 0.4))
   expect_no_match(render(narrow, "typ"), "#box[p\\-value]", fixed = TRUE)
 })
+
+test_that("Typst breaks no short word in titles, notes, banners and bands", {
+  d <- data.frame(g = "ALT (U/L)", a = "1")
+  spec <- tabular(d, titles = "Follow-up", footnotes = md("**p-value**")) |>
+    subgroup(by = "g") |>
+    preset(pagefoot = list(left = "a/b", right = "{page}-A"))
+  typ <- render(spec, "typ")
+  expect_match(typ, "#box[Follow\\-up]", fixed = TRUE)
+  expect_match(typ, "[#box[p\\-value]]", fixed = TRUE)
+  expect_match(typ, "ALT #box[(U\\/L)]", fixed = TRUE)
+  expect_match(typ, "#box[a\\/b]", fixed = TRUE)
+  expect_match(typ, "#box[#counter(page).display()\\-A]", fixed = TRUE)
+})

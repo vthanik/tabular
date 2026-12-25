@@ -207,13 +207,31 @@ chrome_style <- function() {
 
 # A layer reaches a band only when it selects every visible column the
 # band covers, so half a spanner is never painted.
-.header_style_grid <- function(spec, layers) {
+.header_style_grid <- function(spec, layers, col_rule = NULL) {
   col_names <- names(spec@data)
   headers <- engine_headers(spec)
   depths <- sort(unique(headers$depth))
   n_rows <- length(depths) + 1L
   grid <- .style_grid(n_rows, length(col_names), col_names)
   shown <- col_names[.visible_col_indices(spec, col_names)]
+  # The rules between columns run up through the header. They stop at a
+  # spanner, which has one rule on its left; the layers below win.
+  if (!is.null(col_rule)) {
+    for (r in seq_len(n_rows)) {
+      cols <- shown[-1L]
+      if (r < n_rows) {
+        band <- .band_labels_for_depth(headers, depths[[r]], shown)
+        run <- rle(paste(is.na(band), band))$lengths
+        cols <- shown[-seq_len(run[[1L]])]
+      }
+      grid <- .stamp_body_cols_force(
+        grid,
+        c(NA, match(cols, col_names)),
+        col_rule,
+        rows = r
+      )
+    }
+  }
   # Label columns whose alignment a filtered layer sets; those win over
   # `col_spec(align = )`, the header as a whole does not.
   aligned <- list(halign = character(), valign = character())

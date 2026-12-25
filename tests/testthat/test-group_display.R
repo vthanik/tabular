@@ -496,7 +496,7 @@ test_that("LaTeX emit indents data-row host-col cells under section mode", {
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_match(txt, "{\\leftskip=", fixed = TRUE)
+  expect_match(txt, "{\\advance\\leftskip by ", fixed = TRUE)
   expect_true(grepl("Atrial fib", txt, fixed = TRUE))
   expect_true(grepl("Nausea", txt, fixed = TRUE))
   # Engine-baked leading-space prefix must NOT survive into the cell

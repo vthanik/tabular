@@ -610,6 +610,19 @@ as_grid <- function(.spec) {
   # emit the centred banner row above the column-header rule.
   pages <- .stamp_subgroup_runtime(pages, runtime = runtime, call = call)
 
+  # Rules between columns run through the blank rows added above.
+  if (!is.null(.drawn(body_borders_mat$cols))) {
+    pages <- lapply(pages, function(page) {
+      page$cells_style <- .stamp_body_cols_force(
+        .as_style_grid(page$cells_style),
+        seq_len(ncol(page$cells_text)),
+        body_borders_mat$cols,
+        rows = which(page$is_blank_row)
+      )
+      page
+    })
+  }
+
   # Attach a per-rendered-row keep vector to every page WHILE
   # `pag$keep_with_next` is still group-local (each sub-spec resolves
   # independently). Native backends read `page$keep_with_next` to drive

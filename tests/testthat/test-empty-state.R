@@ -119,7 +119,7 @@ test_that("empty-state renders the message as a centred body row, not native-cen
   tex <- emit_read(spec, ".tex", "latex")
   expect_match(tex, "\\begin{longtblr}", fixed = TRUE)
   expect_no_match(tex, "\\begin{tblr}", fixed = TRUE)
-  expect_match(tex, "\\SetCell[c=3]{c} No data.", fixed = TRUE)
+  expect_match(tex, "\\\\SetCell\\[c=3\\]\\{c,wd=[0-9.]+in\\} No data\\.")
   expect_no_match(tex, "\\vfill", fixed = TRUE)
 
   # HTML: a full-span colspan message row, centred in flow under the column

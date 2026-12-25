@@ -2622,3 +2622,47 @@ test_that("a group heading stays on the page of its first row in Word", {
   expect_length(heading, 2L)
   expect_match(heading, "<w:keepNext/>", fixed = TRUE)
 })
+
+test_that("every Word cell lists its properties in schema order", {
+  spec <- tabular(
+    data.frame(g = "A", s = "n", a = "1", b = "2"),
+    titles = "T"
+  ) |>
+    headers(Active = c("a", "b")) |>
+    group_rows(by = "g") |>
+    preset(rules = "grid") |>
+    style(background = "#eeeeee", valign = "middle", .at = cells_body()) |>
+    style(background = "#eeeeee", .at = cells_headers()) |>
+    style(background = "#eeeeee", .at = cells_group_headers()) |>
+    footnote("Note")
+  f <- withr::local_tempfile(fileext = ".docx")
+  emit(spec, f)
+  xml <- paste(
+    readLines(unz(f, "word/document.xml"), warn = FALSE),
+    collapse = ""
+  )
+  cells <- regmatches(
+    xml,
+    gregexpr("<w:tcPr>.*?</w:tcPr>", xml, perl = TRUE)
+  )[[1L]]
+  # CT_TcPr is a sequence: strict readers reject any other order.
+  want <- c(
+    "tcW",
+    "gridSpan",
+    "vMerge",
+    "tcBorders",
+    "shd",
+    "tcMar",
+    "vAlign"
+  )
+  expect_gt(length(cells), 8L)
+  for (cell in cells) {
+    pos <- vapply(
+      want,
+      \(x) regexpr(paste0("<w:", x, "[ >/]"), cell)[[1L]],
+      1L
+    )
+    pos <- pos[pos > 0L]
+    expect_false(is.unsorted(pos), label = cell)
+  }
+})

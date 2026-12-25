@@ -846,7 +846,7 @@ test_that("LaTeX / RTF / DOCX widths agree byte-for-byte; HTML is responsive (no
   # Paper-backend parity (LaTeX float vs RTF/DOCX twips).
   tex_in <- as.numeric(regmatches(
     tex_txt,
-    gregexpr("(?<=wd=)[0-9.]+(?=in)", tex_txt, perl = TRUE)
+    gregexpr("(?<=wd=)[0-9.]+(?=in\\])", tex_txt, perl = TRUE)
   )[[1L]])
   rtf_cellx <- as.integer(regmatches(
     rtf_txt,
