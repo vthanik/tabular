@@ -21,13 +21,18 @@
 #'   range `a:d`, `c(a, b)`, `-a` for all but `a`, or a character vector.
 #'   A column of the data wins over a variable of the same name.
 #'
+#'   **Tip:** a selection you use often can sit in a variable:
+#'   `arms <- c("placebo", "Total")`, then `define_cols(arms, ...)`. In a
+#'   function of your own that takes bare names, pass them on with
+#'   `{{ columns }}`.
+#'
 #' @param ... *Leave this empty.* To choose several columns, wrap them in
 #'   `c()`: `define_cols(spec, c(placebo, drug_50), align = "center")`. If you
 #'   forget the `c()`, the extra column lands here and you get an error that
 #'   shows the fix.
 #'
 #' @param label *Text of the column header.* `<character>`. Use `\n` for a
-#'   line break, [`md()`] or [`html()`] for formatting. A column without a
+#'   line break, [`text_md()`] or [`text_html()`] for formatting. A column without a
 #'   label shows its name.
 #'
 #'   **Restriction:** one plain label for several columns is an error; use
@@ -133,6 +138,9 @@ define_cols <- function(
   .cols_check_dots(rlang::enquos(...), data_names, call = call)
   chosen <- .select_cols(rlang::enquo(.cols), data_names, ".cols", call)
 
+  if (is.character(label)) {
+    label <- .own_marker(label)
+  }
   if (!is.null(label) && is.null(names(label))) {
     if (is.null(chosen)) {
       cli::cli_abort(

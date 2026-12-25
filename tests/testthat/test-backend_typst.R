@@ -359,7 +359,9 @@ test_that(".render_typst_empty handles a zero-page grid", {
 # ---------------------------------------------------------------------
 
 test_that("inline AST maps every run type to typst markup", {
-  ast <- tabular:::.parse_inline(md("**b** *i* `c` [l](https://x.io) plain"))
+  ast <- tabular:::.parse_inline(text_md(
+    "**b** *i* `c` [l](https://x.io) plain"
+  ))
   out <- tabular:::.render_typst_inline(ast)
   expect_match(out, "#text(weight: \"bold\")[b]", fixed = TRUE)
   expect_match(out, "#text(style: \"italic\")[i]", fixed = TRUE)

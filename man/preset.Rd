@@ -262,7 +262,7 @@ message shown when a spec resolves to zero data rows.
 built-in default: a per-table \code{tabular(empty_text = ...)} wins,
 else this preset knob (set once via \code{\link[=set_preset]{set_preset()}} for a whole
 house style), else the built-in \code{"No data available to report"}.
-\code{\link[=md]{md()}} / \code{\link[=html]{html()}} inline formatting is honoured, exactly like a
+\code{\link[=text_md]{text_md()}} / \code{\link[=text_html]{text_html()}} inline formatting is honoured, exactly like a
 title line.
 \item \strong{\code{whitespace}} — how significant ASCII spaces in labels and
 cells render. \verb{<character(1)>}. One of:

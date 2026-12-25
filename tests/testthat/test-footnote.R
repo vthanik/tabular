@@ -25,9 +25,9 @@ test_that("footnote() accumulates and carries the symbol", {
   expect_equal(spec@footnote_refs[[2L]]$symbol, "*")
 })
 
-test_that("footnote() accepts md() / html() text", {
+test_that("footnote() accepts text_md() / text_html() text", {
   spec <- mk_fn_spec() |>
-    footnote(md("*italic* note"), cols = term, part = "body")
+    footnote(text_md("*italic* note"), cols = term, part = "body")
   expect_s3_class(spec@footnote_refs[[1L]]$text, "from_markdown")
 })
 

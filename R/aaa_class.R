@@ -1072,7 +1072,7 @@ tabular_spec <- S7::new_class(
     # house phrasings ("No subjects met the criteria for this table."),
     # localized strings, or a protocol-qualified line — the default is
     # just a default, never hard-coded into a backend. Glue `{}` and
-    # `md()` / `html()` are honoured, exactly like a title line. Rendered as
+    # `text_md()` / `text_html()` are honoured, exactly like a title line. Rendered as
     # a single horizontally centred message row in the table body, where the
     # first data row would otherwise sit.
     #
@@ -1218,8 +1218,8 @@ figure_spec <- S7::new_class(
 # ---------------------------------------------------------------------
 #
 # Holds a list of typed text "runs" produced by `.parse_inline()` (in
-# R/inline_format.R) from plain strings, `md()`-wrapped Markdown, or
-# `html()`-wrapped HTML. Backends iterate `@runs` and emit
+# R/inline_format.R) from plain strings, `text_md()`-wrapped Markdown, or
+# `text_html()`-wrapped HTML. Backends iterate `@runs` and emit
 # destination-specific markup. Each run is a plain R named-list
 # record:
 #   list(type = "plain",    text = "Hello")

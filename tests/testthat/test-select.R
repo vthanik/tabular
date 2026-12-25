@@ -56,3 +56,19 @@ test_that("a wrong selection is an error that names the columns", {
   expect_error(pick(mean), class = "tabular_error_input")
   expect_error(pick(NULL %in% 1), class = "tabular_error_input")
 })
+
+test_that("a wrapper that forgets {{ }} is told to use it", {
+  spec <- tabular(data.frame(a = "1", b = "2"))
+  bare <- function(spec, columns) define_cols(spec, columns, align = "right")
+  held <- function(spec, columns) {
+    define_cols(spec, {{ columns }}, align = "right")
+  }
+  expect_error(
+    bare(spec, a:b),
+    "{{ columns }}",
+    fixed = TRUE,
+    class = "tabular_error_input"
+  )
+  expect_identical(held(spec, a:b)@cols$b@align, "right")
+  expect_identical(bare(spec, c("a", "b"))@cols$b@align, "right")
+})

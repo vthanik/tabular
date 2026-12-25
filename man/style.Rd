@@ -101,6 +101,23 @@ notes and page bands in the same way.
 by \code{style(rows = 2, bold = FALSE)} leaves row 2 in normal weight and
 keeps every other property of the first call.
 
+\strong{Conditions.} \code{rows} takes any R condition on the data. Join several
+with \code{&} (and) or \code{|} (or); a comma does not work.\tabular{ll}{
+   You want \tab Write \cr
+   one of several values \tab \code{stat_label \%in\% c("n", "Median")} \cr
+   none of them \tab \code{!(stat_label \%in\% c("n", "Median"))} \cr
+   text that starts with \tab \code{startsWith(term, "CARD")} \cr
+   text that contains \tab \code{grepl("pain", term, ignore.case = TRUE)} \cr
+   between two numbers \tab \code{n_total >= 10 & n_total <= 50} \cr
+   not missing \tab \code{!is.na(term)} \cr
+   values from a variable \tab \code{stat_label \%in\% keep} \cr
+   a column whose name is in a variable \tab \code{.data[[name]] == "n"} \cr
+}
+
+
+A column of the data wins over a variable of the same name, so give your
+variable another name, or write \code{.env$name} for it.
+
 \strong{Parts and what they accept.} Anything else is an error, so no style
 is lost without a word.\tabular{llll}{
    \code{part} \tab \code{rows} \tab \code{cols} \tab Properties besides text \cr

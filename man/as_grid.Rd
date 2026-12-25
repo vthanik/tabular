@@ -217,5 +217,5 @@ the same pipeline.
 \code{\link[=define_cols]{define_cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
-\strong{Inline formatting helpers:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.
+\strong{Inline formatting helpers:} \code{\link[=text_md]{text_md()}}, \code{\link[=text_html]{text_html()}}.
 }

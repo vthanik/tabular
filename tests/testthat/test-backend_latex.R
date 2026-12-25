@@ -372,9 +372,9 @@ test_that("bold / italic / code map to \\textbf / \\textit / \\texttt", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("**Bold title**"),
-      md("*italic title*"),
-      md("`code title`")
+      text_md("**Bold title**"),
+      text_md("*italic title*"),
+      text_md("`code title`")
     )
   )
   txt <- render_tex(spec)
@@ -387,9 +387,9 @@ test_that("sup / sub / link map to \\textsuperscript / \\textsubscript / \\href"
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c(
-      md("^a^ Marker"),
-      md("~sub~ Marker"),
-      md("[link](https://example.com)")
+      text_md("^a^ Marker"),
+      text_md("~sub~ Marker"),
+      text_md("[link](https://example.com)")
     )
   )
   txt <- render_tex(spec)
@@ -763,7 +763,7 @@ test_that(".render_latex_run falls through to (escaped) text for unknown types",
 })
 
 test_that(".render_latex_run renders a span with its styles", {
-  ast <- .parse_inline(html("<span style='color:red'>red</span>"))
+  ast <- .parse_inline(text_html("<span style='color:red'>red</span>"))
   expect_identical(
     tabular:::.render_latex_inline(ast),
     "\\textcolor[HTML]{FF0000}{red}"

@@ -96,8 +96,8 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 
 ### Inline text and footnotes
 
-- `md`: Interpret label text as Markdown
-- `html`: Interpret label text as HTML
+- `text_md`: Interpret label text as Markdown
+- `text_html`: Interpret label text as HTML
 - `footnote`: Add a note and mark what it is about: `cols` alone marks the column header, `rows` the first visible column, both mark cells, `part` marks a spanner, group heading, subgroup banner or title; text alone is a plain line
 
 ### Rendering and export

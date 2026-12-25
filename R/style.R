@@ -18,6 +18,23 @@
 #' by `style(rows = 2, bold = FALSE)` leaves row 2 in normal weight and
 #' keeps every other property of the first call.
 #'
+#' **Conditions.** `rows` takes any R condition on the data. Join several
+#' with `&` (and) or `|` (or); a comma does not work.
+#'
+#' | You want | Write |
+#' |---|---|
+#' | one of several values | `stat_label %in% c("n", "Median")` |
+#' | none of them | `!(stat_label %in% c("n", "Median"))` |
+#' | text that starts with | `startsWith(term, "CARD")` |
+#' | text that contains | `grepl("pain", term, ignore.case = TRUE)` |
+#' | between two numbers | `n_total >= 10 & n_total <= 50` |
+#' | not missing | `!is.na(term)` |
+#' | values from a variable | `stat_label %in% keep` |
+#' | a column whose name is in a variable | `.data[[name]] == "n"` |
+#'
+#' A column of the data wins over a variable of the same name, so give your
+#' variable another name, or write `.env$name` for it.
+#'
 #' **Parts and what they accept.** Anything else is an error, so no style
 #' is lost without a word.
 #'

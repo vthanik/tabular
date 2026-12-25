@@ -403,7 +403,7 @@
 #' [`define_cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
-#' **Inline formatting helpers:** [`md()`], [`html()`] (titles,
+#' **Inline formatting helpers:** [`text_md()`], [`text_html()`] (titles,
 #' footnotes, labels, cell text).
 #'
 #' @export
@@ -908,7 +908,7 @@ emit <- function(
     )
   }
 
-  # Strip the inline HTML / NBSP / entity glyphs that md() / html()
+  # Strip the inline HTML / NBSP / entity glyphs that text_md() / text_html()
   # / engine_decimal would have introduced downstream \u2014 even though
   # the snapshot is pre-decimal, the formatted cells can still
   # carry user-supplied markup via inline_format.

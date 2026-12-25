@@ -242,7 +242,7 @@
 #' [`define_cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
-#' **Inline formatting helpers:** [`md()`], [`html()`].
+#' **Inline formatting helpers:** [`text_md()`], [`text_html()`].
 #'
 #' @export
 as_grid <- function(.spec) {

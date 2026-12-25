@@ -153,16 +153,20 @@ test_that("engine_format() handles zero-row data", {
 test_that("engine_format() parses every title line through .parse_inline", {
   spec <- tabular(
     data.frame(x = 1),
-    titles = c("Table 1", md("**Bold title**"), html("<i>Italic</i>"))
+    titles = c(
+      "Table 1",
+      text_md("**Bold title**"),
+      text_html("<i>Italic</i>")
+    )
   )
   out <- tabular:::engine_format(spec)
   expect_length(out$titles_ast, 3L)
   for (ast in out$titles_ast) {
     expect_true(is_inline_ast(ast))
   }
-  # Second title was wrapped in md("**...**") -> bold run.
+  # Second title was wrapped in text_md("**...**") -> bold run.
   expect_equal(out$titles_ast[[2L]]@runs[[1L]]$type, "bold")
-  # Third was wrapped in html("<i>...</i>") -> italic run.
+  # Third was wrapped in text_html("<i>...</i>") -> italic run.
   expect_equal(out$titles_ast[[3L]]@runs[[1L]]$type, "italic")
 })
 
@@ -171,7 +175,7 @@ test_that("engine_format() parses every footnote line through .parse_inline", {
     data.frame(x = 1),
     footnotes = c(
       "Plain footnote.",
-      md("^a^ Footnote with superscript marker.")
+      text_md("^a^ Footnote with superscript marker.")
     )
   )
   out <- tabular:::engine_format(spec)
@@ -200,12 +204,15 @@ test_that("engine_format() builds a col_labels_ast keyed by column name", {
   d <- data.frame(placebo = 1, drug_100 = 2)
   spec <- tabular(d) |>
     define_cols(
-      label = list(placebo = "Placebo\nN=86", drug_100 = md("**Drug 100**"))
+      label = list(
+        placebo = "Placebo\nN=86",
+        drug_100 = text_md("**Drug 100**")
+      )
     )
   out <- tabular:::engine_format(spec)
   expect_equal(names(out$col_labels_ast), c("placebo", "drug_100"))
   expect_true(is_inline_ast(out$col_labels_ast$placebo))
-  # drug_100 label was md()-wrapped; AST starts with a bold run.
+  # drug_100 label was text_md()-wrapped; AST starts with a bold run.
   expect_equal(out$col_labels_ast$drug_100@runs[[1L]]$type, "bold")
 })
 
@@ -238,7 +245,7 @@ test_that("engine_format() stamps the data column name on each col_spec", {
 test_that("engine_format() handles the bundled cdisc_saf_demo without erroring", {
   spec <- tabular(
     cdisc_saf_demo,
-    titles = c("Table 14.1", md("**Demographics**")),
+    titles = c("Table 14.1", text_md("**Demographics**")),
     footnotes = c("Note: percentages by arm.")
   ) |>
     define_cols(

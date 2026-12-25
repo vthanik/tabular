@@ -22,7 +22,7 @@ count <- function(x, rx, ...) {
 
 test_that("1: markdown in a body cell renders, never as raw tags", {
   d <- core_df()
-  d$a <- list(md("**bold**"), "x", "y")
+  d$a <- list(text_md("**bold**"), "x", "y")
   s <- tabular(d)
   for (ext in c("rtf", "tex", "typ", "html", "md")) {
     out <- render(s, ext)
@@ -37,7 +37,9 @@ test_that("1: markdown in a body cell renders, never as raw tags", {
 test_that("2: inline colour and underline reach every writer", {
   s <- tabular(
     core_df(),
-    titles = html("<span style=\"color:#FF0000\">Red</span> <u>Under</u>")
+    titles = text_html(
+      "<span style=\"color:#FF0000\">Red</span> <u>Under</u>"
+    )
   )
   expect_match(render(s, "rtf"), "\\red255\\green0\\blue0", fixed = TRUE)
   expect_match(render(s, "rtf"), "\\\\ul[ \\\\]")
@@ -86,9 +88,13 @@ test_that("6: style layers do not multiply the resolve time", {
 
 test_that("7: html cells are measured by their text", {
   d <- core_df()
-  d$a <- list(html("<b>x</b>"), "y", "z")
+  d$a <- list(text_html("<b>x</b>"), "y", "z")
   long <- d
-  long$a <- list(html("<span style=\"font-weight:bold\">x</span>"), "y", "z")
+  long$a <- list(
+    text_html("<span style=\"font-weight:bold\">x</span>"),
+    "y",
+    "z"
+  )
   w <- function(d) as_grid(tabular(d))@metadata$cols$a@width
   expect_equal(w(long), w(d))
 })
@@ -129,7 +135,7 @@ test_that("11: text never runs code and unsafe links are dropped", {
     silent = TRUE
   )
   expect_false(ran)
-  s <- tabular(core_df(), titles = md("[x](javascript:alert(1))"))
+  s <- tabular(core_df(), titles = text_md("[x](javascript:alert(1))"))
   for (ext in c("rtf", "tex", "typ", "html")) {
     out <- tryCatch(render(s, ext), tabular_error_input = function(e) "")
     expect_no_match(out, "javascript:", fixed = TRUE)

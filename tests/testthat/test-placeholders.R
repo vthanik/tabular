@@ -35,15 +35,15 @@ test_that("values print in full and as their labels", {
   expect_error(fill(list(1)), class = "tabular_error_input")
 })
 
-test_that("a value cannot add markup to md() or html() text", {
+test_that("a value cannot add markup to text_md() or text_html() text", {
   text <- function(x, v) {
     tabular:::.ast_flatten_text(
       tabular:::.parse_inline(tabular:::.fill_text(x, list(v = v)))
     )
   }
   for (v in c("<b>x</b>", "a*b*c", "< 65", "x^2^ & [y](z)", "&lt;", "`{{")) {
-    expect_identical(text(html("<i>Age</i> {v}"), v), paste("Age", v))
-    expect_identical(text(md("*Age* {v}"), v), paste("Age", v))
+    expect_identical(text(text_html("<i>Age</i> {v}"), v), paste("Age", v))
+    expect_identical(text(text_md("*Age* {v}"), v), paste("Age", v))
   }
 })
 
@@ -69,8 +69,8 @@ test_that("every verb rejects a name, code or a single brace in its text", {
   for (verb in verbs) {
     for (x in c("N={n['placebo']}", "{n}", "{ran <<- TRUE}", "{}")) {
       expect_error(verb(x), class = "tabular_error_input")
-      expect_error(verb(md(x)), class = "tabular_error_input")
-      expect_error(verb(html(x)), class = "tabular_error_input")
+      expect_error(verb(text_md(x)), class = "tabular_error_input")
+      expect_error(verb(text_html(x)), class = "tabular_error_input")
     }
     expect_no_error(verb("a {{b}}"))
   }
@@ -93,4 +93,38 @@ test_that("the messages say what to do instead", {
       meta = data.frame(arm = c("A", "B"), n = 1)
     )
   )
+})
+
+test_that("one text marked by another package's md() or html() keeps its mark", {
+  # The classes that other table packages give marked text.
+  md <- structure("**A** b", class = "from_markdown")
+  html <- structure("<b>A</b> b", html = TRUE, class = c("html", "character"))
+  shown <- function(spec) {
+    paste(
+      readLines(emit(spec, withr::local_tempfile(fileext = ".md"))),
+      collapse = "\n"
+    )
+  }
+  df <- data.frame(x = "1", y = "2")
+  for (text in list(md, html)) {
+    specs <- list(
+      title = tabular(df, titles = text),
+      footnote = tabular(df, footnotes = text),
+      note = footnote(tabular(df), text),
+      label = define_cols(tabular(df), x, label = text),
+      named = define_cols(
+        tabular(df),
+        label = structure(text, names = "x")
+      ),
+      subgroup = subgroup(tabular(df), "x", label = text)
+    )
+    for (where in names(specs)) {
+      expect_match(
+        shown(specs[[where]]),
+        "**A** b",
+        fixed = TRUE,
+        info = where
+      )
+    }
+  }
 })

@@ -64,7 +64,7 @@ inherits the house-style wording from
 \code{preset(empty_text = ...)} when set, falling back to the built-in
 \code{"No data available to report"}. Pass any sponsor or study wording (a
 localized string, "No subjects met the criteria for this table.", a
-protocol-qualified line) to override per table; \code{md()} / \code{html()}
+protocol-qualified line) to override per table; \code{text_md()} / \code{text_html()}
 are honoured, exactly like a title line.
 
 The message renders as a single horizontally centred row in the table
@@ -241,7 +241,7 @@ tabular(
 # chrome and the column headers, with a centred placeholder where the
 # body would go. `empty_text` overrides the default "No data available
 # to report"; it accepts the same `{name}` placeholders and
-# `md()` / `html()` inline formatting as a title. Here a zero-row
+# `text_md()` / `text_html()` inline formatting as a title. Here a zero-row
 # demographics frame stands in for a subgroup that enrolled no subjects.
 tabular(
   cdisc_saf_demo[0, ],

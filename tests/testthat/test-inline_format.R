@@ -1,32 +1,32 @@
-# md() / html() inline-format wrappers and the .parse_inline()
+# text_md() / text_html() inline-format wrappers and the .parse_inline()
 # dispatcher. Tests cover the S3-class round-trip, the input
 # validators, the Markdown parser (commonmark + ^sup^ / ~sub~
 # pre-processing), the HTML parser (xml2 + tag whitelist), the
 # inline CSS parser, and the plain-string \n splitter.
 
 # ---------------------------------------------------------------------
-# md() / html() wrappers
+# text_md() / text_html() wrappers
 # ---------------------------------------------------------------------
 
-test_that("md() wraps a string with from_markdown class", {
-  x <- md("**bold**")
+test_that("text_md() wraps a string with from_markdown class", {
+  x <- text_md("**bold**")
   expect_s3_class(x, "from_markdown")
   expect_s3_class(x, "character")
   expect_identical(tabular:::.strip_inline_marker(unclass(x)), "**bold**")
 })
 
-test_that("html() wraps a string with from_html class", {
-  x <- html("<b>bold</b>")
+test_that("text_html() wraps a string with from_html class", {
+  x <- text_html("<b>bold</b>")
   expect_s3_class(x, "from_html")
   expect_s3_class(x, "character")
   expect_identical(tabular:::.strip_inline_marker(unclass(x)), "<b>bold</b>")
 })
 
-test_that("md() / html() markers survive c() concatenation", {
-  # Critical contract: c("plain", md("**bold**")) preserves the md
+test_that("text_md() / text_html() markers survive c() concatenation", {
+  # Critical contract: c("plain", text_md("**bold**")) preserves the md
   # flag via the internal marker prefix, even though c() strips the
   # S3 class.
-  v <- c("Table 14.3.1", md("**Drug A**"), html("<i>x</i>"))
+  v <- c("Table 14.3.1", text_md("**Drug A**"), text_html("<i>x</i>"))
   expect_identical(length(v), 3L)
   # Round-trip via .parse_inline detects each element correctly:
   asts <- lapply(v, .parse_inline)
@@ -35,24 +35,24 @@ test_that("md() / html() markers survive c() concatenation", {
   expect_identical(asts[[3L]]@runs[[1L]]$type, "italic")
 })
 
-test_that("md() / html() reject non-character input", {
-  expect_error(md(123), class = "tabular_error_input")
-  expect_error(html(TRUE), class = "tabular_error_input")
+test_that("text_md() / text_html() reject non-character input", {
+  expect_error(text_md(123), class = "tabular_error_input")
+  expect_error(text_html(TRUE), class = "tabular_error_input")
 })
 
-test_that("md() / html() reject length != 1", {
-  expect_error(md(c("a", "b")), class = "tabular_error_input")
-  expect_error(html(character()), class = "tabular_error_input")
+test_that("text_md() / text_html() reject length != 1", {
+  expect_error(text_md(c("a", "b")), class = "tabular_error_input")
+  expect_error(text_html(character()), class = "tabular_error_input")
 })
 
-test_that("md() / html() reject NA", {
-  expect_error(md(NA_character_), class = "tabular_error_input")
-  expect_error(html(NA_character_), class = "tabular_error_input")
+test_that("text_md() / text_html() reject NA", {
+  expect_error(text_md(NA_character_), class = "tabular_error_input")
+  expect_error(text_html(NA_character_), class = "tabular_error_input")
 })
 
-test_that("md() / html() accept empty string", {
-  expect_s3_class(md(""), "from_markdown")
-  expect_s3_class(html(""), "from_html")
+test_that("text_md() / text_html() accept empty string", {
+  expect_s3_class(text_md(""), "from_markdown")
+  expect_s3_class(text_html(""), "from_html")
 })
 
 # ---------------------------------------------------------------------
@@ -130,52 +130,52 @@ test_that("trailing \\n still emits the newline", {
 # Markdown parser
 # ---------------------------------------------------------------------
 
-test_that("md(**bold**) parses to a bold run", {
-  ast <- .parse_inline(md("**bold**"))
+test_that("text_md(**bold**) parses to a bold run", {
+  ast <- .parse_inline(text_md("**bold**"))
   expect_identical(length(ast@runs), 1L)
   expect_identical(ast@runs[[1L]]$type, "bold")
   expect_identical(ast@runs[[1L]]$children[[1L]]$type, "plain")
   expect_identical(ast@runs[[1L]]$children[[1L]]$text, "bold")
 })
 
-test_that("md(*italic*) parses to an italic run", {
-  ast <- .parse_inline(md("*italic*"))
+test_that("text_md(*italic*) parses to an italic run", {
+  ast <- .parse_inline(text_md("*italic*"))
   expect_identical(ast@runs[[1L]]$type, "italic")
 })
 
-test_that("md(`code`) parses to a code run", {
-  ast <- .parse_inline(md("`code`"))
+test_that("text_md(`code`) parses to a code run", {
+  ast <- .parse_inline(text_md("`code`"))
   expect_identical(ast@runs[[1L]]$type, "code")
 })
 
-test_that("md([link](url)) parses to a link run", {
-  ast <- .parse_inline(md("see [docs](https://example.com)"))
+test_that("text_md([link](url)) parses to a link run", {
+  ast <- .parse_inline(text_md("see [docs](https://example.com)"))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("link", types)
   link_run <- ast@runs[[which(types == "link")[1L]]]
   expect_identical(link_run$href, "https://example.com")
 })
 
-test_that("md() converts ^sup^ to superscript", {
-  ast <- .parse_inline(md("E=mc^2^"))
+test_that("text_md() converts ^sup^ to superscript", {
+  ast <- .parse_inline(text_md("E=mc^2^"))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("sup", types)
 })
 
-test_that("md() converts ~sub~ to subscript", {
-  ast <- .parse_inline(md("H~2~O"))
+test_that("text_md() converts ~sub~ to subscript", {
+  ast <- .parse_inline(text_md("H~2~O"))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("sub", types)
 })
 
-test_that("md() passes inline HTML through (subset)", {
-  ast <- .parse_inline(md('a <b>bold</b> b'))
+test_that("text_md() passes inline HTML through (subset)", {
+  ast <- .parse_inline(text_md('a <b>bold</b> b'))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("bold", types)
 })
 
-test_that("md() preserves a hard line break (linebreak)", {
-  ast <- .parse_inline(md("a  \nb"))
+test_that("text_md() preserves a hard line break (linebreak)", {
+  ast <- .parse_inline(text_md("a  \nb"))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("newline", types)
 })
@@ -184,47 +184,47 @@ test_that("md() preserves a hard line break (linebreak)", {
 # HTML parser
 # ---------------------------------------------------------------------
 
-test_that("html(<b>) parses to a bold run", {
-  ast <- .parse_inline(html("<b>bold</b>"))
+test_that("text_html(<b>) parses to a bold run", {
+  ast <- .parse_inline(text_html("<b>bold</b>"))
   expect_identical(ast@runs[[1L]]$type, "bold")
 })
 
-test_that("html(<strong>) parses to a bold run", {
-  ast <- .parse_inline(html("<strong>bold</strong>"))
+test_that("text_html(<strong>) parses to a bold run", {
+  ast <- .parse_inline(text_html("<strong>bold</strong>"))
   expect_identical(ast@runs[[1L]]$type, "bold")
 })
 
-test_that("html(<em>) parses to an italic run", {
-  ast <- .parse_inline(html("<em>x</em>"))
+test_that("text_html(<em>) parses to an italic run", {
+  ast <- .parse_inline(text_html("<em>x</em>"))
   expect_identical(ast@runs[[1L]]$type, "italic")
 })
 
-test_that("html(<sup>) and <sub> parse to sup / sub runs", {
-  ast_sup <- .parse_inline(html("<sup>1</sup>"))
-  ast_sub <- .parse_inline(html("<sub>2</sub>"))
+test_that("text_html(<sup>) and <sub> parse to sup / sub runs", {
+  ast_sup <- .parse_inline(text_html("<sup>1</sup>"))
+  ast_sub <- .parse_inline(text_html("<sub>2</sub>"))
   expect_identical(ast_sup@runs[[1L]]$type, "sup")
   expect_identical(ast_sub@runs[[1L]]$type, "sub")
 })
 
-test_that("html(<code>) parses to a code run", {
-  ast <- .parse_inline(html("<code>x</code>"))
+test_that("text_html(<code>) parses to a code run", {
+  ast <- .parse_inline(text_html("<code>x</code>"))
   expect_identical(ast@runs[[1L]]$type, "code")
 })
 
-test_that("html(<br>) parses to a newline run", {
-  ast <- .parse_inline(html("a<br>b"))
+test_that("text_html(<br>) parses to a newline run", {
+  ast <- .parse_inline(text_html("a<br>b"))
   types <- vapply(ast@runs, function(r) r$type, character(1L))
   expect_in("newline", types)
 })
 
-test_that("html(<a href=...>) parses to a link run with href", {
-  ast <- .parse_inline(html('<a href="https://example.com">x</a>'))
+test_that("text_html(<a href=...>) parses to a link run with href", {
+  ast <- .parse_inline(text_html('<a href="https://example.com">x</a>'))
   expect_identical(ast@runs[[1L]]$type, "link")
   expect_identical(ast@runs[[1L]]$href, "https://example.com")
 })
 
-test_that("html(<span style=...>) parses to a span run with CSS", {
-  ast <- .parse_inline(html(
+test_that("text_html(<span style=...>) parses to a span run with CSS", {
+  ast <- .parse_inline(text_html(
     '<span style="color: red; font-weight: bold">x</span>'
   ))
   expect_identical(ast@runs[[1L]]$type, "span")
@@ -232,8 +232,8 @@ test_that("html(<span style=...>) parses to a span run with CSS", {
   expect_identical(ast@runs[[1L]]$style[["font-weight"]], "bold")
 })
 
-test_that("html() unknown tags drop wrapper, keep text content", {
-  ast <- .parse_inline(html("<blink>x</blink>"))
+test_that("text_html() unknown tags drop wrapper, keep text content", {
+  ast <- .parse_inline(text_html("<blink>x</blink>"))
   expect_identical(ast@runs[[1L]]$type, "plain")
   expect_identical(ast@runs[[1L]]$text, "x")
 })
@@ -243,7 +243,7 @@ test_that("html() unknown tags drop wrapper, keep text content", {
 # ---------------------------------------------------------------------
 
 test_that("CSS parser handles multiple declarations", {
-  ast <- .parse_inline(html(
+  ast <- .parse_inline(text_html(
     '<span style="color: red; background: yellow">x</span>'
   ))
   style <- ast@runs[[1L]]$style
@@ -253,18 +253,18 @@ test_that("CSS parser handles multiple declarations", {
 })
 
 test_that("CSS parser handles empty style", {
-  ast <- .parse_inline(html('<span style="">x</span>'))
+  ast <- .parse_inline(text_html('<span style="">x</span>'))
   expect_identical(length(ast@runs[[1L]]$style), 0L)
 })
 
 test_that("CSS parser handles missing style attribute", {
-  ast <- .parse_inline(html("<span>x</span>"))
+  ast <- .parse_inline(text_html("<span>x</span>"))
   expect_identical(length(ast@runs[[1L]]$style), 0L)
 })
 
 test_that("CSS parser handles value with embedded colon (e.g. URL)", {
   expect_warning(
-    ast <- .parse_inline(html(
+    ast <- .parse_inline(text_html(
       '<span style="background: url(https://x.com/i.png)">x</span>'
     )),
     class = "tabular_warning_input"
@@ -319,29 +319,29 @@ test_that(".parse_inline snapshot suite (25 strings)", {
   cases <- list(
     plain = "Hello world",
     plain_newline = "first\nsecond",
-    md_bold = md("**bold**"),
-    md_italic = md("*italic*"),
-    md_code = md("`code`"),
-    md_link = md("[link](https://example.com)"),
-    md_sup = md("x^2^"),
-    md_sub = md("H~2~O"),
-    md_mixed = md("**a** *b* `c` ^d^ ~e~"),
-    md_link_title = md('[link](https://x.com "Title")'),
-    md_inline_html = md('a <b>b</b> c'),
-    md_hard_break = md("a  \nb"),
-    md_empty = md(""),
-    html_b = html("<b>bold</b>"),
-    html_strong = html("<strong>bold</strong>"),
-    html_em = html("<em>x</em>"),
-    html_i = html("<i>x</i>"),
-    html_sup = html("<sup>1</sup>"),
-    html_sub = html("<sub>2</sub>"),
-    html_code = html("<code>x</code>"),
-    html_a = html('<a href="https://x.com">x</a>'),
-    html_span = html('<span style="color: red">x</span>'),
-    html_br = html("a<br/>b"),
-    html_unknown = html("<blink>x</blink>"),
-    html_empty = html("")
+    md_bold = text_md("**bold**"),
+    md_italic = text_md("*italic*"),
+    md_code = text_md("`code`"),
+    md_link = text_md("[link](https://example.com)"),
+    md_sup = text_md("x^2^"),
+    md_sub = text_md("H~2~O"),
+    md_mixed = text_md("**a** *b* `c` ^d^ ~e~"),
+    md_link_title = text_md('[link](https://x.com "Title")'),
+    md_inline_html = text_md('a <b>b</b> c'),
+    md_hard_break = text_md("a  \nb"),
+    md_empty = text_md(""),
+    html_b = text_html("<b>bold</b>"),
+    html_strong = text_html("<strong>bold</strong>"),
+    html_em = text_html("<em>x</em>"),
+    html_i = text_html("<i>x</i>"),
+    html_sup = text_html("<sup>1</sup>"),
+    html_sub = text_html("<sub>2</sub>"),
+    html_code = text_html("<code>x</code>"),
+    html_a = text_html('<a href="https://x.com">x</a>'),
+    html_span = text_html('<span style="color: red">x</span>'),
+    html_br = text_html("a<br/>b"),
+    html_unknown = text_html("<blink>x</blink>"),
+    html_empty = text_html("")
   )
 
   # Reduce each AST to a compact, snapshot-friendly summary: types
@@ -397,7 +397,7 @@ test_that(".parse_inline defensive S3 fallback parses classed-but-unmarked input
 
 test_that(".walk_html_node ignores comment-type nodes", {
   # HTML comments parse to a comment node, type != "element"/"text".
-  ast <- .parse_inline(html("a<!-- comment -->b"))
+  ast <- .parse_inline(text_html("a<!-- comment -->b"))
   texts <- vapply(
     ast@runs,
     function(r) if (!is.null(r$text)) r$text else "",
@@ -410,7 +410,7 @@ test_that(".walk_html_node ignores comment-type nodes", {
 test_that(".parse_css_inline tolerates malformed declarations", {
   # Declaration without a colon should be dropped; declaration with
   # only a colon (no value) should yield an empty-string value.
-  ast <- .parse_inline(html(
+  ast <- .parse_inline(text_html(
     '<span style="bad-decl; color: red; :no-key">x</span>'
   ))
   style <- ast@runs[[1L]]$style
@@ -418,26 +418,26 @@ test_that(".parse_css_inline tolerates malformed declarations", {
 })
 
 test_that(".parse_css_inline returns empty for whitespace-only style", {
-  ast <- .parse_inline(html('<span style="   ">x</span>'))
+  ast <- .parse_inline(text_html('<span style="   ">x</span>'))
   expect_identical(length(ast@runs[[1L]]$style), 0L)
 })
 
 test_that(".parse_css_inline returns empty when all declarations malformed", {
   # No colons at all — every "declaration" is rejected by the
   # `length(parts) >= 2` filter; the result is empty.
-  ast <- .parse_inline(html('<span style="bad1; bad2; bad3">x</span>'))
+  ast <- .parse_inline(text_html('<span style="bad1; bad2; bad3">x</span>'))
   expect_identical(length(ast@runs[[1L]]$style), 0L)
 })
 
 test_that("inline-format snapshot errors", {
-  expect_snapshot(error = TRUE, md(NA_character_))
-  expect_snapshot(error = TRUE, html(c("a", "b")))
+  expect_snapshot(error = TRUE, text_md(NA_character_))
+  expect_snapshot(error = TRUE, text_html(c("a", "b")))
   expect_snapshot(error = TRUE, .parse_inline(c("a", "b")))
 })
 
 test_that("<mark> and a slant or weight set by <span> reach every format", {
   df <- data.frame(a = "x")
-  df$a <- list(html(paste0(
+  df$a <- list(text_html(paste0(
     "<mark>m</mark>",
     "<span style='font-style:italic;font-weight:bold'>on</span>",
     "<span style='font-style:normal'>off</span>"

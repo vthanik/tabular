@@ -21,7 +21,7 @@ render <- function(spec, ext) {
 }
 
 test_that(".ast_weave puts padding back and keeps it out of the formatting", {
-  ast <- parse(md("**12** (3.0)"))
+  ast <- parse(text_md("**12** (3.0)"))
   text <- paste0(nb, nb, "12 ", nb, "(3.0)", nb)
   out <- tabular:::.ast_weave(ast, text)
   expect_identical(flat(out), text)
@@ -32,13 +32,13 @@ test_that(".ast_weave puts padding back and keeps it out of the formatting", {
 
 test_that(".ast_weave turns a footnote marker into a superscript", {
   text <- paste0("12", tabular:::.fn_sentinel("a"))
-  out <- tabular:::.ast_weave(parse(md("**12**")), text)
+  out <- tabular:::.ast_weave(parse(text_md("**12**")), text)
   expect_identical(out@runs[[2L]]$type, "sup")
   expect_identical(flat(out), "12a")
 })
 
 test_that(".ast_weave follows spaces the aligner removed", {
-  ast <- parse(html(" <b>1</b>  (  2.0)"))
+  ast <- parse(text_html(" <b>1</b>  (  2.0)"))
   text <- paste0(nb, "1 (2.0)")
   out <- tabular:::.ast_weave(ast, text)
   expect_identical(flat(out), text)
@@ -46,14 +46,14 @@ test_that(".ast_weave follows spaces the aligner removed", {
 })
 
 test_that(".ast_weave leaves runs alone when the text is another text", {
-  ast <- parse(md("**12**"))
+  ast <- parse(text_md("**12**"))
   expect_identical(tabular:::.ast_weave(ast, "99"), ast)
   expect_identical(tabular:::.ast_weave(ast, "1x2"), ast)
   expect_identical(tabular:::.ast_weave(ast, "123"), ast)
 })
 
 test_that(".ast_weave accepts a space that became non-breaking", {
-  ast <- parse(md("a **b**"))
+  ast <- parse(text_md("a **b**"))
   text <- paste0("a", nb, "b")
   expect_identical(flat(tabular:::.ast_weave(ast, text)), text)
 })
@@ -72,7 +72,7 @@ test_that(".body_text strips the indent of data rows, not of group headers", {
 
 test_that("rich cells survive on every page of a long table", {
   d <- data.frame(stat = sprintf("row %d", 1:90), a = "1")
-  d$stat[[90L]] <- md("**last**")
+  d$stat[[90L]] <- text_md("**last**")
   s <- tabular(d) |> preset(paper_size = "letter")
   pages <- as_grid(s)@pages
   expect_gt(length(pages), 1L)
@@ -83,17 +83,17 @@ test_that("rich cells survive on every page of a long table", {
 })
 
 test_that(".ast_weave pads an empty rich cell", {
-  ast <- parse(html("<b></b>"))
+  ast <- parse(text_html("<b></b>"))
   expect_identical(flat(tabular:::.ast_weave(ast, nb)), nb)
 })
 
 test_that(".ast_trim cuts across runs from both ends", {
-  ast <- parse(md("ab**cd**ef"))
+  ast <- parse(text_md("ab**cd**ef"))
   expect_identical(flat(tabular:::.ast_trim(ast, 3L, 1L)), "de")
 })
 
 test_that("code text is measured, not dropped", {
-  expect_identical(flat(parse(md("a `bc` d"))), "a bc d")
+  expect_identical(flat(parse(text_md("a `bc` d"))), "a bc d")
 })
 
 test_that("inline CSS keeps the allowed properties and drops the rest", {
@@ -121,13 +121,13 @@ test_that("inline CSS keeps the allowed properties and drops the rest", {
 })
 
 test_that("two tildes strike and one tilde is a subscript", {
-  runs <- parse(md("~~old~~ H~2~O"))@runs
+  runs <- parse(text_md("~~old~~ H~2~O"))@runs
   expect_true(runs[[1L]]$node@strike)
   expect_true("sub" %in% vapply(runs, `[[`, character(1L), "type"))
 })
 
 test_that("a styled span reaches every writer with all its properties", {
-  s <- one_cell(html(paste0(
+  s <- one_cell(text_html(paste0(
     "x <span style='color:#112233;background-color:#445566;",
     "font-family:Arial;font-size:7pt'>y</span> <s>z</s> <u>u</u>"
   )))
@@ -180,7 +180,7 @@ test_that("a styled span reaches every writer with all its properties", {
 })
 
 test_that("Markdown keeps what it can and says what it cannot", {
-  s <- one_cell(html("<s>a</s> <span style='color:red'><b>b</b></span>"))
+  s <- one_cell(text_html("<s>a</s> <span style='color:red'><b>b</b></span>"))
   expect_warning(out <- render(s, "md"), "color|colour")
   expect_match(out, "~~a~~", fixed = TRUE)
   expect_match(out, "**b**", fixed = TRUE)
@@ -188,7 +188,7 @@ test_that("Markdown keeps what it can and says what it cannot", {
 
 test_that("a span can switch bold off inside bold text", {
   s <- one_cell(
-    html("<b>a <span style='font-weight:normal'>b</span></b>")
+    text_html("<b>a <span style='font-weight:normal'>b</span></b>")
   )
   expect_match(render(s, "rtf"), "\\b0 b", fixed = TRUE)
   expect_match(render(s, "html"), "font-weight: normal", fixed = TRUE)
@@ -219,7 +219,7 @@ test_that("strike and highlight are cell styles in every writer", {
 
 test_that("a rich cell keeps its indent and its footnote mark", {
   d <- data.frame(
-    stat = c("n", html("<b>Mean</b>")),
+    stat = c("n", text_html("<b>Mean</b>")),
     a = c("1", "2"),
     k = 0:1
   )
@@ -239,7 +239,7 @@ test_that("a rich cell keeps its indent and its footnote mark", {
 
 test_that("a rich group header prints its formatting", {
   d <- data.frame(stat = c("F", "M"), a = c("1", "2"))
-  d$g <- rep(as.character(md("Sex *(both)*")), 2L)
+  d$g <- rep(as.character(text_md("Sex *(both)*")), 2L)
   s <- tabular(d) |> row_groups(by = "g", display = "section")
   expect_match(render(s, "html"), "Sex <em>(both)</em>", fixed = TRUE)
   expect_match(render(s, "rtf"), "{\\i (both)}", fixed = TRUE)
@@ -252,12 +252,12 @@ test_that("a rich group header prints its formatting", {
 })
 
 test_that("links in cells work in Word and unsafe ones keep only text", {
-  s <- one_cell(md("[site](https://example.com/a_(b))"))
+  s <- one_cell(text_md("[site](https://example.com/a_(b))"))
   expect_match(render(s, "docx"), "<w:hyperlink r:id=", fixed = TRUE)
   expect_match(render(s, "md"), "a_%28b%29)", fixed = TRUE)
   for (bad in c("javascript:x()", "JavaScript:x()", "file:///etc/x")) {
     expect_warning(
-      ast <- parse(html(sprintf("<a href='%s'>t</a>", bad))),
+      ast <- parse(text_html(sprintf("<a href='%s'>t</a>", bad))),
       class = "tabular_warning_input"
     )
     expect_identical(ast@runs[[1L]]$type, "plain")
@@ -312,7 +312,10 @@ test_that("both PDF engines print the text that was typed", {
 })
 
 test_that("Typst keeps a semicolon that follows formatted text", {
-  spec <- tabular(data.frame(a = "1"), footnotes = md("kg/m^2^; n = count"))
+  spec <- tabular(
+    data.frame(a = "1"),
+    footnotes = text_md("kg/m^2^; n = count")
+  )
   # A bare `;` would end the `#super[2]` command and vanish.
   expect_match(render(spec, "typ"), "#super[2]\\;", fixed = TRUE)
 })
@@ -339,7 +342,11 @@ test_that("Typst breaks no word that fits its column", {
 
 test_that("Typst breaks no short word in titles, notes, banners and bands", {
   d <- data.frame(g = "ALT (U/L)", a = "1")
-  spec <- tabular(d, titles = "Follow-up", footnotes = md("**p-value**")) |>
+  spec <- tabular(
+    d,
+    titles = "Follow-up",
+    footnotes = text_md("**p-value**")
+  ) |>
     subgroup(by = "g") |>
     preset(pagefoot = list(left = "a/b", right = "{page}-A"))
   typ <- render(spec, "typ")
@@ -352,14 +359,14 @@ test_that("Typst breaks no short word in titles, notes, banners and bands", {
 
 test_that("padding before a line break stays in a styled cell", {
   nb <- "\u00a0"
-  ast <- tabular:::.parse_inline(html("<b>22.5</b><br>3.75"))
+  ast <- tabular:::.parse_inline(text_html("<b>22.5</b><br>3.75"))
   woven <- tabular:::.ast_weave(ast, paste0("22.5", nb, "\n", nb, "3.75"))
   expect_identical(
     paste(tabular:::.leaf_text(woven@runs), collapse = ""),
     paste0("22.5", nb, "\n", nb, "3.75")
   )
   # An empty first line has no text before its break to hold the padding.
-  ast <- tabular:::.parse_inline(html("<b>1</b><br><br>2"))
+  ast <- tabular:::.parse_inline(text_html("<b>1</b><br><br>2"))
   woven <- tabular:::.ast_weave(ast, paste0("1\n", nb, "\n2"))
   expect_identical(
     paste(tabular:::.leaf_text(woven@runs), collapse = ""),

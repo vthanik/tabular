@@ -141,6 +141,8 @@ so there is no `id` any more.
 
 | Instead of | Type |
 |---|---|
+| `cols()` | `define_cols()` |
+| `md()`, `html()` | `text_md()`, `text_html()` |
 | `group_rows()` | `row_groups()` |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |
 | `preset_minimal()` | `preset(rules = )` for the lines, `style(part = "header", bold = FALSE)` for the weight |

@@ -389,7 +389,7 @@ test_that(".ast_flatten_text drops markup, preserves text", {
   ast_plain <- tabular:::.parse_inline("plain text")
   expect_equal(tabular:::.ast_flatten_text(ast_plain), "plain text")
 
-  ast_md <- tabular:::.parse_inline(tabular::md("**bold** and *italic*"))
+  ast_md <- tabular:::.parse_inline(tabular::text_md("**bold** and *italic*"))
   # Should yield bare "bold and italic" with no asterisks.
   flat <- tabular:::.ast_flatten_text(ast_md)
   expect_false(grepl("\\*", flat))

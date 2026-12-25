@@ -96,7 +96,7 @@ test_that("`big_n` adds a line to the label, or to the column name", {
   s <- define_cols(
     define_cols(arms(), a, big_n = 5),
     a,
-    label = md("**Arm**")
+    label = text_md("**Arm**")
   )
   f <- withr::local_tempfile(fileext = ".html")
   emit(s, f)

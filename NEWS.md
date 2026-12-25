@@ -4,9 +4,11 @@
 
 * The article "Moving to the new functions" lists the old calls with their replacements.
 
-* Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `define_cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `md()` and `html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
+* Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `define_cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `text_md()` and `text_html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
 * The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_across()` returns for a hierarchical ARD. `define_cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
+
+* `text_md()` and `text_html()` are the new names of `md()` and `html()`, which other table packages also export: with one of those loaded last, a title printed its `**` marks. One title, note or label marked by such a package now prints correctly too, but inside `c()` use `text_md()`.
 
 * `check_setup()` replaces `check_fonts()`, `check_latex()` and `check_typst()`: one report on the PDF engines and fonts of this computer, or on the fonts of one table with `check_setup(spec)`.
 
@@ -66,7 +68,7 @@
 
 * `style()` backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole cell, blank rows included, not only the space behind the text.
 
-* `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
+* `text_md()` and `text_html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
 
 * `paginate(continuation =)` now marks every continued page in PDFs made with Typst, as LaTeX does.
 
@@ -124,9 +126,9 @@
 
 * `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
 
-* `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
+* `text_html()` and `text_md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
-* `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
+* `text_md()` and `text_html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
 

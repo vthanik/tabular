@@ -235,7 +235,7 @@
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
 #'
-#' **Inline label formatting:** [`md()`], [`html()`].
+#' **Inline label formatting:** [`text_md()`], [`text_html()`].
 #'
 #' @export
 headers <- function(.spec, ...) {

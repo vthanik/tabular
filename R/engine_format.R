@@ -12,7 +12,7 @@
 #                      function, or pass-through).
 #   cells_ast        : list-matrix of `inline_ast`, one per cell.
 #                      Every cell text is parsed via
-#                      `.parse_inline()` so cell-level md() / html()
+#                      `.parse_inline()` so cell-level text_md() / text_html()
 #                      content surfaces as structured runs.
 #   titles_ast       : list of `inline_ast`, one per title line.
 #                      Empty list when spec carries no titles.
@@ -47,7 +47,7 @@
 #   - Every formatted string is run through `.parse_inline()` to
 #     produce an `inline_ast`. Plain strings parse to a trivial
 #     single-run AST; cells / titles / footnotes / labels that were
-#     constructed via `md()` or `html()` parse to the typed run
+#     constructed via `text_md()` or `text_html()` parse to the typed run
 #     list. Backends consume the AST directly.
 
 # ---------------------------------------------------------------------

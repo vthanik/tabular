@@ -86,7 +86,7 @@
 #'   `preset(empty_text = ...)` when set, falling back to the built-in
 #'   `"No data available to report"`. Pass any sponsor or study wording (a
 #'   localized string, "No subjects met the criteria for this table.", a
-#'   protocol-qualified line) to override per table; `md()` / `html()`
+#'   protocol-qualified line) to override per table; `text_md()` / `text_html()`
 #'   are honoured, exactly like a title line.
 #'
 #'   The message renders as a single horizontally centred row in the table
@@ -239,7 +239,7 @@
 #' # chrome and the column headers, with a centred placeholder where the
 #' # body would go. `empty_text` overrides the default "No data available
 #' # to report"; it accepts the same `{name}` placeholders and
-#' # `md()` / `html()` inline formatting as a title. Here a zero-row
+#' # `text_md()` / `text_html()` inline formatting as a title. Here a zero-row
 #' # demographics frame stands in for a subgroup that enrolled no subjects.
 #' tabular(
 #'   cdisc_saf_demo[0, ],
@@ -362,7 +362,7 @@ tabular <- function(
 }
 
 .check_empty_text <- function(x, call) {
-  # md() / html() return classed character, so is.character() is the
+  # text_md() / text_html() return classed character, so is.character() is the
   # right gate (matches `.normalise_text_block`). Reject only a missing,
   # non-scalar, NA, or empty-string value.
   if (!is.character(x) || length(x) != 1L || anyNA(x) || !nzchar(x)) {

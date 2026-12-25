@@ -108,6 +108,10 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
   define_cols(placebo:Total, align = "decimal", big_n = n)
 ```
 
+To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
+`set_preset()` for every table. For no counts, leave `big_n` out;
+`define_cols(Total, big_n = FALSE)` takes one away again.
+
 > **Clinical convention:** BigN is the population denominator (from ADSL), **not**
 > the number of rows in the domain dataset — compute it from the population, not
 > from the summarised data.

@@ -243,16 +243,16 @@ test_that("no titles -> no .tabular-title; no footnotes -> no .tabular-footnote"
 })
 
 # ---------------------------------------------------------------------
-# Inline AST rendering (md() / html() input)
+# Inline AST rendering (text_md() / text_html() input)
 # ---------------------------------------------------------------------
 
 test_that("bold / italic / code marks map to <strong> / <em> / <code>", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("**Bold title**"),
-      md("*italic title*"),
-      md("`code title`")
+      text_md("**Bold title**"),
+      text_md("*italic title*"),
+      text_md("`code title`")
     )
   )
   out <- withr::local_tempfile(fileext = ".html")
@@ -267,9 +267,9 @@ test_that("superscript / subscript / link map to <sup> / <sub> / <a href>", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c(
-      md("^a^ Marker"),
-      md("~sub~ Marker"),
-      md("[link](https://example.com)")
+      text_md("^a^ Marker"),
+      text_md("~sub~ Marker"),
+      text_md("[link](https://example.com)")
     )
   )
   out <- withr::local_tempfile(fileext = ".html")
@@ -1142,7 +1142,7 @@ test_that("cell border styling surfaces as inline style attribute on <td>", {
 test_that("link without title emits the no-title <a href> branch", {
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = md("[link](https://example.com)")
+    footnotes = text_md("[link](https://example.com)")
   )
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1230,7 +1230,7 @@ test_that("zero-row spec renders chrome + headers + centred empty message row", 
 test_that("zero-row empty message honours empty_text", {
   spec <- tabular(
     data.frame(x = integer(0L), y = character(0L)),
-    empty_text = md("**None** to report")
+    empty_text = text_md("**None** to report")
   )
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -1268,7 +1268,7 @@ test_that(".render_html_run falls through to (escaped) text for unknown types", 
 })
 
 test_that(".render_html_run renders a span with its styles", {
-  ast <- .parse_inline(html("<span style='color:red'>red</span>"))
+  ast <- .parse_inline(text_html("<span style='color:red'>red</span>"))
   expect_identical(
     tabular:::.render_html_inline(ast),
     "<span style=\"color: #FF0000\">red</span>"
@@ -1310,7 +1310,9 @@ test_that(".html_doc_title falls back to 'tabular' when no titles", {
 })
 
 test_that(".html_doc_title strips tags and entities from the first title", {
-  meta <- list(titles_ast = list(.parse_inline(md("**Bold &amp; Big**"))))
+  meta <- list(
+    titles_ast = list(.parse_inline(text_md("**Bold &amp; Big**")))
+  )
   out <- tabular:::.html_doc_title(meta)
   expect_false(grepl("<", out, fixed = TRUE))
   expect_false(grepl("&", out, fixed = TRUE))
@@ -2699,8 +2701,8 @@ test_that("stripe + header background reach special rows in HTML (#thread-B)", {
 })
 
 test_that(".html_render_slot_ast_with_tokens renders rich markup + tokens (#thread-F)", {
-  # md() bold survives as <strong> (not flattened to literal **x**).
-  a1 <- .parse_inline(md("**bold**"))
+  # text_md() bold survives as <strong> (not flattened to literal **x**).
+  a1 <- .parse_inline(text_md("**bold**"))
   expect_match(
     tabular:::.html_render_slot_ast_with_tokens(a1, total_pages = 1L),
     "<strong>bold</strong>",
@@ -2708,7 +2710,7 @@ test_that(".html_render_slot_ast_with_tokens renders rich markup + tokens (#thre
   )
   # {page} / {npages} substitute AFTER rich rendering, so markup wrapping
   # the token survives.
-  a2 <- .parse_inline(md("Page **{page}** of {npages}"))
+  a2 <- .parse_inline(text_md("Page **{page}** of {npages}"))
   expect_match(
     tabular:::.html_render_slot_ast_with_tokens(a2, total_pages = 42L),
     "Page <strong>1</strong> of 42",
@@ -2724,12 +2726,12 @@ test_that(".html_render_slot_ast_with_tokens renders rich markup + tokens (#thre
   )
 })
 
-test_that("md()/html() markup survives in the HTML DOM page band (#thread-F)", {
+test_that("text_md()/text_html() markup survives in the HTML DOM page band (#thread-F)", {
   spec <- tabular(cdisc_saf_demo) |>
     preset(
       pagehead = list(
-        left = md("**Protocol** ABC"),
-        right = html("Page <b>{page}</b>")
+        left = text_md("**Protocol** ABC"),
+        right = text_html("Page <b>{page}</b>")
       )
     )
   out <- withr::local_tempfile(fileext = ".html")

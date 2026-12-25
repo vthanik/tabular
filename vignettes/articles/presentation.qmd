@@ -117,8 +117,8 @@ midrule, bottomrule) are preset territory — see the `rules` knob on
 ## Inline markup
 
 Plain strings render as plain text — a stray `**` never silently bolds the
-surrounding span. Wrap a string in `md()` (CommonMark plus `^sup^` /
-`~sub~`) or `html()` (a constrained inline tag set) to opt in, the same
+surrounding span. Wrap a string in `text_md()` (CommonMark plus `^sup^` /
+`~sub~`) or `text_html()` (a constrained inline tag set) to opt in, the same
 convention gt uses. Every string slot accepts them: titles, footnotes,
 `define_cols()` labels, and `style()` pretext / posttext:
 
@@ -128,11 +128,11 @@ tabular(
   titles = c(
     "Table 14-2.01",
     "Demographic and Baseline Characteristics",
-    md("*ITT Population*")
+    text_md("*ITT Population*")
   ),
   footnotes = c(
-    md("BMI = body mass index (kg/m^2^)."),
-    html("Source: <i>ADSL</i>, data cut 15JAN2026.")
+    text_md("BMI = body mass index (kg/m^2^)."),
+    text_html("Source: <i>ADSL</i>, data cut 15JAN2026.")
   )
 ) |>
   define_cols(label = c(variable = "", stat_label = "")) |>
@@ -141,8 +141,8 @@ tabular(
 ```
 
 The marked string survives `c()` concatenation, so plain and marked lines mix
-freely in one titles or footnotes vector. Raw HTML inside `md()` passes
-through the same tag whitelist as `html()`; tags outside it drop their
+freely in one titles or footnotes vector. Raw HTML inside `text_md()` passes
+through the same tag whitelist as `text_html()`; tags outside it drop their
 wrapper and keep the text.
 
 ## Presets: cosmetics and fit

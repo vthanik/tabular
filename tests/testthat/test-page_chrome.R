@@ -177,7 +177,7 @@ test_that("page band tokens are filled in, page numbers left to the writers", {
     "Run a*b*.R at /p/{program}/a.R on 24MAY2026"
   )
   expect_identical(text("Page {page} of {npages}"), "Page {page} of {npages}")
-  expect_identical(text(md("**By** {program}")), "By a*b*.R")
+  expect_identical(text(text_md("**By** {program}")), "By a*b*.R")
   expect_identical(text("{{x}}"), "{x}")
 })
 

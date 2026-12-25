@@ -28,7 +28,7 @@ and a PNG path can share one multi-page figure.}
 
 \item{titles}{\emph{Title lines above the figure.} \verb{<character> | NULL}.
 One element per line, up to four; same \code{{name}} placeholders and
-\code{\link[=md]{md()}} / \code{\link[=html]{html()}} inline formatting as \code{\link[=tabular]{tabular()}}. \code{NULL}
+\code{\link[=text_md]{text_md()}} / \code{\link[=text_html]{text_html()}} inline formatting as \code{\link[=tabular]{tabular()}}. \code{NULL}
 draws no titles.}
 
 \item{footnotes}{\emph{Footnote lines below the figure.} \verb{<character> | NULL}. One element per line; same placeholders and inline

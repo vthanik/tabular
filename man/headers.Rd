@@ -240,5 +240,5 @@ this verb builds.
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.
 
-\strong{Inline label formatting:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.
+\strong{Inline label formatting:} \code{\link[=text_md]{text_md()}}, \code{\link[=text_html]{text_html()}}.
 }

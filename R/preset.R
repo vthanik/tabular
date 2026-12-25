@@ -370,7 +370,7 @@
 #'       built-in default: a per-table `tabular(empty_text = ...)` wins,
 #'       else this preset knob (set once via [`set_preset()`] for a whole
 #'       house style), else the built-in `"No data available to report"`.
-#'       [`md()`] / [`html()`] inline formatting is honoured, exactly like a
+#'       [`text_md()`] / [`text_html()`] inline formatting is honoured, exactly like a
 #'       title line.
 #'
 #'   *   **`whitespace`** — how significant ASCII spaces in labels and

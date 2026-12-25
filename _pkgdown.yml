@@ -101,8 +101,8 @@ reference:
 - title: Inline markup
   desc: Mark label and cell text as Markdown or HTML.
   contents:
-  - md
-  - html
+  - text_md
+  - text_html
 
 - title: Footnotes
   desc: Add a note and mark the cells, headers, headings or title it is

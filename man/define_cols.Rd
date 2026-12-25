@@ -23,7 +23,12 @@ define_cols(
 
 \item{.cols}{\emph{Which columns.} \verb{<columns>}: default all. Bare names, a
 range \code{a:d}, \code{c(a, b)}, \code{-a} for all but \code{a}, or a character vector.
-A column of the data wins over a variable of the same name.}
+A column of the data wins over a variable of the same name.
+
+\strong{Tip:} a selection you use often can sit in a variable:
+\code{arms <- c("placebo", "Total")}, then \code{define_cols(arms, ...)}. In a
+function of your own that takes bare names, pass them on with
+\code{{{ columns }}}.}
 
 \item{...}{\emph{Leave this empty.} To choose several columns, wrap them in
 \code{c()}: \code{define_cols(spec, c(placebo, drug_50), align = "center")}. If you
@@ -31,7 +36,7 @@ forget the \code{c()}, the extra column lands here and you get an error that
 shows the fix.}
 
 \item{label}{\emph{Text of the column header.} \verb{<character>}. Use \verb{\\n} for a
-line break, \code{\link[=md]{md()}} or \code{\link[=html]{html()}} for formatting. A column without a
+line break, \code{\link[=text_md]{text_md()}} or \code{\link[=text_html]{text_html()}} for formatting. A column without a
 label shows its name.
 
 \strong{Restriction:} one plain label for several columns is an error; use

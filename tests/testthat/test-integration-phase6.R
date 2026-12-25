@@ -134,7 +134,7 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
   spec <- tabular(
     cdisc_saf_demo,
     titles = c("Table 14.1.1", "Demographics"),
-    footnotes = md("Source: **ADSL**.")
+    footnotes = text_md("Source: **ADSL**.")
   ) |>
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
@@ -145,7 +145,10 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
       colors = list(header = c(text = "#212529", background = "#dddddd")),
       padding = list(header = c(top = 4, bottom = 4)),
-      pagehead = list(left = md("**Protocol** ABC"), right = "Page {page}"),
+      pagehead = list(
+        left = text_md("**Protocol** ABC"),
+        right = "Page {page}"
+      ),
       pagefoot = list(left = "Program: t_dm.R")
     ) |>
     style(cols = left, part = "pagehead", bold = TRUE) |>

@@ -1170,9 +1170,9 @@ test_that("bold / italic / code marks render as <w:b/> / <w:i/> / <w:rFonts mono
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("**Bold title**"),
-      md("*italic title*"),
-      md("`code title`")
+      text_md("**Bold title**"),
+      text_md("*italic title*"),
+      text_md("`code title`")
     )
   )
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1195,7 +1195,7 @@ test_that("superscript / subscript render as <w:vertAlign>", {
   # there identically.
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = c(md("Marker^a^"), md("Marker~b~"))
+    footnotes = c(text_md("Marker^a^"), text_md("Marker~b~"))
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1230,8 +1230,10 @@ test_that("link runs wrap in <w:hyperlink> with numeric rIds matching rels", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("[example](https://example.com)"),
-      md("[duplicate](https://example.com) and [other](https://example.org)")
+      text_md("[example](https://example.com)"),
+      text_md(
+        "[duplicate](https://example.com) and [other](https://example.org)"
+      )
     )
   )
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1258,7 +1260,7 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
   # Footnote rides footer1.xml; nested inline AST merges there.
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = md("*Italic with **bold** inside*")
+    footnotes = text_md("*Italic with **bold** inside*")
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1325,7 +1327,12 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
 
 .linked_table <- function(name) {
   link <- function(where) {
-    md(sprintf("[%s](https://%s.example/%s?a=1&b=2)", where, name, where))
+    text_md(sprintf(
+      "[%s](https://%s.example/%s?a=1&b=2)",
+      where,
+      name,
+      where
+    ))
   }
   tabular(
     cdisc_eff_resp,
@@ -1343,8 +1350,8 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
 .linked_figure <- function() {
   figure(
     \() plot(1),
-    titles = md("[t](https://fig.example/title)"),
-    footnotes = md("[n](https://fig.example/note)")
+    titles = text_md("[t](https://fig.example/title)"),
+    footnotes = text_md("[n](https://fig.example/note)")
   )
 }
 
@@ -1402,7 +1409,7 @@ test_that("a DOCX list defines the links of every item in the right part", {
 test_that("a DOCX subgroup line keeps its link", {
   parts <- .docx_xml_parts(
     tabular(data.frame(g = c("a", "b"), x = 1:2)) |>
-      subgroup("g", label = md("[{g}](https://sub.example)"))
+      subgroup("g", label = text_md("[{g}](https://sub.example)"))
   )
   expect_in("https://sub.example", .docx_targets(parts, "word/document.xml"))
 })
@@ -1563,7 +1570,7 @@ test_that("emit(.docx) is byte-deterministic across repeated calls", {
   spec <- tabular(
     cdisc_saf_demo,
     titles = c("Table 14.1.1", "Demographics"),
-    footnotes = md("Source: [ADSL](https://example.com)")
+    footnotes = text_md("Source: [ADSL](https://example.com)")
   ) |>
     preset(
       pagehead = list(
@@ -2051,7 +2058,7 @@ test_that("subgroup banner weight follows subgroup banner (#edge12)", {
 
 # ---------------------------------------------------------------------
 # Thread I — canonical <w:rPr> child order under nested inline markup.
-# Nested md()/html() markup accumulates run-property fragments in markup
+# Nested text_md()/text_html() markup accumulates run-property fragments in markup
 # NESTING order (.docx_run_wrap appends each wrap token), which is
 # arbitrary vs the OOXML CT_RPr schema sequence. The out-of-order form is
 # well-formed XML but schema-invalid, so Word rejects it as "unreadable
@@ -2097,7 +2104,7 @@ test_that(".docx_sort_rpr orders rPr children canonically (stable, lossless)", {
 test_that("DOCX nested inline markup emits canonical <w:rPr> order (#thread-I)", {
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = md("*Italic **bold** superscript^a^ end*")
+    footnotes = text_md("*Italic **bold** superscript^a^ end*")
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -2123,10 +2130,12 @@ test_that("DOCX emits well-formed XML for every part with markup-heavy input", {
   # future edits to the DOCX backend.
   spec <- tabular(
     data.frame(x = c(1L, 2L), y = c("a", "b")),
-    titles = c("Title", md("With **bold** and *italic*")),
-    footnotes = md("Footnote **bold^sup^** and ~sub~")
+    titles = c("Title", text_md("With **bold** and *italic*")),
+    footnotes = text_md("Footnote **bold^sup^** and ~sub~")
   ) |>
-    define_cols(label = list(x = md("`code` **bold**"), y = md("*italic*")))
+    define_cols(
+      label = list(x = text_md("`code` **bold**"), y = text_md("*italic*"))
+    )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)

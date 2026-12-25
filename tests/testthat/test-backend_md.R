@@ -97,16 +97,16 @@ test_that("no titles -> no top heading; no footnotes -> no trailing block", {
 })
 
 # ---------------------------------------------------------------------
-# Inline AST rendering (md() / html() input)
+# Inline AST rendering (text_md() / text_html() input)
 # ---------------------------------------------------------------------
 
 test_that("bold / italic / code marks survive into the .md output", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("**Bold title**"),
-      md("*italic title*"),
-      md("`code title`")
+      text_md("**Bold title**"),
+      text_md("*italic title*"),
+      text_md("`code title`")
     )
   )
   out <- withr::local_tempfile(fileext = ".md")
@@ -121,9 +121,9 @@ test_that("superscript / subscript / link survive in the .md output", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c(
-      md("^a^ Marker"),
-      md("~sub~ Marker"),
-      md("[link](https://example.com)")
+      text_md("^a^ Marker"),
+      text_md("~sub~ Marker"),
+      text_md("[link](https://example.com)")
     )
   )
   out <- withr::local_tempfile(fileext = ".md")
@@ -502,7 +502,7 @@ test_that("backend_md() is callable directly with a grid + file", {
 })
 
 test_that(".render_md_run keeps a span's text and names the lost colour", {
-  ast <- .parse_inline(html("<span style='color:red'>red</span>"))
+  ast <- .parse_inline(text_html("<span style='color:red'>red</span>"))
   expect_warning(out <- tabular:::.render_md_inline(ast), "color")
   expect_identical(out, "red")
 })

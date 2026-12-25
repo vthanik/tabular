@@ -384,7 +384,7 @@ test_that("page-band NULL slots collapse (no \\cell for empty slot)", {
 
 test_that("inline AST formatting survives into the page band (bold)", {
   spec <- tabular(data.frame(x = 1:3)) |>
-    preset(pagehead = list(left = md("**Bold protocol**")))
+    preset(pagehead = list(left = text_md("**Bold protocol**")))
   rtf <- .rtf_emit_text(spec)
   m <- regmatches(
     rtf,
@@ -514,7 +514,7 @@ test_that("multi-level header bands emit one row per band depth", {
 # all backends and out of scope here.
 
 test_that("inline md bold in a title renders as {\\b ...}", {
-  spec <- tabular(data.frame(x = 1:3), titles = md("**Heavy title**"))
+  spec <- tabular(data.frame(x = 1:3), titles = text_md("**Heavy title**"))
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\b Heavy title}", rtf, fixed = TRUE))
 })
@@ -522,14 +522,14 @@ test_that("inline md bold in a title renders as {\\b ...}", {
 test_that("inline md italic in a footnote renders as {\\i ...}", {
   spec <- tabular(
     data.frame(x = 1:3),
-    footnotes = md("Source: *italic note*")
+    footnotes = text_md("Source: *italic note*")
   )
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\i italic note}", rtf, fixed = TRUE))
 })
 
 test_that("inline html sup in a title renders as {\\super ... \\nosupersub}", {
-  spec <- tabular(data.frame(x = 1), titles = html("x<sup>2</sup>"))
+  spec <- tabular(data.frame(x = 1), titles = text_html("x<sup>2</sup>"))
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\super 2\\nosupersub}", rtf, fixed = TRUE))
 })
@@ -1247,16 +1247,16 @@ test_that("RTF backend emits the continuation marker on panel boundaries", {
 })
 
 test_that("RTF backend renders inline sup / sub / code / link markup", {
-  # md() markup is preserved on column labels (a data.frame column
+  # text_md() markup is preserved on column labels (a data.frame column
   # would strip the class via c()); labels render through the same
   # inline path as every other surface.
   spec <- tabular(data.frame(a = "x", b = "y", c = "z", d = "w")) |>
     define_cols(
       label = list(
-        a = md("cm^2^"),
-        b = md("H~2~O"),
-        c = md("`ADSL`"),
-        d = md("[ref](https://example.org)")
+        a = text_md("cm^2^"),
+        b = text_md("H~2~O"),
+        c = text_md("`ADSL`"),
+        d = text_md("[ref](https://example.org)")
       )
     )
   txt <- .rtf_emit_text(spec)

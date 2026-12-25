@@ -33,7 +33,7 @@
 #'
 #' @param .spec *The table to annotate.* `<tabular_spec>: required`.
 #'
-#' @param text *The note.* `<character(1)> | md() | html(): required`.
+#' @param text *The note.* `<character(1)> | text_md() | text_html(): required`.
 #'
 #' @param rows *Which rows to mark.* `<condition | integer>`. A condition
 #'   on the data or row numbers of the input data, as in [`style()`]. With
@@ -84,7 +84,7 @@
 #' ae |>
 #'   headers("Xanomeline" = c("drug_50", "drug_100")) |>
 #'   footnote(
-#'     md("Events of *any* severity."),
+#'     text_md("Events of *any* severity."),
 #'     rows = row_type == "pt" & n_total >= 30
 #'   ) |>
 #'   footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
@@ -95,7 +95,7 @@
 #'
 #' **Choosing rows and columns:** [`style()`].
 #'
-#' **Inline markup:** [`md()`], [`html()`].
+#' **Inline markup:** [`text_md()`], [`text_html()`].
 #'
 #' @export
 footnote <- function(
