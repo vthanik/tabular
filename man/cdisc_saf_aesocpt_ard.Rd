@@ -46,9 +46,9 @@ cdisc_saf_aesocpt_ard |>
       "Safety Population"
     )
   ) |>
-  cols(term, label = "SOC / PT", align = "left") |>
-  cols(c(soc, row_type), visible = FALSE) |>
-  cols(
+  define_cols(term, label = "SOC / PT", align = "left") |>
+  define_cols(c(soc, row_type), visible = FALSE) |>
+  define_cols(
     c(Placebo, `Xanomeline Low Dose`, `Xanomeline High Dose`),
     align = "decimal"
   )

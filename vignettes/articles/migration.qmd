@@ -48,7 +48,7 @@ Instead of:
 ```{r}
 #| eval: false
 tabular(cdisc_saf_demo) |>
-  cols(
+  define_cols(
     variable = col_spec(visible = FALSE),
     stat_label = col_spec(label = "Statistic"),
     placebo = col_spec(label = "Placebo\nN={n['placebo']}", align = "decimal"),
@@ -64,9 +64,9 @@ Type:
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 demographics <- tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(variable, visible = FALSE) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
-  cols(
+  define_cols(variable, visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(
     label = c(
       stat_label = "Statistic",
       placebo = "Placebo",
@@ -79,12 +79,12 @@ demographics
 
 | Instead of | Type |
 |---|---|
-| `cols(a = col_spec(label = "A"))` | `cols(a, label = "A")` |
-| `cols(a = col_spec(label = "A"), b = col_spec(label = "B"))` | `cols(label = c(a = "A", b = "B"))` |
-| `cols_apply(spec, c("a", "b"), col_spec(align = "right"))` | `cols(spec, c(a, b), align = "right")` |
-| `cols(.hide = c("a", "b"))` | `cols(c(a, b), visible = FALSE)` |
-| `cols(.default = col_spec(align = "center"))` | `cols(a:z, align = "center")`, from the first column to the last |
-| `col_spec(label = "Placebo\nN={n['placebo']}")` | `cols(placebo, label = "Placebo", big_n = n)` |
+| `cols(a = col_spec(label = "A"))` | `define_cols(a, label = "A")` |
+| `cols(a = col_spec(label = "A"), b = col_spec(label = "B"))` | `define_cols(label = c(a = "A", b = "B"))` |
+| `cols_apply(spec, c("a", "b"), col_spec(align = "right"))` | `define_cols(spec, c(a, b), align = "right")` |
+| `cols(.hide = c("a", "b"))` | `define_cols(c(a, b), visible = FALSE)` |
+| `cols(.default = col_spec(align = "center"))` | `define_cols(a:z, align = "center")`, from the first column to the last |
+| `col_spec(label = "Placebo\nN={n['placebo']}")` | `define_cols(placebo, label = "Placebo", big_n = n)` |
 | `col_spec(valign = "top")` | `style(cols = a, valign = "top")` |
 
 ## Styles
@@ -155,7 +155,11 @@ so there is no `id` any more.
 Titles, labels and notes print as you type them. R code inside braces is no
 longer run, so `"N={n['placebo']}"` is an error instead of a printed mistake.
 
-- For counts in the header, use `cols(big_n = n)`.
+- For counts in the header, use `define_cols(big_n = n)`. It prints `N=86`.
+- To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
+  `set_preset()` for every table.
+- For no counts, leave `big_n` out. To take one away again, use
+  `define_cols(Total, big_n = FALSE)`.
 - For other text, build it first: `paste0("Cutoff: ", cutoff)`.
 - To print a brace, double it: `"{{x}}"`.
 

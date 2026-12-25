@@ -26,7 +26,7 @@ safety-pop subject contributes a best-overall-response record.
 # Efficacy BigN joined into column headers.
 ne <- stats::setNames(cdisc_eff_n$n, cdisc_eff_n$arm_short)
 tabular(cdisc_eff_resp[c("stat_label", "placebo", "drug_50", "drug_100")]) |>
-  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"])
+  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"])
 }
 \seealso{
 \link{cdisc_saf_n} for the safety-population counterpart.

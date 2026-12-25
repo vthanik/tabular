@@ -8,7 +8,7 @@
 # in parameter validation and default handling.
 
 # ---------------------------------------------------------------------
-# cols() — every accepted parameter value
+# define_cols() — every accepted parameter value
 # ---------------------------------------------------------------------
 
 test_that("row_groups() accepts every documented display value", {
@@ -18,22 +18,22 @@ test_that("row_groups() accepts every documented display value", {
   }
 })
 
-test_that("cols() accepts every documented value", {
+test_that("define_cols() accepts every documented value", {
   spec <- tabular(data.frame(x = "a"))
   for (a in c("left", "center", "right", "decimal")) {
-    expect_silent(cols(spec, x, align = a))
+    expect_silent(define_cols(spec, x, align = a))
   }
   for (v in c(TRUE, FALSE)) {
-    expect_silent(cols(spec, x, visible = v))
+    expect_silent(define_cols(spec, x, visible = v))
   }
   for (w in list("auto", 2, "1.5in", "20%")) {
-    expect_silent(cols(spec, x, width = w))
+    expect_silent(define_cols(spec, x, width = w))
   }
   for (l in c("Arm A", NA_character_, "")) {
-    expect_silent(cols(spec, x, label = l))
+    expect_silent(define_cols(spec, x, label = l))
   }
   for (n in c("", "-", "NA")) {
-    expect_silent(cols(spec, x, na_text = n))
+    expect_silent(define_cols(spec, x, na_text = n))
   }
 })
 

@@ -101,7 +101,7 @@
 
 #' Mark a string as Markdown for inline formatting
 #'
-#' Wrap a length-1 character vector so [`tabular()`], [`cols()`],
+#' Wrap a length-1 character vector so [`tabular()`], [`define_cols()`],
 #' [`footnote()`], and similar string slots interpret it as CommonMark
 #' Markdown at render time. Supports the
 #' GitHub-flavoured plus Pandoc-style superscript (`^sup^`) and
@@ -142,7 +142,7 @@
 #' @return *A length-1 character vector classed
 #'   `c("from_markdown", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`footnote()`] text); the
+#'   [`define_cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -166,7 +166,7 @@
 #'     md("^a^ Subjects counted once per SOC and once per PT.")
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -175,9 +175,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n)
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n)
 #'
 #' # ---- Example 2: Markdown link in a footnote ----
 #' #
@@ -200,7 +200,7 @@
 #'     )
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -208,15 +208,15 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
 #'
 #' @seealso
 #' **Sibling helper:** [`html()`] — same wrapper pattern for raw
 #' HTML when Markdown cannot express the formatting.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`titles`, `footnotes`), [`define_cols()`] (`label`), [`footnote()`]
 #' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
@@ -232,7 +232,7 @@ md <- function(text) {
 
 #' Mark a string as HTML for inline formatting
 #'
-#' Wrap a length-1 character vector so [`tabular()`], [`cols()`],
+#' Wrap a length-1 character vector so [`tabular()`], [`define_cols()`],
 #' and similar string slots interpret it as a constrained HTML
 #' subset at render time. Use when CommonMark cannot express the
 #' formatting (custom CSS via `<span style="...">`, raw destination
@@ -265,7 +265,7 @@ md <- function(text) {
 #' @return *A length-1 character vector classed
 #'   `c("from_html", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`footnote()`] text); the
+#'   [`define_cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -302,14 +302,14 @@ md <- function(text) {
 #'     html('See <a href="https://www.meddra.org/">MedDRA</a> coding<sup>1</sup>.')
 #'   )
 #' ) |>
-#'   cols(stat_label, label = "Category")
+#'   define_cols(stat_label, label = "Category")
 #'
 #' @seealso
 #' **Sibling helper:** [`md()`] — Markdown wrapper for the common
 #' case.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`titles`, `footnotes`), [`define_cols()`] (`label`), [`footnote()`]
 #' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],

@@ -1,6 +1,6 @@
 # font_metrics.R — AFM-driven text width measurement.
 #
-# Foundation for `cols(width = "auto")` and the em-aware
+# Foundation for `define_cols(width = "auto")` and the em-aware
 # decimal padding behind decimal_metrics = "afm" (the default —
 # see preset.R::decimal_metrics and the as_grid.R decimal block).
 #

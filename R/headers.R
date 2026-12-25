@@ -23,7 +23,7 @@
 #' **Strict label rule.** Every declared band label must carry
 #' visible text — empty strings, NA, and whitespace-only labels are
 #' rejected at every nesting level. This is stricter than
-#' [`cols()`], which DOES accept empty labels (a row-label
+#' [`define_cols()`], which DOES accept empty labels (a row-label
 #' column with no header text is a legitimate clinical case). A
 #' silently-blank band would be a layout artefact.
 #'
@@ -99,7 +99,7 @@
 #'   ),
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -108,9 +108,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, big_n = n) |>
 #'   headers(
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
 #'   ) |>
@@ -149,7 +149,7 @@
 #'   ),
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -157,8 +157,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   headers(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
@@ -176,7 +176,7 @@
 #' # bands render side by side in the order declared.
 #' vit <- cdisc_saf_vital
 #' tabular(vit, titles = c("Table 14.4.1", "Vital Signs Summary")) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -186,8 +186,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal") |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal") |>
 #'   headers(
 #'     "Variable" = c("param", "paramcd", "visit", "stat_label"),
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100")
@@ -202,7 +202,7 @@
 #' # arbitrary depth using nested list literals.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' tabular(cdisc_saf_demo, titles = "Demographics, hierarchical headers") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -212,7 +212,7 @@
 #'       Total = ""
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, big_n = n, align = "decimal") |>
+#'   define_cols(placebo:Total, big_n = n, align = "decimal") |>
 #'   headers(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
@@ -225,7 +225,7 @@
 #'   )
 #'
 #' @seealso
-#' **Companion verb:** [`cols()`] sets per-column
+#' **Companion verb:** [`define_cols()`] sets per-column
 #' labels — the leaf-row header text that sits below the band rows
 #' this verb builds.
 #'

@@ -77,7 +77,7 @@ reference:
         order, and subgrouping. Each verb attaches one slot onto the
         spec and returns the updated spec for chaining.
   contents:
-  - cols
+  - define_cols
   - row_groups
   - headers
   - sort_rows

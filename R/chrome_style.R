@@ -296,7 +296,7 @@ chrome_style <- function() {
     }
   }
   # Label columns whose alignment a filtered layer sets; those win over
-  # `cols(align = )`, the header as a whole does not.
+  # `define_cols(align = )`, the header as a whole does not.
   aligned <- list(halign = character(), valign = character())
 
   for (layer in layers) {

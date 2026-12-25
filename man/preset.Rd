@@ -209,7 +209,7 @@ engine fall back to Times metrics with a fidelity warning.
 only. Markdown output always pads by character count, the
 correct geometry for a text medium.
 \item \strong{\code{decimal_markers}} — missing-value tokens recognised by
-\code{cols(align = "decimal")}. \verb{<character>}. Default
+\code{define_cols(align = "decimal")}. \verb{<character>}. Default
 \code{c("NR", "NE", "NC", "ND", "BLQ")}. A cell whose trimmed
 value is one of these is treated as a non-numeric \emph{marker}:
 it is shown and right-aligned in the column rather than
@@ -221,11 +221,16 @@ separators, \code{"NA"} is handled by \code{na_text}, and infinities
 are real values. Set to \code{character(0)} to disable marker
 handling.
 \item \strong{\code{decimal_mark}} — what separates decimals in
-\code{cols(align = "decimal")}: \code{"."}, \code{","} or \code{"auto"} (default).
+\code{define_cols(align = "decimal")}: \code{"."}, \code{","} or \code{"auto"} (default).
 The other mark groups thousands. \code{"auto"} reads it from each
 column, so \verb{1,5} lines up on its comma, but a column that holds
 only values such as \verb{1,234} is read as thousands: set \code{","} when
 it means 1.234. It never changes the text of a cell.
+\item \strong{\code{big_n_fmt}} — how the number of subjects prints in a header.
+\verb{<character(1)>}, with \code{{n}} where the number goes, such as
+\code{"(N={n})"}. It applies to \code{define_cols(big_n = )} and to
+\code{subgroup(big_n = )} alike, on its own line under the label. By
+default the first prints \code{N=86} and the second \code{(N=86)}.
 \item \strong{\code{width_mode}} — table-level column-sizing policy. Mirrors
 Word's Table Layout menu. \verb{<character(1)>}. One of:
 \itemize{
@@ -241,7 +246,7 @@ the layout. Auto-sized columns collapse to a minimum
 sliver. Word's "Fixed Column Width".
 }
 
-\strong{Interaction:} Pair with \code{cols(width = ...)} pins to
+\strong{Interaction:} Pair with \code{define_cols(width = ...)} pins to
 drive the layout under \code{"window"} / \code{"fixed"}. Under
 \code{"content"}, pins still take priority over auto columns.
 
@@ -249,7 +254,7 @@ drive the layout under \code{"window"} / \code{"fixed"}. Under
 (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 responsive — the table always fills its parent and
 columns wrap when the viewport narrows, regardless of
-\code{width_mode}. Per-column widths (\code{cols(width)}) emit
+\code{width_mode}. Per-column widths (\code{define_cols(width)}) emit
 verbatim into the HTML colgroup per the gt convention.
 \item \strong{\code{empty_text}} — house-style \emph{wording} for the empty-state
 message shown when a spec resolves to zero data rows.
@@ -266,14 +271,14 @@ cells render. \verb{<character(1)>}. One of:
 interior runs of 2+ spaces become the backend
 non-breaking token (\verb{&nbsp;} / \code{~} / \verb{\\~}; DOCX preserves
 via \code{xml:space}), so a hand-built indent like
-\code{cols(label = "    Placebo")} renders verbatim across
+\code{define_cols(label = "    Placebo")} renders verbatim across
 every backend. A single interior space stays breakable, so
 cells still wrap.
 \item \strong{\code{"collapse"}} — leave the backend's native run-folding
 in place (HTML / md / LaTeX collapse runs to one space).
 }
 
-\strong{Note:} never affects \code{cols(align = "decimal")} padding,
+\strong{Note:} never affects \code{define_cols(align = "decimal")} padding,
 which uses U+00A0 and is preserved unconditionally.
 \item \strong{\code{chrome_onscreen}} — whether the on-screen running header /
 footer bands render in HTML output. \verb{<character(1)>}. One of:
@@ -357,7 +362,7 @@ renders around the body grid.
 \details{
 \strong{Per-spec, chained.} \code{preset()} is the per-spec override — a
 verb that returns a modified spec, composable on the pipe alongside
-\code{\link[=cols]{cols()}} / \code{\link[=headers]{headers()}} / \code{\link[=paginate]{paginate()}}. Use it when a single
+\code{\link[=define_cols]{define_cols()}} / \code{\link[=headers]{headers()}} / \code{\link[=paginate]{paginate()}}. Use it when a single
 table needs a one-off geometry (e.g. landscape A4 for one wide
 efficacy summary inside a portfolio of portrait letter tables).
 
@@ -420,7 +425,7 @@ tabular(
   ),
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -428,8 +433,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(row_type, groupid, group_label), visible = FALSE) |>
-  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   preset(
     orientation = "landscape",
@@ -461,7 +466,7 @@ tabular(
   ),
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -470,9 +475,9 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   preset(
@@ -500,7 +505,7 @@ set_preset(.reset = TRUE)
 row budget from the active preset's paper, orientation, margins,
 and font size.
 
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
+\strong{Sibling build verbs:} \code{\link[=define_cols]{define_cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

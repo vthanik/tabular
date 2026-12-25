@@ -33,7 +33,7 @@ mk_empty_subgroup <- function() {
   vis <- unique(as.character(d$visit))[[1L]]
   d <- d[!(as.character(d$sex) == "F" & as.character(d$visit) == vis), ]
   tabular(d, titles = "T", footnotes = "F", empty_text = "No data here.") |>
-    cols(c(sex_n, paramcd), visible = FALSE) |>
+    define_cols(c(sex_n, paramcd), visible = FALSE) |>
     row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
@@ -332,7 +332,7 @@ test_that("empty-state with every column hidden renders a standalone message (#c
     data.frame(a = character(), b = character()),
     titles = "T"
   ) |>
-    cols(c(a, b), visible = FALSE)
+    define_cols(c(a, b), visible = FALSE)
   msg <- tabular:::.tabular_empty_text_default
   expect_match(emit_read(spec, ".tex"), msg, fixed = TRUE)
   expect_match(emit_docx_parts(spec)$document, msg, fixed = TRUE)
@@ -391,7 +391,7 @@ test_that("an empty table without visible columns keeps its title and notes", {
     titles = "Title T",
     footnotes = "Note N"
   ) |>
-    cols(c(a, b), visible = FALSE)
+    define_cols(c(a, b), visible = FALSE)
   msg <- tabular:::.tabular_empty_text_default
   for (ext in c(".rtf", ".tex", ".typ", ".html", ".md")) {
     out <- emit_read(spec, ext)
@@ -408,7 +408,7 @@ test_that("an empty table without visible columns keeps its title and notes", {
 
 test_that("a table with rows but no visible column is an error that says so", {
   spec <- tabular(data.frame(a = 1:2, b = 3:4)) |>
-    cols(c(a, b), visible = FALSE)
+    define_cols(c(a, b), visible = FALSE)
   expect_error(as_grid(spec), class = "tabular_error_input")
   expect_snapshot(error = TRUE, as_grid(spec))
 })

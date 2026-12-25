@@ -6,8 +6,8 @@ nb <- "\u00a0"
 
 one_cell <- function(value, ...) {
   tabular(data.frame(stat = "n", a = value)) |>
-    cols(label = c(stat = "Stat", a = "A")) |>
-    cols(a, ...)
+    define_cols(label = c(stat = "Stat", a = "A")) |>
+    define_cols(a, ...)
 }
 render <- function(spec, ext) {
   f <- withr::local_tempfile(fileext = paste0(".", ext))
@@ -224,9 +224,9 @@ test_that("a rich cell keeps its indent and its footnote mark", {
     k = 0:1
   )
   s <- tabular(d) |>
-    cols(label = c(stat = "Stat", a = "A")) |>
-    cols(stat, indent = "k") |>
-    cols(k, visible = FALSE) |>
+    define_cols(label = c(stat = "Stat", a = "A")) |>
+    define_cols(stat, indent = "k") |>
+    define_cols(k, visible = FALSE) |>
     footnote("Note.", rows = 2L, cols = stat)
   expect_match(render(s, "html"), "><strong>Mean</strong><sup>a</sup>")
   expect_match(render(s, "html"), "padding-left: calc", fixed = TRUE)
@@ -300,7 +300,7 @@ test_that("both PDF engines print the text that was typed", {
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = c(typed, "1. Foo")), titles = typed) |>
-    cols(a, label = typed, width = 5)
+    define_cols(a, label = typed, width = 5)
   for (engine in c("latex", "typst")) {
     f <- withr::local_tempfile(fileext = ".pdf")
     emit(spec, f, format = engine)
@@ -328,12 +328,12 @@ test_that("Typst breaks no word that fits its column", {
   expect_identical(box("x\\-y \\ z"), "#box[x\\-y] \\ z")
   expect_identical(box("\\-2.31~\\[1\\]"), "\\-2.31~\\[1\\]")
   spec <- tabular(data.frame(a = "NON-CR/NON-PD", b = "0.5")) |>
-    cols(b, label = "p-value")
+    define_cols(b, label = "p-value")
   typ <- render(spec, "typ")
   expect_match(typ, "#box[p\\-value]", fixed = TRUE)
   expect_match(typ, "#box[NON\\-CR\\/NON\\-PD]", fixed = TRUE)
   # A label too long for its column may still break.
-  narrow <- cols(spec, b, label = "p-value", width = 0.4)
+  narrow <- define_cols(spec, b, label = "p-value", width = 0.4)
   expect_no_match(render(narrow, "typ"), "#box[p\\-value]", fixed = TRUE)
 })
 

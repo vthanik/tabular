@@ -42,7 +42,7 @@ tabular(
     "Safety Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -52,8 +52,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(paramcd, visible = FALSE) |>
-  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
 }
 \seealso{
 \link{cdisc_saf_n} for BigN denominators.

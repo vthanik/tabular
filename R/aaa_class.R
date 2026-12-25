@@ -41,7 +41,7 @@
 #
 # A break-only key (no header, hidden, contributes only group
 # transitions -- skip spacers, decimal sections, panel-stub exclusion)
-# is expressed by `cols(visible = FALSE)` on the key, NOT a display
+# is expressed by `define_cols(visible = FALSE)` on the key, NOT a display
 # mode. This replaced the former "none" display value.
 .col_group_display_values <- c(
   "section",
@@ -128,18 +128,18 @@
 
 # ---------------------------------------------------------------------
 # col_spec — per-column display DSL (see properties below for the full
-# field set; the user-facing args are documented on cols())
+# field set; the user-facing args are documented on define_cols())
 # ---------------------------------------------------------------------
 #
-# Internal: users set these through `cols()`, which gives the friendly
+# Internal: users set these through `define_cols()`, which gives the friendly
 # tabular_error_input errors.
 
 #' tabular S7 classes
 #'
 #' S7 class definitions backing tabular's display-side IR. Users do
-#' not construct these directly except for [`cols()`]; every
+#' not construct these directly except for [`define_cols()`]; every
 #' other class is built and chained by the verb pipeline
-#' ([`tabular()`] -> [`cols()`] -> [`headers()`] -> [`sort_rows()`]
+#' ([`tabular()`] -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`]
 #' -> [`style()`] -> [`paginate()`] -> [`preset()`] -> [`as_grid()`]
 #' / [`emit()`]).
 #'
@@ -151,7 +151,7 @@
 #' | class               | role                                                  | constructor                       |
 #' |---------------------|-------------------------------------------------------|-----------------------------------|
 #' | `tabular_spec`      | root container; carries data + every other spec slot  | [`tabular()`]                     |
-#' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`cols()`]                        |
+#' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`define_cols()`]                        |
 #' | `header_node`       | one node in the multi-level header tree               | internal — built by [`headers()`] |
 #' | `sort_spec`         | sort keys + per-key direction                         | internal — built by [`sort_rows()`]|
 #' | `row_group_spec`    | row-grouping plan (keys + per-key display / skip)     | internal — built by [`row_groups()`]|
@@ -197,7 +197,7 @@ NULL
     # @visible — NA (default) is the merge "unset" sentinel; the engine
     # finalize pass (.finalize_cols / .finalize_one) resolves it to TRUE
     # before any reader runs. TRUE / FALSE are explicit and mergeable, so
-    # a later cols() call can re-show a hidden column with visible = TRUE.
+    # a later define_cols() call can re-show a hidden column with visible = TRUE.
     visible = S7::new_property(
       S7::class_logical,
       default = NA
@@ -207,7 +207,7 @@ NULL
       default = "auto"
     ),
     # Immutable snapshot of the user-supplied `width` value. Set
-    # once by `cols()`; never mutated by `.resolve_col_widths()`
+    # once by `define_cols()`; never mutated by `.resolve_col_widths()`
     # (which converts `width` to inch-resolved numeric for paper
     # backends). The HTML backend reads `width_user` to detect
     # percent-string intent (e.g. "40%") and emit responsive
@@ -813,6 +813,12 @@ preset_spec <- S7::new_class(
     # What separates decimals; the other mark groups thousands. "auto"
     # reads it from each column (`.is_decimal_comma()`).
     decimal_mark = S7::new_property(S7::class_character, default = "auto"),
+    # How N prints in a header. NA: `N=86` under a column label and
+    # `(N=86)` under a subgroup's, as each verb documents.
+    big_n_fmt = S7::new_property(
+      S7::class_character,
+      default = NA_character_
+    ),
     chrome_onscreen = S7::new_property(
       S7::class_character,
       default = "auto"
@@ -910,6 +916,12 @@ preset_spec <- S7::new_class(
         "@decimal_mark must be one of ",
         paste(.sh_quote(.decimal_mark_values), collapse = ", ")
       ))
+    }
+    if (
+      length(self@big_n_fmt) != 1L ||
+        (!is.na(self@big_n_fmt) && !.is_big_n_fmt(self@big_n_fmt))
+    ) {
+      return("@big_n_fmt must be one text with {n} in it, such as '(N={n})'")
     }
     if (!(self@chrome_onscreen %in% .chrome_onscreen_values)) {
       return("@chrome_onscreen must be auto or off")
@@ -1301,8 +1313,8 @@ tabular_grid <- S7::new_class(
 #' }
 #'
 #' tabular(cdisc_saf_demo, titles = c("Table 14.1.1", "Demographics")) |>
-#'   cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = "variable") |>
 #'   add_source("t_dm.R")
 #'

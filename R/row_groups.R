@@ -14,7 +14,7 @@
 #' identical values define the table's row hierarchy, ordered outer to
 #' inner. List only the keys that drive the structure — the section
 #' headers and any hidden break keys; the visible row-label column
-#' (e.g. the statistic stub) stays an ordinary [`cols()`] column and is
+#' (e.g. the statistic stub) stays an ordinary [`define_cols()`] column and is
 #' indented automatically. It is the row-structure counterpart of
 #' [`sort_rows()`]: one declaration per table, replaced wholesale on
 #' a repeat call.
@@ -31,7 +31,7 @@
 #' header. You do not put the label column in `by`.
 #'
 #' **Break-only keys use `visible = FALSE`.** A key you mark
-#' `cols(visible = FALSE)` renders nothing and contributes only
+#' `define_cols(visible = FALSE)` renders nothing and contributes only
 #' group transitions — the blank spacer between blocks (`skip`) and the
 #' decimal-alignment reset — exactly what a hidden sort/break key needs.
 #' There is no separate display mode for it.
@@ -64,7 +64,7 @@
 #'     repeats the value. The export / QC shape, where every row must
 #'     be self-describing.
 #'
-#'   **Tip:** for a hidden break-only key, set `cols(visible =
+#'   **Tip:** for a hidden break-only key, set `define_cols(visible =
 #'   FALSE)` on it rather than a display mode.
 #'
 #' @param skip *Which keys get a blank spacer row between their
@@ -99,7 +99,7 @@
 #'   cdisc_saf_demo,
 #'   titles = c("Table 14.1.1", "Demographics", "Safety Population")
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Parameter",
 #'       stat_label = "Statistic",
@@ -109,19 +109,19 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   row_groups(by = "variable")
 #'
 #' # ---- Example 2: Nested parameter / visit with a hidden break key ----
 #' #
 #' # `param` and `visit` nest as section headers (outer then indented
 #' # sub-header) just by listing both -- no per-key modes. `paramcd`
-#' # never renders: cols(visible = FALSE) makes it a break-only key
+#' # never renders: define_cols(visible = FALSE) makes it a break-only key
 #' # whose transitions reset the decimal-alignment sections. `skip =
 #' # "param"` puts a blank line between parameters but not between
 #' # visits within a parameter.
 #' tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -131,8 +131,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
 #'   row_groups(by = c("param", "visit"), skip = "param")
 #'
 #' # ---- Example 3: Listing shape with a visible, collapsed key column ----
@@ -143,7 +143,7 @@
 #' # FALSE` removes every blank spacer. Use `display = "repeat"` instead
 #' # to print the value on every row -- the export / QC shape.
 #' tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -153,12 +153,12 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
 #'   row_groups(by = c("param", "visit"), display = "collapse", skip = FALSE)
 #'
 #' @seealso
-#' **Column display:** [`cols()`] for labels,
+#' **Column display:** [`define_cols()`] for labels,
 #' alignment, and visibility of the key columns.
 #'
 #' **Row order:** [`sort_rows()`] — sort so each key's runs are
@@ -230,7 +230,7 @@ row_groups <- function(.spec, by, display = "section", skip = TRUE) {
       c(
         "{.arg display} must be one of {.val {modes}}.",
         "x" = "You supplied {.val {display}}.",
-        "i" = "For a hidden break-only key use {.code cols(visible = FALSE)}."
+        "i" = "For a hidden break-only key use {.code define_cols(visible = FALSE)}."
       ),
       class = "tabular_error_input",
       call = call
@@ -241,7 +241,7 @@ row_groups <- function(.spec, by, display = "section", skip = TRUE) {
   # `skip` follows the readr `col_names` pattern: TRUE derives (the NA
   # sentinel per key, resolved at engine time from display + column
   # visibility -- break-only status is not knowable here because
-  # cols(visible = FALSE) may be declared after this verb); FALSE
+  # define_cols(visible = FALSE) may be declared after this verb); FALSE
   # inserts no spacers; a character vector is the explicit set of
   # skipping keys, so unnamed keys do NOT skip.
   if (rlang::is_bool(skip)) {
@@ -294,7 +294,7 @@ row_groups <- function(.spec, by, display = "section", skip = TRUE) {
   skip
 }
 
-# Break-only grouping keys: keys the user marked cols(visible =
+# Break-only grouping keys: keys the user marked define_cols(visible =
 # FALSE). They render nothing, contributing only group transitions
 # (skip spacers, decimal sections). Resolved from @cols visibility,
 # replacing the former display = "none" mode.

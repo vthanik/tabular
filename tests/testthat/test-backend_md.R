@@ -37,7 +37,7 @@ test_that("emit(.md) renders cdisc_saf_demo golden pipeline end to end", {
     titles = c("Table 14.1.1", "Demographics", "Safety Population"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -47,7 +47,7 @@ test_that("emit(.md) renders cdisc_saf_demo golden pipeline end to end", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -139,8 +139,8 @@ test_that("two footnotes on one body cell render as a single ^a,b^ superscript",
   # sentinel; the md backend emits ^a,b^ (valid Pandoc superscript). The
   # header path differs by design: it stacks native sup runs (^a^^b^).
   spec <- tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(term = "PT", Total = "Total")) |>
-    cols(n_total, visible = FALSE) |>
+    define_cols(label = c(term = "PT", Total = "Total")) |>
+    define_cols(n_total, visible = FALSE) |>
     row_groups(by = "soc") |>
     footnote("First.", rows = n_total >= 50, cols = Total) |>
     footnote("Second.", rows = n_total >= 50, cols = Total)
@@ -178,10 +178,10 @@ test_that("pipe in cell text is escaped as \\|", {
 test_that("alignment row maps every align value to its GFM token", {
   spec <- tabular(data.frame(L = "x", C = "x", R = "x", D = "x", U = "x")) |>
     # U intentionally left without a col_spec -> default :---
-    cols(L, align = "left") |>
-    cols(C, align = "center") |>
-    cols(R, align = "right") |>
-    cols(D, align = "decimal")
+    define_cols(L, align = "left") |>
+    define_cols(C, align = "center") |>
+    define_cols(R, align = "right") |>
+    define_cols(D, align = "decimal")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   lines <- readLines(out)
@@ -388,7 +388,7 @@ test_that("Markdown warns once per render when a group-header carries colour (#e
     x = 1:2
   )
   spec <- tabular(d) |>
-    cols(label, label = "PT") |>
+    define_cols(label, label = "PT") |>
     row_groups(by = "soc") |>
     style(part = "group", color = "#FF0000")
   out <- withr::local_tempfile(fileext = ".md")
@@ -548,7 +548,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .md snapshot", {
     titles = c("Table 14.1.1", "Demographics", "Safety Population"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -558,7 +558,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .md snapshot", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -605,9 +605,9 @@ test_that("Markdown preserves leading-space prefix on indented data rows (Change
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(label = c(label = "Category", n = "N")) |>
-    cols(label, indent = "indent_level") |>
-    cols(c(indent_level, row_type), visible = FALSE) |>
+    define_cols(label = c(label = "Category", n = "N")) |>
+    define_cols(label, indent = "indent_level") |>
+    define_cols(c(indent_level, row_type), visible = FALSE) |>
     row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -640,14 +640,14 @@ test_that("Markdown emits bold cell-1 + &nbsp; trailing for header rows (Change 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Eff") |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Response",
         placebo = "Placebo",
         drug_50 = "Drug 50"
       )
     ) |>
-    cols(stat_label, indent = 1) |>
+    define_cols(stat_label, indent = 1) |>
     row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -678,7 +678,7 @@ test_that("Markdown nested bands: band-1 header bold flush, band-2 header bold +
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(label = c(label = "Item", n = "N")) |>
+    define_cols(label = c(label = "Item", n = "N")) |>
     row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -786,7 +786,7 @@ test_that("nested MD section headers keep the indent outside the bold markers (#
   # bold. The indent must ride OUTSIDE the markers, as `&nbsp;` (a raw
   # space collapses in rendered HTML).
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         param = "Parameter",
         visit = "Visit",
@@ -794,7 +794,7 @@ test_that("nested MD section headers keep the indent outside the bold markers (#
         placebo = "Placebo"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("param", "visit"), skip = "param")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)

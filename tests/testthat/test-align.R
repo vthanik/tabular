@@ -456,7 +456,7 @@ test_that("style(halign=, part = 'header') drives header alignment on every back
   # design). HTML/RTF/DOCX already honor the surface; LaTeX must too.
   d <- data.frame(x = c("1", "2"), stringsAsFactors = FALSE)
   spec <- tabular(d) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     style(part = "header", align = "right")
   fh <- withr::local_tempfile(fileext = ".html")
   emit(spec, fh)

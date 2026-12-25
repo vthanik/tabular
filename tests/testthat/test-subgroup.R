@@ -260,7 +260,7 @@ test_that(".subgroup_auto_hide_cols covers multi-var partition + multi-ref label
 
 test_that("subgroup auto-hide flips partition + template-ref cols from the body", {
   spec <- tabular(cdisc_saf_subgroup) |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         param = "Parameter",
@@ -271,8 +271,8 @@ test_that("subgroup auto-hide flips partition + template-ref cols from the body"
         Total = "Total"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(paramcd, visible = FALSE) |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = c("visit", "param")) |>
     subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
@@ -290,8 +290,8 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
   # Sanity: same spec, no subgroup → `sex` and `sex_n` should NOT
   # be auto-hidden (the user might want them visible in that case).
   spec <- tabular(cdisc_saf_subgroup) |>
-    cols(label = c(visit = "Visit", param = "Parameter")) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(label = c(visit = "Visit", param = "Parameter")) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("visit", "param"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
@@ -314,7 +314,7 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
 # placebo / drug_50 / drug_100 / Total; `sex` is the partition.
 .bign_base <- function(data = cdisc_saf_subgroup) {
   tabular(data, titles = "Vital Signs") |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         param = "Parameter",
@@ -325,8 +325,8 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
         Total = "Total"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(paramcd, visible = FALSE) |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = c("visit", "param"))
 }
 
@@ -385,7 +385,7 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
   d <- cdisc_saf_subgroup
   d$placebo_pct <- d$placebo
   spec <- tabular(d, titles = "t") |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         param = "Param",
@@ -394,7 +394,7 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
         placebo_pct = "n(%)"
       )
     ) |>
-    cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
+    define_cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
     row_groups(by = c("visit", "param")) |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
@@ -496,6 +496,23 @@ test_that("big_n DOCX: one table per subgroup, N header repeats per page", {
     regexpr("N=24", t1, fixed = TRUE),
     regexpr("Mean|Median|Diastolic", t1)
   )
+})
+
+test_that("subgroup() follows preset(big_n_fmt) unless it has its own", {
+  base <- .bign_base() |> preset(big_n_fmt = "[{n}]")
+  text <- function(spec) {
+    paste(
+      readLines(emit(spec, withr::local_tempfile(fileext = ".tex"))),
+      collapse = " "
+    )
+  }
+  followed <- text(subgroup(base, "sex", big_n = .bign_arms()))
+  expect_match(followed, "[24]", fixed = TRUE)
+  expect_no_match(followed, "(N=24)", fixed = TRUE)
+  own <- text(
+    subgroup(base, "sex", big_n = .bign_arms(), big_n_fmt = "\n<n={n}>")
+  )
+  expect_match(own, "n=24", fixed = TRUE)
 })
 
 test_that("big_n honours a custom big_n_fmt", {
@@ -693,7 +710,7 @@ test_that("HTML banner is unboxed; the closing rule rides the (N=x) row", {
 test_that("big_n applies to a leaf with no explicit col_spec", {
   # `Total` has no col_spec here; big_n still suffixes its default label.
   spec <- tabular(cdisc_saf_subgroup, titles = "t") |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         param = "Param",
@@ -701,7 +718,7 @@ test_that("big_n applies to a leaf with no explicit col_spec", {
         placebo = "Placebo"
       )
     ) |>
-    cols(c(paramcd, drug_50, drug_100), visible = FALSE) |>
+    define_cols(c(paramcd, drug_50, drug_100), visible = FALSE) |>
     row_groups(by = c("visit", "param")) |>
     subgroup(
       "sex",
@@ -855,7 +872,7 @@ test_that("big_n ambiguous target (data col and band label collide) errors", {
   d <- cdisc_saf_subgroup
   d$placebo_pct <- d$placebo
   spec <- tabular(d, titles = "t") |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         param = "Param",
@@ -864,7 +881,7 @@ test_that("big_n ambiguous target (data col and band label collide) errors", {
         placebo_pct = "n(%)"
       )
     ) |>
-    cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
+    define_cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
     row_groups(by = c("visit", "param")) |>
     headers("placebo" = c("placebo", "placebo_pct")) # band label == data col
   expect_error(
@@ -999,8 +1016,13 @@ test_that("subgroup_spec() rejects a big_n_fmt without the {n} token", {
 test_that("big_n long rejects an arm name that clashes with a by column", {
   # Partition by `param`; a long arm literally named "param".
   base <- tabular(cdisc_saf_subgroup, titles = "t") |>
-    cols(label = c(param = "P", stat_label = "S", placebo = "Placebo")) |>
-    cols(c(sex, sex_n, paramcd, drug_50, drug_100, Total), visible = FALSE)
+    define_cols(
+      label = c(param = "P", stat_label = "S", placebo = "Placebo")
+    ) |>
+    define_cols(
+      c(sex, sex_n, paramcd, drug_50, drug_100, Total),
+      visible = FALSE
+    )
   params <- unique(cdisc_saf_subgroup$param)
   long <- data.frame(
     param = rep(params, 2L),
@@ -1029,7 +1051,7 @@ test_that("non-contiguous band + big_n names the ORIGINAL band label", {
     "placebo_pct"
   )]
   spec <- tabular(d, titles = "t") |>
-    cols(
+    define_cols(
       label = c(
         param = "P",
         stat_label = "S",
@@ -1038,7 +1060,7 @@ test_that("non-contiguous band + big_n names the ORIGINAL band label", {
         placebo_pct = "%"
       )
     ) |>
-    cols(c(sex, sex_n, paramcd), visible = FALSE) |>
+    define_cols(c(sex, sex_n, paramcd), visible = FALSE) |>
     row_groups(by = "param") |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
@@ -1254,7 +1276,7 @@ test_that("subgroup gap leaves continuous HTML byte-identical (by design)", {
 
 .sg_gapped_spec <- function(keep_empty) {
   tabular(.sg_gapped_data()) |>
-    cols(c(sex_n, paramcd), visible = FALSE) |>
+    define_cols(c(sex_n, paramcd), visible = FALSE) |>
     row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
@@ -1320,7 +1342,7 @@ test_that("keep_empty=TRUE composes with big_n without index misalignment", {
   bn$drug_100 <- seq_len(nrow(present)) * 3L
   bn$Total <- bn$placebo + bn$drug_50 + bn$drug_100
   spec <- tabular(d) |>
-    cols(c(sex_n, paramcd), visible = FALSE) |>
+    define_cols(c(sex_n, paramcd), visible = FALSE) |>
     row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
@@ -1343,7 +1365,7 @@ test_that("continuous backends emit one subgroup banner per group, never repeate
     titles = c("Table 14.2.1", "Vital Signs by Visit", "Safety Population"),
     footnotes = "Descriptive statistics by treatment arm."
   ) |>
-    cols(
+    define_cols(
       label = c(
         param = "Parameter",
         visit = "Visit",
@@ -1354,8 +1376,8 @@ test_that("continuous backends emit one subgroup banner per group, never repeate
         Total = "Total"
       )
     ) |>
-    cols(c(sex_n, paramcd), visible = FALSE) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(sex_n, paramcd), visible = FALSE) |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = c("param", "visit")) |>
     # Large font shrinks the estimated rows-per-page so each sex group spans
     # more than one page under the old vertical split (deterministic repro).

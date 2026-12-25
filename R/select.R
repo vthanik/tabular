@@ -1,6 +1,6 @@
 # select.R — turn what a user writes for columns into column names.
 #
-# `cols()`, `style()` and `footnote()` share one small language: bare
+# `define_cols()`, `style()` and `footnote()` share one small language: bare
 # names, `a:b`, `c()`, `-a`, whole numbers, or anything that evaluates to
 # a character vector. A column of the data wins over a variable of the
 # same name.

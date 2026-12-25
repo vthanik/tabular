@@ -137,7 +137,7 @@ tabular(
   cdisc_saf_aesocpt,
   titles = "Adverse Events by System Organ Class and Preferred Term"
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "Category",
       placebo = "Placebo",
@@ -146,9 +146,9 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   style(rows = row_type == "soc", bold = TRUE) |>
   style(rows = row_type == "overall", background = "#f0f0f0")
 
@@ -160,8 +160,8 @@ tabular(
   cdisc_saf_demo,
   titles = c("Table 14.1.1", "Demographic Characteristics")
 ) |>
-  cols(variable, label = "Characteristic") |>
-  cols(stat_label, label = "Statistic") |>
+  define_cols(variable, label = "Characteristic") |>
+  define_cols(stat_label, label = "Statistic") |>
   headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
   style(part = "header", color = "#1a5276") |>
   style(rows = "Treatment", part = "header", italic = TRUE) |>
@@ -175,5 +175,5 @@ tabular(
 \strong{The look of the whole table or session:} \code{\link[=preset]{preset()}},
 \code{\link[=set_preset]{set_preset()}}.
 
-\strong{Column properties:} \code{\link[=cols]{cols()}}.
+\strong{Column properties:} \code{\link[=define_cols]{define_cols()}}.
 }

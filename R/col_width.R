@@ -1,7 +1,7 @@
 # col_width.R — column-width auto-sizing helpers.
 #
 # Three @noRd internals used by `.resolve_spec_to_grid()` when
-# `cols(width = "auto")` columns need resolving:
+# `define_cols(width = "auto")` columns need resolving:
 #
 #   .available_content_width(preset) -> inches
 #     The page's printable area inside the margins.
@@ -614,7 +614,7 @@
       c(
         "Auto-sized columns exceed the available content width.",
         "i" = "Natural width {round(reserved + sum_auto, 2)} in; available {round(available, 2)} in.",
-        "i" = "Columns kept at natural width; the table will overflow. Set {.code cols(width = ...)} or {.code preset(width_mode = \"fixed\")} to constrain it."
+        "i" = "Columns kept at natural width; the table will overflow. Set {.code define_cols(width = ...)} or {.code preset(width_mode = \"fixed\")} to constrain it."
       ),
       class = "tabular_warning_layout"
     )

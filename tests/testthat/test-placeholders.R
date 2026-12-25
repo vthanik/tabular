@@ -57,7 +57,7 @@ test_that("every verb rejects a name, code or a single brace in its text", {
     \(x) tabular(df, titles = c("ok", x)),
     \(x) tabular(df, footnotes = x),
     \(x) tabular(df, empty_text = x),
-    \(x) cols(spec, x, label = x),
+    \(x) define_cols(spec, x, label = x),
     \(x) footnote(spec, x),
     \(x) headers(spec, !!x := "x"),
     \(x) subgroup(spec, "g", label = x),

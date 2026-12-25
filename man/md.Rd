@@ -15,12 +15,12 @@ Length-1 character vector. \code{NA} is rejected; the empty string
 \emph{A length-1 character vector classed
 \code{c("from_markdown", "character")}.} Pass it directly into any
 string-bearing slot (\code{\link[=tabular]{tabular()}} titles / footnotes,
-\code{\link[=cols]{cols()}} label, \code{\link[=footnote]{footnote()}} text); the
+\code{\link[=define_cols]{define_cols()}} label, \code{\link[=footnote]{footnote()}} text); the
 resolve engine calls \code{.parse_inline()} internally and backends
 walk the resulting \code{inline_ast}.
 }
 \description{
-Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=cols]{cols()}},
+Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=define_cols]{define_cols()}},
 \code{\link[=footnote]{footnote()}}, and similar string slots interpret it as CommonMark
 Markdown at render time. Supports the
 GitHub-flavoured plus Pandoc-style superscript (\verb{^sup^}) and
@@ -73,7 +73,7 @@ tabular(
     md("^a^ Subjects counted once per SOC and once per PT.")
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -82,9 +82,9 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal", big_n = n)
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 
 # ---- Example 2: Markdown link in a footnote ----
 #
@@ -107,7 +107,7 @@ tabular(
     )
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -115,8 +115,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(row_type, groupid, group_label), visible = FALSE) |>
-  cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
 
 }
 \seealso{
@@ -124,7 +124,7 @@ tabular(
 HTML when Markdown cannot express the formatting.
 
 \strong{String slots that consume the wrapper:} \code{\link[=tabular]{tabular()}}
-(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
+(\code{titles}, \code{footnotes}), \code{\link[=define_cols]{define_cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
 (\code{text}).
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

@@ -62,7 +62,7 @@ same text share one marker and one line.
 # has no target, so it is printed without a marker.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -71,9 +71,9 @@ ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n, align = "decimal")
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n, align = "decimal")
 ae |>
   footnote("All subjects who took study drug.", cols = Total) |>
   footnote("Subjects are counted once per term.")

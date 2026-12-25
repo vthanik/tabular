@@ -9,7 +9,7 @@ subgroup(
   by,
   label = NULL,
   big_n = NULL,
-  big_n_fmt = "\\n(N={n})",
+  big_n_fmt = NULL,
   keep_empty = FALSE
 )
 }
@@ -89,10 +89,12 @@ per-arm N row directly under each subgroup banner, the \code{(N=x)}
 aligned beneath its arm column.}
 
 \item{big_n_fmt}{\emph{Per-page BigN template.}
-\verb{<character(1)>: default "\\n(N=\{n\})"}. Appended to each arm's
+\verb{<character(1)> | NULL: default NULL}. \code{NULL} follows
+\code{preset(big_n_fmt = )}, or prints \code{(N=86)} on its own line when that
+is not set. A text of your own is appended to each arm's
 header label, with \code{{n}} substituted by that page/column's
-integer N. Only the \code{{n}} token is allowed; the default puts the
-N on its own line under the arm name.}
+integer N. Only the \code{{n}} token is allowed; start it with \verb{\\n} to
+put the N on its own line under the arm name.}
 
 \item{keep_empty}{\emph{Retain zero-N crossings.}
 \verb{<logical(1)>: default FALSE}. When \code{FALSE} (the default), a \code{by}
@@ -156,9 +158,9 @@ single-var default \code{"<var>: {<var>}"} does not generalise; raise
 \strong{Auto-hide of partition + template columns.} Every column named
 in \code{by}, plus every column referenced via a \code{{col}} placeholder
 in \code{label}, automatically flips to \code{visible = FALSE} at engine
-time. Users do not restate \code{cols(visible = FALSE)} inside
-\code{\link[=cols]{cols()}} for these columns — mirroring the
-\code{\link[=cols]{cols(indent = ...)}} auto-hide ergonomic.
+time. Users do not restate \code{define_cols(visible = FALSE)} inside
+\code{\link[=define_cols]{define_cols()}} for these columns — mirroring the
+\code{\link[=define_cols]{define_cols(indent = ...)}} auto-hide ergonomic.
 }
 \examples{
 # ---- Example 1: Vital signs split into one page set per sex ----
@@ -182,7 +184,7 @@ tabular(
   ),
   footnotes = "Descriptive statistics by treatment arm."
 ) |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -193,8 +195,8 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(c(sex_n, paramcd), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex")
 
@@ -207,7 +209,7 @@ tabular(
 # `sex_n` auto-hide from the body (partition `by` and template-
 # referenced columns).
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -218,8 +220,8 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
       Total = "Total"
     )
   ) |>
-  cols(paramcd, visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
@@ -232,7 +234,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 # fastest, giving page sequence F/Baseline, F/Week 8, ..., M/Baseline,
 # ... Parameter nests the statistic rows within each page.
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       stat_label = "Statistic",
@@ -242,8 +244,8 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
       Total = "Total"
     )
   ) |>
-  cols(c(sex_n, paramcd), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = "param") |>
   subgroup(
     by = c("sex", "visit"),
@@ -268,7 +270,7 @@ big_n <- data.frame(
   Total = c(143L, 111L)
 )
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -279,8 +281,8 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
       Total = "Total"
     )
   ) |>
-  cols(c(sex_n, paramcd), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 
@@ -295,7 +297,7 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 # group level, so the pooled single-page render nests sex, parameter,
 # and visit rather than leaving a stray partition column behind.
 tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
-  cols(
+  define_cols(
     label = c(
       sex = "Sex",
       param = "Parameter",
@@ -307,8 +309,8 @@ tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
       Total = "Total"
     )
   ) |>
-  cols(c(sex_n, paramcd), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = c("sex", "param", "visit")) |>
   subgroup("sex", label = "Sex: {sex}") |>
   # Decide later that the sex split was the wrong default —

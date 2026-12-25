@@ -30,8 +30,8 @@ add_source <- function(spec, program) {
 }
 
 tabular(cdisc_saf_demo, titles = c("Table 14.1.1", "Demographics")) |>
-  cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
+  define_cols(placebo:Total, align = "decimal") |>
   row_groups(by = "variable") |>
   add_source("t_dm.R")
 

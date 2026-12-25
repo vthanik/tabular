@@ -351,7 +351,7 @@ test_that("a device-measured face silences the decimal fidelity warning", {
   tabular:::.fidelity_warn_reset()
   df <- data.frame(stat = c("8", "108.0"))
   spec <- tabular(df) |>
-    cols(stat, label = "Value", align = "decimal") |>
+    define_cols(stat, label = "Value", align = "decimal") |>
     preset(font_family = "FakeMono-tabular-test")
   expect_no_warning(as_grid(spec))
 })

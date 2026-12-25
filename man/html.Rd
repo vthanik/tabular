@@ -14,12 +14,12 @@ Length-1 character vector. \code{NA} is rejected.}
 \emph{A length-1 character vector classed
 \code{c("from_html", "character")}.} Pass it directly into any
 string-bearing slot (\code{\link[=tabular]{tabular()}} titles / footnotes,
-\code{\link[=cols]{cols()}} label, \code{\link[=footnote]{footnote()}} text); the
+\code{\link[=define_cols]{define_cols()}} label, \code{\link[=footnote]{footnote()}} text); the
 resolve engine calls \code{.parse_inline()} internally and backends
 walk the resulting \code{inline_ast}.
 }
 \description{
-Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=cols]{cols()}},
+Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=define_cols]{define_cols()}},
 and similar string slots interpret it as a constrained HTML
 subset at render time. Use when CommonMark cannot express the
 formatting (custom CSS via \verb{<span style="...">}, raw destination
@@ -78,7 +78,7 @@ tabular(
     html('See <a href="https://www.meddra.org/">MedDRA</a> coding<sup>1</sup>.')
   )
 ) |>
-  cols(stat_label, label = "Category")
+  define_cols(stat_label, label = "Category")
 
 }
 \seealso{
@@ -86,7 +86,7 @@ tabular(
 case.
 
 \strong{String slots that consume the wrapper:} \code{\link[=tabular]{tabular()}}
-(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
+(\code{titles}, \code{footnotes}), \code{\link[=define_cols]{define_cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
 (\code{text}).
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

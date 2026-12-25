@@ -30,7 +30,7 @@ cdisc_saf_n
 \description{
 Per-arm subject counts (BigN) for the safety population, plus a
 \code{Total} row. Turn it into a named vector and pass that to
-\code{cols(big_n = )} to print the counts in the column headers.
+\code{define_cols(big_n = )} to print the counts in the column headers.
 }
 \details{
 Two arm-naming columns are shipped side by side so the same table
@@ -42,15 +42,15 @@ column names).
 # Use cdisc_saf_n$arm_short when joining into the wide datasets
 # (cdisc_saf_demo, cdisc_saf_ae, cdisc_saf_aesocpt, cdisc_saf_vital).
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
-tabular(cdisc_saf_demo) |> cols(placebo:Total, big_n = n)
+tabular(cdisc_saf_demo) |> define_cols(placebo:Total, big_n = n)
 
 # Use cdisc_saf_n$arm when joining into pivot_across() output
 # (column names match the raw pharmaverseadam arm labels).
 n_arm <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
 pivot_across(cdisc_saf_demo_ard) |>
   tabular() |>
-  cols(-variable, width = "1.4in") |>
-  cols(names(n_arm), big_n = n_arm)
+  define_cols(-variable, width = "1.4in") |>
+  define_cols(names(n_arm), big_n = n_arm)
 }
 \seealso{
 \link{cdisc_eff_n} for the efficacy-population counterpart.

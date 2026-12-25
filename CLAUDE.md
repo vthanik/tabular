@@ -12,7 +12,7 @@ listings, and figures** (TFL) to RTF, LaTeX, Typst, HTML, PDF, DOCX, and
 Markdown from one immutable verb pipeline. It is **display-only**: the
 input is a pre-summarised wide data frame (one row in = one display row);
 the package never aggregates or computes statistics. The user interface is
-built around a few core verbs: `tabular()`, `cols()`, `row_groups()`,
+built around a few core verbs: `tabular()`, `define_cols()`, `row_groups()`,
 `headers()`, `sort_rows()`, `subgroup()`, `paginate()`, `style()`,
 `preset()`, `footnote()`, `figure()`, and `emit()`.
 
@@ -23,7 +23,7 @@ built around a few core verbs: `tabular()`, `cols()`, `row_groups()`,
 ```
 3  Emit       backend_<fmt>(grid, file) -> file    per backend (rtf/latex/typst/html/docx/md/pdf)
 2  Resolve    engine_finalize(spec) -> grid        decimal align / BigN / tokens / pagination
-1  Build      tabular_spec (S7)                    tabular() |> cols() |> headers() |> ...
+1  Build      tabular_spec (S7)                    tabular() |> define_cols() |> headers() |> ...
 0  Input      pre-summarised wide data.frame       one row per display row
 ```
 
@@ -43,7 +43,7 @@ built around a few core verbs: `tabular()`, `cols()`, `row_groups()`,
 ### File organization
 
 - `R/aaa_class.R` — S7 class definitions (loads first alphabetically).
-- `R/<verb>.R` — one file per verb (`cols.R`, `paginate.R`, ...).
+- `R/<verb>.R` — one file per verb (`define_cols.R`, `paginate.R`, ...).
 - `R/engine_*.R` — resolve-phase passes (decimal, footnotes, pagination,
   group display).
 - `R/backend_<fmt>.R` — one file per output format; `backend_pdf.R`
@@ -120,7 +120,7 @@ The sponsor-name guard (`.local/scripts/check-sponsor-names.sh`) runs at
 
 ### Coding
 
-- snake_case throughout; exported verbs are bare (`tabular()`, `cols()`,
+- snake_case throughout; exported verbs are bare (`tabular()`, `define_cols()`,
   `emit()`), internals are dot-prefixed (`.resolve_col_widths`).
 - Base R plus targeted dependencies. No tidyverse in `Imports`.
 - Use the base pipe (`|>`), never magrittr (`%>%`).

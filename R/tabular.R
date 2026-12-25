@@ -7,7 +7,7 @@
 #' Wrap a pre-summarised data frame into a `tabular_spec` ready for
 #' the verb chain. `tabular()` is the entry verb — it owns the
 #' `data`, `titles`, and `footnotes` slots; every downstream verb
-#' ([`cols()`], [`headers()`], [`sort_rows()`],
+#' ([`define_cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`]) returns an updated
 #' spec for further chaining, terminating in [`emit()`] (write to
 #' file) or [`as_grid()`] (resolve without writing).
@@ -92,7 +92,7 @@
 #'   The message renders as a single horizontally centred row in the table
 #'   body, where the first data row would otherwise sit.
 #'
-#' @return *A `tabular_spec` S7 object.* Pipe it into [`cols()`],
+#' @return *A `tabular_spec` S7 object.* Pipe it into [`define_cols()`],
 #'   [`headers()`], [`sort_rows()`], [`style()`],
 #'   [`paginate()`], and [`preset()`] to build the display, then
 #'   into [`emit()`] to render or [`as_grid()`] to resolve without
@@ -128,7 +128,7 @@
 #'     "Percentages based on N per treatment group."
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -137,9 +137,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 #'
 #' # ---- Example 2: Best overall response with CDISC factor ordering ----
@@ -176,7 +176,7 @@
 #'   ),
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -184,8 +184,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   sort_rows(by = c("groupid", "stat_label"))
 #'
 #' # ---- Example 3: Minimal three-line BigN table from cdisc_saf_n ----
@@ -205,7 +205,7 @@
 #' # columns are grouping keys (`param` then `visit`), so the
 #' # engine renders two levels of nested section headers above the
 #' # `stat_label` stub. The CDISC `paramcd` rides along as the natural
-#' # sort key but hides at render via `cols(visible = FALSE)`.
+#' # sort key but hides at render via `define_cols(visible = FALSE)`.
 #' # Sliced to the two blood-pressure parameters for a compact preview;
 #' # the full 4-parameter frame nests the same way.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -219,7 +219,7 @@
 #'   ),
 #'   footnotes = "Statistics computed on observed cases."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -229,8 +229,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
 #'   row_groups(by = c("param", "visit"))
 #'
 #' # ---- Example 5: Empty-data placeholder with a custom message ----
@@ -246,7 +246,7 @@
 #'   titles = c("Table 14.1.1", "Demographics", "Subjects < 18 Years"),
 #'   empty_text = "No subjects met the inclusion criteria for this subgroup."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -258,7 +258,7 @@
 #'   )
 #'
 #' @seealso
-#' **Downstream build verbs:** [`cols()`],
+#' **Downstream build verbs:** [`define_cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'

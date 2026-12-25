@@ -366,7 +366,7 @@
 #'     ),
 #'     footnotes = "Percentages based on N per treatment group."
 #'   ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Parameter",
 #'       stat_label = "Statistic",
@@ -376,7 +376,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(names(n), align = "decimal", big_n = n)
+#'   define_cols(names(n), align = "decimal", big_n = n)
 #'
 #' # ---- Example 2: Hierarchical SOC/PT AE table ----
 #' #
@@ -385,7 +385,7 @@
 #' # (soc, term, row_type) triple plus one stat row per (arm, SOC, PT);
 #' # `pivot_across()` folds the arm dimension to columns and preserves
 #' # the hierarchy markers. Derive `indent_level` from `row_type` so
-#' # `cols(indent = "indent_level")` drives the SOC -> PT
+#' # `define_cols(indent = "indent_level")` drives the SOC -> PT
 #' # indent on the `term` column.
 #' wide <- cdisc_saf_aesocpt_ard |>
 #'   pivot_across(statistic = "{n} ({p}%)")
@@ -403,7 +403,7 @@
 #'     "Percentages based on N per treatment group."
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       Placebo = "Placebo",
@@ -411,10 +411,10 @@
 #'       `Xanomeline High Dose` = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type), visible = FALSE) |>
-#'   cols(-c(soc, term, row_type, indent_level), align = "decimal") |>
-#'   cols(big_n = n[names(n) != "Total"])
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type), visible = FALSE) |>
+#'   define_cols(-c(soc, term, row_type, indent_level), align = "decimal") |>
+#'   define_cols(big_n = n[names(n) != "Total"])
 #'
 #' # ---- Example 3: Hierarchical ARD (SOC / PT) ----
 #' #
@@ -508,7 +508,7 @@
 #'       "Safety Population"
 #'     )
 #'   ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Statistic",
 #'       `AGE..Placebo` = "Placebo",
@@ -602,7 +602,7 @@
 #' **Pipeline entry consumer:** [`tabular()`] — wraps the wide data
 #' frame this helper returns.
 #'
-#' **Downstream spec-build verbs:** [`cols()`],
+#' **Downstream spec-build verbs:** [`define_cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'

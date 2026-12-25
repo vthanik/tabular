@@ -78,7 +78,7 @@ qual_preset <- function(spec) {
 
 # --- attach arm columns (decimal alignment, label and N) ----------------------
 arm_cols <- function(spec, bigN) {
-  cols(spec, ARMS, align = "decimal", label = ARM_HDR[ARMS], big_n = bigN)
+  define_cols(spec, ARMS, align = "decimal", label = ARM_HDR[ARMS], big_n = bigN)
 }
 
 # =============================================================================
@@ -188,8 +188,8 @@ local({
       "ITT Population"
     )
   ) |>
-    cols(label = c(group1 = "", label = "")) |>
-    cols(label, width = "2.7in") |>
+    define_cols(label = c(group1 = "", label = "")) |>
+    define_cols(label, width = "2.7in") |>
     row_groups(by = "group1") |>
     arm_cols(bigN_itt) |>
     qual_preset() |>
@@ -244,8 +244,8 @@ local({
       "All Randomized Subjects"
     )
   ) |>
-    cols(label = c(group1 = "", label = "")) |>
-    cols(label, width = "2.7in") |>
+    define_cols(label = c(group1 = "", label = "")) |>
+    define_cols(label, width = "2.7in") |>
     row_groups(by = "group1") |>
     arm_cols(bigN_itt) |>
     qual_preset()
@@ -317,8 +317,8 @@ local({
     ),
     footnotes = "A subject is counted once at the maximum severity reported."
   ) |>
-    cols(label = c(group1 = "", label = "")) |>
-    cols(label, width = "2.7in") |>
+    define_cols(label = c(group1 = "", label = "")) |>
+    define_cols(label, width = "2.7in") |>
     row_groups(by = "group1") |>
     arm_cols(bigN_saf) |>
     qual_preset()
@@ -395,13 +395,13 @@ local({
       "SOCs and PTs sorted by decreasing frequency in the Total column."
     )
   ) |>
-    cols(
+    define_cols(
       stub,
       label = "System Organ Class / Preferred Term",
       width = "3.2in",
       indent = "depth"
     ) |>
-    cols(depth, visible = FALSE) |>
+    define_cols(depth, visible = FALSE) |>
     arm_cols(bigN_saf) |>
     qual_preset()
   exp_nrec <- nrow(wide)

@@ -194,7 +194,7 @@
 # INTERNAL ONLY. `pt()` / `px()` / `pct()` / `is_unit()` are not
 # exported: the bare `pt` collided with `stats::pt`, and the
 # user-facing way to express a width / size is a string on
-# `cols(width = ...)` ("15px", "50%", "2.5in"), parsed by
+# `define_cols(width = ...)` ("15px", "50%", "2.5in"), parsed by
 # `.parse_dim()`. These constructors have no in-package caller today
 # and are kept solely as internal helpers for the `tabular_unit`
 # class + `.resolve_unit()`.

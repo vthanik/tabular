@@ -1,4 +1,4 @@
-# Choosing columns: the small language shared by cols() and friends.
+# Choosing columns: the small language shared by define_cols() and friends.
 
 pick <- function(x) {
   tabular:::.select_cols(

@@ -7,7 +7,7 @@
 #'
 #' Attach a `sort_spec` to a `tabular_spec`. The engine applies the
 #' sort before pagination, so `by` may reference any column in
-#' `spec@data` whether or not the column is declared in [`cols()`].
+#' `spec@data` whether or not the column is declared in [`define_cols()`].
 #'
 #' @details
 #'
@@ -31,7 +31,7 @@
 #'
 #' @param by *Ordered column names to sort by, in precedence order.*
 #'   `<character>: default character()`. Length 0 is accepted (no-op
-#'   sort). May reference columns not declared in [`cols()`] —
+#'   sort). May reference columns not declared in [`define_cols()`] —
 #'   sort-only helper columns ride along through the engine.
 #'
 #'   **Restriction:** Every entry must be a column in `spec@data`.
@@ -79,7 +79,7 @@
 #'   ),
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -88,9 +88,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 #'
 #' # ---- Example 2: BOR table in CDISC factor order ----
@@ -127,7 +127,7 @@
 #'   ),
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -135,8 +135,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   sort_rows(by = c("groupid", "stat_label"))
 #'
 #' # ---- Example 3: Mixed-direction multi-key sort with hidden helper ----
@@ -150,7 +150,7 @@
 #' demo$display_order <- match(demo$variable, unique(demo$variable))
 #'
 #' tabular(demo, titles = "Demographics, ranked within section") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -160,15 +160,15 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(display_order, visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(display_order, visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   sort_rows(
 #'     by = c("display_order", "stat_label"),
 #'     descending = c(FALSE, TRUE)
 #'   )
 #'
 #' @seealso
-#' **Sibling build verbs:** [`cols()`],
+#' **Sibling build verbs:** [`define_cols()`],
 #' [`headers()`], [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],

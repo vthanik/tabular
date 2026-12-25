@@ -160,7 +160,7 @@
 #'   ),
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Category",
 #'       placebo = "Placebo",
@@ -169,7 +169,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, big_n = demo_n) |>
+#'   define_cols(placebo:Total, big_n = demo_n) |>
 #'   preset(
 #'     rules = list(
 #'       midrule = brdr(width = "thick"),
@@ -217,7 +217,7 @@
 #' # `style(part = "table")` draws the four outer edges. The `rules`
 #' # knob of `preset()` draws the lines between all rows or columns.
 #' tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -227,7 +227,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = "variable") |>
 #'   style(part = "table", border = brdr("medium")) |>
 #'   preset(rules = list(colrule = brdr("hairline")))

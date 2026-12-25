@@ -19,9 +19,9 @@
 \title{tabular S7 classes}
 \description{
 S7 class definitions backing tabular's display-side IR. Users do
-not construct these directly except for \code{\link[=cols]{cols()}}; every
+not construct these directly except for \code{\link[=define_cols]{define_cols()}}; every
 other class is built and chained by the verb pipeline
-(\code{\link[=tabular]{tabular()}} -> \code{\link[=cols]{cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}}
+(\code{\link[=tabular]{tabular()}} -> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}}
 -> \code{\link[=style]{style()}} -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}} -> \code{\link[=as_grid]{as_grid()}}
 / \code{\link[=emit]{emit()}}).
 }
@@ -30,7 +30,7 @@ The class set is intentionally small (~11 concepts) so the IR
 fits in one mental model:\tabular{lll}{
    class \tab role \tab constructor \cr
    \code{tabular_spec} \tab root container; carries data + every other spec slot \tab \code{\link[=tabular]{tabular()}} \cr
-   \code{col_spec} \tab per-column DSL (label, format, align, width, ...) \tab \code{\link[=cols]{cols()}} \cr
+   \code{col_spec} \tab per-column DSL (label, format, align, width, ...) \tab \code{\link[=define_cols]{define_cols()}} \cr
    \code{header_node} \tab one node in the multi-level header tree \tab internal — built by \code{\link[=headers]{headers()}} \cr
    \code{sort_spec} \tab sort keys + per-key direction \tab internal — built by \code{\link[=sort_rows]{sort_rows()}} \cr
    \code{row_group_spec} \tab row-grouping plan (keys + per-key display / skip) \tab internal — built by \code{\link[=row_groups]{row_groups()}} \cr

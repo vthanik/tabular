@@ -60,7 +60,7 @@
 #'   titles = c("Table 14.1.1", "Demographics"),
 #'   footnotes = "Percentages are based on N per treatment group."
 #' ) |>
-#'   cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
+#'   define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
 #'   preset(font_family = c("Inter", "Arial", "sans"))
 #' found <- check_setup(demo, quiet = TRUE)
 #' found$typst

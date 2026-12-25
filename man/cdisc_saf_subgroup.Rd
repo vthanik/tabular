@@ -52,9 +52,9 @@ for a multi-variable partition.
 # nesting visit inside each sex page. `sex` and `sex_n` auto-hide
 # from the body: `sex` because it is the partition `by` column;
 # `sex_n` because the banner template references it. No explicit
-# `cols(visible = FALSE)` needed.
+# `define_cols(visible = FALSE)` needed.
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -65,8 +65,8 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
       Total = "Total"
     )
   ) |>
-  cols(paramcd, visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 }
 \seealso{

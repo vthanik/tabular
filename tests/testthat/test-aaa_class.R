@@ -2,7 +2,7 @@
 # which users build themselves.
 
 # .col_spec_class S7 validator (last-line-of-defense; user-facing
-# cols() validates first, so these direct calls exist to ensure
+# define_cols() validates first, so these direct calls exist to ensure
 # the S7 validator still catches bad input from set_props() in
 # engine code).
 

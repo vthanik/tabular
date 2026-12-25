@@ -191,7 +191,7 @@ header_spec <- function() {
     "Mean" , "4" , "5" , "6"
   ) |>
     tabular() |>
-    cols(stat, label = "Stat") |>
+    define_cols(stat, label = "Stat") |>
     headers("Active" = c("a", "b"))
 }
 emit_text <- function(spec, ext) {
@@ -267,7 +267,7 @@ test_that("a style for one header does not become the header's own style", {
 
 test_that("a hidden column does not stop a spanner from being styled", {
   spec <- header_spec() |>
-    cols(b, visible = FALSE) |>
+    define_cols(b, visible = FALSE) |>
     style(cols = a, part = "header", background = fill)
   expect_identical(header_fills(spec)[[1, "a"]], fill)
 })

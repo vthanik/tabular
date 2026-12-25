@@ -9,7 +9,7 @@ as_grid(.spec)
 \arguments{
 \item{.spec}{\emph{The \code{tabular_spec} to resolve.}
 \verb{<tabular_spec>: required}. Built by the verb chain (\code{\link[=tabular]{tabular()}}
--> \code{\link[=cols]{cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
+-> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
 -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}}).}
 }
 \value{
@@ -30,7 +30,7 @@ and the column-label ASTs for the visible columns
 render: \code{format} (the resolved backend tag, \code{NA_character_}
 for \code{as_grid()} calls), \code{rows_per_page}, \code{total_pages},
 \code{total_panels}, \code{nrow_data}, \code{ncol_data}, \code{col_names}, \code{cols}
-(the settings from \code{\link[=cols]{cols()}}, keyed by column name),
+(the settings from \code{\link[=define_cols]{define_cols()}}, keyed by column name),
 \code{headers} (the flattened header band grid), \code{titles},
 \code{footnotes}, \code{titles_ast}, \code{footnotes_ast}, \code{col_labels_ast},
 \code{pagehead_ast} / \code{pagefoot_ast} (resolved page-band content —
@@ -63,7 +63,7 @@ post-sort data grid. A predicate may reference any column in
 \code{na_text}, and parse every cell / title / footnote / label
 through \code{.parse_inline()} to its \code{inline_ast}.
 \item \code{engine_decimal()} — column-wide decimal alignment for any
-column flagged \code{cols(align = "decimal")}. Operates on the
+column flagged \code{define_cols(align = "decimal")}. Operates on the
 formatted text; output is the same character matrix with NBSP
 padding inserted so the decimal marks line up.
 \item \code{engine_paginate()} — split into pages (vertical row chunks +
@@ -101,7 +101,7 @@ demo <- tabular(
   ),
   footnotes = "Source: ADSL."
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
@@ -111,7 +111,7 @@ demo <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
@@ -138,7 +138,7 @@ ae_spec <- tabular(
   ),
   footnotes = "Subjects counted once per SOC and once per PT."
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -147,9 +147,9 @@ ae_spec <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(keep_together = "soc")
 
@@ -164,12 +164,12 @@ length(ae_grid@pages)
 # `@pages[[i]]$subgroup_index` and `@pages[[i]]$subgroup_line_ast`
 # to confirm each page knows its group identity and banner text.
 # `sex` auto-hides as the partition `by` column; no explicit
-# `cols(visible = FALSE)` needed.
+# `define_cols(visible = FALSE)` needed.
 sg_spec <- tabular(cdisc_saf_subgroup) |>
-  cols(
+  define_cols(
     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
   row_groups(by = c("param", "visit")) |>
   subgroup("sex")
 
@@ -192,7 +192,7 @@ demog_spec <- tabular(
   cdisc_saf_demo,
   titles = "Demographics"
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
@@ -202,7 +202,7 @@ demog_spec <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n)
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 grid <- as_grid(demog_spec)
 length(grid@pages)
 dim(grid@pages[[1]]$cells_text)
@@ -214,7 +214,7 @@ via a registered backend; \code{as_grid()} is the no-I/O entry into
 the same pipeline.
 
 \strong{Build verbs the pipeline feeds from:} \code{\link[=tabular]{tabular()}},
-\code{\link[=cols]{cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+\code{\link[=define_cols]{define_cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Inline formatting helpers:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.

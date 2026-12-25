@@ -34,6 +34,7 @@
   "decimal_metrics",
   "decimal_markers",
   "decimal_mark",
+  "big_n_fmt",
   "chrome_onscreen",
   "whitespace",
   "footnote_markers",
@@ -79,7 +80,7 @@
 #'
 #' **Per-spec, chained.** `preset()` is the per-spec override — a
 #' verb that returns a modified spec, composable on the pipe alongside
-#' [`cols()`] / [`headers()`] / [`paginate()`]. Use it when a single
+#' [`define_cols()`] / [`headers()`] / [`paginate()`]. Use it when a single
 #' table needs a one-off geometry (e.g. landscape A4 for one wide
 #' efficacy summary inside a portfolio of portrait letter tables).
 #'
@@ -316,7 +317,7 @@
 #'       only. Markdown output always pads by character count, the
 #'       correct geometry for a text medium.
 #'   *   **`decimal_markers`** — missing-value tokens recognised by
-#'       `cols(align = "decimal")`. `<character>`. Default
+#'       `define_cols(align = "decimal")`. `<character>`. Default
 #'       `c("NR", "NE", "NC", "ND", "BLQ")`. A cell whose trimmed
 #'       value is one of these is treated as a non-numeric *marker*:
 #'       it is shown and right-aligned in the column rather than
@@ -328,11 +329,16 @@
 #'       are real values. Set to `character(0)` to disable marker
 #'       handling.
 #'   *   **`decimal_mark`** — what separates decimals in
-#'       `cols(align = "decimal")`: `"."`, `","` or `"auto"` (default).
+#'       `define_cols(align = "decimal")`: `"."`, `","` or `"auto"` (default).
 #'       The other mark groups thousands. `"auto"` reads it from each
 #'       column, so `1,5` lines up on its comma, but a column that holds
 #'       only values such as `1,234` is read as thousands: set `","` when
 #'       it means 1.234. It never changes the text of a cell.
+#'   *   **`big_n_fmt`** — how the number of subjects prints in a header.
+#'       `<character(1)>`, with `{n}` where the number goes, such as
+#'       `"(N={n})"`. It applies to `define_cols(big_n = )` and to
+#'       `subgroup(big_n = )` alike, on its own line under the label. By
+#'       default the first prints `N=86` and the second `(N=86)`.
 #'   *   **`width_mode`** — table-level column-sizing policy. Mirrors
 #'       Word's Table Layout menu. `<character(1)>`. One of:
 #'
@@ -347,7 +353,7 @@
 #'           the layout. Auto-sized columns collapse to a minimum
 #'           sliver. Word's "Fixed Column Width".
 #'
-#'       **Interaction:** Pair with `cols(width = ...)` pins to
+#'       **Interaction:** Pair with `define_cols(width = ...)` pins to
 #'       drive the layout under `"window"` / `"fixed"`. Under
 #'       `"content"`, pins still take priority over auto columns.
 #'
@@ -355,7 +361,7 @@
 #'       (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 #'       responsive — the table always fills its parent and
 #'       columns wrap when the viewport narrows, regardless of
-#'       `width_mode`. Per-column widths (`cols(width)`) emit
+#'       `width_mode`. Per-column widths (`define_cols(width)`) emit
 #'       verbatim into the HTML colgroup per the gt convention.
 #'
 #'   *   **`empty_text`** — house-style *wording* for the empty-state
@@ -374,13 +380,13 @@
 #'           interior runs of 2+ spaces become the backend
 #'           non-breaking token (`&nbsp;` / `~` / `\~`; DOCX preserves
 #'           via `xml:space`), so a hand-built indent like
-#'           `cols(label = "    Placebo")` renders verbatim across
+#'           `define_cols(label = "    Placebo")` renders verbatim across
 #'           every backend. A single interior space stays breakable, so
 #'           cells still wrap.
 #'       *   **`"collapse"`** — leave the backend's native run-folding
 #'           in place (HTML / md / LaTeX collapse runs to one space).
 #'
-#'       **Note:** never affects `cols(align = "decimal")` padding,
+#'       **Note:** never affects `define_cols(align = "decimal")` padding,
 #'       which uses U+00A0 and is preserved unconditionally.
 #'
 #'   *   **`chrome_onscreen`** — whether the on-screen running header /
@@ -486,7 +492,7 @@
 #'   ),
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -494,8 +500,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   sort_rows(by = c("groupid", "stat_label")) |>
 #'   preset(
 #'     orientation = "landscape",
@@ -527,7 +533,7 @@
 #'   ),
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -536,9 +542,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, big_n = n) |>
 #'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   preset(
@@ -565,7 +571,7 @@
 #' row budget from the active preset's paper, orientation, margins,
 #' and font size.
 #'
-#' **Sibling build verbs:** [`cols()`],
+#' **Sibling build verbs:** [`define_cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
@@ -739,7 +745,7 @@ preset <- function(
 #'   ),
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Category",
 #'       placebo = "Placebo",
@@ -748,7 +754,7 @@ preset <- function(
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, big_n = demo_n)
+#'   define_cols(placebo:Total, big_n = demo_n)
 #'
 #' # ---- Example 2: Reset the session default mid-script ----
 #' #

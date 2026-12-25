@@ -144,7 +144,7 @@ test_that("text over several columns does not widen one of them", {
 
 test_that("cells that sorting or a hidden column parts are not merged", {
   spec <- merged_spec() |>
-    cols(b, visible = FALSE) |>
+    define_cols(b, visible = FALSE) |>
     sort_rows(by = "a")
   html <- emitted(spec, ".html")
   expect_equal(count(html, "colspan=\"3\""), 0)
@@ -175,7 +175,7 @@ test_that("a merged cell longer than a page may break in a PDF", {
 test_that("underline, strike and highlight leave the padding alone", {
   df <- data.frame(a = c("1.25", "100.5"), b = c("x", "y"))
   spec <- tabular(df) |>
-    cols(a, align = "decimal") |>
+    define_cols(a, align = "decimal") |>
     style(cols = a, underline = TRUE, bold = TRUE) |>
     footnote("Note", rows = 2, cols = a)
   page <- as_grid(spec)@pages[[1L]]

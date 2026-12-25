@@ -28,7 +28,7 @@
 # Format semantics:
 #   - When `col_spec@format` is a sprintf template, it is applied
 #     to non-NA cells via `sprintf(format, value)`. Templates were
-#     validated by `cols()` with a sample probe,
+#     validated by `define_cols()` with a sample probe,
 #     so a downstream mismatch (e.g. `%d` applied to a float) is
 #     surfaced as `tabular_error_runtime`.
 #   - When `col_spec@format` is a unary function, it is applied
@@ -93,7 +93,7 @@ engine_format <- function(spec) {
   cols <- .cols_by_name(spec@cols, col_names)
 
   # The effective preset's `na_text` is the table-wide default NA token;
-  # a column's own `cols(na_text =)` overrides it. `.format_one_column`
+  # a column's own `define_cols(na_text =)` overrides it. `.format_one_column`
   # falls back to this when the column leaves `na_text` at its "" default.
   eff_preset <- .effective_preset(spec)
   preset_na <- if (is_preset_spec(eff_preset)) eff_preset@na_text else ""
@@ -127,7 +127,7 @@ engine_format <- function(spec) {
 # ---------------------------------------------------------------------
 
 # Build a name-keyed list of col_spec entries covering every data
-# column. Columns the user did not declare via `cols()` get a default
+# column. Columns the user did not declare via `define_cols()` get a default
 # `col_spec()`. The internal `name` field of each spec is stamped
 # with the column name so error messages can reference it.
 #

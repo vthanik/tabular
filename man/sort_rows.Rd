@@ -12,7 +12,7 @@ sort_rows(.spec, by = character(), descending = FALSE)
 
 \item{by}{\emph{Ordered column names to sort by, in precedence order.}
 \verb{<character>: default character()}. Length 0 is accepted (no-op
-sort). May reference columns not declared in \code{\link[=cols]{cols()}} —
+sort). May reference columns not declared in \code{\link[=define_cols]{define_cols()}} —
 sort-only helper columns ride along through the engine.
 
 \strong{Restriction:} Every entry must be a column in \code{spec@data}.
@@ -44,7 +44,7 @@ key and calls \code{order()} once on all keys.}
 \description{
 Attach a \code{sort_spec} to a \code{tabular_spec}. The engine applies the
 sort before pagination, so \code{by} may reference any column in
-\code{spec@data} whether or not the column is declared in \code{\link[=cols]{cols()}}.
+\code{spec@data} whether or not the column is declared in \code{\link[=define_cols]{define_cols()}}.
 }
 \details{
 \strong{Replace, not stack.} A second \code{sort_rows()} call REPLACES the
@@ -81,7 +81,7 @@ tabular(
   ),
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -90,9 +90,9 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 # ---- Example 2: BOR table in CDISC factor order ----
@@ -129,7 +129,7 @@ tabular(
   ),
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -137,8 +137,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(row_type, groupid, group_label), visible = FALSE) |>
-  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label"))
 
 # ---- Example 3: Mixed-direction multi-key sort with hidden helper ----
@@ -152,7 +152,7 @@ demo <- cdisc_saf_demo
 demo$display_order <- match(demo$variable, unique(demo$variable))
 
 tabular(demo, titles = "Demographics, ranked within section") |>
-  cols(
+  define_cols(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
@@ -162,8 +162,8 @@ tabular(demo, titles = "Demographics, ranked within section") |>
       Total = "Total"
     )
   ) |>
-  cols(display_order, visible = FALSE) |>
-  cols(placebo:Total, align = "decimal") |>
+  define_cols(display_order, visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   sort_rows(
     by = c("display_order", "stat_label"),
     descending = c(FALSE, TRUE)
@@ -171,7 +171,7 @@ tabular(demo, titles = "Demographics, ranked within section") |>
 
 }
 \seealso{
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
+\strong{Sibling build verbs:} \code{\link[=define_cols]{define_cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

@@ -2,7 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(term = "PT", Total = "Total")) |>
+    define_cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc")
 }
 
@@ -108,8 +108,8 @@ test_that(".fn_append_sup builds a fresh ast from a non-ast input", {
 
 mk_hidden_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(term = "PT", Total = "Total")) |>
-    cols(n_total, visible = FALSE) |>
+    define_cols(label = c(term = "PT", Total = "Total")) |>
+    define_cols(n_total, visible = FALSE) |>
     row_groups(by = "soc")
 }
 
@@ -251,7 +251,7 @@ test_that("an anchor that matches nothing warns and is dropped", {
 
 test_that("a title-anchored footnote marks the last title line", {
   spec <- tabular(cdisc_saf_aesocpt, titles = c("Table 1", "AE Table")) |>
-    cols(label = c(term = "PT", Total = "Total")) |>
+    define_cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc") |>
     footnote("Source: ADAE.", part = "title")
   out <- withr::local_tempfile(fileext = ".html")
@@ -279,8 +279,8 @@ test_that("the marker is identical across subgroups and the block emits once", {
   # recurs inside every subgroup page; one shared id must collapse to a
   # single block line however many cells carry the marker.
   spec <- tabular(cdisc_saf_vital) |>
-    cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = "visit") |>
     subgroup("param") |>
     footnote("Across groups.", rows = stat_label == "n", cols = placebo)
@@ -313,8 +313,8 @@ test_that("footnote markers follow post-sort reading order (#cr1)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(grp = "Group", val = "Value")) |>
-    cols(k, visible = FALSE) |>
+    define_cols(label = c(grp = "Group", val = "Value")) |>
+    define_cols(k, visible = FALSE) |>
     sort_rows(by = "k", descending = TRUE) |>
     footnote("Alpha note.", rows = grp == "Alpha", cols = grp) |>
     footnote("Beta note.", rows = grp == "Beta", cols = grp)

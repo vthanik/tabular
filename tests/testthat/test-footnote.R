@@ -2,7 +2,7 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(label = c(term = "PT", Total = "Total")) |>
+    define_cols(label = c(term = "PT", Total = "Total")) |>
     row_groups(by = "soc")
 }
 
@@ -56,8 +56,8 @@ mk_anchor_spec <- function() {
     "M"  , "Eye" , "Sore" , "7" , "8" ,  1
   ) |>
     tabular(titles = c("Table 1", "Adverse events")) |>
-    cols(label = c(term = "Term", a = "Low", b = "High")) |>
-    cols(n, visible = FALSE) |>
+    define_cols(label = c(term = "Term", a = "Low", b = "High")) |>
+    define_cols(n, visible = FALSE) |>
     headers("Active" = c("a", "b"))
 }
 # The text in front of every marker, by marker, from the HTML output.
@@ -80,7 +80,7 @@ test_that("rows and cols decide what a note marks", {
     "body"
   )
   # `rows` alone is the first visible column.
-  spec <- cols(spec, c(sex, soc), visible = FALSE)
+  spec <- define_cols(spec, c(sex, soc), visible = FALSE)
   expect_identical(marked(footnote(spec, "N", rows = n > 5)), "Pain^a")
   expect_identical(marked(footnote(spec, "N", rows = 2, cols = b)), "4^a")
   expect_identical(
@@ -118,7 +118,7 @@ test_that("spanners, group headings, banners and titles take a mark", {
 
 test_that("the same text shares one mark, and order follows the page", {
   spec <- mk_anchor_spec() |>
-    cols(c(sex, soc), visible = FALSE) |>
+    define_cols(c(sex, soc), visible = FALSE) |>
     footnote("Cell.", rows = 1, cols = a) |>
     footnote("Head.", cols = b) |>
     footnote("Cell.", rows = 4, cols = b)
@@ -159,8 +159,8 @@ test_that("a marker and preserved leading whitespace coexist in one cell", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
-    cols(n, visible = FALSE) |>
+    define_cols(label = c(label = "PT", Total = "Total")) |>
+    define_cols(n, visible = FALSE) |>
     footnote("High frequency.", rows = n >= 50, cols = label)
 
   out <- withr::local_tempfile(fileext = ".html")

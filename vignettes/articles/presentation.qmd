@@ -10,9 +10,9 @@ data(cdisc_saf_n, package = "tabular")
 N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 base <- tabular(cdisc_saf_demo) |>
-  cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
   row_groups(by = "variable") |>
-  cols(arms, align = "decimal")
+  define_cols(arms, align = "decimal")
 ```
 
 This article is about the *look* — titles, footnotes, the running page header /
@@ -37,9 +37,9 @@ tabular(
     "BMI = body mass index."
   )
 ) |>
-  cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
   row_groups(by = "variable") |>
-  cols(arms, align = "decimal")
+  define_cols(arms, align = "decimal")
 ```
 
 To mark what a note is about, use `footnote()` and name the place. `cols` alone
@@ -99,7 +99,7 @@ base |>
 ```
 
 `rows` takes a condition on the data, hidden columns included, or row numbers of
-the data you passed to `tabular()`. `cols` takes column names, as in `cols()`.
+the data you passed to `tabular()`. `cols` takes column names, as in `define_cols()`.
 
 A border attribute takes a `brdr()` value — width, line style, colour. Here a
 hairline rule separates the pooled Total column from the per-arm columns:
@@ -120,7 +120,7 @@ Plain strings render as plain text — a stray `**` never silently bolds the
 surrounding span. Wrap a string in `md()` (CommonMark plus `^sup^` /
 `~sub~`) or `html()` (a constrained inline tag set) to opt in, the same
 convention gt uses. Every string slot accepts them: titles, footnotes,
-`cols()` labels, and `style()` pretext / posttext:
+`define_cols()` labels, and `style()` pretext / posttext:
 
 ```{r}
 tabular(
@@ -135,9 +135,9 @@ tabular(
     html("Source: <i>ADSL</i>, data cut 15JAN2026.")
   )
 ) |>
-  cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
   row_groups(by = "variable") |>
-  cols(arms, align = "decimal")
+  define_cols(arms, align = "decimal")
 ```
 
 The marked string survives `c()` concatenation, so plain and marked lines mix
@@ -172,7 +172,7 @@ base |>
 Use `set_preset()` once at the top of a study to make these defaults apply to
 every table without restating them.
 
-> **Decimal alignment** (`cols(align = "decimal")`) pads numeric cells with
+> **Decimal alignment** (`define_cols(align = "decimal")`) pads numeric cells with
 > non-breaking spaces so the decimal points line up. Padding is measured with
 > the built-in font metrics (`preset(decimal_metrics = "afm")`, the default), so
 > alignment is exact in Courier and exact to within one padding space in

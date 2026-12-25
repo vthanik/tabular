@@ -184,7 +184,7 @@ test_that("zero-row data under a subgroup yields one runtime-less group", {
   # Regression: an empty subgrouped spec used to crash .merge_subgroup_grids
   # (sub_grids[[1L]] out of bounds) because there were zero observed groups.
   spec <- tabular(data.frame(grp = character(0L), x = character(0L))) |>
-    cols(grp, visible = FALSE) |>
+    define_cols(grp, visible = FALSE) |>
     subgroup(by = "grp")
   groups <- engine_subgroup_split(spec)
   expect_length(groups, 1L)

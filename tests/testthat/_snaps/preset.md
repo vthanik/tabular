@@ -5,7 +5,7 @@
     Condition
       Error:
       ! Unknown preset knob: "font_zize".
-      i Recognised knobs: "font_size", "font_family", "orientation", "paper_size", "margins", "pagehead", "pagefoot", "indent_size", "na_text", "decimal_metrics", "decimal_markers", "decimal_mark", "chrome_onscreen", "whitespace", "footnote_markers", "footnote_label", "width_mode", "empty_text", ..., "colors", and "padding".
+      i Recognised knobs: "font_size", "font_family", "orientation", "paper_size", "margins", "pagehead", "pagefoot", "indent_size", "na_text", "decimal_metrics", "decimal_markers", "decimal_mark", "big_n_fmt", "chrome_onscreen", "whitespace", "footnote_markers", "footnote_label", "width_mode", ..., "colors", and "padding".
 
 ---
 

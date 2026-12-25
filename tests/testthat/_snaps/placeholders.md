@@ -5,7 +5,7 @@
     Condition
       Error:
       ! "{n['placebo']}" cannot be filled in.
-      i Text is used as typed: build it first with `paste0()`, or add header counts with `cols(big_n = )`.
+      i Text is used as typed: build it first with `paste0()`, or add header counts with `define_cols(big_n = )`.
       i Double a brace to print it.
 
 ---

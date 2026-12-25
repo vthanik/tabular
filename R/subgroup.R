@@ -57,9 +57,9 @@
 #' **Auto-hide of partition + template columns.** Every column named
 #' in `by`, plus every column referenced via a `{col}` placeholder
 #' in `label`, automatically flips to `visible = FALSE` at engine
-#' time. Users do not restate `cols(visible = FALSE)` inside
-#' [`cols()`] for these columns — mirroring the
-#' [`cols(indent = ...)`][cols()] auto-hide ergonomic.
+#' time. Users do not restate `define_cols(visible = FALSE)` inside
+#' [`define_cols()`] for these columns — mirroring the
+#' [`define_cols(indent = ...)`][define_cols()] auto-hide ergonomic.
 #'
 #' @param .spec *The `tabular_spec` to partition.*
 #'   `<tabular_spec>: required`.
@@ -136,10 +136,12 @@
 #'   aligned beneath its arm column.
 #'
 #' @param big_n_fmt *Per-page BigN template.*
-#'   `<character(1)>: default "\n(N={n})"`. Appended to each arm's
+#'   `<character(1)> | NULL: default NULL`. `NULL` follows
+#'   `preset(big_n_fmt = )`, or prints `(N=86)` on its own line when that
+#'   is not set. A text of your own is appended to each arm's
 #'   header label, with `{n}` substituted by that page/column's
-#'   integer N. Only the `{n}` token is allowed; the default puts the
-#'   N on its own line under the arm name.
+#'   integer N. Only the `{n}` token is allowed; start it with `\n` to
+#'   put the N on its own line under the arm name.
 #'
 #' @param keep_empty *Retain zero-N crossings.*
 #'   `<logical(1)>: default FALSE`. When `FALSE` (the default), a `by`
@@ -179,7 +181,7 @@
 #'   ),
 #'   footnotes = "Descriptive statistics by treatment arm."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -190,8 +192,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(c(sex_n, paramcd), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex")
 #'
@@ -204,7 +206,7 @@
 #' # `sex_n` auto-hide from the body (partition `by` and template-
 #' # referenced columns).
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -215,8 +217,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 #'
@@ -229,7 +231,7 @@
 #' # fastest, giving page sequence F/Baseline, F/Week 8, ..., M/Baseline,
 #' # ... Parameter nests the statistic rows within each page.
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       stat_label = "Statistic",
@@ -239,8 +241,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(c(sex_n, paramcd), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = "param") |>
 #'   subgroup(
 #'     by = c("sex", "visit"),
@@ -265,7 +267,7 @@
 #'   Total = c(143L, 111L)
 #' )
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -276,8 +278,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(c(sex_n, paramcd), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 #'
@@ -292,7 +294,7 @@
 #' # group level, so the pooled single-page render nests sex, parameter,
 #' # and visit rather than leaving a stray partition column behind.
 #' tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       sex = "Sex",
 #'       param = "Parameter",
@@ -304,8 +306,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(c(sex_n, paramcd), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   row_groups(by = c("sex", "param", "visit")) |>
 #'   subgroup("sex", label = "Sex: {sex}") |>
 #'   # Decide later that the sex split was the wrong default —
@@ -323,7 +325,7 @@ subgroup <- function(
   by,
   label = NULL,
   big_n = NULL,
-  big_n_fmt = "\n(N={n})",
+  big_n_fmt = NULL,
   keep_empty = FALSE
 ) {
   call <- rlang::caller_env()
@@ -369,14 +371,14 @@ subgroup <- function(
   }
 
   # Per-page BigN is meaningless without a partition: a table with no
-  # subgroup uses `cols(big_n = )`
+  # subgroup uses `define_cols(big_n = )`
   # instead. Catch the misuse loudly rather than silently drop N.
   if (!is.null(big_n) && length(by) == 0L) {
     cli::cli_abort(
       c(
         "{.arg big_n} requires a non-empty {.arg by}.",
         "i" = "Per-page BigN only applies to a {.fn subgroup}-paginated table.",
-        "i" = "For one N per column, use {.code cols(big_n = )}."
+        "i" = "For one N per column, use {.code define_cols(big_n = )}."
       ),
       class = "tabular_error_input",
       call = call
@@ -641,6 +643,8 @@ subgroup <- function(
       call = call
     )
   }
+  # No format of its own follows `preset(big_n_fmt = )`, checked there.
+  big_n_fmt <- big_n_fmt %||% "{n}"
   # (3) format scalar character
   if (
     !is.character(big_n_fmt) ||
@@ -819,7 +823,7 @@ subgroup <- function(
 # auto-hide ergonomic — when a column is named in `spec@subgroup@by`
 # or referenced via `{col}` placeholder in `spec@subgroup@label`,
 # the engine flips its `visible` to FALSE so users don't restate
-# the same fact inside `cols()`. Returns `character(0L)` when the
+# the same fact inside `define_cols()`. Returns `character(0L)` when the
 # spec has no subgroup partition.
 .subgroup_auto_hide_cols <- function(spec) {
   sg <- spec@subgroup

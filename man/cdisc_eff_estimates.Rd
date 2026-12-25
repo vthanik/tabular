@@ -29,14 +29,14 @@ Four competing efficacy models with their treatment-effect point
 estimate, 95\% confidence-interval bounds, and nominal p-value.
 Shaped as a numeric-cell table (one row per model) rather than the
 usual pre-formatted character cells, so it exercises the
-\code{cols(format = ...)} + \code{cols(na_text = ...)} cascade. One
+\code{define_cols(format = ...)} + \code{define_cols(na_text = ...)} cascade. One
 row (\code{MMRM}) carries \code{NA} CI bounds to demonstrate \code{na_text}.
 }
 \examples{
 # Numeric-cell efficacy table — format = "\%.2f" pins precision,
 # na_text = "--" renders the MMRM row's NA bounds as dashes.
 tabular(cdisc_eff_estimates, titles = "Treatment-effect estimates by model") |>
-  cols(
+  define_cols(
     label = c(
       model = "Model",
       estimate = "Estimate",
@@ -45,12 +45,12 @@ tabular(cdisc_eff_estimates, titles = "Treatment-effect estimates by model") |>
       p_value = "p-value"
     )
   ) |>
-  cols(estimate:upper_ci, format = "\%.2f", na_text = "--") |>
-  cols(p_value, format = "\%.4f") |>
-  cols(-model, align = "decimal")
+  define_cols(estimate:upper_ci, format = "\%.2f", na_text = "--") |>
+  define_cols(p_value, format = "\%.4f") |>
+  define_cols(-model, align = "decimal")
 }
 \seealso{
-\code{\link[=cols]{cols()}} for the formatting cascade these values
+\code{\link[=define_cols]{define_cols()}} for the formatting cascade these values
 exercise.
 }
 \keyword{datasets}

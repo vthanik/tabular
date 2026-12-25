@@ -89,7 +89,7 @@
       "i" = if (length(known) > 0L) {
         "This text may hold {.or {.val {known}}}."
       } else {
-        "Text is used as typed: build it first with {.fn paste0}, or add header counts with {.code cols(big_n = )}."
+        "Text is used as typed: build it first with {.fn paste0}, or add header counts with {.code define_cols(big_n = )}."
       },
       "i" = "Double a brace to print it."
     ),

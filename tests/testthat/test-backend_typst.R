@@ -47,7 +47,7 @@ test_that("backend_typst renders cdisc_saf_demo golden pipeline end to end", {
     titles = c("Table 14.1.1", "Demographics", "Safety Population"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -57,7 +57,7 @@ test_that("backend_typst renders cdisc_saf_demo golden pipeline end to end", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "Demographics", fixed = TRUE)
@@ -75,7 +75,7 @@ test_that("golden .typ source is stable (snapshot)", {
     titles = c("Table 14.1.1", "Demographics"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -83,7 +83,7 @@ test_that("golden .typ source is stable (snapshot)", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, Total), align = "decimal") |>
+    define_cols(c(placebo, Total), align = "decimal") |>
     row_groups(by = "variable")
   grid <- tabular:::.resolve_spec_to_grid(spec, format = "typst")
   expect_snapshot(
@@ -215,7 +215,7 @@ test_that("titles repeat inside table.header by default", {
 
 test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
   spec <- tabular(data.frame(a = 1L, b = 2L, c = 3L)) |>
-    cols(label = c(a = "A", b = "B", c = "C")) |>
+    define_cols(label = c(a = "A", b = "B", c = "C")) |>
     headers("Group" = c("b", "c"))
   txt <- render_typ(spec)
   expect_match(txt, "colspan: 2", fixed = TRUE)
@@ -225,7 +225,7 @@ test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
 
 test_that("column labels honour decimal centring and bottom valign", {
   spec <- tabular(data.frame(v = 1.5)) |>
-    cols(v, label = "Value", align = "decimal")
+    define_cols(v, label = "Value", align = "decimal")
   txt <- render_typ(spec)
   expect_match(
     txt,
@@ -240,7 +240,9 @@ test_that("column labels honour decimal centring and bottom valign", {
 
 test_that("indent depth is stripped and re-applied as #pad", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
+    define_cols(
+      label = c(variable = "Char", stat_label = "Stat", placebo = "P")
+    ) |>
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "#pad(left: 12pt)[", fixed = TRUE)
@@ -248,7 +250,7 @@ test_that("indent depth is stripped and re-applied as #pad", {
 
 test_that("engine-guaranteed single-line cells become non-breaking", {
   spec <- tabular(data.frame(v = "12 (34.5)")) |>
-    cols(v, label = "N (%)")
+    define_cols(v, label = "N (%)")
   txt <- render_typ(spec)
   # The interior space is rewritten to `~` (typst NBSP) so metric drift
   # cannot re-wrap a cell the engine sized to fit.
@@ -257,7 +259,7 @@ test_that("engine-guaranteed single-line cells become non-breaking", {
 
 test_that("multi-line cell text renders typst linebreaks", {
   spec <- tabular(data.frame(v = "line1\nline2")) |>
-    cols(v, label = "V")
+    define_cols(v, label = "V")
   txt <- render_typ(spec)
   expect_match(txt, "line1 \\ line2", fixed = TRUE)
 })
@@ -267,7 +269,9 @@ test_that("plain blank separators become discardable row-gutter entries", {
   # closing rule: typst discards a row-gutter entry at a page break,
   # so the group separator is emitted as gutter, not as a row.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
+    define_cols(
+      label = c(variable = "Char", stat_label = "Stat", placebo = "P")
+    ) |>
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "row-gutter: (", fixed = TRUE)
@@ -280,7 +284,9 @@ test_that("ruled tables keep real blank separator rows", {
   # With rowrules through the body the blank row is part of the ruled
   # grid; converting it to gutter would cut the rules.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(label = c(variable = "Char", stat_label = "Stat", placebo = "P")) |>
+    define_cols(
+      label = c(variable = "Char", stat_label = "Stat", placebo = "P")
+    ) |>
     row_groups(by = "variable") |>
     preset(rules = "grid")
   txt <- render_typ(spec)
@@ -290,7 +296,7 @@ test_that("ruled tables keep real blank separator rows", {
 
 test_that("per-cell style overrides emit align / fill / text props", {
   spec <- tabular(data.frame(v = c("a", "b"))) |>
-    cols(v, label = "V") |>
+    define_cols(v, label = "V") |>
     style(
       rows = 1,
       bold = TRUE,
@@ -312,7 +318,7 @@ test_that("per-cell style overrides emit align / fill / text props", {
 
 test_that("per-cell borders render natively as cell strokes", {
   spec <- tabular(data.frame(v = c("a", "b"))) |>
-    cols(v, label = "V") |>
+    define_cols(v, label = "V") |>
     style(rows = 2, border_top = brdr(width = 1, color = "#00ff00"))
   txt <- render_typ(spec)
   expect_match(txt, "stroke: (top: 1pt + rgb(\"#00ff00\")", fixed = TRUE)
@@ -328,7 +334,7 @@ test_that("zero-row data renders the empty-state message as a body row", {
     titles = "Empty",
     footnotes = "Note."
   ) |>
-    cols(v, label = "V")
+    define_cols(v, label = "V")
   txt <- render_typ(spec)
   expect_match(txt, "No data available to report", fixed = TRUE)
   expect_match(txt, "Empty", fixed = TRUE)
@@ -539,7 +545,7 @@ test_that("emit(.typ) renders a figure with sidecar, glue, and chrome", {
 
 test_that("subgroup banner rides the header block as a spanning cell", {
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         visit = "Visit",
         stat_label = "Statistic",
@@ -568,8 +574,8 @@ test_that("continuation marker appears on continuation panels", {
     data.frame(a = 1:3, b = 4:6, c = 7:9, d = 10:12),
     titles = "T"
   ) |>
-    cols(label = c(a = "A", b = "B", c = "C", d = "D")) |>
-    cols(c(a, b, c, d), width = 3) |>
+    define_cols(label = c(a = "A", b = "B", c = "C", d = "D")) |>
+    define_cols(c(a, b, c, d), width = 3) |>
     paginate(panels = 2, repeat_cols = "a", continuation = "(cont.)")
   txt <- render_typ(spec)
   expect_match(txt, "#text(style: \"italic\")[(cont.)]", fixed = TRUE)
@@ -634,7 +640,7 @@ test_that("nested group keys indent the inner group-header rows", {
     v = c(1, 2, 3)
   )
   spec <- tabular(df) |>
-    cols(label = c(lbl = "Row", v = "V")) |>
+    define_cols(label = c(lbl = "Row", v = "V")) |>
     row_groups(by = c("outer", "inner"))
   txt <- render_typ(spec)
   # Inner header cell carries the band-depth #pad indent.
@@ -664,7 +670,7 @@ test_that("header background and padding reach the column-label cells", {
   # (and the equivalent style(part = "header")) were silent no-ops
   # on typst while RTF / HTML / LaTeX / DOCX honoured them.
   spec <- tabular(data.frame(v = "1")) |>
-    cols(v, label = "V") |>
+    define_cols(v, label = "V") |>
     preset(
       colors = list(header = c(background = "#dddddd")),
       padding = list(header = c(top = 6, bottom = 6))
@@ -706,7 +712,7 @@ test_that("preset(whitespace = 'collapse') folds 2+ space runs in body cells", {
     "a spaced cell"
   )
   spec <- tabular(data.frame(lbl = c("a  spaced  cell", "b"))) |>
-    cols(lbl, label = "L") |>
+    define_cols(lbl, label = "L") |>
     preset(whitespace = "collapse")
   txt <- render_typ(spec)
   expect_match(txt, "a~spaced~cell", fixed = TRUE)
@@ -715,7 +721,7 @@ test_that("preset(whitespace = 'collapse') folds 2+ space runs in body cells", {
 
 test_that("body rows-between rules interleave hlines", {
   spec <- tabular(data.frame(v = c("a", "b", "c"))) |>
-    cols(v, label = "V") |>
+    define_cols(v, label = "V") |>
     preset(rules = list(rowrule = brdr("thin")))
   txt <- render_typ(spec)
   expect_gte(
@@ -726,7 +732,7 @@ test_that("body rows-between rules interleave hlines", {
 
 test_that("outer frame edges emit table-level vlines", {
   spec <- tabular(data.frame(v = c("a", "b"))) |>
-    cols(v, label = "V") |>
+    define_cols(v, label = "V") |>
     preset(rules = "frame")
   txt <- render_typ(spec)
   expect_match(txt, "table.vline(x: 0,", fixed = TRUE)
@@ -770,7 +776,7 @@ test_that("the table centres on the page like the other backends", {
 
 test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt column", {
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Statistic",
         placebo = "Placebo",
@@ -778,7 +784,7 @@ test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt co
         drug_100 = "Drug 100"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("param", "visit"), display = "section") |>
     paginate(keep_together = "visit")
   txt <- render_typ(spec)
@@ -819,7 +825,7 @@ test_that(".typst_keep_leads maps the keep mask to rowspan lead cells", {
 
 test_that("outer frame vlines shift right of the hidden keep column", {
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Statistic",
         placebo = "Placebo",
@@ -827,7 +833,7 @@ test_that("outer frame vlines shift right of the hidden keep column", {
         drug_100 = "Drug 100"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("param", "visit"), display = "section") |>
     paginate(keep_together = "visit") |>
     preset(rules = "frame")
@@ -873,7 +879,7 @@ test_that(".typst_escape_cell lowers interior NBSP to the ~ shorthand (#47)", {
 
 test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -881,7 +887,7 @@ test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, Total), align = "decimal") |>
+    define_cols(c(placebo, Total), align = "decimal") |>
     row_groups(by = "variable")
   txt <- render_typ(spec)
   # No literal U+00A0 anywhere: edges become per-cell inset padding,
@@ -896,7 +902,7 @@ test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
 
 test_that("a Typst column is never narrower than its measured width", {
   spec <- tabular(data.frame(a = "0.004")) |>
-    cols(a, label = "p-value", align = "center")
+    define_cols(a, label = "p-value", align = "center")
   f <- withr::local_tempfile(fileext = ".typ")
   emit(spec, f)
   # 7 characters of 0.6001em (Courier New) at 10pt, and 10.8pt of padding.
@@ -1029,7 +1035,7 @@ test_that("the two PDF engines break a long subgroup table at the same rows", {
     ),
     titles = "Heading"
   ) |>
-    cols(g, visible = FALSE) |>
+    define_cols(g, visible = FALSE) |>
     subgroup("g") |>
     paginate(continuation = "(continued)")
   layout <- function(engine) {
@@ -1073,8 +1079,8 @@ test_that("the two PDF engines agree on header, footer, panels and spaces", {
     ),
     titles = "Heading"
   ) |>
-    cols(label = c(a = "Wide\nlabel", b = "Other")) |>
-    cols(a, align = "right") |>
+    define_cols(label = c(a = "Wide\nlabel", b = "Other")) |>
+    define_cols(a, align = "right") |>
     paginate(panels = 2, repeat_cols = "id", continuation = "(continued)") |>
     preset(pagefoot = list(left = c("Program", "Second")))
   words <- function(engine) {
@@ -1124,7 +1130,7 @@ test_that("row heights and header alignment match in both PDF engines", {
   # A label set to the top of its row starts beside the first line.
   top <- same(
     tabular(df) |>
-      cols(label = c(g = "Group", x = "First\nsecond")) |>
+      define_cols(label = c(g = "Group", x = "First\nsecond")) |>
       style(cols = g, part = "header", valign = "top")
   )
   expect_equal(top[["Group"]], top[["First"]])
