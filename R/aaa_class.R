@@ -780,7 +780,7 @@ pagination_spec <- S7::new_class(
     # vs last-page-only.
     repeat_content = S7::new_property(
       S7::class_character,
-      default = c("titles", "headers", "footnotes")
+      default = quote(c("titles", "headers", "footnotes"))
     ),
     continuation = S7::new_property(
       S7::class_character,
@@ -843,12 +843,12 @@ preset_spec <- S7::new_class(
     # because aaa_class.R collates before theme.R.
     spacing = S7::new_property(
       S7::class_list,
-      default = list(
+      default = quote(list(
         title = c(above = 1L, below = 1L),
         body = c(above = 0L, below = 0L),
         subgroup = c(above = 1L, below = 1L),
         footnote = c(above = 0L)
-      )
+      ))
     ),
     # stripe — zebra body-row fills, NULL = off. A single colour or a
     # named c(odd, even). Resolved by `resolve_stripe()` at render.
@@ -859,7 +859,7 @@ preset_spec <- S7::new_class(
     ),
     decimal_markers = S7::new_property(
       S7::class_character,
-      default = c("NR", "NE", "NC", "ND", "BLQ")
+      default = quote(c("NR", "NE", "NC", "ND", "BLQ"))
     ),
     chrome_onscreen = S7::new_property(
       S7::class_character,
@@ -916,7 +916,7 @@ preset_spec <- S7::new_class(
     # (matches Word's ~0.075in default and RTF's legacy `\trgaph 108`).
     cell_padding = S7::new_property(
       S7::class_numeric,
-      default = c(0, 5.4)
+      default = quote(c(0, 5.4))
     ),
     # @style — ordered list of `style_layer` records that flow into
     # every spec rendered against this preset. Populated by:
