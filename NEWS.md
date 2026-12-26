@@ -1,4 +1,4 @@
-# tabular (development version)
+# tabular 0.4.0
 
 ## Breaking changes
 
@@ -168,7 +168,7 @@
 
 * `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 
-* `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
+* `style()` underlines no longer run on under the padding of a number aligned with `define_cols(align = "decimal")`.
 
 * `text_html()` and `text_md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
@@ -180,7 +180,7 @@
 
 * `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
 
-* `group_rows()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.
+* `row_groups()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.
 
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
@@ -194,17 +194,17 @@
 
 * `style()` borders on single cells now win over the rules of the table; `preset(rules = "none")` or `"grid"` used to erase them, and the last row always kept the table's own bottom rule.
 
-* `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
+* `preset(rules = "grid")` lines between columns now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
 
 * Word files now list the properties of a cell in the order the file format asks for; strict readers could reject the old order.
 
 * `style()` padding on a header cell now widens its column when the label would no longer fit.
 
-* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `halign` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
+* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `align` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
 
-* `style(.at = cells_headers(j =, level =, labels =))` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
+* `style(cols = , part = "header")` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
 
-* `style(.at = cells_body(i =, j =))` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
+* `style(rows = , cols = )` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
 
 * `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 
