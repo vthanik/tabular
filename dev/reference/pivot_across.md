@@ -2,10 +2,8 @@
 
 `pivot_across()` is tabular's input-side helper: it consumes a long
 Analysis Results Data (ARD) data frame (typically produced by
-[`cards::ard_stack()`](https://pharmaverse.github.io/cards/reference/ard_stack.html)
-or
-[`cards::ard_stack_hierarchical()`](https://pharmaverse.github.io/cards/reference/ard_stack_hierarchical.html))
-and returns a wide display data.frame ready to pass to
+`cards::ard_stack()` or `cards::ard_stack_hierarchical()`) and returns a
+wide display data.frame ready to pass to
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
 
 ## Usage
@@ -20,7 +18,6 @@ pivot_across(
   overall = "Total",
   decimals = NULL,
   fmt = NULL,
-  shorten_zero = FALSE,
   aux = NULL
 )
 ```
@@ -67,11 +64,11 @@ pivot_across(
   verbatim.** Which strings appear there depends on how the ARD was
   built:
 
-  - [`cards::ard_continuous()`](https://pharmaverse.github.io/cards/reference/deprecated.html)
-    / `ard_categorical()` emit `"continuous"` / `"categorical"`.
+  - `cards::ard_continuous()` / `ard_categorical()` emit `"continuous"`
+    / `"categorical"`.
 
-  - [`cards::ard_summary()`](https://pharmaverse.github.io/cards/reference/ard_summary.html)
-    / `ard_tabulate()` emit `"summary"` / `"tabulate"`.
+  - `cards::ard_summary()` / `ard_tabulate()` emit `"summary"` /
+    `"tabulate"`.
 
   So an ARD assembled with
   `ard_stack(ard_summary(...), ard_tabulate(...))` is keyed `summary` /
@@ -158,7 +155,7 @@ pivot_across(
   (not a pivoted arm column), so the result composes with
   [`subgroup(by = ...)`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
   or
-  [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
   downstream.
 
   **Why it is required.** cards encodes a crossing factor and a SOC/PT
@@ -177,7 +174,7 @@ pivot_across(
   `<character> | NULL: default NULL`. Named character vector mapping
   variable names to display labels (e.g.
   `c(AGE = "Age (years)", SEX = "Sex")`). Applies to `variable`, `soc`,
-  and `term` columns of the output. `NULL` leaves the upstream variable
+  and `label` columns of the output. `NULL` leaves the upstream variable
   names verbatim.
 
   **Renaming the hierarchical "overall" row.** A
@@ -243,12 +240,6 @@ pivot_across(
   `decimals` for that stat. Useful for p-value styling and other
   domain-specific formatting.
 
-- shorten_zero:
-
-  *Print an empty count as a bare zero.* `<logical(1)>: default FALSE`.
-  With `TRUE`, a cell whose `n` is zero shows only that count: `"0"`
-  instead of `"0 (0.0%)"`. It applies to formats that use `{n}`.
-
 - aux:
 
   *Auxiliary comparison columns from a second ARD.*
@@ -298,7 +289,8 @@ Schema:
 - A leading column named after `row_group` when set (the second grouping
   dimension).
 
-- Hierarchical ARD adds `soc`, `term`, `row_type` instead of `variable`.
+- Hierarchical ARD adds `soc`, `label`, `row_type` instead of
+  `variable`.
 
 Pass the result straight into
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
@@ -323,16 +315,48 @@ cover everything). When an explicitly-supplied `statistic` matches no
 context at all, `pivot_across()` warns rather than silently emitting
 `{n}`.
 
-|  |  |
-|----|----|
-| Generating function | `context` to key on |
-| [`cards::ard_summary()`](https://pharmaverse.github.io/cards/reference/ard_summary.html) | `summary` |
-| [`cards::ard_tabulate()`](https://pharmaverse.github.io/cards/reference/ard_tabulate.html) | `tabulate` |
-| [`cards::ard_continuous()`](https://pharmaverse.github.io/cards/reference/deprecated.html) | `continuous` |
-| [`cards::ard_categorical()`](https://pharmaverse.github.io/cards/reference/deprecated.html) | `categorical` |
-| [`cards::ard_stack_hierarchical()`](https://pharmaverse.github.io/cards/reference/ard_stack_hierarchical.html) | `tabulate` + `hierarchical` |
-| [`cardx::ard_categorical_ci()`](https://pharmaverse.github.io/cardx/reference/ard_categorical_ci.html) | `proportion_ci` |
-| [`cardx::ard_continuous_ci()`](https://pharmaverse.github.io/cardx/reference/ard_continuous_ci.html) | `continuous_ci` |
+|                                   |                             |
+|-----------------------------------|-----------------------------|
+| Generating function               | `context` to key on         |
+| `cards::ard_summary()`            | `summary`                   |
+| `cards::ard_tabulate()`           | `tabulate`                  |
+| `cards::ard_continuous()`         | `continuous`                |
+| `cards::ard_categorical()`        | `categorical`               |
+| `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
+| `cardx::ard_categorical_ci()`     | `proportion_ci`             |
+| `cardx::ard_continuous_ci()`      | `continuous_ci`             |
+
+### Zero-suppression (always-on default)
+
+A row whose `n` value equals zero renders the whole cell as the bare `n`
+value instead of fully interpolating the format string. For a
+categorical level with `n = 0`, the cell shows `"0"`, not `"0 (0.0%)"`.
+This is clinical convention — empty cells should read as a single zero,
+not advertise a meaningless rate.
+
+**How the default fires (chain of events).** During cell assembly,
+before format-string interpolation, the engine checks the row's `n`
+stat. If it is zero, the engine short-circuits and returns the formatted
+`n` value (`"0"`) as the entire cell — `{p}` is never substituted, so
+the `(0.0%)` half of the format string is dropped.
+
+**How to opt out: supply a custom `fmt$n`.** Setting any function under
+`fmt$n` is the engine's signal that the user owns the `n` rendering. The
+short-circuit is disabled for the whole table; for every row the full
+format string interpolates, so `{n}` becomes your formatter's output and
+`{p}` becomes the standard percentage. For `n = 0`, that's `"0 (0.0%)"`.
+
+    # Force "0 (0.0%)" for n = 0 rows by attaching a custom n formatter.
+    # The body of fmt$n can be the default integer rendering — its
+    # presence alone is what disables the zero-suppression branch.
+    pivot_across(
+      cdisc_saf_demo_ard,
+      statistic = list(
+        continuous  = "{mean} ({sd})",
+        categorical = "{n} ({p}%)"
+      ),
+      fmt = list(n = function(x) sprintf("%d", as.integer(x)))
+    )
 
 ### Pharma rounding (always-on default)
 
@@ -365,7 +389,8 @@ custom `fmt$p` bypasses it.
 — wraps the wide data frame this helper returns.
 
 **Downstream spec-build verbs:**
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
+[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
+[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
@@ -386,21 +411,21 @@ custom `fmt$p` bypasses it.
 # Mean (SD) / Median / Min, Max) sits above each categorical
 # block; decimals are set per-stat (mean 1, sd 2, p 1) to match
 # the CDISC convention.
-n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 cdisc_saf_demo_ard |>
   pivot_across(
     statistic = list(
       continuous = c(
-        N = "{N}",
+        N           = "{N}",
         "Mean (SD)" = "{mean} ({sd})",
-        Median = "{median}",
-        "Min, Max" = "{min}, {max}"
+        Median      = "{median}",
+        "Min, Max"  = "{min}, {max}"
       ),
       categorical = "{n} ({p}%)"
     ),
     decimals = c(mean = 1, sd = 2, p = 1, median = 1, min = 0, max = 0),
-    label = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
+    label    = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
   ) |>
   tabular(
     titles = c(
@@ -410,74 +435,79 @@ cdisc_saf_demo_ard |>
     ),
     footnotes = "Percentages based on N per treatment group."
   ) |>
-  define_cols(
-    label = c(
-      variable = "Parameter",
-      stat_label = "Statistic",
-      Placebo = "Placebo",
-      `Xanomeline Low Dose` = "Drug 50",
-      `Xanomeline High Dose` = "Drug 100",
-      Total = "Total"
+  cols(
+    variable   = col_spec(label = "Parameter"),
+    stat_label = col_spec(label = "Statistic"),
+    Placebo    = col_spec(
+      label = "Placebo\nN={n['placebo']}",
+      align = "decimal"
+    ),
+    `Xanomeline Low Dose` = col_spec(
+      label = "Drug 50\nN={n['drug_50']}",
+      align = "decimal"
+    ),
+    `Xanomeline High Dose` = col_spec(
+      label = "Drug 100\nN={n['drug_100']}",
+      align = "decimal"
+    ),
+    Total = col_spec(
+      label = "Total\nN={n['Total']}",
+      align = "decimal"
     )
-  ) |>
-  define_cols(names(n), align = "decimal", big_n = n)
+  )
 
-#tabular-37790ee659 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-37790ee659 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-37790ee659 p { line-height: inherit; }
-#tabular-37790ee659 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
-#tabular-37790ee659 .tabular-caption { margin: 0; padding: 0; color: inherit; }
-#tabular-37790ee659 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-37790ee659 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-37790ee659 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-37790ee659 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-37790ee659 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-37790ee659 .tabular-table th, #tabular-37790ee659 .tabular-table td { padding: 0 .6rem; }
-#tabular-37790ee659 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-37790ee659 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
-#tabular-37790ee659 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-37790ee659 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
-#tabular-37790ee659 .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
-#tabular-37790ee659 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-37790ee659 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-37790ee659 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-37790ee659 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-37790ee659 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-37790ee659 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-37790ee659 .tabular-table tbody tr td { border-top: none; }
-#tabular-37790ee659 .tabular-table thead th.tabular-band { text-align: center; }
-#tabular-37790ee659 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
-#tabular-37790ee659 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-37790ee659 .tabular-subgroup-label { font-weight: 600; }
-#tabular-37790ee659 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-37790ee659 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-37790ee659 .tabular-group-header td { font-weight: 600; text-align: left; }
-#tabular-37790ee659 .tabular-blank-row td { padding: 0; border: none; }
-#tabular-37790ee659 .tabular-value { white-space: nowrap; }
-#tabular-37790ee659 .text-left { text-align: left; }
-#tabular-37790ee659 .text-center { text-align: center; }
-#tabular-37790ee659 .text-right { text-align: right; }
-#tabular-37790ee659 .tabular-table thead th.text-left { text-align: left; }
-#tabular-37790ee659 .tabular-table thead th.text-center { text-align: center; }
-#tabular-37790ee659 .tabular-table thead th.text-right { text-align: right; }
-#tabular-37790ee659 .tabular-table td.text-left { text-align: left; }
-#tabular-37790ee659 .tabular-table td.text-center { text-align: center; }
-#tabular-37790ee659 .tabular-table td.text-right { text-align: right; }
-#tabular-37790ee659 .valign-top, #tabular-37790ee659 .tabular-table td.valign-top, #tabular-37790ee659 .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-37790ee659 .valign-middle, #tabular-37790ee659 .tabular-table td.valign-middle, #tabular-37790ee659 .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-37790ee659 .valign-bottom, #tabular-37790ee659 .tabular-table td.valign-bottom, #tabular-37790ee659 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-37790ee659 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
-#tabular-37790ee659 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-37790ee659 .tabular-page-break-row { display: none; }
-#tabular-37790ee659 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-37790ee659 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-37790ee659 .tabular-page-header, #tabular-37790ee659 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-37790ee659 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-37790ee659 .tabular-page-footer { margin-top: 1rem; }
-#tabular-37790ee659 .tabular-page-header-left, #tabular-37790ee659 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-37790ee659 .tabular-page-header-center, #tabular-37790ee659 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-37790ee659 .tabular-page-header-right, #tabular-37790ee659 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-37790ee659 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-37790ee659 .tabular-table tr { page-break-inside: avoid; } #tabular-37790ee659 .tabular-page-header, #tabular-37790ee659 .tabular-page-footer { display: none; } #tabular-37790ee659 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-37790ee659 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-37790ee659 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-0eb6858e8f { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-0eb6858e8f .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-0eb6858e8f p { line-height: inherit; }
+#tabular-0eb6858e8f .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-0eb6858e8f .tabular-caption { margin: 0; padding: 0; }
+#tabular-0eb6858e8f .tabular-pad { margin: 0; line-height: 1; }
+#tabular-0eb6858e8f .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-0eb6858e8f .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-0eb6858e8f .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-0eb6858e8f .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-0eb6858e8f .tabular-table th, #tabular-0eb6858e8f .tabular-table td { padding: .18rem .6rem; }
+#tabular-0eb6858e8f .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-0eb6858e8f .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-0eb6858e8f .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-0eb6858e8f .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-0eb6858e8f .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-0eb6858e8f .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-0eb6858e8f .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-0eb6858e8f .tabular-table tbody tr td { border-top: none; }
+#tabular-0eb6858e8f .tabular-band { text-align: center; }
+#tabular-0eb6858e8f .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-0eb6858e8f .tabular-subgroup-label { font-weight: 600; }
+#tabular-0eb6858e8f .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-0eb6858e8f .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-0eb6858e8f .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-0eb6858e8f .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-0eb6858e8f .text-left { text-align: left; }
+#tabular-0eb6858e8f .text-center { text-align: center; }
+#tabular-0eb6858e8f .text-right { text-align: right; }
+#tabular-0eb6858e8f .tabular-table thead th.text-left { text-align: left; }
+#tabular-0eb6858e8f .tabular-table thead th.text-center { text-align: center; }
+#tabular-0eb6858e8f .tabular-table thead th.text-right { text-align: right; }
+#tabular-0eb6858e8f .tabular-table td.text-left { text-align: left; }
+#tabular-0eb6858e8f .tabular-table td.text-center { text-align: center; }
+#tabular-0eb6858e8f .tabular-table td.text-right { text-align: right; }
+#tabular-0eb6858e8f .valign-top { vertical-align: top; }
+#tabular-0eb6858e8f .valign-middle { vertical-align: middle; }
+#tabular-0eb6858e8f .valign-bottom { vertical-align: bottom; }
+#tabular-0eb6858e8f .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-0eb6858e8f .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-0eb6858e8f .tabular-page-break-row { display: none; }
+#tabular-0eb6858e8f { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-0eb6858e8f .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-0eb6858e8f .tabular-page-header, #tabular-0eb6858e8f .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-0eb6858e8f .tabular-page-header { margin-bottom: 1rem; }
+#tabular-0eb6858e8f .tabular-page-footer { margin-top: 1rem; }
+#tabular-0eb6858e8f .tabular-page-header-left, #tabular-0eb6858e8f .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-0eb6858e8f .tabular-page-header-center, #tabular-0eb6858e8f .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-0eb6858e8f .tabular-page-header-right, #tabular-0eb6858e8f .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-0eb6858e8f .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-0eb6858e8f .tabular-table tr { page-break-inside: avoid; } #tabular-0eb6858e8f .tabular-page-header, #tabular-0eb6858e8f .tabular-page-footer { display: none; } #tabular-0eb6858e8f .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-0eb6858e8f .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-0eb6858e8f .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Table 14.1.1

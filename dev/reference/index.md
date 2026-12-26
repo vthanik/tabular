@@ -24,9 +24,13 @@ Configure per-column display, row grouping, header bands, sort order,
 and subgrouping. Each verb attaches one slot onto the spec and returns
 the updated spec for chaining.
 
-- [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
-  : Set how columns look
-- [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+- [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) :
+  Attach per-column specifications
+- [`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
+  : Apply one column spec to many columns
+- [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
+  : Per-column display specification
+- [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
   : Declare the row-grouping structure of the table
 - [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
   : Attach multi-level column headers
@@ -37,13 +41,43 @@ the updated spec for chaining.
 
 ## Styling
 
-One verb for the look of cells, headers, titles, notes, page bands and
-table edges. Choose rows, columns and a part, then set properties.
+A single
+[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+verb, paired with one of the `cells_*()` location helpers, drives every
+visual rule — body cells, headers, footnotes, page chrome, table edges.
+Build a reusable house style with
+[`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
+and attach it to
+[`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+so every downstream table inherits the look.
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  : Style the cells, headers and text of a table
-- [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md) :
-  Border-line specification
+  :
+
+  Attach a style layer to a `tabular_spec` or `style_template`
+
+- [`cells_body()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_group_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_title()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_subgroup_labels()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_footnotes()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_pagehead()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_pagefoot()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`cells_table()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  [`is_tabular_location()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
+  :
+
+  Cell-location constructors for
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+
+- [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
+  [`is_style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
+  : Reusable style template (for house-style presets)
+
+- [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)
+  [`is_brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)
+  : Border-line specification
 
 ## Presets and theming
 
@@ -51,30 +85,36 @@ Page geometry and cosmetic defaults.
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
 overrides per spec in the pipe;
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-sets a session default.
+sets a session default;
+[`preset_minimal()`](https://vthanik.github.io/tabular/dev/reference/preset_minimal.md)
+applies a stripped-down look.
 
 - [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
   : Override the render preset on a spec
 - [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
   : Set or clear the session default preset
+- [`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md)
+  : Get the active session-default preset
+- [`preset_minimal()`](https://vthanik.github.io/tabular/dev/reference/preset_minimal.md)
+  : Minimal theme: one header rule, normal weight throughout
 
 ## Inline markup
 
 Mark label and cell text as Markdown or HTML.
 
-- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
-  : Mark a string as Markdown for inline formatting
-- [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
-  : Mark a string as HTML for inline formatting
+- [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) : Mark
+  a string as Markdown for inline formatting
+- [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md) :
+  Mark a string as HTML for inline formatting
 
 ## Footnotes
 
-Add a note and mark the cells, headers, headings or title it is about.
-Markers are assigned in reading order and are the same in every format
-and on every page.
+Attach an auto-numbered footnote to any `cells_*()` location. The engine
+assigns the marker once, in reading order, deduped by id, and
+byte-identical across every backend and page.
 
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
-  : Add a footnote and mark what it belongs to
+  : Attach an auto-numbered footnote to a table location
 
 ## Pagination
 
@@ -92,20 +132,30 @@ Terminal verbs.
 writes a file;
 [`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md)
 resolves the spec without I/O;
-[`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
-says whether this computer can make PDFs; the print and `as.tags()`
+[`check_fonts()`](https://vthanik.github.io/tabular/dev/reference/check_fonts.md),
+[`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md),
+and
+[`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
+audit font and PDF-toolchain availability; the print and `as.tags()`
 methods drive the live HTML preview.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) :
-  Save tables and figures to a file
+
+  Render a `tabular_spec` to a file
 
 - [`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md)
   :
 
   Resolve a `tabular_spec` into a `tabular_grid`
 
-- [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
-  : Check that this computer can make PDFs, and with which fonts
+- [`check_fonts()`](https://vthanik.github.io/tabular/dev/reference/check_fonts.md)
+  : Check font availability across backends
+
+- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
+  : Check LaTeX-package availability for PDF output
+
+- [`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
+  : Check Typst availability for PDF output
 
 - [`print.tabular_spec`](https://vthanik.github.io/tabular/dev/reference/print.tabular_spec.md)
   :
@@ -117,24 +167,9 @@ methods drive the live HTML preview.
 
   Convert a `tabular_spec` to an `htmltools` `tagList`
 
-- [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.md)
-  :
+## Predicates
 
-  Test whether an object is a table built with
-  [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
-
-## For package authors
-
-Hand over cells that your package has already formatted, with their
-styles, merged cells and images, and save them with
-[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md).
-
-- [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md)
-  : Build a table from finished cells, for package authors
-
-## Classes
-
-The S7 classes behind a table, for people who work on the package.
+Class predicates for tabular’s S7 objects.
 
 - [`tabular-package`](https://vthanik.github.io/tabular/dev/reference/tabular-package.md)
   : tabular: Render Tables, Listings, and Figures for Clinical
@@ -155,6 +190,21 @@ The S7 classes behind a table, for people who work on the package.
   [`inline_ast`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
   [`tabular_grid`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
   : tabular S7 classes
+- [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_figure_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_tabular_grid()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_col_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_header_node()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_sort_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_row_group_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_style_node()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_style_layer()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_style_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_pagination_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_subgroup_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  [`is_inline_ast()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+  : Test for tabular S7 class instances
 
 ## Demo datasets
 

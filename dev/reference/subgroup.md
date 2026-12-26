@@ -16,7 +16,7 @@ subgroup(
   by,
   label = NULL,
   big_n = NULL,
-  big_n_fmt = NULL,
+  big_n_fmt = "\n(N={n})",
   keep_empty = FALSE
 )
 ```
@@ -41,10 +41,10 @@ subgroup(
 
 - label:
 
-  *Banner template.* `<character(1) | NULL>: default NULL`. Template
-  with `{column_name}` placeholders. `NULL` derives a default from the
-  partition variable's `attr(data[[by]], "label")` (falling back to the
-  column name).
+  *Banner template.* `<character(1) | NULL>: default NULL`. Glue-style
+  template with `{column_name}` placeholders. `NULL` derives a default
+  from the partition variable's `attr(data[[by]], "label")` (falling
+  back to the column name).
 
   **Tip:** reference auxiliary columns to inline the BigN or any
   qualifier that is constant within group — e.g.
@@ -69,9 +69,8 @@ subgroup(
     are the Ns).
 
   - **Long** — the `by` column(s) plus one arm-name column and one
-    numeric N column, i.e.
-    [`dplyr::count()`](https://dplyr.tidyverse.org/reference/count.html)
-    / `summarise()` output used directly with no reshaping.
+    numeric N column, i.e. `dplyr::count()` / `summarise()` output used
+    directly with no reshaping.
 
       # Wide: one column per arm.
       wide <- tibble::tribble(
@@ -106,12 +105,10 @@ subgroup(
 
 - big_n_fmt:
 
-  *Per-page BigN template.* `<character(1)> | NULL: default NULL`.
-  `NULL` follows `preset(big_n_fmt = )`, or prints `(N=86)` on its own
-  line when that is not set. A text of your own is appended to each
-  arm's header label, with `{n}` substituted by that page/column's
-  integer N. Only the `{n}` token is allowed; start it with `\n` to put
-  the N on its own line under the arm name.
+  *Per-page BigN template.* `<character(1)>: default "\n(N={n})"`.
+  Appended to each arm's header label, with `{n}` substituted by that
+  page/column's integer N. Only the `{n}` token is allowed; the default
+  puts the N on its own line under the arm name.
 
 - keep_empty:
 
@@ -135,12 +132,12 @@ subgroup(
 
 ## Details
 
-**Label is a template.** When `label` carries `{col}` placeholders, the
-engine substitutes each placeholder against the FIRST ROW of the group's
-filtered data — so any column whose value is constant within group
-(BigN, cohort descriptor, qualifier text) can ride into the banner.
-Columns that vary within group also resolve, but always to the first
-row's value; pre-compute aggregates upstream.
+**Label is a glue-style template.** When `label` carries `{col}`
+placeholders, the engine substitutes each placeholder against the FIRST
+ROW of the group's filtered data — so any column whose value is constant
+within group (BigN, cohort descriptor, qualifier text) can ride into the
+banner. Columns that vary within group also resolve, but always to the
+first row's value; pre-compute aggregates upstream.
 
 **Default label** (when `label = NULL`, single var): the engine
 generates `"<attr(data[[by]], 'label') %||% by>: {<by>}"`, so
@@ -167,10 +164,10 @@ generalise; raise `tabular_error_subgroup_label_required` otherwise.
 **Auto-hide of partition + template columns.** Every column named in
 `by`, plus every column referenced via a `{col}` placeholder in `label`,
 automatically flips to `visible = FALSE` at engine time. Users do not
-restate `define_cols(visible = FALSE)` inside
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
-for these columns — mirroring the
-[`define_cols(indent = ...)`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+restate `col_spec(visible = FALSE)` inside
+[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) for
+these columns — mirroring the
+[`col_spec(indent = ...)`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
 auto-hide ergonomic.
 
 ## See also
@@ -207,78 +204,72 @@ tabular(
   ),
   footnotes = "Descriptive statistics by treatment arm."
 ) |>
-  define_cols(
-    label = c(
-      param = "Parameter",
-      visit = "Visit",
-      stat_label = "Statistic",
-      placebo = "Placebo",
-      drug_50 = "Drug 50",
-      drug_100 = "Drug 100",
-      Total = "Total"
-    )
+  cols(
+    sex_n      = col_spec(visible = FALSE),
+    paramcd    = col_spec(visible = FALSE),
+    param      = col_spec(label = "Parameter"),
+    visit      = col_spec(label = "Visit"),
+    stat_label = col_spec(label = "Statistic"),
+    placebo    = col_spec(label = "Placebo",  align = "decimal"),
+    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
+    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
+    Total      = col_spec(label = "Total",    align = "decimal")
   ) |>
-  define_cols(c(sex_n, paramcd), visible = FALSE) |>
-  define_cols(placebo:Total, align = "decimal") |>
-  row_groups(by = c("param", "visit")) |>
+  group_rows(by = c("param", "visit")) |>
   subgroup(by = "sex")
 
-#tabular-473c1d7234 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-473c1d7234 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-473c1d7234 p { line-height: inherit; }
-#tabular-473c1d7234 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
-#tabular-473c1d7234 .tabular-caption { margin: 0; padding: 0; color: inherit; }
-#tabular-473c1d7234 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-473c1d7234 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-473c1d7234 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-473c1d7234 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-473c1d7234 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-473c1d7234 .tabular-table th, #tabular-473c1d7234 .tabular-table td { padding: 0 .6rem; }
-#tabular-473c1d7234 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-473c1d7234 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
-#tabular-473c1d7234 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-473c1d7234 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
-#tabular-473c1d7234 .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
-#tabular-473c1d7234 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-473c1d7234 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-473c1d7234 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-473c1d7234 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-473c1d7234 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-473c1d7234 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-473c1d7234 .tabular-table tbody tr td { border-top: none; }
-#tabular-473c1d7234 .tabular-table thead th.tabular-band { text-align: center; }
-#tabular-473c1d7234 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
-#tabular-473c1d7234 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-473c1d7234 .tabular-subgroup-label { font-weight: 600; }
-#tabular-473c1d7234 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-473c1d7234 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-473c1d7234 .tabular-group-header td { font-weight: 600; text-align: left; }
-#tabular-473c1d7234 .tabular-blank-row td { padding: 0; border: none; }
-#tabular-473c1d7234 .tabular-value { white-space: nowrap; }
-#tabular-473c1d7234 .text-left { text-align: left; }
-#tabular-473c1d7234 .text-center { text-align: center; }
-#tabular-473c1d7234 .text-right { text-align: right; }
-#tabular-473c1d7234 .tabular-table thead th.text-left { text-align: left; }
-#tabular-473c1d7234 .tabular-table thead th.text-center { text-align: center; }
-#tabular-473c1d7234 .tabular-table thead th.text-right { text-align: right; }
-#tabular-473c1d7234 .tabular-table td.text-left { text-align: left; }
-#tabular-473c1d7234 .tabular-table td.text-center { text-align: center; }
-#tabular-473c1d7234 .tabular-table td.text-right { text-align: right; }
-#tabular-473c1d7234 .valign-top, #tabular-473c1d7234 .tabular-table td.valign-top, #tabular-473c1d7234 .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-473c1d7234 .valign-middle, #tabular-473c1d7234 .tabular-table td.valign-middle, #tabular-473c1d7234 .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-473c1d7234 .valign-bottom, #tabular-473c1d7234 .tabular-table td.valign-bottom, #tabular-473c1d7234 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-473c1d7234 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
-#tabular-473c1d7234 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-473c1d7234 .tabular-page-break-row { display: none; }
-#tabular-473c1d7234 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-473c1d7234 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-473c1d7234 .tabular-page-header, #tabular-473c1d7234 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-473c1d7234 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-473c1d7234 .tabular-page-footer { margin-top: 1rem; }
-#tabular-473c1d7234 .tabular-page-header-left, #tabular-473c1d7234 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-473c1d7234 .tabular-page-header-center, #tabular-473c1d7234 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-473c1d7234 .tabular-page-header-right, #tabular-473c1d7234 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-473c1d7234 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-473c1d7234 .tabular-table tr { page-break-inside: avoid; } #tabular-473c1d7234 .tabular-page-header, #tabular-473c1d7234 .tabular-page-footer { display: none; } #tabular-473c1d7234 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-473c1d7234 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-473c1d7234 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-12edd6302c { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-12edd6302c .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-12edd6302c p { line-height: inherit; }
+#tabular-12edd6302c .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-12edd6302c .tabular-caption { margin: 0; padding: 0; }
+#tabular-12edd6302c .tabular-pad { margin: 0; line-height: 1; }
+#tabular-12edd6302c .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-12edd6302c .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-12edd6302c .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-12edd6302c .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-12edd6302c .tabular-table th, #tabular-12edd6302c .tabular-table td { padding: .18rem .6rem; }
+#tabular-12edd6302c .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-12edd6302c .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-12edd6302c .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-12edd6302c .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-12edd6302c .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-12edd6302c .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-12edd6302c .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-12edd6302c .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-12edd6302c .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-12edd6302c .tabular-table tbody tr td { border-top: none; }
+#tabular-12edd6302c .tabular-band { text-align: center; }
+#tabular-12edd6302c .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-12edd6302c .tabular-subgroup-label { font-weight: 600; }
+#tabular-12edd6302c .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-12edd6302c .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-12edd6302c .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-12edd6302c .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-12edd6302c .text-left { text-align: left; }
+#tabular-12edd6302c .text-center { text-align: center; }
+#tabular-12edd6302c .text-right { text-align: right; }
+#tabular-12edd6302c .tabular-table thead th.text-left { text-align: left; }
+#tabular-12edd6302c .tabular-table thead th.text-center { text-align: center; }
+#tabular-12edd6302c .tabular-table thead th.text-right { text-align: right; }
+#tabular-12edd6302c .tabular-table td.text-left { text-align: left; }
+#tabular-12edd6302c .tabular-table td.text-center { text-align: center; }
+#tabular-12edd6302c .tabular-table td.text-right { text-align: right; }
+#tabular-12edd6302c .valign-top { vertical-align: top; }
+#tabular-12edd6302c .valign-middle { vertical-align: middle; }
+#tabular-12edd6302c .valign-bottom { vertical-align: bottom; }
+#tabular-12edd6302c .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-12edd6302c .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-12edd6302c .tabular-page-break-row { display: none; }
+#tabular-12edd6302c { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-12edd6302c .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-12edd6302c .tabular-page-header, #tabular-12edd6302c .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-12edd6302c .tabular-page-header { margin-bottom: 1rem; }
+#tabular-12edd6302c .tabular-page-footer { margin-top: 1rem; }
+#tabular-12edd6302c .tabular-page-header-left, #tabular-12edd6302c .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-12edd6302c .tabular-page-header-center, #tabular-12edd6302c .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-12edd6302c .tabular-page-header-right, #tabular-12edd6302c .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-12edd6302c .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-12edd6302c .tabular-table tr { page-break-inside: avoid; } #tabular-12edd6302c .tabular-page-header, #tabular-12edd6302c .tabular-page-footer { display: none; } #tabular-12edd6302c .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-12edd6302c .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-12edd6302c .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Table 14.2.1

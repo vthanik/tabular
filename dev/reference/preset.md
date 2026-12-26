@@ -10,7 +10,7 @@ grid.
 ## Usage
 
 ``` r
-preset(.spec, ..., .reset = FALSE)
+preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
 ```
 
 ## Arguments
@@ -28,10 +28,11 @@ preset(.spec, ..., .reset = FALSE)
   `margins`, `font_size`, `font_family`, `pagehead`, `pagefoot`, ...)
   plus the cosmetic surface knobs (`alignment` / `fonts` / `colors` /
   `padding`) that target its chrome surfaces, the titles and footnotes,
-  e.g. `fonts = list(title = c(size = 14))`. A cosmetic knob that
-  targets a table-only surface (`body` / `header` / `subgroup`) and a
-  `rules` knob (the rules sit on the header band a figure lacks) are
-  rejected, since a figure has no such surfaces.
+  e.g. `fonts = list(titles = c(size = 14))`. A cosmetic knob that
+  targets a table-only surface (`body` / `header` / `subgroup`), a
+  `rules` knob (the rules sit on the header band a figure lacks), and
+  the `.template` / `.style` style templates are rejected, since a
+  figure has no such surfaces.
 
 - ...:
 
@@ -85,11 +86,10 @@ preset(.spec, ..., .reset = FALSE)
         explicit stack (shape 4).
 
     4.  **Explicit stack** — `c("Inter", "Helvetica", "sans")`. User
-        owns the chain. Names are used verbatim, and a generic family
-        stands for its own chain. Alias lookup is **bypassed**, so
-        `c("Times", "Times")` honours the exact name with no chain
-        expansion (escape hatch for users who genuinely want exact-name
-        semantics).
+        owns the chain. Returned verbatim — alias lookup is
+        **bypassed**, so `c("Times", "Times")` honours the exact name
+        with no chain expansion (escape hatch for users who genuinely
+        want exact-name semantics).
 
     **Note:** tabular bundles no fonts. Because the default chain leads
     with the Office face, Word's font dropdown shows a face the reader
@@ -161,20 +161,6 @@ preset(.spec, ..., .reset = FALSE)
     CMD BATCH commandArgs (covers Domino + Linux batch + CI), knitr
     current_input, fallback `"<interactive>"`.
 
-  - **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the look
-    of one part of the table. The parts are those of
-    [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md):
-    `body`, `header`, `group`, `subgroup`, `title`, `footnote`,
-    `pagehead` and `pagefoot`. Padding exists for the first four,
-    `valign` for `body` and `header`.
-
-        preset(
-          fonts     = list(title = c(size = 12, weight = "bold")),
-          colors    = list(header = c(text = "white", background = "navy")),
-          padding   = list(body = c(top = 2, bottom = 2), header = 4),
-          alignment = list(title_align = "left", header_valign = "middle")
-        )
-
   - **`rules`** — the single border vocabulary (replaces the old
     `borders` knob). String sugar `"booktabs"` (default, the clinical
     baseline), `"grid"`, `"frame"`, `"none"`; a single
@@ -186,12 +172,18 @@ preset(.spec, ..., .reset = FALSE)
     drops one. `rules = list(rowrule = brdr())` reproduces the old
     `hlines = "all"`.
 
-    **`bottomrule` vs `footnoterule`.** One rule is enough between the
-    data and the footnotes, so set the other to `"none"`. The default is
-    `bottomrule` (the table's bottom edge); `footnoterule` (a
-    table-width rule above the footnotes) is off. HTML has no page foot,
-    so with `bottomrule = "none"` it draws the `footnoterule` as the
-    bottom edge of the table.
+    **`bottomrule` vs `footnoterule`.** These are mutually exclusive:
+    exactly one rule sits at the data -\> footnote boundary. The default
+    is `bottomrule` (the table's bottom edge); `footnoterule` (a
+    table-width rule opening the footnote section) is OFF by default. As
+    a distinct footnote-section rule, `footnoterule` is drawn only by
+    the paginated backends — **RTF, LaTeX / PDF, and DOCX**. The
+    **HTML** backend is continuous (non-paginated) and has no separate
+    footnote section, so it folds both into one rule: whichever of
+    `bottomrule` / `footnoterule` is active becomes the table's bottom
+    edge (`bottomrule` wins when both are set). Setting `footnoterule`
+    therefore still draws a closing rule on HTML — rendered as the
+    `bottomrule`.
 
   - **`spacing`** — region-keyed blank-line control. A named list keyed
     by `title` / `body` / `subgroup` / `footnote`, each a named numeric
@@ -209,7 +201,11 @@ preset(.spec, ..., .reset = FALSE)
     indent prefix entirely. Backends with native padding-left semantics
     (HTML / LaTeX / RTF / DOCX / PDF) emit this as cell padding so
     wrapped continuation lines align with the indented baseline;
-    Markdown carries the literal space-prefix.
+    Markdown carries the literal space-prefix. Block alignment for the
+    title / footnote / header / subgroup / body surfaces is set via the
+    `alignment` named-list knob
+    (`alignment = list(title_halign = "left", ...)`), not a scalar knob;
+    blank-line spacing is set via `spacing` (above).
 
   - **`na_text`** — global NA fallback. `<character(1)>`.
 
@@ -227,7 +223,7 @@ preset(.spec, ..., .reset = FALSE)
     medium.
 
   - **`decimal_markers`** — missing-value tokens recognised by
-    `define_cols(align = "decimal")`. `<character>`. Default
+    `col_spec(align = "decimal")`. `<character>`. Default
     `c("NR", "NE", "NC", "ND", "BLQ")`. A cell whose trimmed value is
     one of these is treated as a non-numeric *marker*: it is shown and
     right-aligned in the column rather than parsed as a number, and a
@@ -236,19 +232,6 @@ preset(.spec, ..., .reset = FALSE)
     `"NA"`, and `"INF"`/`"-INF"` by default: `"-"` collides with range
     separators, `"NA"` is handled by `na_text`, and infinities are real
     values. Set to `character(0)` to disable marker handling.
-
-  - **`decimal_mark`** — what separates decimals in
-    `define_cols(align = "decimal")`: `"."`, `","` or `"auto"`
-    (default). The other mark groups thousands. `"auto"` reads it from
-    each column, so `1,5` lines up on its comma, but a column that holds
-    only values such as `1,234` is read as thousands: set `","` when it
-    means 1.234. It never changes the text of a cell.
-
-  - **`big_n_fmt`** — how the number of subjects prints in a header.
-    `<character(1)>`, with `{n}` where the number goes, such as
-    `"(N={n})"`. It applies to `define_cols(big_n = )` and to
-    `subgroup(big_n = )` alike, on its own line under the label. By
-    default the first prints `N=86` and the second `(N=86)`.
 
   - **`width_mode`** — table-level column-sizing policy. Mirrors Word's
     Table Layout menu. `<character(1)>`. One of:
@@ -265,14 +248,14 @@ preset(.spec, ..., .reset = FALSE)
       Auto-sized columns collapse to a minimum sliver. Word's "Fixed
       Column Width".
 
-    **Interaction:** Pair with `define_cols(width = ...)` pins to drive
-    the layout under `"window"` / `"fixed"`. Under `"content"`, pins
-    still take priority over auto columns.
+    **Interaction:** Pair with `col_spec(width = ...)` pins to drive the
+    layout under `"window"` / `"fixed"`. Under `"content"`, pins still
+    take priority over auto columns.
 
     **HTML backend.** `width_mode` drives paper backends (LaTeX / RTF /
     PDF / DOCX) only. HTML is unconditionally responsive — the table
     always fills its parent and columns wrap when the viewport narrows,
-    regardless of `width_mode`. Per-column widths (`define_cols(width)`)
+    regardless of `width_mode`. Per-column widths (`col_spec(width)`)
     emit verbatim into the HTML colgroup per the gt convention.
 
   - **`empty_text`** — house-style *wording* for the empty-state message
@@ -282,11 +265,11 @@ preset(.spec, ..., .reset = FALSE)
     (set once via
     [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
     for a whole house style), else the built-in
-    `"No data available to report"`.
-    [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
-    /
-    [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
-    inline formatting is honoured, exactly like a title line.
+    `"No data available to report"`. Glue
+    [`{}`](https://rdrr.io/r/base/Paren.html) and
+    [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
+    [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
+    inline formatting are honoured, exactly like a title line.
 
   - **`whitespace`** — how significant ASCII spaces in labels and cells
     render. `<character(1)>`. One of:
@@ -294,15 +277,15 @@ preset(.spec, ..., .reset = FALSE)
     - **`"preserve"`** *(default)* — leading, trailing, and interior
       runs of 2+ spaces become the backend non-breaking token (`&nbsp;`
       / `~` / `\~`; DOCX preserves via `xml:space`), so a hand-built
-      indent like `define_cols(label = " Placebo")` renders verbatim
-      across every backend. A single interior space stays breakable, so
-      cells still wrap.
+      indent like `col_spec(label = " Placebo")` renders verbatim across
+      every backend. A single interior space stays breakable, so cells
+      still wrap.
 
     - **`"collapse"`** — leave the backend's native run-folding in place
       (HTML / md / LaTeX collapse runs to one space).
 
-    **Note:** never affects `define_cols(align = "decimal")` padding,
-    which uses U+00A0 and is preserved unconditionally.
+    **Note:** never affects `col_spec(align = "decimal")` padding, which
+    uses U+00A0 and is preserved unconditionally.
 
   - **`chrome_onscreen`** — whether the on-screen running header /
     footer bands render in HTML output. `<character(1)>`. One of:
@@ -351,8 +334,9 @@ preset(.spec, ..., .reset = FALSE)
     measured and rendered widths agree.
 
     **Interaction:** A body per-side padding override
-    (`preset(padding = list(body = ...))` or `style(padding = ...)`)
-    takes precedence at both measurement and render.
+    (`preset(padding = list(body = ...))` or
+    `style(.at = cells_body(), padding = ...)`) takes precedence at both
+    measurement and render.
 
     **Note:** DOCX and LaTeX render left / right exactly; RTF
     (`\\trgaph` is one symmetric gap) renders the average, so the total
@@ -365,6 +349,28 @@ preset(.spec, ..., .reset = FALSE)
         font_size   = 8,
         margins     = c(0.75, 0.5, 0.75, 0.5)
       )
+
+- .template:
+
+  *A `preset_spec` to bulk-apply before `...`.*
+  `<preset_spec | NULL>: default NULL`. When supplied, every knob the
+  template has set away from its factory default feeds in as the base
+  layer; user-supplied `...` knobs then merge on top. List-valued knobs
+  (`rules`, `fonts`, `colors`, `padding`, `alignment`) shallow-merge per
+  key; scalars replace. Use this to layer a house-style `preset_spec`
+  onto a chain without restating its knobs.
+
+- .style:
+
+  *A
+  [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
+  to layer onto the cascade.* `<style_template | NULL>: default NULL`.
+  When supplied, every layer the template has accumulated via
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  is replayed in order at engine time, after the per-spec
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  layers on `.spec`. Use this to attach a sponsor's reusable house style
+  to a chain without restating every per-region rule.
 
 - .reset:
 
@@ -394,8 +400,7 @@ resolve without I/O via
 
 **Per-spec, chained.** `preset()` is the per-spec override — a verb that
 returns a modified spec, composable on the pipe alongside
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
-/
+[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
 /
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md).
@@ -413,11 +418,11 @@ layer order is precedence within the engine cascade, so a later
 cell. Pass `.reset = TRUE` to discard the existing knobs and start from
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
 defaults. `preset(.spec, .reset = TRUE)` with no knobs clears the
-table's preset entirely, including what it took from
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
-and leaves the
+per-spec override entirely (the spec then falls through to
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+or
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
-defaults.
+defaults at render time).
 
 **Direct
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
@@ -431,19 +436,19 @@ layers land on `@style`.
 
 **Cascade with
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md).**
-[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
-and
-[`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
-copy the session preset when the table is built. This verb then changes
-only the knobs you name, so the rest of your session preset stays. A
-later
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-does not change a table already built.
+The engine resolves the active preset in this order: (1) the spec's
+per-call preset (this verb), (2) the session default attached via
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
+(3)
+[`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
+factory defaults. The first non-NULL layer wins; layers are not
+field-merged across the cascade.
 
 ## See also
 
-**For the whole session:**
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md).
+**Session-scope partners:**
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
+[`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md).
 
 **Render-geometry consumer:**
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
@@ -451,7 +456,8 @@ derives the per-page row budget from the active preset's paper,
 orientation, margins, and font size.
 
 **Sibling build verbs:**
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
+[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
+[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
@@ -471,17 +477,9 @@ orientation, margins, and font size.
 # 8pt for visual breathing room. `preset()` attaches the geometry;
 # `paginate()` reads it later to size the per-page row budget.
 bor_levels <- c(
-  "CR",
-  "PR",
-  "SD",
-  "NON-CR/NON-PD",
-  "PD",
-  "NE",
-  "MISSING",
-  "ORR (CR + PR)",
-  "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)",
-  "95% CI (Clopper-Pearson)"
+  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
+  "ORR (CR + PR)", "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -496,80 +494,75 @@ tabular(
   ),
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
-  define_cols(
-    label = c(
-      stat_label = "Response",
-      placebo = "Placebo",
-      drug_50 = "Drug 50",
-      drug_100 = "Drug 100"
-    )
+  cols(
+    stat_label  = col_spec(label = "Response"),
+    row_type    = col_spec(visible = FALSE),
+    groupid     = col_spec(visible = FALSE),
+    group_label = col_spec(visible = FALSE),
+    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
+    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
+    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
   ) |>
-  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
-  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   preset(
     orientation = "landscape",
-    paper_size = "a4",
-    font_size = 8
+    paper_size  = "a4",
+    font_size   = 8
   ) |>
   paginate()
 
-#tabular-382f1213de { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 8pt; line-height: 1.3; }
-#tabular-382f1213de .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-382f1213de p { line-height: inherit; }
-#tabular-382f1213de .tabular-title { font-size: 8pt; font-weight: 600; text-align: center; margin: 0; }
-#tabular-382f1213de .tabular-caption { margin: 0; padding: 0; color: inherit; }
-#tabular-382f1213de .tabular-pad { margin: 0; line-height: 1; }
-#tabular-382f1213de .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-382f1213de .tabular-table { border-collapse: collapse; font-size: 8pt; margin: 0 auto; }
-#tabular-382f1213de .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-382f1213de .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-382f1213de .tabular-table th, #tabular-382f1213de .tabular-table td { padding: 0 .6rem; }
-#tabular-382f1213de .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-382f1213de .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
-#tabular-382f1213de .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-382f1213de .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
-#tabular-382f1213de .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
-#tabular-382f1213de .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-382f1213de .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-382f1213de .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-382f1213de .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-382f1213de .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-382f1213de .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-382f1213de .tabular-table tbody tr td { border-top: none; }
-#tabular-382f1213de .tabular-table thead th.tabular-band { text-align: center; }
-#tabular-382f1213de .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
-#tabular-382f1213de .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-382f1213de .tabular-subgroup-label { font-weight: 600; }
-#tabular-382f1213de .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-382f1213de .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-382f1213de .tabular-group-header td { font-weight: 600; text-align: left; }
-#tabular-382f1213de .tabular-blank-row td { padding: 0; border: none; }
-#tabular-382f1213de .tabular-value { white-space: nowrap; }
-#tabular-382f1213de .text-left { text-align: left; }
-#tabular-382f1213de .text-center { text-align: center; }
-#tabular-382f1213de .text-right { text-align: right; }
-#tabular-382f1213de .tabular-table thead th.text-left { text-align: left; }
-#tabular-382f1213de .tabular-table thead th.text-center { text-align: center; }
-#tabular-382f1213de .tabular-table thead th.text-right { text-align: right; }
-#tabular-382f1213de .tabular-table td.text-left { text-align: left; }
-#tabular-382f1213de .tabular-table td.text-center { text-align: center; }
-#tabular-382f1213de .tabular-table td.text-right { text-align: right; }
-#tabular-382f1213de .valign-top, #tabular-382f1213de .tabular-table td.valign-top, #tabular-382f1213de .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-382f1213de .valign-middle, #tabular-382f1213de .tabular-table td.valign-middle, #tabular-382f1213de .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-382f1213de .valign-bottom, #tabular-382f1213de .tabular-table td.valign-bottom, #tabular-382f1213de .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-382f1213de .tabular-footnote { font-size: 8pt; color: #495057; margin: 0; }
-#tabular-382f1213de .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-382f1213de .tabular-page-break-row { display: none; }
-#tabular-382f1213de { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-382f1213de .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-382f1213de .tabular-page-header, #tabular-382f1213de .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 7pt; color: var(--tabular-chrome-color); }
-#tabular-382f1213de .tabular-page-header { margin-bottom: 1rem; }
-#tabular-382f1213de .tabular-page-footer { margin-top: 1rem; }
-#tabular-382f1213de .tabular-page-header-left, #tabular-382f1213de .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-382f1213de .tabular-page-header-center, #tabular-382f1213de .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-382f1213de .tabular-page-header-right, #tabular-382f1213de .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-382f1213de .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-382f1213de .tabular-table tr { page-break-inside: avoid; } #tabular-382f1213de .tabular-page-header, #tabular-382f1213de .tabular-page-footer { display: none; } #tabular-382f1213de .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-382f1213de .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-382f1213de .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-da34745d33 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 8pt; line-height: 1.3; }
+#tabular-da34745d33 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-da34745d33 p { line-height: inherit; }
+#tabular-da34745d33 .tabular-title { font-size: 8pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-da34745d33 .tabular-caption { margin: 0; padding: 0; }
+#tabular-da34745d33 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-da34745d33 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-da34745d33 .tabular-table { border-collapse: collapse; font-size: 8pt; margin: 0 auto; }
+#tabular-da34745d33 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-da34745d33 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-da34745d33 .tabular-table th, #tabular-da34745d33 .tabular-table td { padding: .18rem .6rem; }
+#tabular-da34745d33 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-da34745d33 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-da34745d33 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-da34745d33 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-da34745d33 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-da34745d33 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-da34745d33 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-da34745d33 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-da34745d33 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-da34745d33 .tabular-table tbody tr td { border-top: none; }
+#tabular-da34745d33 .tabular-band { text-align: center; }
+#tabular-da34745d33 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-da34745d33 .tabular-subgroup-label { font-weight: 600; }
+#tabular-da34745d33 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-da34745d33 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-da34745d33 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-da34745d33 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-da34745d33 .text-left { text-align: left; }
+#tabular-da34745d33 .text-center { text-align: center; }
+#tabular-da34745d33 .text-right { text-align: right; }
+#tabular-da34745d33 .tabular-table thead th.text-left { text-align: left; }
+#tabular-da34745d33 .tabular-table thead th.text-center { text-align: center; }
+#tabular-da34745d33 .tabular-table thead th.text-right { text-align: right; }
+#tabular-da34745d33 .tabular-table td.text-left { text-align: left; }
+#tabular-da34745d33 .tabular-table td.text-center { text-align: center; }
+#tabular-da34745d33 .tabular-table td.text-right { text-align: right; }
+#tabular-da34745d33 .valign-top { vertical-align: top; }
+#tabular-da34745d33 .valign-middle { vertical-align: middle; }
+#tabular-da34745d33 .valign-bottom { vertical-align: bottom; }
+#tabular-da34745d33 .tabular-footnote { font-size: 8pt; color: #495057; margin: .25rem 0; }
+#tabular-da34745d33 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-da34745d33 .tabular-page-break-row { display: none; }
+#tabular-da34745d33 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-da34745d33 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-da34745d33 .tabular-page-header, #tabular-da34745d33 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 7pt; color: var(--tabular-chrome-color); }
+#tabular-da34745d33 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-da34745d33 .tabular-page-footer { margin-top: 1rem; }
+#tabular-da34745d33 .tabular-page-header-left, #tabular-da34745d33 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-da34745d33 .tabular-page-header-center, #tabular-da34745d33 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-da34745d33 .tabular-page-header-right, #tabular-da34745d33 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-da34745d33 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-da34745d33 .tabular-table tr { page-break-inside: avoid; } #tabular-da34745d33 .tabular-page-header, #tabular-da34745d33 .tabular-page-footer { display: none; } #tabular-da34745d33 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-da34745d33 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-da34745d33 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Table 14.2.1

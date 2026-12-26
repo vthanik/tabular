@@ -28,15 +28,15 @@ ARD’s `context` column **verbatim**. That value depends on which
 function built the ARD — use the wrong key and those rows are dropped
 **silently**. Always check `unique(ard$context)` first.
 
-| Generating function | `context` |
-|----|----|
-| [`cards::ard_summary()`](https://pharmaverse.github.io/cards/reference/ard_summary.html) | `summary` |
-| [`cards::ard_tabulate()`](https://pharmaverse.github.io/cards/reference/ard_tabulate.html) | `tabulate` |
-| [`cards::ard_continuous()`](https://pharmaverse.github.io/cards/reference/deprecated.html) | `continuous` |
-| [`cards::ard_categorical()`](https://pharmaverse.github.io/cards/reference/deprecated.html) | `categorical` |
-| [`cards::ard_stack_hierarchical()`](https://pharmaverse.github.io/cards/reference/ard_stack_hierarchical.html) | `tabulate` + `hierarchical` |
-| [`cardx::ard_categorical_ci()`](https://pharmaverse.github.io/cardx/reference/ard_categorical_ci.html) | `proportion_ci` |
-| [`cardx::ard_continuous_ci()`](https://pharmaverse.github.io/cardx/reference/ard_continuous_ci.html) | `continuous_ci` |
+| Generating function               | `context`                   |
+|-----------------------------------|-----------------------------|
+| `cards::ard_summary()`            | `summary`                   |
+| `cards::ard_tabulate()`           | `tabulate`                  |
+| `cards::ard_continuous()`         | `continuous`                |
+| `cards::ard_categorical()`        | `categorical`               |
+| `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
+| `cardx::ard_categorical_ci()`     | `proportion_ci`             |
+| `cardx::ard_continuous_ci()`      | `continuous_ci`             |
 
 A single string, or `statistic = list(default = ...)`, applies one
 format to every context.
@@ -169,16 +169,16 @@ pivot_across(
 
 ## Hierarchical SOC / PT
 
-A hierarchical ARD widens to a `soc` / `term` / `row_type` triple (not a
-single `variable`), ready for an indented SOC ▸ PT layout:
+A hierarchical ARD widens to a `soc` / `label` / `row_type` triple (not
+a single `variable`), ready for an indented SOC ▸ PT layout:
 
 ``` r
 
 data(cdisc_saf_aesocpt_ard, package = "tabular")
 ae <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
-ae$indent_level <- as.integer(ae$row_type == "pt") # depth for define_cols(indent = "indent_level")
+ae$indent_level <- as.integer(ae$row_type == "pt") # depth for col_spec(indent = "indent_level")
 head(ae, 6)
-#>                                      soc                                   term
+#>                                      soc                                  label
 #> 1                                Overall                                Overall
 #> 2 SKIN AND SUBCUTANEOUS TISSUE DISORDERS SKIN AND SUBCUTANEOUS TISSUE DISORDERS
 #> 3 SKIN AND SUBCUTANEOUS TISSUE DISORDERS                               PRURITUS
@@ -194,7 +194,7 @@ head(ae, 6)
 #> 6       pt   2 (2%)              8 (11%)              4 (4%)            1
 ```
 
-(Turning `soc`/`term`/`indent_level` into the indented stub is in
+(Turning `soc`/`label`/`indent_level` into the indented stub is in
 [Structure](https://vthanik.github.io/tabular/dev/articles/structure.md).)
 
 ## A two-variable `.by`
@@ -249,7 +249,7 @@ arm column (`column =`) and which is the row dimension (`row_group =`);
 the `SEX` column then composes with
 [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
 or
-[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
 downstream. cards encodes a crossing factor and a real hierarchy
 identically, so the declaration is what disambiguates them — leave
 `row_group` unset for a genuine SOC/PT hierarchy.

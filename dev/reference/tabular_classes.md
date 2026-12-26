@@ -2,11 +2,10 @@
 
 S7 class definitions backing tabular's display-side IR. Users do not
 construct these directly except for
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md);
+[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md);
 every other class is built and chained by the verb pipeline
 ([`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
--\>
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+-\> [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
 -\>
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
 -\>
@@ -30,10 +29,10 @@ one mental model:
 |----|----|----|
 | class | role | constructor |
 | `tabular_spec` | root container; carries data + every other spec slot | [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md) |
-| `col_spec` | per-column DSL (label, format, align, width, ...) | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
+| `col_spec` | per-column DSL (label, format, align, width, ...) | [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md) |
 | `header_node` | one node in the multi-level header tree | internal — built by [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md) |
 | `sort_spec` | sort keys + per-key direction | internal — built by [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md) |
-| `row_group_spec` | row-grouping plan (keys + per-key display / skip) | internal — built by [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
+| `row_group_spec` | row-grouping plan (keys + per-key display / skip) | internal — built by [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md) |
 | `style_node` | one resolved style attribute set (per-cell) | internal — built by [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md) |
 | `style_layer` | one `tabular_location` + style_node | internal — built by [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md) |
 | `style_spec` | the cascade root (defaults + cols + headers + layers) | internal — built by [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md) |
@@ -46,10 +45,15 @@ Every spec slot is typed: a verb that would mutate a slot to an invalid
 value fails at construction time (the S7 validator runs as a last-line
 defense behind the cli-friendly verb-level validators).
 
+**Class predicates.** Each class has a matching `is_<name>()` predicate;
+see
+[`tabular_predicates`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
+for the full list.
+
 ## See also
 
-**Test for a table:**
-[`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.md).
+**Class predicates:**
+[`tabular_predicates`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md).
 
 **Pipeline entry verbs:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),

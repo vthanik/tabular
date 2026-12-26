@@ -2858,6 +2858,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### Improvements
 
+- The package now requires S7 1.0.1 or later, and installs without the
+  property-default warnings that S7 will turn into errors
+  ([\#48](https://github.com/vthanik/tabular/issues/48)).
+
 - [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
   now rasterises recorded base plots and zero-argument drawing functions
   through the `ragg` device when that package is installed, resolving

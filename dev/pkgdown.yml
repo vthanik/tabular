@@ -1,49 +1,14 @@
-pandoc: '3.10'
-pkgdown: 2.2.0
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   articles/data-in: data-in.html
-  articles/example-ae-events: example-ae-events.html
-  articles/example-ae-exposure-adjusted: example-ae-exposure-adjusted.html
-  articles/example-ae-overview: example-ae-overview.html
-  articles/example-ae-severity: example-ae-severity.html
-  articles/example-ae-soc-pt: example-ae-soc-pt.html
-  articles/example-ae-subgroup: example-ae-subgroup.html
-  articles/example-change-from-baseline: example-change-from-baseline.html
-  articles/example-deaths: example-deaths.html
-  articles/example-demographics: example-demographics.html
-  articles/example-deviations: example-deviations.html
-  articles/example-disposition: example-disposition.html
-  articles/example-ecg: example-ecg.html
-  articles/example-enrolment: example-enrolment.html
-  articles/example-estimates: example-estimates.html
-  articles/example-exposure: example-exposure.html
-  articles/example-figure: example-figure.html
-  articles/example-fonts-borders: example-fonts-borders.html
-  articles/example-footnotes-symbols: example-footnotes-symbols.html
-  articles/example-lab-grade: example-lab-grade.html
-  articles/example-lab-marked: example-lab-marked.html
-  articles/example-lab-shift: example-lab-shift.html
-  articles/example-listing: example-listing.html
-  articles/example-medical-history: example-medical-history.html
-  articles/example-medications: example-medications.html
-  articles/example-no-data: example-no-data.html
-  articles/example-page-by: example-page-by.html
-  articles/example-page-header: example-page-header.html
-  articles/example-pk-parameters: example-pk-parameters.html
-  articles/example-populations: example-populations.html
-  articles/example-response: example-response.html
-  articles/example-several-outputs: example-several-outputs.html
-  articles/example-spanning-headers: example-spanning-headers.html
-  articles/example-time-to-event: example-time-to-event.html
-  articles/example-vital-signs: example-vital-signs.html
-  articles/example-wide-table: example-wide-table.html
-  articles/migration: migration.html
   articles/output: output.html
   articles/presentation: presentation.html
+  articles/recipes: recipes.html
   articles/structure: structure.html
   tabular: tabular.html
-last_built: 2026-12-26T11:21Z
+last_built: 2026-12-26T11:35Z
 urls:
   reference: https://vthanik.github.io/tabular/reference
   article: https://vthanik.github.io/tabular/articles

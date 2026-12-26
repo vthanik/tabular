@@ -55,7 +55,7 @@
   <!-- ── tabular phases ──────────────────────────────────────────────── -->
   <rect class="phase" x="566" y="144" width="118" height="72" rx="2"/>
   <text class="phlbl" x="625" y="176" text-anchor="middle">Build</text>
-  <text class="phsub" x="625" y="196" text-anchor="middle">define_cols()</text>
+  <text class="phsub" x="625" y="196" text-anchor="middle">tabular()|&gt;cols()</text>
 
   <path class="arrow" d="M 684 180 L 712 180" marker-end="url(#ah)"/>
 
