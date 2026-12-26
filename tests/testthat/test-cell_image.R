@@ -198,3 +198,20 @@ test_that("tables with images and a figure go in one file", {
   ids <- xml2::xml_attr(xml2::xml_find_all(doc, "//wp:docPr"), "id")
   expect_false(anyDuplicated(ids) > 0L)
 })
+
+test_that("a row with a picture is as tall as the picture in Typst", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  # From the row above to the row below the one that holds `cell`.
+  gap <- function(cell) {
+    x <- new_tabular(rbind(list("first"), list(cell), list("last")))
+    words <- pdftools::pdf_data(file.path(.save_in(x, ".pdf"), "t.pdf"))[[1L]]
+    words$y[words$text == "last"] - words$y[words$text == "first"]
+  }
+  # The picture takes the place of a line of text, which is 1.2 em high.
+  tall <- gap("mid") + 72 - 1.2 * 10
+  picture <- list(image = .red, height = 1)
+  expect_lte(abs(gap(list(picture)) - tall), 1)
+  expect_lte(abs(gap(list(picture, list(text = " beside"))) - tall), 1)
+})
