@@ -1,0 +1,55 @@
+---
+title: "Example: footnotes, superscripts and symbols"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_pages.R")
+```
+
+`footnote()` adds a note and puts its mark where you point. `text_md()` prints
+`^2^` as a superscript and `~2~` as a subscript. Other symbols, such as ≥ and ±,
+are typed as they are.
+
+```{r}
+library(tabular)
+
+tbl <- tabular(
+  cdisc_saf_demo,
+  titles = c(
+    "Table 14.1.1",
+    "Demographic and Baseline Characteristics",
+    text_md("*Safety Population*")
+  ),
+  footnotes = text_md(
+    "Body mass index is given in kg/m^2^. Age is ≥ 50 years."
+  )
+) |>
+  define_cols(
+    label = c(
+      stat_label = "Parameter\n  Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
+  ) |>
+  define_cols(placebo:Total, align = "decimal") |>
+  row_groups(by = "variable") |>
+  footnote("All arms together.", cols = Total) |>
+  footnote(
+    "SD = standard deviation.",
+    rows = stat_label == "Mean (SD)",
+    cols = stat_label
+  )
+tbl
+```
+
+## On the page
+
+```{r page, echo = FALSE, out.width = "100%", fig.alt = "The printed page of this example"}
+show_pages(tbl, 1)
+```
+
+```{r, eval = FALSE}
+emit(tbl, "footnotes-symbols.rtf") # or .pdf, .docx, .html
+```

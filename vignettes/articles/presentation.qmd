@@ -120,7 +120,7 @@ Plain strings render as plain text — a stray `**` never silently bolds the
 surrounding span. Wrap a string in `text_md()` (CommonMark plus `^sup^` /
 `~sub~`) or `text_html()` (a constrained inline tag set) to opt in, the same
 convention gt uses. Every string slot accepts them: titles, footnotes,
-`define_cols()` labels, and `style()` pretext / posttext:
+and `define_cols()` labels:
 
 ```{r}
 tabular(

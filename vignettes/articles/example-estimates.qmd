@@ -1,0 +1,57 @@
+---
+title: "Example: model estimates"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_pages.R")
+```
+
+Model results usually arrive as numbers, not text. `format` turns them into text
+when the table is made, so the data stays numeric.
+
+```{r}
+library(tabular)
+
+tbl <- tabular(
+  cdisc_eff_estimates,
+  titles = c(
+    "Table 14.2.3",
+    "Treatment Difference by Model",
+    "ITT Population"
+  ),
+  footnotes = "CI = confidence interval. NE = not estimable."
+) |>
+  define_cols(
+    label = c(
+      model = "Model",
+      estimate = "Estimate",
+      lower_ci = "Lower",
+      upper_ci = "Upper",
+      p_value = "p-value"
+    )
+  ) |>
+  define_cols(
+    c(estimate, lower_ci, upper_ci),
+    format = "%.2f",
+    na_text = "NE",
+    align = "decimal"
+  ) |>
+  define_cols(
+    p_value,
+    format = \(x) ifelse(x < 0.001, "<0.001", sprintf("%.3f", x)),
+    align = "decimal"
+  ) |>
+  headers("95% CI" = c("lower_ci", "upper_ci"))
+tbl
+```
+
+## On the page
+
+```{r page, echo = FALSE, out.width = "100%", fig.alt = "The printed page of this example"}
+show_pages(tbl, 1)
+```
+
+```{r, eval = FALSE}
+emit(tbl, "estimates.rtf") # or .pdf, .docx, .html
+```
