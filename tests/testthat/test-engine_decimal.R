@@ -1731,3 +1731,19 @@ test_that("brackets hug a single number in a decimal column", {
   # Two numbers in brackets are an interval, whose brackets stand in line.
   expect_equal(align(c("(61, 88)", "(5, 100)")), c("(61,  88)", "( 5, 100)"))
 })
+
+test_that("a comma stays with its number in a pair without decimals", {
+  out <- tabular:::.align_decimal_column(
+    c("69.2, 81.8", "52, 89"),
+    pad = " "
+  )
+  expect_identical(out, c("69.2, 81.8", "52,   89  "))
+})
+
+test_that("a comma stays with its number beside another pattern", {
+  out <- tabular:::.align_decimal_column(
+    c("141.1 (16.9)", "139.2 (18.2)", "100, 184"),
+    pad = " "
+  )
+  expect_identical(trimws(out[[3L]]), "100,   184")
+})
