@@ -1,0 +1,56 @@
+---
+title: "Example: one page for each group"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_pages.R")
+```
+
+`subgroup()` starts a new page for each value of a column and prints that value
+above the header. `big_n` gives each page its own number of subjects.
+
+```{r}
+library(tabular)
+
+n_by_sex <- tibble::tribble(
+  ~sex , ~placebo , ~drug_50 , ~drug_100 , ~Total ,
+  "F"  ,       53 ,       55 ,        35 ,    143 ,
+  "M"  ,       33 ,       41 ,        37 ,    111
+)
+
+tbl <- tabular(
+  subset(
+    cdisc_saf_subgroup,
+    paramcd == "SYSBP" & visit %in% c("Baseline", "Week 8")
+  ),
+  titles = c(
+    "Table 14.3.7",
+    "Systolic Blood Pressure by Sex",
+    "Safety Population"
+  )
+) |>
+  define_cols(
+    label = c(
+      stat_label = "Visit\n  Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
+  ) |>
+  define_cols(c(sex_n, paramcd, param), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
+  row_groups(by = "visit") |>
+  subgroup(by = "sex", label = "Sex: {sex}", big_n = n_by_sex)
+tbl
+```
+
+## On the page
+
+```{r page, echo = FALSE, out.width = "100%", fig.alt = "The printed page of this example"}
+show_pages(tbl, 1:2)
+```
+
+```{r, eval = FALSE}
+emit(tbl, "page-by.rtf") # or .pdf, .docx, .html
+```

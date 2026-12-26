@@ -30,8 +30,91 @@ navbar:
   type: light
   bg: none
   structure:
-    left: [intro, reference, articles, news]
+    left: [intro, reference, articles, examples, news]
     right: [search, github]
+  components:
+    examples:
+      text: Examples
+      menu:
+      - text: Subjects
+      - text: "Subject disposition"
+        href: articles/example-disposition.html
+      - text: "Analysis populations"
+        href: articles/example-populations.html
+      - text: "Enrolment by country and site"
+        href: articles/example-enrolment.html
+      - text: "Demographics"
+        href: articles/example-demographics.html
+      - text: "Medical history"
+        href: articles/example-medical-history.html
+      - text: "Prior and concomitant medication"
+        href: articles/example-medications.html
+      - text: "Protocol deviations"
+        href: articles/example-deviations.html
+      - text: "Exposure to study drug"
+        href: articles/example-exposure.html
+      - text: Adverse events
+      - text: "Adverse event overview"
+        href: articles/example-ae-overview.html
+      - text: "Adverse events by SOC and preferred term"
+        href: articles/example-ae-soc-pt.html
+      - text: "Adverse events by worst severity"
+        href: articles/example-ae-severity.html
+      - text: "Adverse events with event counts"
+        href: articles/example-ae-events.html
+      - text: "Exposure-adjusted adverse events"
+        href: articles/example-ae-exposure-adjusted.html
+      - text: "Adverse events by age group"
+        href: articles/example-ae-subgroup.html
+      - text: "Deaths"
+        href: articles/example-deaths.html
+      - text: Laboratory, vital signs and ECG
+      - text: "Laboratory shift table"
+        href: articles/example-lab-shift.html
+      - text: "Laboratory results by worst grade"
+        href: articles/example-lab-grade.html
+      - text: "Marked laboratory abnormalities"
+        href: articles/example-lab-marked.html
+      - text: "Vital signs by visit"
+        href: articles/example-vital-signs.html
+      - text: "Change from baseline"
+        href: articles/example-change-from-baseline.html
+      - text: "ECG categories"
+        href: articles/example-ecg.html
+      - text: Efficacy and PK
+      - text: "Response rates"
+        href: articles/example-response.html
+      - text: "Time to event"
+        href: articles/example-time-to-event.html
+      - text: "Model estimates"
+        href: articles/example-estimates.html
+      - text: "Pharmacokinetic parameters"
+        href: articles/example-pk-parameters.html
+      - text: "Figure"
+        href: articles/example-figure.html
+      - text: Listings
+      - text: "Listing"
+        href: articles/example-listing.html
+      - text: Page and layout
+      - text: "Spanning headers"
+        href: articles/example-spanning-headers.html
+      - text: "Footnotes, superscripts and symbols"
+        href: articles/example-footnotes-symbols.html
+      - text: "Fonts, colours and borders"
+        href: articles/example-fonts-borders.html
+      - text: "Page header and footer"
+        href: articles/example-page-header.html
+      - text: "One page for each group"
+        href: articles/example-page-by.html
+      - text: "Wide table over several pages"
+        href: articles/example-wide-table.html
+      - text: "A table without data"
+        href: articles/example-no-data.html
+      - text: "Several outputs in one file"
+        href: articles/example-several-outputs.html
+
+redirects:
+- ["articles/recipes.html", "articles/example-demographics.html"]
 
 home:
   sidebar:
@@ -156,6 +239,52 @@ articles:
   - articles/data-in
   - articles/structure
   - articles/presentation
-  - articles/recipes
   - articles/output
   - articles/migration
+- title: "Examples: subjects"
+  contents:
+  - articles/example-disposition
+  - articles/example-populations
+  - articles/example-enrolment
+  - articles/example-demographics
+  - articles/example-medical-history
+  - articles/example-medications
+  - articles/example-deviations
+  - articles/example-exposure
+- title: "Examples: adverse events"
+  contents:
+  - articles/example-ae-overview
+  - articles/example-ae-soc-pt
+  - articles/example-ae-severity
+  - articles/example-ae-events
+  - articles/example-ae-exposure-adjusted
+  - articles/example-ae-subgroup
+  - articles/example-deaths
+- title: "Examples: laboratory, vital signs and ECG"
+  contents:
+  - articles/example-lab-shift
+  - articles/example-lab-grade
+  - articles/example-lab-marked
+  - articles/example-vital-signs
+  - articles/example-change-from-baseline
+  - articles/example-ecg
+- title: "Examples: efficacy and PK"
+  contents:
+  - articles/example-response
+  - articles/example-time-to-event
+  - articles/example-estimates
+  - articles/example-pk-parameters
+  - articles/example-figure
+- title: "Examples: listings"
+  contents:
+  - articles/example-listing
+- title: "Examples: page and layout"
+  contents:
+  - articles/example-spanning-headers
+  - articles/example-footnotes-symbols
+  - articles/example-fonts-borders
+  - articles/example-page-header
+  - articles/example-page-by
+  - articles/example-wide-table
+  - articles/example-no-data
+  - articles/example-several-outputs

@@ -40,6 +40,8 @@
 
 ## Improvements
 
+* The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article.
+
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
 * `define_cols(align = "decimal")` now treats a true minus sign (U+2212) as part of its number, as it does a hyphen.
