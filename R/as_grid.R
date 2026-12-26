@@ -765,6 +765,7 @@ as_grid <- function(.spec) {
       pagehead_ast = pagehead_ast,
       pagefoot_ast = pagefoot_ast,
       preset = eff_preset,
+      finished = .is_imported(spec),
       chrome_style = chrome_style_mat,
       body_borders = body_borders_mat,
       spacing = resolve_spacing(eff_preset@spacing),

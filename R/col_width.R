@@ -326,7 +326,7 @@
     lapply(unique(panels %||% list(vis_names)), \(on) {
       on <- intersect(on, vis_names)
       wanted <- if (finished) {
-        .widen_pins(widths[on], least[on], available)
+        .fit_pins(widths[on], least[on], available)
       } else {
         widths[on]
       }
@@ -352,19 +352,29 @@
   full_cols
 }
 
-# A set width grows to the longest word of its column, as in a browser: a
-# word cannot be cut. If that no longer fits the page, the columns with room
-# to spare give it up.
-.widen_pins <- function(widths, least, available) {
-  pin <- vapply(widths, \(w) w$kind == "pin", NA)
-  if (!any(pin)) {
-    return(widths)
+# The set widths of a finished table on paper. A column grows to its longest
+# word, which cannot be cut, and the columns with room to spare give way when
+# the page is full: paper does not scroll.
+.fit_pins <- function(widths, least, available) {
+  kind <- vapply(widths, \(w) w$kind, "")
+  value <- vapply(widths, \(w) w$value, 0)
+  low <- vapply(least, \(w) w$value, 0)
+  low[kind == "auto"] <- pmin(low, value)[kind == "auto"]
+  low[kind == "pct"] <- value[kind == "pct"] / 100 * available
+  if (sum(low) > available + 1e-6) {
+    cli::cli_warn(
+      c(
+        "The table is wider than the page, even with its text wrapped.",
+        "i" = "It needs {round(sum(low), 2)} in; available {round(available, 2)} in.",
+        "i" = "Turn the page, or split the columns over pages with {.fn paginate} and {.arg panels}."
+      ),
+      class = "tabular_warning_layout"
+    )
   }
-  set <- vapply(widths[pin], \(w) w$value, 0)
-  low <- vapply(least[pin], \(w) w$value, 0)
-  wide <- pmax(set, low)
-  spare <- wide - low
-  over <- sum(wide) - max(available, sum(set))
+  pin <- kind == "pin"
+  wide <- pmax(value, low)[pin]
+  spare <- wide - low[pin]
+  over <- sum(wide) - (available - sum(low[!pin]))
   if (over > 0 && sum(spare) > 0) {
     wide <- wide - spare * min(1, over / sum(spare))
   }
@@ -677,6 +687,15 @@
     return(resolved)
   }
 
+  if (!is.null(least) && sum(values[is_auto]) > remaining) {
+    low <- vapply(least[is_auto], \(w) as.numeric(w$value), 0)
+    low <- pmin(low, values[is_auto])
+    spare <- values[is_auto] - low
+    share <- max(0, remaining - sum(low)) / sum(spare)
+    resolved[is_auto] <- low + spare * if (is.finite(share)) share else 0
+    return(resolved)
+  }
+
   if (remaining <= 0) {
     cli::cli_warn(
       c(
@@ -696,24 +715,6 @@
   # to their natural width to fill the residual (Word's Auto-fit Window);
   # "fixed" collapses auto cols to the minimum sliver so only pinned +
   # percent drive the layout (Word's Fixed Column Width).
-  if (!is.null(least) && sum(values[is_auto]) > remaining) {
-    low <- vapply(least[is_auto], \(w) as.numeric(w$value), 0)
-    low <- pmin(low, values[is_auto])
-    spare <- values[is_auto] - low
-    if (sum(low) > remaining) {
-      cli::cli_warn(
-        c(
-          "The table is wider than the page, even with its text wrapped.",
-          "i" = "It needs {round(reserved + sum(low), 2)} in; available {round(available, 2)} in.",
-          "i" = "Turn the page, or split the columns over pages with {.fn paginate} and {.arg panels}."
-        ),
-        class = "tabular_warning_layout"
-      )
-    }
-    share <- max(0, remaining - sum(low)) / sum(spare)
-    resolved[is_auto] <- low + spare * if (is.finite(share)) share else 0
-    return(resolved)
-  }
   if (identical(mode, "fixed")) {
     resolved[is_auto] <- .min_auto_width_in
     return(resolved)

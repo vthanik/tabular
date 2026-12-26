@@ -282,4 +282,17 @@ test_that("a set width of a finished table never cuts a word", {
   # On a full page the wide columns make room.
   expect_equal(widths(body, c(0.75, 4.25, 4)) |> sum(), 9)
   expect_equal(widths(body, c(0.75, 4.25, 4))[[1L]], one)
+  # Paper cannot scroll: set widths beyond the page shrink to fit it.
+  expect_equal(sum(widths(body, c(5, 5, 5))), 9)
+  # What no width can fit is said with advice that a finished table can use.
+  solid <- matrix(rep(strrep("w", 60), 4L), 1L)
+  spec <- new_tabular(solid, width = rep(4, 4))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  said <- character()
+  withCallingHandlers(emit(spec, file), warning = \(w) {
+    said <<- c(said, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  expect_length(said, 1L)
+  expect_match(said, "paginate")
 })

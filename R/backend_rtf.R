@@ -505,7 +505,10 @@ backend_rtf <- function(grid, file) {
   # proper `\trowd` (the manifest is the SSOT; NULL when the frame is off).
   body_borders <- meta$body_borders %||% list()
   cellx <- .rtf_cellx_positions(col_names_vis, cols, preset)
-  .rtf_warn_cellx_overflow(cellx, preset)
+  # A finished table has said so when its widths were set.
+  if (!isTRUE(meta$finished)) {
+    .rtf_warn_cellx_overflow(cellx, preset)
+  }
 
   # Default to "everything repeats" (the regulatory norm) when a grid
   # carries no repeat flags (e.g. a hand-built fixture).
