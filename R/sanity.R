@@ -41,6 +41,12 @@ check_tabular_spec <- function(
   )
 }
 
+.is_renderable <- function(x) is_tabular_spec(x) || is_figure_spec(x)
+
+# A plain list, not an object that happens to be stored as one (a data
+# frame, a table of another package).
+.is_spec_list <- function(x) is.list(x) && !is.object(x)
+
 #' Check that `x` is a renderable spec (`tabular_spec` or `figure_spec`)
 #'
 #' Gate at the top of the terminal verbs ([`emit()`], [`as_grid()`])
@@ -56,7 +62,7 @@ check_renderable_spec <- function(
   arg = rlang::caller_arg(x),
   call = rlang::caller_env()
 ) {
-  if (is_tabular_spec(x) || is_figure_spec(x)) {
+  if (.is_renderable(x)) {
     return(invisible(x))
   }
   cli::cli_abort(

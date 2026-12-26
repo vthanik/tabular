@@ -76,6 +76,16 @@
 #' @keywords internal
 #' @noRd
 engine_format <- function(spec) {
+  if (.is_imported(spec)) {
+    own <- spec@imported
+    return(list(
+      cells_text = as.matrix(spec@data),
+      cells_ast = own$cells_ast,
+      titles_ast = own$titles_ast,
+      footnotes_ast = own$footnotes_ast,
+      col_labels_ast = own$labels_ast
+    ))
+  }
   data <- spec@data
   call <- rlang::caller_env()
 

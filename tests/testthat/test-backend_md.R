@@ -811,3 +811,19 @@ test_that("nested MD section headers keep the indent outside the bold markers (#
   top <- grep("Diastolic", lines, value = TRUE)[[1L]]
   expect_match(top, "| **Diastolic Blood Pressure (mmHg)** |", fixed = TRUE)
 })
+
+test_that(".md_escape_inline keeps text from acting as Markdown or HTML", {
+  esc <- tabular:::.md_escape_inline
+  expect_identical(esc("<b>x</b> <!-- y"), "&lt;b>x&lt;/b> &lt;!-- y")
+  expect_identical(esc("&lt; R&D"), "&amp;lt; R&D")
+  expect_identical(esc("`x` ~~y~~"), "\\`x\\` \\~\\~y\\~\\~")
+  expect_identical(esc("[a](b)"), "[a\\](b)")
+  expect_identical(esc("_a_ b_c"), "\\_a\\_ b_c")
+  # A backslash in the text cannot undo an escape.
+  expect_identical(esc("\\*"), "\\\\\\*")
+  # Text that Markdown leaves alone stays as it is.
+  same <- c("p <0.05", "ALT_U/L", "[1][3]", "C:\\data", "~5", "A & B")
+  expect_identical(vapply(same, esc, "", USE.NAMES = FALSE), same)
+  # Cells use the same rules.
+  expect_identical(tabular:::.md_escape_cell("<b>*"), "&lt;b>\\*")
+})

@@ -255,6 +255,7 @@
 #                   header text is the AST flattened.
 #   chrome      header, title and note styles; a header cell's own margin
 #               counts towards its column.
+#   cells_ast   the runs of the cells, for the images in them.
 #   headers     spanner rows from `engine_headers()`; the columns under a
 #               spanner share what its longest word needs beyond them.
 .resolve_col_widths <- function(
@@ -264,7 +265,8 @@
   cols_override = NULL,
   cells_style = NULL,
   chrome = NULL,
-  headers = NULL
+  headers = NULL,
+  cells_ast = NULL
 ) {
   col_names <- names(spec@data)
   full_cols <- if (!is.null(cols_override)) {
@@ -330,8 +332,38 @@
   if (styled) {
     cells_text[.over_columns(cells_style, full_cols)] <- ""
   }
+  # An image stands beside the text of its cell.
+  images <- if (is.null(cells_ast)) 0 else .image_width(cells_ast)
+  with_image <- which(matrix(images > 0, nrow(cells_text), ncol(cells_text)))
+  image_col <- colnames(cells_text)[
+    (with_image - 1L) %/% nrow(cells_text) + 1L
+  ]
+  image_need <- function(nm) {
+    vapply(
+      with_image[image_col == nm],
+      function(k) {
+        id <- if (styled) unclass(cells_style)[[k]] else 1L
+        pad <- max(pads[[id]], pad_h)
+        text <- .fn_width_text(cells_text[[k]])
+        words <- if (nzchar(text)) {
+          .text_width_em(text, fonts[[id]]$afm)
+        } else {
+          0
+        }
+        images[[k]] + (words / 1000 * fonts[[id]]$pt + pad) / 72
+      },
+      0
+    )
+  }
+  # Finished header cells over several columns ask for width together.
+  labels <- .label_runs(col_labels_ast, vis_names, chrome)
+  joined <- unlist(lapply(labels, function(run) {
+    if (run$length > 1L) {
+      vis_names[match(run$col, vis_names) + seq_len(run$length) - 1L]
+    }
+  }))
   auto_width <- function(nm) {
-    label <- col_labels_ast[[nm]]
+    label <- if (nm %in% joined) .parse_plain("") else col_labels_ast[[nm]]
     head <- .header_node(chrome, nm)
     head_pad <- .node_padding(head)[c("left", "right")]
     width <- .compute_col_width(
@@ -377,25 +409,33 @@
         )
       )
     }
-    width
+    max(width, image_need(nm))
   }
   for (nm in vis_names) {
     widths[[nm]] <- .classify_width(full_cols[[nm]]@width, auto_width(nm))
   }
 
-  for (k in rev(seq_along(unique(headers$depth)))) {
+  spanners <- lapply(
+    rev(seq_along(unique(headers$depth))),
+    \(k) .header_runs(headers, k, vis_names, chrome)
+  )
+  if (length(joined) > 0L) {
+    spanners <- c(list(labels), spanners)
+  }
+  for (runs in spanners) {
     end <- 0L
-    for (run in .header_runs(headers, k, vis_names, chrome)) {
+    for (run in runs) {
       under <- vis_names[end + seq_len(run$length)]
       end <- end + run$length
       auto <- under[vapply(widths[under], \(w) w$kind == "auto", logical(1L))]
-      if (is.na(run$value) || length(auto) == 0L) {
+      text <- run$value %||% .ast_flatten_text(run$ast)
+      if (is.na(text) || run$down == 0L || length(auto) == 0L) {
         next
       }
       pad <- .node_padding(run$node)[c("left", "right")]
       need <- .compute_col_width(
         character(0L),
-        .fn_width_text(run$value),
+        .fn_width_text(text),
         preset,
         max(pad_h, sum(ifelse(is.na(pad), base_pad, pad))),
         head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]

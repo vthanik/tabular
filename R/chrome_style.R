@@ -206,6 +206,24 @@ chrome_style <- function() {
   Reduce(.merge_style_node, lapply(layers[hit], \(l) l@style), style_node())
 }
 
+# The borders above and below line `i` of the `n` titles or footnotes, as
+# list(top, bottom) with NULL for none. A style draws them round the titles:
+# above the first line and below the last. Those round the notes are the
+# regions "footer_top" and "footer_bottom". A line of a table made from
+# finished cells has borders of its own.
+.chrome_line_borders <- function(cs, surface, i, n) {
+  node <- .chrome_line_node(cs, surface, i)
+  if (isTRUE(cs$own_cells)) {
+    i <- n <- 1L
+  } else if (surface == "footer") {
+    return(list())
+  }
+  list(
+    top = if (i == 1L) .effective_border("top", node),
+    bottom = if (i == n) .effective_border("bottom", node)
+  )
+}
+
 # Note lines are counted with the marked notes, so only the finished block
 # can tell whether a line exists.
 .check_note_lines <- function(cs, n, call) {
@@ -313,6 +331,12 @@ chrome_style <- function() {
   rules <- grep("^border_(top|bottom)_", .style_node_fields, value = TRUE)
   empty <- S7::props(style_node(), rules)
   do.call(S7::set_props, c(list(node), empty))
+}
+
+# `node` without its fill and borders.
+.without_box <- function(node) {
+  box <- c("background", grep("^border_", .style_node_fields, value = TRUE))
+  do.call(S7::set_props, c(list(node), S7::props(style_node(), box)))
 }
 
 # Which header cells a location selects. `cols` holds the column names per
@@ -436,8 +460,19 @@ chrome_style <- function() {
 }
 
 # One band row as runs of equal label and equal style, left to right.
-# `value` is NA over columns without a band.
+# `value` is NA over columns without a band. Finished cells (`new_tabular()`)
+# are never joined by their label, only by their merge number. They carry
+# their text as runs in `ast`, and `down`: the rows a cell covers, 0 for the
+# part of it that belongs to a row above.
 .header_runs <- function(headers, row, col_names_vis, cs) {
+  if (isTRUE(cs$own_cells)) {
+    at <- which(headers$depth == row)
+    text <- function(nm) {
+      k <- at[vapply(headers$span_cols[at], \(s) nm %in% s, NA)]
+      list(value = headers$label[[k]], ast = headers$ast[[k]])
+    }
+    return(.own_header_cells(row, col_names_vis, cs, text))
+  }
   depth <- sort(unique(headers$depth))[[row]]
   labels <- .band_labels_for_depth(headers, depth, col_names_vis)
   look <- rep(1L, length(col_names_vis))
@@ -450,6 +485,7 @@ chrome_style <- function() {
       list(
         value = labels[[end]],
         length = n,
+        down = 1L,
         node = .header_node(cs, col_names_vis[[end]], row)
       )
     },
@@ -458,11 +494,80 @@ chrome_style <- function() {
   )
 }
 
+# The cells of the column-label row, shaped as those of `.header_runs()`,
+# with `col`, the column whose settings a cell follows.
+.label_runs <- function(col_labels_ast, col_names_vis, cs) {
+  text <- \(nm) list(ast = col_labels_ast[[nm]])
+  if (isTRUE(cs$own_cells)) {
+    return(.own_header_cells(nrow(cs$header), col_names_vis, cs, text))
+  }
+  lapply(col_names_vis, function(nm) {
+    list(
+      col = nm,
+      ast = col_labels_ast[[nm]],
+      length = 1L,
+      down = 1L,
+      node = .header_node(cs, nm)
+    )
+  })
+}
+
+# One header row of finished cells. Cells are merged among the visible
+# columns, so a spanner cut by a panel keeps its text in both parts.
+.own_header_cells <- function(row, col_names_vis, cs, text) {
+  nodes <- attr(cs$header, "nodes")
+  id <- unclass(cs$header)[, col_names_vis, drop = FALSE]
+  merged <- .merged_cells(nodes, id, rep(TRUE, nrow(id)))
+  out <- list()
+  j <- 1L
+  while (j <= length(col_names_vis)) {
+    one <- Find(\(m) row %in% m$rows && j == m$cols[[1L]], merged)
+    rows <- one$rows %||% row
+    cols <- one$cols %||% j
+    cell <- list(
+      col = col_names_vis[[j]],
+      length = length(cols),
+      down = if (row == rows[[1L]]) length(rows) else 0L,
+      node = .merged_node(
+        nodes[[id[[rows[[1L]], j]]]],
+        nodes[[id[[rows[[1L]], cols[[length(cols)]]]]]],
+        nodes[[id[[rows[[length(rows)]], j]]]]
+      )
+    )
+    out[[length(out) + 1L]] <- c(cell, text(col_names_vis[[j]]))
+    j <- j + length(cols)
+  }
+  out
+}
+
+# `target` widened to whole cells: what is asked of one column of a merged
+# header cell is asked of all of it.
+.whole_header_cells <- function(target, headers, grid) {
+  number <- vapply(attr(grid, "nodes"), \(x) x@merge, 0L)[unclass(grid)]
+  number <- matrix(number, nrow(grid), dimnames = dimnames(grid))
+  n <- nrow(grid)
+  band <- number[cbind(headers$depth, headers$col_start)]
+  asked <- c(number[n, target$cols[[n]]], band[target$bands])
+  asked <- asked[!is.na(asked)]
+  target$cols[[n]] <- union(
+    target$cols[[n]],
+    colnames(grid)[number[n, ] %in% asked]
+  )
+  target$bands <- union(target$bands, which(band %in% asked))
+  target
+}
+
 # Alignment of a column label (`side` is "halign" or "valign"): a style
 # aimed at this header, then the column's own, then the header as a whole,
 # then `default`. A decimal column's header is centred over it.
-.header_label_align <- function(cs, col_name, col, side, default) {
-  node <- .header_node(cs, col_name)
+.header_label_align <- function(
+  cs,
+  col_name,
+  col,
+  side,
+  default,
+  node = .header_node(cs, col_name)
+) {
   own <- S7::prop(node, side)
   aimed <- is.list(cs) &&
     col_name %in% attr(cs$header, "aligned")[[side]]

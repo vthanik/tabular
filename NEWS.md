@@ -42,11 +42,15 @@
 
 * `cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
 
+* `emit()` takes a list, to save several tables and figures in one file. Each item keeps its own paper, orientation, fonts and running header, and `{page}` and `{npages}` count through the whole file.
+
 * `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
 
 * `footnote()` can now mark spanners, group headings and subgroup banners.
 
 * `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
+
+* `new_tabular()` makes a table from cells that another package has already formatted: text in pieces with their own look, merged cells, images, and a style for every cell, title and note. It is meant for package authors.
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
@@ -75,6 +79,12 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
+
+* DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
+
+* Markdown files now print table text as it is: `*`, `_`, a backtick or an HTML tag in a value no longer changes how it looks.
 
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
 
@@ -105,6 +115,8 @@
 * `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
 
 * `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
+
+* `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 
 * `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
 

@@ -34,6 +34,8 @@ the file extension (`.rtf` `.html` `.docx` `.tex` `.typ` `.pdf` `.md`) or an
 explicit `format=`. A `.pdf` target uses the typst engine first and falls
 back to LaTeX; force one with `format = "typst"` or `format = "latex"`. Every
 PDF save prints a message that names the engine.
+`emit(list(table1, table2, figure1), "all.rtf")` saves several items in one
+file: each keeps its own orientation, and page numbers run through the file.
 
 ```r
 library(tabular)
@@ -102,6 +104,10 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 
 - `emit`: Render the spec to a file (backend chosen by extension or `format=`)
 - `as_grid`: Resolve a spec to its finalized `tabular_grid` (the pre-backend IR)
+
+### For package authors
+
+- `new_tabular`: Build a table from cells that are already formatted (text pieces, merged cells, images, one style table); only `preset()`, `paginate()`, `footnote()`, `as_grid()` and `emit()` work on it
 
 ### Toolchain and font diagnostics
 

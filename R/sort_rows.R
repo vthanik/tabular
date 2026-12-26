@@ -178,6 +178,7 @@
 sort_rows <- function(.spec, by = character(), descending = FALSE) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
+  .check_not_imported(.spec, "sort_rows", call)
   check_chr(by, call = call)
   check_lgl(descending, call = call)
 

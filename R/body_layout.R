@@ -158,16 +158,12 @@
     } else {
       cell$down <- if (i == top) length(one$rows) else 0L
     }
-    side <- list(
-      top = nodes[[id[[top, left]]]],
-      right = nodes[[id[[top, one$cols[[length(one$cols)]]]]]],
-      bottom = nodes[[id[[end, left]]]]
+    cell$node <- .merged_node(
+      cell$node,
+      nodes[[id[[top, one$cols[[length(one$cols)]]]]]],
+      nodes[[id[[end, left]]]],
+      nodes[[id[[top, left]]]]
     )
-    for (s in names(side)) {
-      parts <- paste("border", s, c("style", "width", "color"), sep = "_")
-      border <- S7::props(side[[s]], parts)
-      cell$node <- do.call(S7::set_props, c(list(cell$node), border))
-    }
     cell
   }
   data_cells <- function(i) {
@@ -240,6 +236,18 @@
     }
   }
   out
+}
+
+# Style of a merged cell: that of its first cell, with the borders of the
+# cells at its other sides.
+.merged_node <- function(first, right, bottom, top = first) {
+  side <- list(top = top, right = right, bottom = bottom)
+  for (s in names(side)) {
+    parts <- paste("border", s, c("style", "width", "color"), sep = "_")
+    border <- S7::props(side[[s]], parts)
+    first <- do.call(S7::set_props, c(list(first), border))
+  }
+  first
 }
 
 # TRUE for the cells whose text runs over several visible columns.
@@ -354,16 +362,19 @@
     sum(ifelse(is.na(pad), 2, pad))
 }
 
-# The least height of the column label row, NA when no label is turned.
-.label_row_height <- function(col_labels_ast, col_names, cs, preset) {
+# The least height of a row of labels (`.label_runs()`), NA when none is
+# turned.
+.label_row_height <- function(runs, preset) {
   need <- vapply(
-    col_names,
-    function(nm) {
-      node <- .header_node(cs, nm)
-      if (.is_turned(node)) {
-        ast <- col_labels_ast[[nm]]
-        text <- if (is.null(ast)) nm else .ast_flatten_text(ast)
-        .turned_row_pt(text, node, preset, bold = TRUE)
+    runs,
+    function(run) {
+      if (.is_turned(run$node) && run$down == 1L) {
+        text <- if (is.null(run$ast)) {
+          run$col
+        } else {
+          .ast_flatten_text(run$ast)
+        }
+        .turned_row_pt(text, run$node, preset, bold = TRUE)
       } else {
         NA_real_
       }

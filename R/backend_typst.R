@@ -63,11 +63,16 @@
 # `emit()` via the backend registry. Returns the file path
 # invisibly.
 backend_typst <- function(grid, file) {
-  lines <- if (identical(grid@metadata$content_type, "figure")) {
-    .render_typst_figure(grid, file)
-  } else {
-    .render_typst_doc(grid)
-  }
+  grids <- .as_grids(grid)
+  docs <- lapply(grids, function(g) {
+    if (.is_figure_grid(g)) {
+      .render_typst_figure(g, file)
+    } else {
+      .render_typst_doc(g)
+    }
+  })
+  lines <- if (length(docs) == 1L) docs[[1L]] else .typst_stack(docs)
+  .write_cell_images(grids, file, ".typ")
   lines <- append(lines, .typst_double_definition(lines), after = 2L)
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
@@ -76,6 +81,14 @@ backend_typst <- function(grid, file) {
 # ---------------------------------------------------------------------
 # Document shell + page composition
 # ---------------------------------------------------------------------
+
+# Several documents in one. Each keeps its own page setup and text settings
+# inside a block of its own, and a `#set page` starts a new page. The first
+# two lines are the same comment in every document.
+.typst_stack <- function(docs) {
+  blocks <- lapply(docs, \(lines) c("#[", lines[-(1:2)], "]"))
+  c(docs[[1L]][1:2], unlist(blocks, use.names = FALSE))
+}
 
 # Compose the full Typst document: prelude (`#set` rules) + per-panel
 # table blocks. Returns a character vector of lines ready for
@@ -94,7 +107,7 @@ backend_typst <- function(grid, file) {
     continuation = if (total > 0L) grid@pages[[1L]]$continuation
   )
 
-  if (total == 0L) {
+  if (!.grid_has_columns(grid)) {
     return(c(prelude, .render_typst_empty(grid)))
   }
 
@@ -167,7 +180,7 @@ backend_typst <- function(grid, file) {
     if (i > 1L) {
       body[[length(body) + 1L]] <- "#pagebreak()"
     }
-    sidecar_name <- sprintf("%s-fig%d.%s", stem, i, pg$image_ext)
+    sidecar_name <- .figure_sidecar_name(stem, i, pg, meta)
     writeBin(pg$image_bytes, file.path(out_dir, sidecar_name))
     sidecars <- c(sidecars, file.path(out_dir, sidecar_name))
     title_block <- .typst_title_block(
@@ -328,20 +341,13 @@ backend_typst <- function(grid, file) {
   if (length(titles_ast) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "title")
-  lines <- .typst_chrome_lines(
+  .typst_chrome_lines(
     titles_ast,
-    \(i) .chrome_line_node(cs, "title", i),
+    cs,
+    "title",
     default_halign = "center",
     bold = TRUE,
     ws_preserve = .preset_ws_preserve(preset)
-  )
-  # Title borders ride the block edges as full-width rules (top above
-  # the first line, bottom below the last). NULL / no border => no rule.
-  c(
-    .typst_rule_line(.effective_border("top", surface_node)),
-    lines,
-    .typst_rule_line(.effective_border("bottom", surface_node))
   )
 }
 
@@ -359,7 +365,8 @@ backend_typst <- function(grid, file) {
   }
   lines <- .typst_chrome_lines(
     footnotes_ast,
-    \(i) .chrome_line_node(cs, "footer", i),
+    cs,
+    "footer",
     default_halign = "left",
     bold = FALSE,
     ws_preserve = .preset_ws_preserve(preset)
@@ -381,26 +388,29 @@ backend_typst <- function(grid, file) {
   )
 }
 
-# Shared title/footnote per-line renderer: `line_node(i)` is the style of
-# line `i`. Each AST line resolves its
-# halign from it (falling back to
+# Shared title/footnote per-line renderer. Each line resolves its halign
+# from its own style (falling back to
 # `default_halign`), optionally wraps in bold unless the
 # surface node explicitly sets `bold = FALSE`, threads the surface
 # text props, and groups same-alignment runs via
 # `.typst_aligned_lines()`.
 .typst_chrome_lines <- function(
   ast,
-  line_node,
+  cs,
+  surface,
   default_halign,
   bold,
   ws_preserve
 ) {
   n <- length(ast)
+  rules <- lapply(seq_len(n), function(i) {
+    lapply(.chrome_line_borders(cs, surface, i, n), .typst_rule_line)
+  })
   haligns <- character(n)
   bodies <- character(n)
   fills <- rep(NA_character_, n)
   for (i in seq_len(n)) {
-    surface_node <- line_node(i)
+    surface_node <- .chrome_line_node(cs, surface, i)
     fills[[i]] <- .typst_fill(surface_node) %||% NA_character_
     haligns[[i]] <- .surface_halign(surface_node, default_halign)
     inner <- .typst_box_words(
@@ -414,18 +424,25 @@ backend_typst <- function(grid, file) {
     }
     bodies[[i]] <- .typst_wrap_text_props(inner, surface_node)
   }
-  # A fill covers the full width, so lines that share one share a block.
-  runs <- rle(ifelse(is.na(fills), "", fills))
+  # A fill covers the full width, so lines that share one share a block. A
+  # rule between two lines ends it.
+  has <- \(side) vapply(rules, \(r) length(r[[side]]) > 0L, NA)
+  part <- cumsum(has("top") | c(FALSE, has("bottom")[-n]))
+  runs <- rle(paste(part, fills))
   ends <- cumsum(runs$lengths)
   unlist(Map(
-    function(fill, from, to) {
+    function(from, to) {
       lines <- .typst_aligned_lines(bodies[from:to], haligns[from:to])
-      if (!nzchar(fill)) {
-        return(lines)
+      fill <- fills[[from]]
+      if (!is.na(fill)) {
+        lines <- c(
+          sprintf("#block(width: 100%%, fill: %s)[", fill),
+          lines,
+          "]"
+        )
       }
-      c(sprintf("#block(width: 100%%, fill: %s)[", fill), lines, "]")
+      c(rules[[from]]$top, lines, rules[[to]]$bottom)
     },
-    runs$values,
     ends - runs$lengths + 1L,
     ends,
     USE.NAMES = FALSE
@@ -877,24 +894,28 @@ backend_typst <- function(grid, file) {
     page_headers,
     col_names_vis,
     cs,
-    row_lead = row_lead
+    row_lead = row_lead,
+    preset = meta$preset,
+    cols = cols
   )
   out <- c(out, band$lines)
   n_rows <- n_rows + band$n_rows
 
   # -- column-labels row -------------------------------------------------
-  out <- c(
-    out,
-    .render_typst_col_labels_row(
-      page_col_labels_ast,
-      col_names_vis,
-      cols,
-      cs,
-      preset = meta$preset,
-      row_lead = row_lead
+  if (!isTRUE(cs$no_header)) {
+    out <- c(
+      out,
+      .render_typst_col_labels_row(
+        page_col_labels_ast,
+        col_names_vis,
+        cols,
+        cs,
+        preset = meta$preset,
+        row_lead = row_lead
+      )
     )
-  )
-  n_rows <- n_rows + 1L
+    n_rows <- n_rows + 1L
+  }
 
   # -- header_bottom rule ------------------------------------------------
   bottom_stroke <- .typst_chrome_stroke(cs, "header_bottom")
@@ -920,7 +941,11 @@ backend_typst <- function(grid, file) {
   }
 
   list(
-    lines = c("  table.header(", "    repeat: true,", out, "  ),"),
+    lines = if (n_rows > 0L) {
+      c("  table.header(", "    repeat: true,", out, "  ),")
+    } else {
+      out
+    },
     n_rows = n_rows,
     n_title_rows = n_title_rows
   )
@@ -1020,7 +1045,9 @@ backend_typst <- function(grid, file) {
   headers,
   col_names_visible,
   cs = NULL,
-  row_lead = ""
+  row_lead = "",
+  preset = NULL,
+  cols = list()
 ) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(list(lines = character(), n_rows = 0L))
@@ -1030,6 +1057,21 @@ backend_typst <- function(grid, file) {
   lines <- character()
   for (k in seq_along(depths)) {
     runs <- .header_runs(headers, k, col_names_visible, cs)
+    if (isTRUE(cs$own_cells)) {
+      lines <- c(
+        lines,
+        .render_typst_col_labels_row(
+          NULL,
+          col_names_visible,
+          cols,
+          cs,
+          preset,
+          row_lead,
+          runs
+        )
+      )
+      next
+    }
     cells <- character()
     for (run in runs) {
       span <- run$length
@@ -1105,7 +1147,8 @@ backend_typst <- function(grid, file) {
   cols,
   cs = NULL,
   preset = NULL,
-  row_lead = ""
+  row_lead = "",
+  runs = .label_runs(col_labels_ast, col_names_visible, cs)
 ) {
   ws_preserve <- .preset_ws_preserve(preset)
   afm <- if (is_preset_spec(preset)) {
@@ -1123,10 +1166,11 @@ backend_typst <- function(grid, file) {
     .typst_cell_fits(word, width * 72 - pad, afm, size)
   }
   cells <- vapply(
-    col_names_visible,
-    function(nm) {
-      surface_node <- .header_node(cs, nm)
-      ast <- col_labels_ast[[nm]]
+    Filter(\(run) run$down > 0L, runs),
+    function(run) {
+      nm <- run$col
+      surface_node <- run$node
+      ast <- run$ast
       raw <- if (is.null(ast)) {
         .typst_escape(nm)
       } else {
@@ -1148,8 +1192,22 @@ backend_typst <- function(grid, file) {
         bold = TRUE
       )
       col <- cols[[nm]]
-      halign <- .header_label_align(cs, nm, col, "halign", "left")
-      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
+      halign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "halign",
+        "left",
+        surface_node
+      )
+      valign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "valign",
+        "bottom",
+        surface_node
+      )
       # Background and padding from the header surface node ride the
       # CELL (fill / partial inset), matching the band spanner cells —
       # the label row previously dropped both, making the header
@@ -1159,7 +1217,9 @@ backend_typst <- function(grid, file) {
         align = paste(.typst_halign(halign), "+", .typst_valign(valign)),
         fill = .typst_fill(surface_node),
         stroke = .typst_cell_stroke(surface_node),
-        inset = .typst_cell_inset(surface_node)
+        inset = .typst_cell_inset(surface_node),
+        colspan = if (run$length > 1L) run$length,
+        rowspan = if (run$down > 1L) run$down
       )
     },
     character(1L)
@@ -1418,8 +1478,12 @@ backend_typst <- function(grid, file) {
           }
           .render_typst_inline(rich, preserve = ws_preserve)
         }
-        # A row without any text has no height in typst.
-        if (cell$col == tall && no_text[i]) {
+        # A row without any text has no height in typst; a picture has one.
+        if (
+          cell$col == tall &&
+            no_text[i] &&
+            !grepl("image(", text, fixed = TRUE)
+        ) {
           text <- "#hide[X]"
         }
         if (no_wrap) {
@@ -2146,6 +2210,15 @@ backend_typst <- function(grid, file) {
         italic = "#text(style: \"normal\")[%s]"
       ),
       run$node
+    ),
+    image = sprintf(
+      # The picture hangs to the bottom edge of the line, see .typst_box_line().
+      "#box(baseline: %sem, image(\"%s\", width: %sin, height: %sin, alt: \"%s\"))",
+      .typst_num(round(0.3 * .tabular_baseline_ratio, 4L)),
+      run$name,
+      .typst_num(round(run$width, 3L)),
+      .typst_num(round(run$height, 3L)),
+      .typst_escape_str(run$alt)
     ),
     newline = " \\ ",
     .typst_escape_text_run(run$text %||% "", preserve, lead, trail)

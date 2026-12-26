@@ -122,6 +122,7 @@
   "code",
   "link",
   "span",
+  "image",
   "newline"
 )
 
@@ -1076,7 +1077,10 @@ tabular_spec <- S7::new_class(
     # list(data, rows): the table as the user passed it, and which of its
     # rows each current row is. Row numbers and `where` conditions always
     # refer to that input table; read it through `.spec_source()`.
-    source = S7::class_any
+    source = S7::class_any,
+    # imported: NULL, or the finished cells of `new_tabular()`, which the
+    # engine uses as they are. See R/new_tabular.R.
+    imported = S7::class_any
   )
 )
 
@@ -1215,6 +1219,7 @@ figure_spec <- S7::new_class(
 #   list(type = "link",     href = ..., title = ..., children = ...)
 #   list(type = "span",     style = <named char>, node = <style_node>,
 #        children = <list of runs>)
+#   list(type = "image",    ...)  see R/cell_image.R
 #   list(type = "newline")
 
 #' @rdname tabular_classes

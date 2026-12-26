@@ -130,6 +130,12 @@ reference:
   - as.tags.tabular_spec
   - is_tabular_spec
 
+- title: For package authors
+  desc: Hand over cells that your package has already formatted, with their
+        styles, merged cells and images, and save them with `emit()`.
+  contents:
+  - new_tabular
+
 - title: Classes
   desc: The S7 classes behind a table, for people who work on the package.
   contents:

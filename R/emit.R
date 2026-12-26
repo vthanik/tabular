@@ -69,7 +69,7 @@
 # Public entry — emit
 # ---------------------------------------------------------------------
 
-#' Render a `tabular_spec` to a file
+#' Save tables and figures to a file
 #'
 #' Resolve `spec` through the engine pipeline, dispatch to the
 #' backend registered for the chosen format, and (optionally) write
@@ -136,6 +136,14 @@
 #' flush. Conversely, Typst renders per-cell body borders that the
 #' LaTeX backend cannot (see [`style()`]).
 #'
+#' **Several tables in one file.** Pass a list to save tables and figures
+#' together, in the order of the list. Each item starts a new page and
+#' keeps its own paper, orientation, margins, fonts, and running header
+#' and footer. `{page}` and `{npages}` count through the whole file. HTML
+#' and Markdown have no pages, so there the items stack one below the
+#' other. A LaTeX file with items in different fonts needs XeLaTeX or
+#' LuaLaTeX, because pdfLaTeX uses the font of the first item throughout.
+#'
 #' **`data_file` is sponsor-neutral.** Pass an explicit path
 #' (`"out/qc.csv"`) for a fixed location, or a lambda
 #' (`function(file) -> path`) for sponsor-flexible naming. The
@@ -165,8 +173,8 @@
 #' resolved grid without writing a file (during development, or to
 #' build a custom downstream consumer), call [`as_grid()`] directly.
 #'
-#' @param .spec *The `tabular_spec` to render.*
-#'   `<tabular_spec>: required`. The full verb chain ([`tabular()`]
+#' @param .spec *The table or figure to save, or a list of them.*
+#'   `<tabular_spec | figure_spec | list>: required`. The full verb chain ([`tabular()`]
 #'   -> [`cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
 #'   -> [`paginate()`] -> [`preset()`]) feeds into `emit()`'s first
 #'   argument by pipe.
@@ -201,6 +209,7 @@
 #'
 #'   **Restriction:** Returned-path extension must be `.csv`,
 #'   `.tsv` / `.txt`, or `.rds`.
+#'   **Restriction:** For one table at a time, not for a figure or a list.
 #'   **Tip:** The data frame the lambda governs is pre-backend —
 #'   the same CSV is emitted regardless of whether `file` is RTF,
 #'   PDF, or DOCX.
@@ -224,6 +233,8 @@
 #'   keys; see the **`manifest = TRUE`** invariant in the Details
 #'   section for what the file contains and the determinism
 #'   contract it satisfies.
+#'
+#'   **Restriction:** For one table or figure at a time, not for a list.
 #'
 #' @param create_dir *Create the destination directory if it is missing.*
 #'   `<logical(1)>: default FALSE`. When `TRUE`, the parent directory of
@@ -360,6 +371,29 @@
 #' emit(eff_spec, nested, create_dir = TRUE)
 #' file.exists(nested)
 #'
+#' # ---- Example 6: Tables and a figure in one file ----
+#' #
+#' # A list goes into one file, in order. The adverse event table turns its
+#' # own pages to landscape; the other items stay portrait, and the page
+#' # numbers run through all of them.
+#' band <- list(right = "Page {page} of {npages}")
+#' all_in_one <- tempfile(fileext = ".rtf")
+#' emit(
+#'   list(
+#'     demo |>
+#'       preset(orientation = "portrait", font_size = 8, pagehead = band),
+#'     ae_spec |> preset(orientation = "landscape", pagehead = band),
+#'     figure(
+#'       \() plot(pressure),
+#'       titles = "Figure 14.2.1",
+#'       footnotes = "Vapour pressure of mercury."
+#'     ) |>
+#'       preset(orientation = "portrait", pagehead = band)
+#'   ),
+#'   all_in_one
+#' )
+#' file.exists(all_in_one)
+#'
 #' @seealso
 #' **No-I/O sibling:** [`as_grid()`] returns the resolved grid
 #' without writing a file — use during development to inspect what
@@ -383,11 +417,23 @@ emit <- function(
 ) {
   call <- rlang::caller_env()
 
-  check_renderable_spec(.spec, call = call)
+  .spec <- .check_emit_spec(.spec, call = call)
   file <- .check_emit_file(file, call = call, create_dir = create_dir)
   format <- .resolve_format(file, format, call = call)
   .check_emit_manifest_flag(manifest, call = call)
-  is_figure <- is_figure_spec(.spec)
+  several <- .is_spec_list(.spec)
+  if (several && (!is.null(data_file) || isTRUE(manifest))) {
+    cli::cli_abort(
+      c(
+        "{.arg data_file} and {.arg manifest} work for one table at a time.",
+        "x" = "You supplied a list of {length(.spec)} tables and figures.",
+        "i" = "Save each item on its own with {.fn emit} to get these files."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  is_figure <- !several && is_figure_spec(.spec)
   if (is_figure && !is.null(data_file)) {
     cli::cli_abort(
       c(
@@ -401,10 +447,17 @@ emit <- function(
 
   backend <- .resolve_backend(format, call = call)
 
-  grid <- if (is_figure) {
-    .resolve_figure_to_grid(.spec, format = format, call = call)
+  resolve <- function(spec) {
+    if (is_figure_spec(spec)) {
+      .resolve_figure_to_grid(spec, format = format, call = call)
+    } else {
+      .resolve_spec_to_grid(spec, format = format, call = call)
+    }
+  }
+  grid <- if (several) {
+    .number_grids(lapply(unname(.spec), resolve))
   } else {
-    .resolve_spec_to_grid(.spec, format = format, call = call)
+    resolve(.spec)
   }
 
   # Clear the per-render fidelity-warning dedup set so each backend
@@ -448,6 +501,32 @@ emit <- function(
 # ---------------------------------------------------------------------
 # Argument validation
 # ---------------------------------------------------------------------
+
+# Validate `.spec`: a table, a figure, or a list of them. Names the first item
+# that is neither. A list of one comes back as that item.
+.check_emit_spec <- function(.spec, call) {
+  if (!.is_spec_list(.spec)) {
+    return(check_renderable_spec(.spec, call = call))
+  }
+  bad <- which(!vapply(.spec, .is_renderable, logical(1L)))
+  if (length(.spec) == 0L || length(bad) > 0L) {
+    item <- if (length(bad) > 0L) .spec[[bad[[1L]]]]
+    cli::cli_abort(
+      c(
+        "Every item of {.arg .spec} must be a table or a figure.",
+        "x" = if (length(.spec) == 0L) {
+          "The list is empty."
+        } else {
+          "Item {bad[[1L]]} is {.obj_type_friendly {item}}."
+        },
+        "i" = "Build each one with {.fn tabular} or {.fn figure}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  if (length(.spec) == 1L) .spec[[1L]] else .spec
+}
 
 # Validate `file`. Must be scalar character, non-NA, non-empty. The
 # parent directory must already exist, unless `create_dir` is TRUE in

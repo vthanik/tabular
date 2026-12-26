@@ -384,3 +384,31 @@ test_that("zero-page grid renders the no-panel degenerate on each paged backend 
     expect_no_error(get(be, asNamespace("tabular"))(g0, f))
   }
 })
+
+test_that("an empty table without visible columns keeps its title and notes", {
+  spec <- tabular(
+    data.frame(a = character(), b = character()),
+    titles = "Title T",
+    footnotes = "Note N"
+  ) |>
+    cols(c(a, b), visible = FALSE)
+  msg <- tabular:::.tabular_empty_text_default
+  for (ext in c(".rtf", ".tex", ".typ", ".html", ".md")) {
+    out <- emit_read(spec, ext)
+    for (text in c("Title T", msg, "Note N")) {
+      expect_match(out, text, fixed = TRUE, label = ext)
+    }
+  }
+  # Typst refuses a table of no columns.
+  expect_no_match(emit_read(spec, ".typ"), "#table(", fixed = TRUE)
+  parts <- emit_docx_parts(spec)
+  expect_match(parts$document, "Title T", fixed = TRUE)
+  expect_match(parts$document, msg, fixed = TRUE)
+})
+
+test_that("a table with rows but no visible column is an error that says so", {
+  spec <- tabular(data.frame(a = 1:2, b = 3:4)) |>
+    cols(c(a, b), visible = FALSE)
+  expect_error(as_grid(spec), class = "tabular_error_input")
+  expect_snapshot(error = TRUE, as_grid(spec))
+})

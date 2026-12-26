@@ -76,11 +76,20 @@
 # backend registry. Returns the file path invisibly so the same
 # signature would also work when called directly in tests.
 backend_md <- function(grid, file) {
-  lines <- if (identical(grid@metadata$content_type, "figure")) {
-    .render_md_figure(grid, file)
-  } else {
-    .render_md_grid(grid)
-  }
+  # Several grids stack in order, with a rule between them.
+  grids <- .as_grids(grid)
+  lines <- lapply(seq_along(grids), function(i) {
+    c(
+      if (i > 1L) c("", "----", ""),
+      if (.is_figure_grid(grids[[i]])) {
+        .render_md_figure(grids[[i]], file)
+      } else {
+        .render_md_grid(grids[[i]])
+      }
+    )
+  })
+  lines <- unlist(lines, use.names = FALSE)
+  .write_cell_images(grids, file, ".md")
   writeLines(lines, file, useBytes = FALSE)
   invisible(file)
 }
@@ -123,7 +132,7 @@ backend_md <- function(grid, file) {
     "above",
     .meta_gap(meta, "body_to_footnote", 0L)
   )
-  total_for_chrome <- max(length(pages), 1L)
+  total_for_chrome <- .band_page_numbers(meta, length(pages))
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
     total_pages = total_for_chrome,
@@ -144,7 +153,7 @@ backend_md <- function(grid, file) {
   # Write each page's image sidecar once; both chrome layouts reference them.
   sidecar_names <- vapply(
     seq_len(n),
-    function(i) sprintf("%s-fig%d.%s", stem, i, pages[[i]]$image_ext),
+    function(i) .figure_sidecar_name(stem, i, pages[[i]], meta),
     character(1L)
   )
   for (i in seq_len(n)) {
@@ -276,7 +285,7 @@ backend_md <- function(grid, file) {
   # so emit pagehead at the top of the document and pagefoot at
   # the bottom, surrounded by `----` rules. Three-slot left /
   # center / right collapse to a single ` | `-joined line per row.
-  total_for_chrome <- max(total, 1L)
+  total_for_chrome <- .band_page_numbers(meta, total)
   chrome_top <- .render_md_chrome_band(
     meta$pagehead_ast,
     total_pages = total_for_chrome,
@@ -536,9 +545,7 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- .render_md_inline(ast)
-  text <- gsub("{page}", "1", text, fixed = TRUE)
-  text <- gsub("{npages}", as.character(total_pages), text, fixed = TRUE)
-  text
+  .fill_page_numbers(text, total_pages)
 }
 
 # ---------------------------------------------------------------------
@@ -639,6 +646,10 @@ backend_md <- function(grid, file) {
   vapply(
     seq_along(depths),
     function(k) {
+      if (isTRUE(cs$own_cells)) {
+        runs <- .header_runs(headers, k, col_names_visible, cs)
+        return(.render_md_col_labels_row(NULL, col_names_visible, cs, runs))
+      }
       labels <- .band_labels_for_depth(
         headers,
         depths[[k]],
@@ -671,22 +682,28 @@ backend_md <- function(grid, file) {
 .render_md_col_labels_row <- function(
   col_labels_ast,
   col_names_visible,
-  cs = NULL
+  cs = NULL,
+  runs = .label_runs(col_labels_ast, col_names_visible, cs)
 ) {
-  cells <- vapply(
-    col_names_visible,
-    function(nm) {
-      ast <- col_labels_ast[[nm]]
+  cells <- lapply(
+    runs,
+    function(run) {
+      # The text of a merged cell stands over each column, once per cell.
+      if (run$down == 0L) {
+        return(rep("", run$length))
+      }
+      nm <- run$col
+      ast <- run$ast
       label <- if (is.null(ast)) {
         .md_escape_cell(nm)
       } else {
         .render_md_inline(ast)
       }
-      .md_emphasize(label, .md_plain_weight(.header_node(cs, nm)), FALSE)
-    },
-    character(1L)
+      label <- .md_emphasize(label, .md_plain_weight(run$node), FALSE)
+      rep(label, run$length)
+    }
   )
-  .md_pipe_row(cells)
+  .md_pipe_row(unlist(cells))
 }
 
 # Render the GFM alignment row (one `:---` / `:---:` / `---:` per
@@ -955,6 +972,13 @@ backend_md <- function(grid, file) {
     ),
     link = .render_md_link(run, preserve, lead, trail),
     span = .render_md_span(run, preserve, lead, trail),
+    # HTML, because a Markdown image has no size.
+    image = sprintf(
+      "<img src=\"%s\" alt=\"%s\" width=\"%.0f\">",
+      run$name,
+      gsub("|", "&#124;", .html_escape(run$alt), fixed = TRUE),
+      run$width * 96
+    ),
     newline = "<br/>",
     .md_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
@@ -1031,7 +1055,7 @@ backend_md <- function(grid, file) {
   # it as a Pandoc superscript after the base is escaped.
   sp <- .fn_peel(text)
   text <- sp$base
-  text <- gsub("|", "\\|", text, fixed = TRUE)
+  text <- .md_escape_inline(text)
   text <- gsub("\r\n", "<br/>", text, fixed = TRUE)
   text <- gsub("\n", "<br/>", text, fixed = TRUE)
   # Preserve significant ASCII whitespace LAST. md has no CSS / twips
@@ -1057,13 +1081,28 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- as.character(text)
+  # A backslash first, or it would undo the ones added below.
+  text <- gsub("\\\\(?=[[:punct:]])", "\\\\\\\\", text, perl = TRUE)
   text <- gsub("|", "\\|", text, fixed = TRUE)
   # Escape literal asterisks so a plain-text run is never reparsed as
   # emphasis/strong. The footnote symbols scheme spills to doubled
   # glyphs ("**" at the 7th marker); without this, "^**^" reads as a
   # strong delimiter inside the Pandoc superscript and corrupts the cell.
   text <- gsub("*", "\\*", text, fixed = TRUE)
-  text
+  # The same for code, strikethrough, links and underscores, each only where
+  # Markdown would act on it: "ALT_U/L" and "p <0.05" stay as they are.
+  text <- gsub("`", "\\`", text, fixed = TRUE)
+  text <- gsub("~~", "\\~\\~", text, fixed = TRUE)
+  text <- gsub("\\](?=[(:])", "\\\\]", text, perl = TRUE)
+  text <- gsub(
+    "(?<![[:alnum:]])_|_(?![[:alnum:]])",
+    "\\\\_",
+    text,
+    perl = TRUE
+  )
+  # HTML tags and entities would act too.
+  text <- gsub("&(?=#?[[:alnum:]]+;)", "&amp;", text, perl = TRUE)
+  gsub("<(?=[A-Za-z/!?])", "&lt;", text, perl = TRUE)
 }
 
 # Assemble a list of cell strings into one pipe-table row. Adds the

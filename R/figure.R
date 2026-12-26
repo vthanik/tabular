@@ -790,6 +790,13 @@ figure <- function(
 # compile and tempfile()-based tests write into tempdir(), where the
 # sidecars are transient and the message would be noise. Shared by the
 # LaTeX and Markdown backends.
+# File name of the image that goes with page `i`. The numbers run on through
+# a file with several figures.
+.figure_sidecar_name <- function(stem, i, page, meta) {
+  number <- i + (meta$image_offset %||% 0L)
+  sprintf("%s-fig%d.%s", stem, number, page$image_ext)
+}
+
 .figure_inform_sidecars <- function(out_dir, sidecars, label) {
   if (length(sidecars) == 0L) {
     return(invisible())

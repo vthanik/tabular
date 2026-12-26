@@ -25,8 +25,10 @@ cols(
 range \code{a:d}, \code{c(a, b)}, \code{-a} for all but \code{a}, or a character vector.
 A column of the data wins over a variable of the same name.}
 
-\item{...}{\emph{Not used.} It catches a second bare column: write
-\code{c(a, b)}.}
+\item{...}{\emph{Leave this empty.} To choose several columns, wrap them in
+\code{c()}: \code{cols(spec, c(placebo, drug_50), align = "center")}. If you
+forget the \code{c()}, the extra column lands here and you get an error that
+shows the fix.}
 
 \item{label}{\emph{Text of the column header.} \verb{<character>}. Use \verb{\\n} for a
 line break, \code{\link[=md]{md()}} or \code{\link[=html]{html()}} for formatting. A column without a

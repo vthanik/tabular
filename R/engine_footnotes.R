@@ -203,6 +203,9 @@
     target <- .header_targets(loc, spec, headers, call)
     n_rows <- length(target$cols)
     .check_header_target(target, style_node(), n_rows, call)
+    if (.is_imported(spec)) {
+      target <- .whole_header_cells(target, headers, spec@imported$header)
+    }
     labels <- target$cols[[n_rows]]
     loc$bands <- target$bands
     loc$j <- intersect(labels, visible_cols)
@@ -436,6 +439,10 @@
   for (k in names(marks)) {
     r <- as.integer(k)
     headers$label[[r]] <- .fn_append(headers$label[[r]], marks[[k]])
+    if (!is.null(headers$ast)) {
+      note <- paste(marks[[k]], collapse = ",")
+      headers$ast[[r]] <- .fn_append_sup(headers$ast[[r]], note)
+    }
   }
   headers
 }

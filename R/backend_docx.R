@@ -17,6 +17,7 @@
 #   word/_rels/document.xml.rels document-level rels (styles + chrome)
 #   word/footer1.xml             pagefoot_ast (only if populated)
 #   word/header1.xml             pagehead_ast (only if populated)
+#   word/_rels/<part>.xml.rels   links and images of a header or footer
 #   word/settings.xml            compat mode + default tab stops
 #   word/styles.xml              Default style: font_family + font_size
 #
@@ -96,13 +97,407 @@
 # Render `grid` to a `.docx` ZIP at `file`. Called by `emit()` via
 # the backend registry. Returns the file path invisibly.
 backend_docx <- function(grid, file) {
-  entries <- if (identical(grid@metadata$content_type, "figure")) {
+  grids <- .as_grids(grid)
+  entries <- if (length(grids) == 1L) {
+    .docx_grid_entries(grids[[1L]])
+  } else {
+    .docx_stack_entries(grids)
+  }
+  .docx_write_zip(.docx_resolve_refs(entries), file)
+  invisible(file)
+}
+
+.docx_grid_entries <- function(grid) {
+  if (.is_figure_grid(grid)) {
     .docx_figure_zip_entries(grid)
   } else {
     .docx_zip_entries(grid)
   }
-  .docx_write_zip(entries, file)
-  invisible(file)
+}
+
+# Give every link and image its relationship. The renderers name the target
+# itself: `r:id="link:<address>"` and `r:embed="image:<file>"`. Word looks an
+# id up in the relationships of the part it stands in, so the document and
+# each header and footer get their own. Text in a cell cannot look like a
+# reference, because its `<` is escaped.
+.docx_resolve_refs <- function(entries) {
+  entries <- as.list(entries)
+  base <- "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+  kinds <- list(
+    list(
+      tag = "<w:hyperlink r:id=\"",
+      key = "link:",
+      rel = paste0(
+        base,
+        "hyperlink\" Target=\"%s\" TargetMode=\"External\"/>"
+      )
+    ),
+    list(
+      tag = "<a:blip r:embed=\"",
+      key = "image:",
+      rel = paste0(base, "image\" Target=\"media/%s\"/>")
+    )
+  )
+  parts <- grep(
+    "^word/(document|header|footer)",
+    names(entries),
+    value = TRUE
+  )
+  for (part in parts) {
+    rels_name <- sprintf("word/_rels/%s.rels", basename(part))
+    rels <- entries[[rels_name]] %||% .docx_no_rels
+    used <- as.integer(sub(
+      "Id=\"rId",
+      "",
+      regmatches(rels, gregexpr("Id=\"rId[0-9]+", rels))[[1L]]
+    ))
+    next_id <- max(0L, used) + 1L
+    for (kind in kinds) {
+      bits <- strsplit(entries[[part]], kind$tag, fixed = TRUE)[[1L]]
+      if (length(bits) < 2L) {
+        next
+      }
+      target <- substring(sub("\".*", "", bits[-1L]), nchar(kind$key) + 1L)
+      found <- unique(target)
+      ids <- sprintf("rId%d", seq.int(next_id, length.out = length(found)))
+      next_id <- next_id + length(found)
+      bits[-1L] <- paste0(
+        ids[match(target, found)],
+        substring(bits[-1L], nchar(kind$key) + nchar(target) + 1L)
+      )
+      entries[[part]] <- paste(bits, collapse = kind$tag)
+      added <- sprintf(
+        paste0("<Relationship Id=\"%s\" Type=\"", kind$rel),
+        ids,
+        found
+      )
+      rels <- sub(
+        "</Relationships>",
+        paste0(paste(added, collapse = ""), "</Relationships>"),
+        rels,
+        fixed = TRUE
+      )
+      entries[[rels_name]] <- rels
+    }
+  }
+  entries <- .docx_number_drawings(.docx_declare_images(entries))
+  # Word rejects a file whose first part is not `[Content_Types].xml`. The
+  # rest go in alphabetical order, so that the same table gives the same file.
+  ct_name <- "[Content_Types].xml"
+  entries[c(ct_name, sort(setdiff(names(entries), ct_name)))]
+}
+
+# Number the drawings through the whole file, since Word wants no number
+# twice. Images in text come with number 0; a file with only figures is
+# numbered already.
+.docx_number_drawings <- function(entries) {
+  tag <- "<wp:docPr id=\""
+  drawn <- Filter(
+    \(x) is.character(x) && any(grepl(tag, x, fixed = TRUE)),
+    entries
+  )
+  if (!any(grepl(paste0(tag, "0\""), unlist(drawn), fixed = TRUE))) {
+    return(entries)
+  }
+  n <- 0L
+  for (part in names(drawn)) {
+    bits <- strsplit(drawn[[part]], tag, fixed = TRUE)[[1L]]
+    bits[-1L] <- paste0(
+      n + seq_len(length(bits) - 1L),
+      sub("^[0-9]+", "", bits[-1L])
+    )
+    n <- n + length(bits) - 1L
+    entries[[part]] <- paste(bits, collapse = tag)
+  }
+  entries
+}
+
+# Tell Word the type of the image files in `word/media/`.
+.docx_declare_images <- function(entries) {
+  media <- grep("^word/media/", names(entries), value = TRUE)
+  ext <- unique(tools::file_ext(media))
+  if (length(ext) == 0L) {
+    return(entries)
+  }
+  type <- "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+  entries[["[Content_Types].xml"]] <- sub(
+    type,
+    paste0(
+      type,
+      paste(
+        sprintf(
+          "<Default Extension=\"%s\" ContentType=\"image/%s\"/>",
+          ext,
+          sub("^jpg$", "jpeg", ext)
+        ),
+        collapse = ""
+      )
+    ),
+    entries[["[Content_Types].xml"]],
+    fixed = TRUE
+  )
+  entries
+}
+
+# ---------------------------------------------------------------------
+# Several grids in one file
+# ---------------------------------------------------------------------
+
+# Join the parts of several grids into one document. Each grid keeps its own
+# section, so its own paper, orientation and margins, and its own header and
+# footer parts. Text here is taken apart by its tags only: `<` in a cell is
+# escaped, so no cell can look like one.
+.docx_stack_entries <- function(grids) {
+  presets <- lapply(grids, \(g) .docx_resolve_preset(g@metadata$preset))
+  # Font and size of the running text. A grid that differs from the first
+  # gets paragraph styles of its own.
+  base <- lapply(presets, .docx_default_rpr)
+  # rId1 to rId5 are the parts that the whole document shares.
+  next_rid <- 6L
+  out <- list()
+  body <- character()
+  rels <- types <- fonts <- styles <- character()
+  bands <- c(header = FALSE, footer = FALSE)
+  for (k in seq_along(grids)) {
+    meta <- grids[[k]]@metadata
+    meta$rid_start <- next_rid
+    item <- as.list(.docx_grid_entries(
+      S7::set_props(grids[[k]], metadata = meta)
+    ))
+    item_rels <- .docx_elements(
+      item[["word/_rels/document.xml.rels"]],
+      "Relationship"
+    )
+    xml <- item[["word/document.xml"]]
+    xml <- sub("(?s)^.*?<w:body>", "", xml, perl = TRUE)
+    xml <- sub("</w:body></w:document>", "", xml, fixed = TRUE)
+    next_rid <- next_rid + length(item_rels) - 5L
+    item_types <- .docx_elements(
+      item[["[Content_Types].xml"]],
+      "(?:Default|Override)"
+    )
+    for (band in names(bands)) {
+      from <- paste0(band, "1.xml")
+      to <- paste0(band, k, ".xml")
+      part <- item[[paste0("word/", from)]]
+      if (is.null(part) && bands[[band]]) {
+        # Word gives a section without one the header of the section before.
+        part <- .docx_blank_band(band)
+        rid <- sprintf("rId%d", next_rid)
+        next_rid <- next_rid + 1L
+        item_rels <- c(item_rels, .docx_band_rel(band, rid, to))
+        item_types <- c(item_types, .docx_band_type(band, to))
+        xml <- gsub(
+          "<w:sectPr>",
+          sprintf(
+            "<w:sectPr><w:%sReference r:id=\"%s\" w:type=\"default\"/>",
+            band,
+            rid
+          ),
+          xml,
+          fixed = TRUE
+        )
+      }
+      if (is.null(part)) {
+        next
+      }
+      bands[[band]] <- TRUE
+      item_rels <- sub(
+        sprintf("Target=\"%s\"", from),
+        sprintf("Target=\"%s\"", to),
+        item_rels,
+        fixed = TRUE
+      )
+      item_types <- sub(
+        sprintf("\"/word/%s\"", from),
+        sprintf("\"/word/%s\"", to),
+        item_types,
+        fixed = TRUE
+      )
+      if (!identical(base[[k]], base[[1L]])) {
+        part <- .docx_restyle(part, k)
+      }
+      out[[paste0("word/", to)]] <- part
+    }
+    if (!identical(base[[k]], base[[1L]])) {
+      xml <- .docx_restyle(xml, k)
+      styles <- c(styles, .docx_item_styles(base[[k]], k))
+    }
+    body <- c(body, if (k < length(grids)) .docx_close_section(xml) else xml)
+    rels <- unique(c(rels, item_rels))
+    types <- unique(c(types, item_types))
+    fonts <- c(fonts, .docx_elements(item[["word/fontTable.xml"]], "w:font"))
+    media <- grep("^word/media/", names(item), value = TRUE)
+    out[media] <- item[media]
+    if (k == 1L) {
+      shared <- item
+    }
+  }
+  fonts <- fonts[
+    !duplicated(sub("^<w:font (w:name=\"[^\"]*\").*", "\\1", fonts))
+  ]
+
+  # Parts of the first grid, with the joined content in place of its own.
+  refill <- function(part, tag, content) {
+    pattern <- sprintf("(?s)(<%s[^>]*>).*(</%s>)", tag, tag)
+    ends <- regmatches(part, regexec(pattern, part, perl = TRUE))[[1L]]
+    paste0(
+      .docx_xml_prologue,
+      ends[[2L]],
+      paste(content, collapse = ""),
+      ends[[3L]]
+    )
+  }
+  for (name in c(
+    "_rels/.rels",
+    "docProps/app.xml",
+    "docProps/core.xml",
+    "word/settings.xml",
+    "word/theme/theme1.xml",
+    "word/webSettings.xml"
+  )) {
+    out[[name]] <- shared[[name]]
+  }
+  out[["[Content_Types].xml"]] <- refill(
+    shared[["[Content_Types].xml"]],
+    "Types",
+    types
+  )
+  out[["word/_rels/document.xml.rels"]] <- refill(
+    shared[["word/_rels/document.xml.rels"]],
+    "Relationships",
+    rels
+  )
+  out[["word/fontTable.xml"]] <- refill(
+    shared[["word/fontTable.xml"]],
+    "w:fonts",
+    fonts
+  )
+  out[["word/styles.xml"]] <- sub(
+    "</w:styles>",
+    paste0(paste(styles, collapse = ""), "</w:styles>"),
+    shared[["word/styles.xml"]],
+    fixed = TRUE
+  )
+  out[["word/document.xml"]] <- paste0(
+    .docx_xml_prologue,
+    "<w:document ",
+    .docx_ns_decls,
+    "><w:body>",
+    paste(body, collapse = ""),
+    "</w:body></w:document>"
+  )
+  out
+}
+
+# Every `<tag .../>` or `<tag ...>...</tag>` directly in a part.
+.docx_elements <- function(xml, tag) {
+  pattern <- sprintf("(?s)<(%s) [^>]*?(?:/>|>.*?</\\1>)", tag)
+  regmatches(xml, gregexpr(pattern, xml, perl = TRUE))[[1L]]
+}
+
+# Move the section settings at the end of a body into its last paragraph,
+# which ends the section there. After a table the paragraph is an extra one,
+# 1pt high so that it does not push a full page onto the next.
+.docx_close_section <- function(xml) {
+  at <- gregexpr("<w:sectPr>", xml, fixed = TRUE)[[1L]]
+  at <- at[[length(at)]]
+  sect <- substring(xml, at)
+  xml <- substring(xml, 1L, at - 1L)
+  if (endsWith(xml, "</w:p>")) {
+    at <- gregexpr("<w:p>", xml, fixed = TRUE)[[1L]]
+    at <- at[[length(at)]]
+    before <- substring(xml, 1L, at - 1L)
+    last <- substring(xml, at)
+    last <- if (startsWith(last, "<w:p><w:pPr>")) {
+      sub("</w:pPr>", paste0(sect, "</w:pPr>"), last, fixed = TRUE)
+    } else {
+      sub(
+        "<w:p>",
+        paste0("<w:p><w:pPr>", sect, "</w:pPr>"),
+        last,
+        fixed = TRUE
+      )
+    }
+    return(paste0(before, last))
+  }
+  paste0(
+    sub("<w:p/>$", "", xml),
+    "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/>",
+    sect,
+    "</w:pPr></w:p>"
+  )
+}
+
+# Give every paragraph the paragraph styles of grid `k`.
+.docx_restyle <- function(xml, k) {
+  style <- sprintf("<w:pStyle w:val=\"Tabular%d\"/>", k)
+  xml <- gsub("<w:p/>", "<w:p></w:p>", xml, fixed = TRUE)
+  xml <- gsub("<w:p>(?!<w:pPr>)", "<w:p><w:pPr></w:pPr>", xml, perl = TRUE)
+  xml <- gsub(
+    "<w:p><w:pPr>(?!<w:pStyle )",
+    paste0("<w:p><w:pPr>", style),
+    xml,
+    perl = TRUE
+  )
+  gsub(
+    "<w:pStyle w:val=\"(TabularTitle|TabularFoot)\"/>",
+    sprintf("<w:pStyle w:val=\"\\1%d\"/>", k),
+    xml
+  )
+}
+
+# The three paragraph styles of grid `k`, which `.docx_restyle()` names.
+.docx_item_styles <- function(rpr, k) {
+  style <- function(id, name, based_on, ppr, rpr) {
+    paste0(
+      sprintf(
+        "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"%s%d\">",
+        id,
+        k
+      ),
+      sprintf("<w:name w:val=\"%s %d\"/>", name, k),
+      sprintf("<w:basedOn w:val=\"%s\"/><w:qFormat/>", based_on),
+      ppr,
+      rpr,
+      "</w:style>"
+    )
+  }
+  own <- sprintf("Tabular%d", k)
+  c(
+    style(
+      "Tabular",
+      "Tabular",
+      "Normal",
+      "",
+      paste0("<w:rPr>", rpr, "</w:rPr>")
+    ),
+    style(
+      "TabularTitle",
+      "Tabular Title",
+      own,
+      "<w:pPr><w:jc w:val=\"center\"/></w:pPr>",
+      "<w:rPr><w:b/></w:rPr>"
+    ),
+    style(
+      "TabularFoot",
+      "Tabular Footnote",
+      own,
+      "<w:pPr><w:jc w:val=\"left\"/></w:pPr>",
+      ""
+    )
+  )
+}
+
+# An empty header or footer, one line of 1pt.
+.docx_blank_band <- function(band) {
+  tag <- if (identical(band, "header")) "w:hdr" else "w:ftr"
+  paste0(
+    .docx_xml_prologue,
+    sprintf("<%s %s>", tag, .docx_ns_decls),
+    "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>",
+    sprintf("</%s>", tag)
+  )
 }
 
 # ---------------------------------------------------------------------
@@ -123,25 +518,20 @@ backend_docx <- function(grid, file) {
   has_footer <- .page_band_is_populated(meta$pagefoot_ast)
 
   n_img <- length(pages)
-  rid_map <- .docx_figure_rid_map(has_ph, has_footer, n_img)
+  rid_map <- .docx_rid_map(has_ph, has_footer, meta$rid_start %||% 6L)
   exts <- vapply(pages, function(p) p$image_ext %||% "png", character(1))
-  media_names <- sprintf("image%d.%s", seq_len(n_img), exts)
+  # Image numbers run on through a file with several figures.
+  offset <- meta$image_offset %||% 0L
+  media_names <- sprintf("image%d.%s", seq_len(n_img) + offset, exts)
 
   doc_xml <- .docx_figure_document_xml(grid, preset, rid_map, media_names, cs)
 
   entries <- list(
-    "[Content_Types].xml" = .docx_figure_content_types(
-      has_ph,
-      has_footer,
-      unique(exts)
-    ),
+    "[Content_Types].xml" = .docx_content_types(has_ph, has_footer),
     "_rels/.rels" = .docx_root_rels(),
     "docProps/app.xml" = .docx_app_xml(),
     "docProps/core.xml" = .docx_core_xml(meta),
-    "word/_rels/document.xml.rels" = .docx_figure_doc_rels(
-      rid_map,
-      media_names
-    ),
+    "word/_rels/document.xml.rels" = .docx_doc_rels(rid_map),
     "word/document.xml" = doc_xml,
     "word/fontTable.xml" = .docx_font_table(preset),
     "word/settings.xml" = .docx_settings_xml(),
@@ -170,93 +560,11 @@ backend_docx <- function(grid, file) {
       i
     ]]$image_bytes
   }
-
-  # OPC: [Content_Types].xml first, remainder alphabetical for determinism.
-  ct_name <- "[Content_Types].xml"
-  rest <- setdiff(names(entries), ct_name)
-  entries[c(ct_name, sort(rest))]
+  entries
 }
 
 # rId registry for a figure: the five fixed XML parts, optional header /
 # footer, then one image rId per page.
-.docx_figure_rid_map <- function(has_pagehead, has_pagefoot, n_images) {
-  m <- list(
-    styles = "rId1",
-    settings = "rId2",
-    theme = "rId3",
-    fontTable = "rId4",
-    webSettings = "rId5",
-    header = NULL,
-    footer = NULL,
-    images = character()
-  )
-  next_id <- 6L
-  if (has_pagehead) {
-    m$header <- sprintf("rId%d", next_id)
-    next_id <- next_id + 1L
-  }
-  if (has_pagefoot) {
-    m$footer <- sprintf("rId%d", next_id)
-    next_id <- next_id + 1L
-  }
-  if (n_images > 0L) {
-    m$images <- sprintf("rId%d", seq.int(next_id, length.out = n_images))
-  }
-  m
-}
-
-# Document rels for a figure: the base part rels (reusing the table
-# builder, no hyperlinks) plus one image relationship per page.
-.docx_figure_doc_rels <- function(rid_map, media_names) {
-  base <- .docx_doc_rels(character(), rid_map)
-  img_rels <- vapply(
-    seq_along(media_names),
-    function(i) {
-      sprintf(
-        "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/%s\"/>",
-        rid_map$images[[i]],
-        media_names[[i]]
-      )
-    },
-    character(1L)
-  )
-  sub(
-    "</Relationships>",
-    paste0(paste(img_rels, collapse = ""), "</Relationships>"),
-    base,
-    fixed = TRUE
-  )
-}
-
-# Content types for a figure: the base set plus a `<Default>` per image
-# extension so Word knows the media MIME type.
-.docx_figure_content_types <- function(has_pagehead, has_pagefoot, exts) {
-  ct <- .docx_content_types(has_pagehead, has_pagefoot)
-  defaults <- character()
-  if ("png" %in% exts) {
-    defaults <- c(
-      defaults,
-      "<Default Extension=\"png\" ContentType=\"image/png\"/>"
-    )
-  }
-  if (any(exts %in% c("jpeg", "jpg"))) {
-    defaults <- c(
-      defaults,
-      "<Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/>",
-      "<Default Extension=\"jpg\" ContentType=\"image/jpeg\"/>"
-    )
-  }
-  if (length(defaults) == 0L) {
-    return(ct)
-  }
-  sub(
-    "</Types>",
-    paste0(paste(defaults, collapse = ""), "</Types>"),
-    ct,
-    fixed = TRUE
-  )
-}
-
 # Compose word/document.xml for a figure: per page, the title paragraphs,
 # the image (a single-cell table sized to the body content box so the cell
 # `<w:vAlign>` places it vertically and the paragraph `<w:jc>` horizontally),
@@ -303,8 +611,6 @@ backend_docx <- function(grid, file) {
     pg <- pages[[i]]
     title_block <- .docx_title_block(
       pg$titles_ast,
-      character(),
-      rid_map,
       preset = preset,
       cs = cs
     )
@@ -318,15 +624,13 @@ backend_docx <- function(grid, file) {
       character()
     }
     drawing <- .docx_figure_drawing(
-      rid_map$images[[i]],
+      media_names[[i]],
       pg$draw_w_in,
       pg$draw_h_in,
-      i
+      i + (meta$image_offset %||% 0L)
     )
     foot_block <- .docx_footnote_block(
       pg$footnotes_ast %||% list(),
-      character(),
-      rid_map,
       preset = preset,
       cs = cs
     )
@@ -382,8 +686,9 @@ backend_docx <- function(grid, file) {
 }
 
 # One image as an inline DrawingML `<w:drawing>`. EMU = inches * 914400.
-# The blip's `r:embed` points at the page's image relationship.
-.docx_figure_drawing <- function(rid, draw_w_in, draw_h_in, idx) {
+# `media` is the image's file name in `word/media/`; `.docx_resolve_refs()`
+# gives it its relationship.
+.docx_figure_drawing <- function(media, draw_w_in, draw_h_in, idx, alt = "") {
   cx <- .docx_emu(draw_w_in)
   cy <- .docx_emu(draw_h_in)
   name <- sprintf("Figure %d", idx)
@@ -392,7 +697,16 @@ backend_docx <- function(grid, file) {
     "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
     sprintf("<wp:extent cx=\"%d\" cy=\"%d\"/>", cx, cy),
     "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>",
-    sprintf("<wp:docPr id=\"%d\" name=\"%s\"/>", idx, name),
+    sprintf(
+      "<wp:docPr id=\"%d\" name=\"%s\"%s/>",
+      idx,
+      name,
+      if (nzchar(alt)) {
+        sprintf(" descr=\"%s\"", .docx_escape_attr(alt))
+      } else {
+        ""
+      }
+    ),
     "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>",
     "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">",
     "<pic:pic>",
@@ -402,8 +716,8 @@ backend_docx <- function(grid, file) {
       name
     ),
     sprintf(
-      "<pic:blipFill><a:blip r:embed=\"%s\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>",
-      rid
+      "<pic:blipFill><a:blip r:embed=\"image:%s\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>",
+      media
     ),
     sprintf(
       "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%d\" cy=\"%d\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>",
@@ -485,21 +799,12 @@ backend_docx <- function(grid, file) {
   footer_footnotes <- has_footnotes && isTRUE(rep_footnotes)
   has_footer <- has_pf_band || footer_footnotes
 
-  # One-pass hyperlink walk over every AST surface so the rels file
-  # and the inline renderer agree on rId numbering. First-encounter
-  # order is deterministic given the walk order in
-  # `.docx_collect_hyperlinks()`.
-  hyperlinks <- .docx_collect_hyperlinks(grid)
-  rid_map <- .docx_rid_map(
-    has_ph,
-    has_footer,
-    length(hyperlinks)
-  )
+  rid_map <- .docx_rid_map(has_ph, has_footer, meta$rid_start %||% 6L)
 
   # Build the footnote section once. It trails in the body when NOT
   # repeating (final page only) and rides `footer1.xml` when repeating.
   foot_section <- if (has_footnotes) {
-    .docx_footnote_section(grid, preset, hyperlinks, rid_map, cs)
+    .docx_footnote_section(grid, preset, cs)
   } else {
     ""
   }
@@ -514,7 +819,9 @@ backend_docx <- function(grid, file) {
     ""
   }
 
-  entries <- c(
+  images <- .grid_images(grid)
+  names(images) <- sprintf("word/media/%s", names(images))
+  entries <- list(
     "[Content_Types].xml" = .docx_content_types(
       has_ph,
       has_footer
@@ -522,14 +829,10 @@ backend_docx <- function(grid, file) {
     "_rels/.rels" = .docx_root_rels(),
     "docProps/app.xml" = .docx_app_xml(),
     "docProps/core.xml" = .docx_core_xml(meta),
-    "word/_rels/document.xml.rels" = .docx_doc_rels(
-      hyperlinks,
-      rid_map
-    ),
+    "word/_rels/document.xml.rels" = .docx_doc_rels(rid_map),
     "word/document.xml" = .docx_document_xml(
       grid,
       preset,
-      hyperlinks,
       rid_map,
       body_footnotes = body_footnotes
     ),
@@ -554,15 +857,7 @@ backend_docx <- function(grid, file) {
       cs = cs
     )
   }
-  # OPC (Open Packaging Conventions) MANDATES that `[Content_Types].xml`
-  # is the FIRST part in the ZIP central directory. Word and many
-  # OOXML parsers reject the archive otherwise. We pin it first
-  # explicitly, then sort the remainder alphabetically for
-  # determinism.
-  ct_name <- "[Content_Types].xml"
-  rest <- setdiff(names(entries), ct_name)
-  ordered <- c(ct_name, sort(rest))
-  entries[ordered]
+  c(entries, images)
 }
 
 # Resolve the active preset, falling back to factory defaults when
@@ -581,17 +876,15 @@ backend_docx <- function(grid, file) {
 #   rId1 styles | rId2 settings | rId3 theme | rId4 fontTable | rId5 webSettings
 #   rId6  header   (only when pagehead populated)
 #   rId7  footer   (only when pagefoot populated; rId6 if header absent)
-#   rId(next..)    one per unique external hyperlink, in first-
-#                  encounter order from `.docx_collect_hyperlinks()`.
+# Links and images are numbered after these by `.docx_resolve_refs()`.
 #
 # Returns a list:
 #   $styles / $settings / $theme / $fontTable / $webSettings  one rId each
 #   $header / $footer    one rId each (NULL when absent)
-#   $hyperlinks          character() of rIds, parallel to the URL vector
 .docx_rid_map <- function(
   has_pagehead,
   has_pagefoot,
-  n_hyperlinks
+  start = 6L
 ) {
   m <- list(
     styles = "rId1",
@@ -600,23 +893,15 @@ backend_docx <- function(grid, file) {
     fontTable = "rId4",
     webSettings = "rId5",
     header = NULL,
-    footer = NULL,
-    hyperlinks = character()
+    footer = NULL
   )
-  next_id <- 6L
+  next_id <- start
   if (has_pagehead) {
     m$header <- sprintf("rId%d", next_id)
     next_id <- next_id + 1L
   }
   if (has_pagefoot) {
     m$footer <- sprintf("rId%d", next_id)
-    next_id <- next_id + 1L
-  }
-  if (n_hyperlinks > 0L) {
-    m$hyperlinks <- sprintf(
-      "rId%d",
-      seq.int(next_id, length.out = n_hyperlinks)
-    )
   }
   m
 }
@@ -632,7 +917,6 @@ backend_docx <- function(grid, file) {
 .docx_document_xml <- function(
   grid,
   preset,
-  hyperlinks,
   rid_map,
   body_footnotes = ""
 ) {
@@ -660,16 +944,16 @@ backend_docx <- function(grid, file) {
   # still rides the column-header block, below the titles.
   rep_titles <- meta$repeat_titles %||% TRUE
   titles_ast <- meta$titles_ast %||% list()
-  title_in_table <- length(titles_ast) > 0L && isTRUE(rep_titles)
+  title_in_table <- length(titles_ast) > 0L &&
+    isTRUE(rep_titles) &&
+    .grid_has_columns(grid)
 
   titles_block <- character()
-  if (length(titles_ast) > 0L && !isTRUE(rep_titles)) {
+  if (length(titles_ast) > 0L && !title_in_table) {
     titles_block <- c(
       rep(blank_p, pad_title_top),
       .docx_title_block(
         titles_ast,
-        hyperlinks,
-        rid_map,
         preset = preset,
         cs = cs
       ),
@@ -699,8 +983,6 @@ backend_docx <- function(grid, file) {
     panel_xml[[gi]] <- .render_docx_table(
       panel_grid,
       preset,
-      hyperlinks,
-      rid_map,
       cs = cs,
       title_ast = if (title_in_table) titles_ast else list(),
       pad_title_top = pad_title_top,
@@ -715,8 +997,6 @@ backend_docx <- function(grid, file) {
     table_block <- .render_docx_table(
       grid,
       preset,
-      hyperlinks,
-      rid_map,
       cs = cs,
       title_ast = if (title_in_table) titles_ast else list(),
       pad_title_top = pad_title_top,
@@ -763,15 +1043,11 @@ backend_docx <- function(grid, file) {
 # bold/italic/sup runs still compound via inline `<w:rPr>` tokens.
 .docx_title_block <- function(
   titles_ast,
-  hyperlinks,
-  rid_map = NULL,
   preset = NULL,
   cs = NULL
 ) {
   .docx_chrome_block(
     titles_ast,
-    hyperlinks,
-    rid_map = rid_map,
     preset = preset,
     cs = cs,
     surface = "title",
@@ -796,8 +1072,6 @@ backend_docx <- function(grid, file) {
 # default.
 .docx_chrome_block <- function(
   ast,
-  hyperlinks,
-  rid_map = NULL,
   preset = NULL,
   cs = NULL,
   surface,
@@ -815,9 +1089,7 @@ backend_docx <- function(grid, file) {
       surface_rpr <- .docx_line_rpr(surface_node, preset)
       runs <- .render_docx_inline(
         ast[[i]],
-        hyperlinks,
-        default_rpr = surface_rpr,
-        rid_map = rid_map
+        default_rpr = surface_rpr
       )
       halign <- .surface_halign(surface_node)
       jc_override <- if (length(halign) == 1L && !is.na(halign)) {
@@ -827,18 +1099,12 @@ backend_docx <- function(grid, file) {
       }
       paste0(
         sprintf("<w:p><w:pPr><w:pStyle w:val=\"%s\"/>", pstyle),
-        .docx_par_edges(
-          i,
-          n,
-          if (is.null(edges)) {
-            list(
-              top = .effective_border("top", surface_node),
-              bottom = .effective_border("bottom", surface_node)
-            )
-          } else {
-            edges
-          }
-        ),
+        if (surface == "title" || isTRUE(cs$own_cells)) {
+          own <- .chrome_line_borders(cs, surface, i, n)
+          .docx_par_edges(1L, 1L, own)
+        } else {
+          .docx_par_edges(i, n, edges)
+        },
         .docx_shd_from_style(surface_node),
         jc_override,
         "</w:pPr>",
@@ -881,8 +1147,6 @@ backend_docx <- function(grid, file) {
   n_cols,
   pad_top = 0L,
   pad_bottom = 0L,
-  hyperlinks = character(),
-  rid_map = NULL,
   preset = NULL,
   cs = NULL
 ) {
@@ -901,9 +1165,7 @@ backend_docx <- function(grid, file) {
       # (`.docx_title_block`); the per-line halign cascade overrides it.
       runs <- .render_docx_inline(
         titles_ast[[i]],
-        hyperlinks,
-        default_rpr = title_rpr,
-        rid_map = rid_map
+        default_rpr = title_rpr
       )
       halign <- .surface_halign(surface_node)
       jc_override <- if (length(halign) == 1L && !is.na(halign)) {
@@ -921,7 +1183,11 @@ backend_docx <- function(grid, file) {
       # Title border (block edges) + background from the title surface
       # node. No region channel for the title, so the surface node is the
       # only path; no double-emission.
-      tc_extra <- .docx_chrome_row_tc_extra(surface_node, i, n)
+      tc_extra <- if (isTRUE(cs$own_cells)) {
+        .docx_chrome_row_tc_extra(surface_node, 1L, 1L)
+      } else {
+        .docx_chrome_row_tc_extra(surface_node, i, n)
+      }
       .docx_full_width_row(total_twips, n_cols, para, tc_extra = tc_extra)
     },
     character(1L)
@@ -942,7 +1208,8 @@ backend_docx <- function(grid, file) {
   total_twips,
   n_cols,
   content,
-  tc_extra = ""
+  tc_extra = "",
+  header = TRUE
 ) {
   span <- if (n_cols > 1L) {
     sprintf("<w:gridSpan w:val=\"%d\"/>", n_cols)
@@ -950,7 +1217,9 @@ backend_docx <- function(grid, file) {
     ""
   }
   paste0(
-    "<w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc><w:tcPr>",
+    "<w:tr>",
+    if (header) "<w:trPr><w:tblHeader/></w:trPr>",
+    "<w:tc><w:tcPr>",
     sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", total_twips),
     span,
     tc_extra,
@@ -1002,8 +1271,6 @@ backend_docx <- function(grid, file) {
 # bold / italic / sup / link markup all surface in the .docx.
 .docx_footnote_block <- function(
   footnotes_ast,
-  hyperlinks,
-  rid_map = NULL,
   preset = NULL,
   cs = NULL,
   edges = list(
@@ -1013,14 +1280,39 @@ backend_docx <- function(grid, file) {
 ) {
   .docx_chrome_block(
     footnotes_ast,
-    hyperlinks,
-    rid_map = rid_map,
     preset = preset,
     cs = cs,
     surface = "footer",
     pstyle = "TabularFoot",
     edges = edges
   )
+}
+
+# The notes of a table made from finished cells, one row each.
+.docx_note_rows <- function(footnotes_ast, width, preset, cs) {
+  rows <- vapply(
+    seq_along(footnotes_ast),
+    function(i) {
+      node <- .chrome_line_node(cs, "footer", i)
+      bare <- cs
+      # The row draws the borders and the fill, so its paragraph does not.
+      bare$lines <- list(
+        footer = list(style_layer(
+          location = .new_location("footnotes"),
+          style = .without_box(node)
+        ))
+      )
+      .docx_full_width_row(
+        width,
+        1L,
+        .docx_footnote_block(footnotes_ast[i], preset, bare),
+        .docx_chrome_row_tc_extra(node, 1L, 1L),
+        header = FALSE
+      )
+    },
+    character(1L)
+  )
+  .docx_note_table(rows, width)
 }
 
 # Build the footnote-section opening rule (`footnoterule`) as a
@@ -1039,21 +1331,23 @@ backend_docx <- function(grid, file) {
   ) {
     return(character())
   }
-  attrs <- .docx_border_attrs(triple)
+  rule <- sprintf(
+    "<w:tcBorders><w:top w:space=\"0\" %s/></w:tcBorders>",
+    .docx_border_attrs(triple)
+  )
+  .docx_note_table(
+    .docx_full_width_row(total_twips, 1L, "<w:p/>", rule, header = FALSE),
+    total_twips
+  )
+}
+
+# Full-width rows as a table of their own, placed as the main one is.
+.docx_note_table <- function(rows, total_twips) {
   paste0(
     "<w:tbl>",
-    "<w:tblPr><w:tblW w:w=\"",
-    total_twips,
-    "\" w:type=\"dxa\"/></w:tblPr>",
-    "<w:tblGrid><w:gridCol w:w=\"",
-    total_twips,
-    "\"/></w:tblGrid>",
-    "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"",
-    total_twips,
-    "\" w:type=\"dxa\"/>",
-    "<w:tcBorders><w:top w:space=\"0\" ",
-    attrs,
-    "/></w:tcBorders></w:tcPr><w:p/></w:tc></w:tr>",
+    .docx_tbl_pr(total_twips),
+    .docx_tbl_grid(total_twips),
+    paste(rows, collapse = ""),
     "</w:tbl>"
   )
 }
@@ -1065,7 +1359,7 @@ backend_docx <- function(grid, file) {
 # (`footer_footnotes`), so both placements render identically. Mirrors
 # RTF's `.render_rtf_footnote_block`.
 #
-.docx_footnote_section <- function(grid, preset, hyperlinks, rid_map, cs) {
+.docx_footnote_section <- function(grid, preset, cs) {
   meta <- grid@metadata
   footnotes <- meta$footnotes_ast %||% list()
   if (length(footnotes) == 0L) {
@@ -1089,21 +1383,21 @@ backend_docx <- function(grid, file) {
   # of their own. Without one they belong to the paragraphs.
   paras <- .docx_footnote_block(
     footnotes,
-    hyperlinks,
-    rid_map,
     preset = preset,
     cs = cs,
     edges = if (width > 0L) list() else edges
   )
+  # Word joins two tables that touch, and wants a paragraph after the last
+  # one: a line of 1pt keeps a table apart from what follows.
+  thin <- "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
+  if (isTRUE(cs$own_cells) && width > 0L) {
+    # Finished notes are rows: their borders and fills are their own.
+    paras <- c(thin, .docx_note_rows(footnotes, width, preset, cs), thin)
+  }
   rule_tbl <- .docx_foot_rule_table(edges$top, width)
   end_tbl <- .docx_foot_rule_table(edges$bottom, width)
   if (length(end_tbl) > 0L) {
-    # Word joins two tables that touch, and wants a paragraph after the
-    # last one: a line of 1pt keeps the rule apart from what follows.
-    end_tbl <- c(
-      end_tbl,
-      "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
-    )
+    end_tbl <- c(end_tbl, thin)
   }
   # Blank line(s) above the footnote block: the footer surface's
   # `blank_above` (`style(part = "footnote", blank_above = N)`) wins,
@@ -1166,8 +1460,6 @@ backend_docx <- function(grid, file) {
 .render_docx_table <- function(
   grid,
   preset,
-  hyperlinks = character(),
-  rid_map = NULL,
   cs = NULL,
   title_ast = list(),
   pad_title_top = 0L,
@@ -1212,8 +1504,6 @@ backend_docx <- function(grid, file) {
     length(widths),
     pad_title_top,
     pad_title_bottom,
-    hyperlinks,
-    rid_map,
     preset = preset,
     cs = cs
   )
@@ -1295,26 +1585,24 @@ backend_docx <- function(grid, file) {
     body_borders = body_borders,
     preset = preset
   )
-  label_row <- .render_docx_col_labels_row(
-    hdr$col_labels_ast,
-    col_names_vis,
-    cols,
-    widths,
-    hyperlinks,
-    rid_map,
-    preset = preset,
-    cs = cs,
-    top_border = if (has_bands) "" else top_el,
-    bottom_border = mid_el,
-    body_borders = body_borders
-  )
+  label_row <- if (!isTRUE(cs$no_header)) {
+    .render_docx_col_labels_row(
+      hdr$col_labels_ast,
+      col_names_vis,
+      cols,
+      widths,
+      preset = preset,
+      cs = cs,
+      top_border = if (has_bands) "" else top_el,
+      bottom_border = mid_el,
+      body_borders = body_borders
+    )
+  }
   body_rows <- .render_docx_body_rows(
     pages,
     col_names_vis,
     cols,
     widths,
-    hyperlinks = hyperlinks,
-    rid_map = rid_map,
     preset = preset,
     cs = cs,
     body_borders = body_borders,
@@ -1345,7 +1633,7 @@ backend_docx <- function(grid, file) {
     title_rows,
     paste(banner_lead, collapse = ""),
     paste(band_rows, collapse = ""),
-    label_row,
+    paste(label_row, collapse = ""),
     paste(body_rows, collapse = ""),
     paste(empty_row, collapse = ""),
     "</w:tbl>"
@@ -1527,6 +1815,24 @@ backend_docx <- function(grid, file) {
     # row across the full table width, including blank flanking cells.
     is_first_depth <- d == depths[[1L]]
     runs <- .header_runs(headers, match(d, depths), col_names_vis, cs)
+    if (isTRUE(cs$own_cells)) {
+      out <- c(
+        out,
+        .render_docx_col_labels_row(
+          NULL,
+          col_names_vis,
+          list(),
+          widths_twips,
+          preset = preset,
+          cs = cs,
+          top_border = if (is_first_depth) top_border else "",
+          bottom_border = span_bottom,
+          body_borders = body_borders,
+          labels = runs
+        )
+      )
+      next
+    }
     cells <- character(length(runs))
     cursor <- 1L
     for (i in seq_along(runs)) {
@@ -1619,32 +1925,33 @@ backend_docx <- function(grid, file) {
   col_names_vis,
   cols,
   widths_twips,
-  hyperlinks,
-  rid_map = NULL,
   preset = NULL,
   cs = NULL,
   top_border = "",
   bottom_border = "",
-  body_borders = NULL
+  body_borders = NULL,
+  labels = .label_runs(col_labels_ast, col_names_vis, cs)
 ) {
+  end <- cumsum(vapply(labels, `[[`, 0L, "length"))
   cells <- vapply(
-    seq_along(col_names_vis),
+    seq_along(labels),
     function(j) {
-      nm <- col_names_vis[[j]]
-      surface_node <- .header_node(cs, nm)
+      cell <- labels[[j]]
+      nm <- cell$col
+      surface_node <- cell$node
       # Column labels are bold unless their style turns bold off.
       hdr_rpr <- .docx_rPr_from_style(
         surface_node,
         preset = preset,
         bold_default = TRUE
       )
-      ast <- col_labels_ast[[nm]]
-      runs <- if (is_inline_ast(ast)) {
+      ast <- cell$ast
+      runs <- if (cell$down == 0L) {
+        ""
+      } else if (is_inline_ast(ast)) {
         .render_docx_inline(
           ast,
-          hyperlinks,
-          default_rpr = hdr_rpr,
-          rid_map = rid_map
+          default_rpr = hdr_rpr
         )
       } else {
         paste0(
@@ -1657,8 +1964,22 @@ backend_docx <- function(grid, file) {
         )
       }
       col <- cols[[nm]]
-      halign <- .header_label_align(cs, nm, col, "halign", NA_character_)
-      valign <- .header_label_align(cs, nm, col, "valign", "bottom")
+      halign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "halign",
+        NA_character_,
+        surface_node
+      )
+      valign <- .header_label_align(
+        cs,
+        nm,
+        col,
+        "valign",
+        "bottom",
+        surface_node
+      )
       side <- .turned_align(surface_node, halign, valign)
       jc <- .docx_align_token(side$halign)
       # textDirection stands right before vAlign in CT_TcPr.
@@ -1676,7 +1997,7 @@ backend_docx <- function(grid, file) {
       } else {
         ""
       }
-      right_border <- if (j == length(col_names_vis)) {
+      right_border <- if (j == length(labels)) {
         .docx_frame_edge("right", body_borders)
       } else {
         ""
@@ -1696,8 +2017,9 @@ backend_docx <- function(grid, file) {
       col_shd <- .docx_shd_from_style(surface_node)
       tc_mar <- .docx_tcMar_from_style(surface_node, preset)
       tc_pr <- sprintf(
-        "<w:tcPr><w:tcW w:w=\"%d\" w:type=\"dxa\"/>%s%s%s%s</w:tcPr>",
-        widths_twips[[j]],
+        "<w:tcPr><w:tcW w:w=\"%d\" w:type=\"dxa\"/>%s%s%s%s%s</w:tcPr>",
+        sum(widths_twips[seq(end[[j]] - cell$length + 1L, end[[j]])]),
+        .docx_span(cell$length, cell$down),
         tc_borders,
         col_shd,
         tc_mar,
@@ -1718,12 +2040,22 @@ backend_docx <- function(grid, file) {
   paste0(
     "<w:tr><w:trPr>",
     .docx_row_height(
-      .label_row_height(col_labels_ast, col_names_vis, cs, preset)
+      .label_row_height(labels, preset)
     ),
     "<w:tblHeader/></w:trPr>",
     paste(cells, collapse = ""),
     "</w:tr>"
   )
+}
+
+# How many columns and rows a cell covers.
+.docx_span <- function(span, down) {
+  size <- c(
+    if (span > 1L) sprintf("<w:gridSpan w:val=\"%d\"/>", span),
+    if (down > 1L) "<w:vMerge w:val=\"restart\"/>",
+    if (down == 0L) "<w:vMerge/>"
+  )
+  paste(size, collapse = "")
 }
 
 # Least height of a row, in points.
@@ -1770,8 +2102,6 @@ backend_docx <- function(grid, file) {
   col_names_vis,
   cols,
   widths_twips,
-  hyperlinks = character(),
-  rid_map = NULL,
   preset = NULL,
   cs = NULL,
   body_borders = NULL,
@@ -1834,7 +2164,7 @@ backend_docx <- function(grid, file) {
         }
         return(.docx_body_runs(body$text[i, j], rpr))
       }
-      .render_docx_inline(ast, hyperlinks, rpr, rid_map)
+      .render_docx_inline(ast, rpr)
     }
     span_total_twips <- sum(as.integer(widths_twips))
     page_rows <- vector("list", nrows)
@@ -2394,7 +2724,6 @@ backend_docx <- function(grid, file) {
       }
       runs_xml <- .render_docx_inline(
         ast,
-        hyperlinks = character(),
         default_rpr = slot_rpr
       )
       runs_with_fields <- .docx_resolve_page_tokens(runs_xml)
@@ -2566,13 +2895,13 @@ backend_docx <- function(grid, file) {
   if (has_pagehead) {
     overrides <- c(
       overrides,
-      "<Override PartName=\"/word/header1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml\"/>"
+      .docx_band_type("header", "header1.xml")
     )
   }
   if (has_pagefoot) {
     overrides <- c(
       overrides,
-      "<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>"
+      .docx_band_type("footer", "footer1.xml")
     )
   }
   paste0(
@@ -2582,6 +2911,24 @@ backend_docx <- function(grid, file) {
     "<Default Extension=\"xml\" ContentType=\"application/xml\"/>",
     paste(overrides, collapse = ""),
     "</Types>"
+  )
+}
+
+# How a header or footer part is declared, and how the document names it.
+.docx_band_type <- function(band, part) {
+  sprintf(
+    "<Override PartName=\"/word/%s\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.%s+xml\"/>",
+    part,
+    band
+  )
+}
+
+.docx_band_rel <- function(band, rid, part) {
+  sprintf(
+    "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/%s\" Target=\"%s\"/>",
+    rid,
+    band,
+    part
   )
 }
 
@@ -2598,14 +2945,20 @@ backend_docx <- function(grid, file) {
   )
 }
 
+# A relationships file without entries.
+.docx_no_rels <- paste0(
+  .docx_xml_prologue,
+  "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
+  "</Relationships>"
+)
+
 # `word/_rels/document.xml.rels` — document-level relationships:
 # styles + settings + theme + fontTable + webSettings always;
-# header / footer conditionally; one hyperlink relationship per
-# unique URL collected from the grid's inline ASTs.
-# `TargetMode="External"` is mandatory on every hyperlink rel.
+# header / footer conditionally. `.docx_resolve_refs()` adds the links
+# and images.
 # Numeric rIds are assigned by `.docx_rid_map()` so the format
 # matches the convention Word's relationship resolver expects.
-.docx_doc_rels <- function(hyperlinks, rid_map) {
+.docx_doc_rels <- function(rid_map) {
   rels <- c(
     sprintf(
       "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>",
@@ -2631,29 +2984,13 @@ backend_docx <- function(grid, file) {
   if (!is.null(rid_map$header)) {
     rels <- c(
       rels,
-      sprintf(
-        "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/header\" Target=\"header1.xml\"/>",
-        rid_map$header
-      )
+      .docx_band_rel("header", rid_map$header, "header1.xml")
     )
   }
   if (!is.null(rid_map$footer)) {
     rels <- c(
       rels,
-      sprintf(
-        "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer\" Target=\"footer1.xml\"/>",
-        rid_map$footer
-      )
-    )
-  }
-  for (i in seq_along(hyperlinks)) {
-    rels <- c(
-      rels,
-      sprintf(
-        "<Relationship Id=\"%s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"%s\" TargetMode=\"External\"/>",
-        rid_map$hyperlinks[[i]],
-        .docx_escape_attr(hyperlinks[[i]])
-      )
+      .docx_band_rel("footer", rid_map$footer, "footer1.xml")
     )
   }
   paste0(
@@ -2684,23 +3021,13 @@ backend_docx <- function(grid, file) {
 #   TabularTitle — centred bold, used by the title block.
 #   TabularFoot  — left-aligned, used by the footnote block.
 .docx_styles_xml <- function(preset) {
-  half_pts <- as.integer(round(preset@font_size * 2))
-  face <- .docx_escape_attr(
-    .docx_primary_font(.resolve_font_stack(preset@font_family, "docx"))
-  )
   paste0(
     .docx_xml_prologue,
     "<w:styles ",
     .docx_ns_decls,
     ">",
     "<w:docDefaults><w:rPrDefault><w:rPr>",
-    sprintf(
-      "<w:rFonts w:ascii=\"%s\" w:hAnsi=\"%s\" w:cs=\"%s\"/>",
-      face,
-      face,
-      face
-    ),
-    sprintf("<w:sz w:val=\"%d\"/><w:szCs w:val=\"%d\"/>", half_pts, half_pts),
+    .docx_default_rpr(preset),
     "<w:lang w:val=\"en-US\" w:eastAsia=\"en-US\" w:bidi=\"ar-SA\"/>",
     "</w:rPr></w:rPrDefault>",
     "<w:pPrDefault><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault>",
@@ -2727,6 +3054,23 @@ backend_docx <- function(grid, file) {
     "<w:rPr><w:color w:val=\"0563C1\"/><w:u w:val=\"single\"/></w:rPr>",
     "</w:style>",
     "</w:styles>"
+  )
+}
+
+# Font and size of the running text.
+.docx_default_rpr <- function(preset) {
+  half_pts <- as.integer(round(preset@font_size * 2))
+  face <- .docx_escape_attr(
+    .docx_primary_font(.resolve_font_stack(preset@font_family, "docx"))
+  )
+  paste0(
+    sprintf(
+      "<w:rFonts w:ascii=\"%s\" w:hAnsi=\"%s\" w:cs=\"%s\"/>",
+      face,
+      face,
+      face
+    ),
+    sprintf("<w:sz w:val=\"%d\"/><w:szCs w:val=\"%d\"/>", half_pts, half_pts)
   )
 }
 
@@ -3028,14 +3372,9 @@ backend_docx <- function(grid, file) {
     parts,
     sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", width_twips)
   )
-  if (!is.na(gridspan) && gridspan > 1L) {
-    parts <- c(parts, sprintf("<w:gridSpan w:val=\"%d\"/>", gridspan))
-  }
-  if (down != 1L) {
-    parts <- c(
-      parts,
-      if (down > 1L) "<w:vMerge w:val=\"restart\"/>" else "<w:vMerge/>"
-    )
+  span <- .docx_span(if (is.na(gridspan)) 1L else gridspan, down)
+  if (nzchar(span)) {
+    parts <- c(parts, span)
   }
   if (is_style_node(style)) {
     # Per-side border resolution via the shared cascade helper —
@@ -3418,9 +3757,7 @@ backend_docx <- function(grid, file) {
 # default (e.g. bold for titles + column labels).
 .render_docx_inline <- function(
   ast,
-  hyperlinks = character(),
-  default_rpr = "",
-  rid_map = NULL
+  default_rpr = ""
 ) {
   if (!is_inline_ast(ast)) {
     return("")
@@ -3428,7 +3765,7 @@ backend_docx <- function(grid, file) {
   paste0(
     vapply(
       ast@runs,
-      function(run) .render_docx_run(run, hyperlinks, default_rpr, rid_map),
+      function(run) .render_docx_run(run, default_rpr),
       character(1L)
     ),
     collapse = ""
@@ -3441,9 +3778,7 @@ backend_docx <- function(grid, file) {
 # is consistent across backends — only the markup differs.
 .render_docx_run <- function(
   run,
-  hyperlinks,
-  default_rpr = "",
-  rid_map = NULL
+  default_rpr = ""
 ) {
   type <- run$type
   switch(
@@ -3451,50 +3786,43 @@ backend_docx <- function(grid, file) {
     plain = .docx_run_plain(run$text %||% "", default_rpr),
     bold = .docx_run_wrap(
       run$children,
-      hyperlinks,
       "<w:b/>",
-      default_rpr,
-      rid_map
+      default_rpr
     ),
     italic = .docx_run_wrap(
       run$children,
-      hyperlinks,
       "<w:i/>",
-      default_rpr,
-      rid_map
+      default_rpr
     ),
     sup = .docx_run_wrap(
       run$children,
-      hyperlinks,
       "<w:vertAlign w:val=\"superscript\"/>",
-      default_rpr,
-      rid_map
+      default_rpr
     ),
     sub = .docx_run_wrap(
       run$children,
-      hyperlinks,
       "<w:vertAlign w:val=\"subscript\"/>",
-      default_rpr,
-      rid_map
+      default_rpr
     ),
     code = .docx_run_wrap(
       run$children,
-      hyperlinks,
       "<w:rFonts w:ascii=\"Courier New\" w:hAnsi=\"Courier New\" w:cs=\"Courier New\"/>",
-      default_rpr,
-      rid_map
+      default_rpr
     ),
-    link = .render_docx_link(run, hyperlinks, default_rpr, rid_map),
+    link = .render_docx_link(run, default_rpr),
     span = .docx_run_wrap(
       run$children,
-      hyperlinks,
       paste0(
         if (isFALSE(run$node@bold)) "<w:b w:val=\"0\"/>",
         if (isFALSE(run$node@italic)) "<w:i w:val=\"0\"/>",
         .docx_rPr_from_style(run$node)
       ),
-      default_rpr,
-      rid_map
+      default_rpr
+    ),
+    image = paste0(
+      "<w:r>",
+      .docx_figure_drawing(run$name, run$width, run$height, 0L, run$alt),
+      "</w:r>"
     ),
     newline = "<w:r><w:br/></w:r>",
     .docx_run_plain(run$text %||% "", default_rpr)
@@ -3639,21 +3967,17 @@ backend_docx <- function(grid, file) {
 # inside the same `<w:rPr>`).
 .docx_run_wrap <- function(
   children,
-  hyperlinks,
   rpr_token,
-  default_rpr,
-  rid_map = NULL
+  default_rpr
 ) {
   inherited <- paste0(default_rpr, rpr_token)
-  .render_docx_children(children, hyperlinks, inherited, rid_map)
+  .render_docx_children(children, inherited)
 }
 
 # Render the children of a wrapping run.
 .render_docx_children <- function(
   children,
-  hyperlinks,
-  default_rpr,
-  rid_map = NULL
+  default_rpr
 ) {
   if (length(children) == 0L) {
     return("")
@@ -3661,104 +3985,28 @@ backend_docx <- function(grid, file) {
   paste0(
     vapply(
       children,
-      function(run) .render_docx_run(run, hyperlinks, default_rpr, rid_map),
+      function(run) .render_docx_run(run, default_rpr),
       character(1L)
     ),
     collapse = ""
   )
 }
 
-# Render a link run as `<w:hyperlink r:id="rIdLinkN">...</w:hyperlink>`,
-# where N is the 1-indexed position of the link's URL in the
-# pre-walked `hyperlinks` registry. The link's child runs render
-# inside the wrapper with hyperlink visual styling
-# (`<w:rStyle w:val="Hyperlink"/>` plus inherited default_rpr).
-# Unknown / missing URL falls back to plain rendering with the
-# link text so the document never carries a dangling `r:id`.
-.render_docx_link <- function(run, hyperlinks, default_rpr, rid_map = NULL) {
+# Render a link run as `<w:hyperlink>`, its text in the Hyperlink character
+# style. The web address stands in for the relationship id until
+# `.docx_resolve_refs()` gives it one. Without an address only the text
+# is left.
+.render_docx_link <- function(run, default_rpr) {
   href <- run$href %||% ""
   if (!nzchar(href)) {
-    return(.render_docx_children(
-      run$children,
-      hyperlinks,
-      default_rpr,
-      rid_map
-    ))
+    return(.render_docx_children(run$children, default_rpr))
   }
-  idx <- match(href, hyperlinks)
-  if (is.na(idx) || is.null(rid_map) || length(rid_map$hyperlinks) < idx) {
-    # Defensive — shouldn't happen since the registry was built by
-    # walking the same AST. Fall back to plain text rendering.
-    return(.render_docx_children(
-      run$children,
-      hyperlinks,
-      default_rpr,
-      rid_map
-    ))
-  }
-  link_rpr <- paste0(
-    default_rpr,
-    "<w:rStyle w:val=\"Hyperlink\"/>"
-  )
-  inner <- .render_docx_children(run$children, hyperlinks, link_rpr, rid_map)
+  link_rpr <- paste0(default_rpr, "<w:rStyle w:val=\"Hyperlink\"/>")
   sprintf(
-    "<w:hyperlink r:id=\"%s\">%s</w:hyperlink>",
-    rid_map$hyperlinks[[idx]],
-    inner
+    "<w:hyperlink r:id=\"link:%s\">%s</w:hyperlink>",
+    .docx_escape_attr(href),
+    .render_docx_children(run$children, link_rpr)
   )
-}
-
-# Walk every inline_ast in the grid that may carry hyperlinks
-# (titles, footnotes, column labels, body cell ASTs from any page)
-# and return a deduplicated, first-encounter-ordered character
-# vector of URLs. Used by `.docx_zip_entries()` to assign rIds
-# once, before either the document XML or the rels file is built.
-.docx_collect_hyperlinks <- function(grid) {
-  meta <- grid@metadata
-  urls <- character()
-  walk <- function(ast) {
-    if (!is_inline_ast(ast)) {
-      return(invisible(NULL))
-    }
-    for (run in ast@runs) {
-      urls <<- c(urls, .docx_link_urls_in_run(run))
-    }
-  }
-  for (ast in (meta$titles_ast %||% list())) {
-    walk(ast)
-  }
-  for (ast in (meta$footnotes_ast %||% list())) {
-    walk(ast)
-  }
-  for (ast in (meta$col_labels_ast %||% list())) {
-    walk(ast)
-  }
-  for (page in grid@pages) {
-    cells_ast <- page$cells_ast
-    if (is.list(cells_ast)) {
-      for (ast in cells_ast) {
-        walk(ast)
-      }
-    }
-  }
-  unique(urls[nzchar(urls)])
-}
-
-# Recursive helper: return every `href` reachable from one run,
-# walking through `children` for wrapping runs. Returns
-# `character(0)` when no link is present.
-.docx_link_urls_in_run <- function(run) {
-  if (!is.list(run) || is.null(run$type)) {
-    return(character())
-  }
-  if (identical(run$type, "link")) {
-    href <- run$href %||% ""
-    return(c(
-      href,
-      unlist(lapply(run$children %||% list(), .docx_link_urls_in_run))
-    ))
-  }
-  unlist(lapply(run$children %||% list(), .docx_link_urls_in_run))
 }
 
 # ---------------------------------------------------------------------

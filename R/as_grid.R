@@ -471,6 +471,20 @@ as_grid <- function(.spec) {
   # and every backend that consults `spec@cols` directly see the
   # hidden section columns.
   spec <- S7::set_props(spec, cols = spec_cols_post)
+  if (
+    nrow(spec@data) > 0L &&
+      length(.visible_col_names(spec, names(spec@data))) == 0L
+  ) {
+    cli::cli_abort(
+      c(
+        "The table has no visible column.",
+        "x" = "All {ncol(spec@data)} columns of the data are hidden.",
+        "i" = "Show at least one with {.code cols(<column>, visible = TRUE)}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
 
   cols_named <- spec_cols_post
   # Em-aware decimal alignment via the active preset's decimal_metrics.
@@ -570,7 +584,8 @@ as_grid <- function(.spec) {
     cols_override = spec_cols_post,
     cells_style = style_mat,
     chrome = chrome_style_mat,
-    headers = headers
+    headers = headers,
+    cells_ast = fmt$cells_ast
   )
 
   # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit
@@ -638,6 +653,9 @@ as_grid <- function(.spec) {
   # `\trkeep` / `\keepn`; doing it here keeps subgroups correct without an
   # out-of-bounds guard against the merged (first-subgroup-only) metadata
   # mask.
+  if (.is_imported(spec) && any(spec@imported$keep)) {
+    pag$keep_with_next <- pag$keep_with_next | spec@imported$keep
+  }
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
   pages <- .settle_merged_cells(pages, pag$rows_per_page)
 
@@ -692,7 +710,13 @@ as_grid <- function(.spec) {
   # loop emit the message row. Computed unconditionally so `as_grid()`
   # inspection always carries it; only consumed when a page is empty.
   empty_text_ast <- .parse_inline(
-    .resolve_empty_text(spec@empty_text, eff_preset),
+    # An empty table made from finished cells says what its source says,
+    # which may be nothing.
+    if (.is_imported(spec)) {
+      " "
+    } else {
+      .resolve_empty_text(spec@empty_text, eff_preset)
+    },
     call = call
   )
   if (nrow(spec@data) == 0L) {
@@ -811,32 +835,54 @@ as_grid <- function(.spec) {
 # that stay on one page. A merged cell over more than half a page may
 # break, or it would leave a large gap before it.
 .settle_merged_cells <- function(pages, rows_per_page) {
-  no_border <- function(side) {
-    \(node) {
-      S7::prop(node, paste0("border_", side, "_style")) <- "none"
-      node
-    }
-  }
-  lapply(pages, function(p) {
+  merged <- FALSE
+  pages <- lapply(pages, function(p) {
     grid <- .as_style_grid(p$cells_style)
     is_data <- !(p$is_header_row | p$is_blank_row)
     cells <- .merged_cells(attr(grid, "nodes"), unclass(grid), is_data)
     for (one in cells) {
       n <- length(one$rows)
-      m <- length(one$cols)
-      grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
-      grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
-      grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
-      grid <- .restyle(grid, one$rows, one$cols[-m], no_border("right"))
+      grid <- .clear_inner_borders(grid, one)
       if (n > 1L && n <= max(2, rows_per_page / 2)) {
         p$keep_with_next[one$rows[-n]] <- TRUE
       }
     }
     if (length(cells) > 0L) {
       p$cells_style <- grid
+      merged <<- TRUE
     }
     p
   })
+  if (!merged) {
+    return(pages)
+  }
+  # Panels of the same rows break alike, or a row would end up on a
+  # different page in each.
+  rows <- lapply(pages, `[[`, "row_indices")
+  lapply(pages, function(p) {
+    same <- vapply(rows, identical, NA, p$row_indices)
+    p$keep_with_next <- Reduce(
+      `|`,
+      lapply(pages[same], `[[`, "keep_with_next")
+    )
+    p
+  })
+}
+
+# Take the borders inside the merged cell `one` out of a style grid.
+.clear_inner_borders <- function(grid, one) {
+  no_border <- function(side) {
+    \(node) {
+      S7::prop(node, paste0("border_", side, "_style")) <- "none"
+      node
+    }
+  }
+  n <- length(one$rows)
+  m <- length(one$cols)
+  grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
+  grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
+  grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
+  .restyle(grid, one$rows, one$cols[-m], no_border("right"))
 }
 
 # Resolve the header band frame + column-label AST a backend should
@@ -1601,4 +1647,61 @@ as_grid <- function(.spec) {
   top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
   bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
   size * .tabular_baseline_ratio + top + bottom
+}
+
+# ---------------------------------------------------------------------
+# Several grids in one file
+# ---------------------------------------------------------------------
+
+# A backend gets one grid, or a list of them for a file that holds several
+# tables and figures.
+.as_grids <- function(x) if (is_tabular_grid(x)) list(x) else x
+
+# Note on every grid of a list where it sits in the file: how many images
+# come before it, its first page and the number of pages in the whole file.
+# The page numbers are for the media that cannot count pages themselves.
+.number_grids <- function(grids) {
+  n_pages <- vapply(grids, \(g) max(length(g@pages), 1L), integer(1L))
+  n_images <- vapply(
+    grids,
+    \(g) if (.is_figure_grid(g)) length(g@pages) else 0L,
+    integer(1L)
+  )
+  lapply(seq_along(grids), function(i) {
+    before <- seq_len(i - 1L)
+    meta <- grids[[i]]@metadata
+    meta$image_offset <- sum(n_images[before])
+    meta$page_start <- sum(n_pages[before]) + 1L
+    meta$page_total <- sum(n_pages)
+    S7::set_props(grids[[i]], metadata = meta)
+  })
+}
+
+# FALSE when there is nothing to draw a table with: no page, or an empty table
+# whose columns are all hidden. A message stands in its place.
+.grid_has_columns <- function(grid) {
+  length(grid@pages) > 0L && length(grid@pages[[1L]]$col_names) > 0L
+}
+
+.is_figure_grid <- function(grid) {
+  identical(grid@metadata$content_type, "figure")
+}
+
+.grid_has_footnotes <- function(grid) {
+  length(grid@metadata$footnotes_ast) > 0L ||
+    any(vapply(grid@pages, \(p) length(p$footnotes_ast) > 0L, logical(1L)))
+}
+
+# Page number and page count for a running band on a medium without pages.
+.band_page_numbers <- function(meta, n_pages) {
+  c(meta$page_start %||% 1L, meta$page_total %||% max(n_pages, 1L))
+}
+
+# Put them in place of the `{page}` and `{npages}` tokens. One number is the
+# page count alone.
+.fill_page_numbers <- function(text, pages) {
+  page <- if (length(pages) > 1L) pages[[1L]] else 1L
+  total <- pages[[length(pages)]]
+  text <- gsub("{page}", as.character(page), text, fixed = TRUE)
+  gsub("{npages}", as.character(total), text, fixed = TRUE)
 }
