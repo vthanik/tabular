@@ -11,7 +11,7 @@
         margin: 1in,
       )
       #set text(font: ("Courier New", "Courier", "Nimbus Mono PS", "Liberation Mono", "DejaVu Sans Mono",), size: 10pt, top-edge: 0.84em, bottom-edge: -0.36em)
-      #set box(baseline: 0.36em)
+      #set box(baseline: 0.36em) if sys.version < version(0, 15, 0)
       #set par(leading: 0em, spacing: 0em)
       #set block(spacing: 0pt)
       #align(center)[
