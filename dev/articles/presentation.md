@@ -192,6 +192,11 @@ base |>
 | ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
 | AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
+`part = "header"` is the whole column header, with the labels of
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md).
+Name several parts to give them the same look, such as
+`style(part = c("title", "footnote"), color = "navy")`.
+
 `rows` takes a condition on the data, hidden columns included, or row
 numbers of the data you passed to
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).

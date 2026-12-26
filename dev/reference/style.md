@@ -61,9 +61,12 @@ style(
 
 - part:
 
-  *Which part of the table.* `<character(1)>: default "body"`. One of
+  *Which part of the table.* `<character>: default "body"`. One of
   `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`,
-  `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
+  `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`. `"header"`
+  includes the spanners. Several parts, such as
+  `c("title", "footnote")`, get the same look; `cols` then goes to each
+  of them, and `rows` cannot be used.
 
 - bold, italic, underline, strike:
 

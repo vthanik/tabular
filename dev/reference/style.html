@@ -154,9 +154,12 @@ names, <code>a:b</code>, <code>c(a, b)</code>, <code>-a</code> or a character ve
 
 
 <dt id="arg-part">part<a class="anchor" aria-label="anchor" href="#arg-part"></a></dt>
-<dd><p><em>Which part of the table.</em> <code>&lt;character(1)&gt;: default "body"</code>.
+<dd><p><em>Which part of the table.</em> <code>&lt;character&gt;: default "body"</code>.
 One of <code>"body"</code>, <code>"header"</code>, <code>"spanner"</code>, <code>"group"</code>, <code>"subgroup"</code>,
-<code>"title"</code>, <code>"footnote"</code>, <code>"pagehead"</code>, <code>"pagefoot"</code>, <code>"table"</code>.</p></dd>
+<code>"title"</code>, <code>"footnote"</code>, <code>"pagehead"</code>, <code>"pagefoot"</code>, <code>"table"</code>.
+<code>"header"</code> includes the spanners. Several parts, such as
+<code>c("title", "footnote")</code>, get the same look; <code>cols</code> then goes to each
+of them, and <code>rows</code> cannot be used.</p></dd>
 
 
 <dt id="arg-bold-italic-underline-strike">bold, italic, underline, strike<a class="anchor" aria-label="anchor" href="#arg-bold-italic-underline-strike"></a></dt>

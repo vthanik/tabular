@@ -132,6 +132,11 @@
 
 ### Improvements
 
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  takes several parts in one call, as in
+  `style(part = c("title", "footnote"), color = "navy")`
+  ([\#74](https://github.com/vthanik/tabular/issues/74)).
+
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
   [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   and the lists of

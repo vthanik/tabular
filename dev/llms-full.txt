@@ -3539,6 +3539,11 @@ base |>
 | ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
 | AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
+`part = "header"` is the whole column header, with the labels of
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md).
+Name several parts to give them the same look, such as
+`style(part = c("title", "footnote"), color = "navy")`.
+
 `rows` takes a condition on the data, hidden columns included, or row
 numbers of the data you passed to
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
@@ -5295,6 +5300,11 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   `format = "latex"` to keep the old choice.
 
 ### Improvements
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  takes several parts in one call, as in
+  `style(part = c("title", "footnote"), color = "navy")`
+  ([\#74](https://github.com/vthanik/tabular/issues/74)).
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
   [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
@@ -12820,9 +12830,12 @@ style(
 
 - part:
 
-  *Which part of the table.* `<character(1)>: default "body"`. One of
+  *Which part of the table.* `<character>: default "body"`. One of
   `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`,
-  `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
+  `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`. `"header"`
+  includes the spanners. Several parts, such as
+  `c("title", "footnote")`, get the same look; `cols` then goes to each
+  of them, and `rows` cannot be used.
 
 - bold, italic, underline, strike:
 
@@ -14128,7 +14141,7 @@ Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
-- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. `part = "header"` is the whole header, with `rows = 1` only the column labels. For a spanner use `part = "spanner"` with `rows = "Active"` or a level (1 = just above the column labels); `cols` tells spanners with the same label apart
+- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Several parts get one look with `part = c("title", "footnote")`, with `cols` but not `rows`. `part = "header"` is the whole header, spanners included, with `rows = 1` only the column labels. For a spanner use `part = "spanner"` with `rows = "Active"` or a level (1 = just above the column labels); `cols` tells spanners with the same label apart
 - `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, `big_n_fmt`, ...). `big_n_fmt = "(N={n})"` sets how every header N prints; `define_cols(big_n = FALSE)` takes N off
 - `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec
