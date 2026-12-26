@@ -17,7 +17,7 @@ figure(
   footnotes = NULL,
   width = NULL,
   height = NULL,
-  halign = "center",
+  align = "center",
   valign = "middle",
   dpi = 300,
   meta = NULL
@@ -41,9 +41,10 @@ figure(
 - titles:
 
   *Title lines above the figure.* `<character> | NULL`. One element per
-  line, up to four; same `{glue}` interpolation and
-  [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
-  [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
+  line, up to four; same `{name}` placeholders and
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  /
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
   inline formatting as
   [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
   `NULL` draws no titles.
@@ -51,7 +52,7 @@ figure(
 - footnotes:
 
   *Footnote lines below the figure.* `<character> | NULL`. One element
-  per line; same interpolation and inline formatting as `titles`. `NULL`
+  per line; same placeholders and inline formatting as `titles`. `NULL`
   draws no footnotes.
 
 - width:
@@ -66,7 +67,7 @@ figure(
   chrome). Set a smaller value to leave vertical slack for `valign` to
   place the image within.
 
-- halign:
+- align:
 
   *Horizontal placement in the content box.* `<character(1)>`. One of:
 
@@ -108,8 +109,8 @@ figure(
 
   *Per-page token data frame.* `<data.frame> | NULL`. Multi-page only:
   one row per plot, whose columns become `{token}` values in that page's
-  `titles` / `footnotes`. Ignored (with a warning) for a single-plot
-  figure.
+  `titles` / `footnotes`. A `{token}` that is not a column is an error.
+  Ignored (with a warning) for a single-plot figure.
 
 ## Value
 
@@ -122,19 +123,22 @@ write a file, or print it to preview the figure inline.
 **Two-axis placement.** By default the image FILLS the body content box
 — the full printable width by the box height (the printable height minus
 the title / footnote chrome). Pass an explicit `width` / `height`
-smaller than the box and `halign` / `valign` place the image within the
+smaller than the box and `align` / `valign` place the image within the
 resulting slack, independently — horizontally (`left` / `center` /
 `right`) and vertically (`top` / `middle` / `bottom`), both defaulting
 to centred. Paged backends (RTF / PDF / DOCX) honour `valign` exactly
 against the content-box height; with the box-filling default there is no
 vertical slack, so `valign` only bites once you set a shorter `height`.
 The continuous backends (HTML / Markdown) render the figure
-responsively, contained to the viewport, so `halign` still applies but
+responsively, contained to the viewport, so `align` still applies but
 `valign` is a no-op there.
 
 **Format-aware rasterisation.** Plot inputs render to vector PDF for
-`.pdf` / `.tex` targets and to PNG at `dpi` for every other backend;
-file inputs pass through byte-for-byte. No raster work happens until
+`.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
+backend; file inputs pass through byte-for-byte. Vector plots in Typst
+need Typst 0.14 or later; with an older one the plot is a PNG and a
+message says so. The plot's fonts are embedded on macOS and wherever R's
+cairo device works. No raster work happens until
 [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md).
 
 **Styling the chrome.** A figure carries the same chrome surfaces as a
@@ -143,8 +147,8 @@ table, so
 and the
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
 cosmetic knobs reach its titles, footnotes, and page header / footer —
-e.g. `style(fig, font_size = 14, .at = cells_title())` or
-`preset(fig, colors = list(footnotes = c(text = "grey40")))`. A figure
+e.g. `style(fig, part = "title", font_size = 14)` or
+`preset(fig, colors = list(footnote = c(text = "grey40")))`. A figure
 has no body, column headers, or subgroup banner, so styling those
 surfaces is an error. Inter-section spacing follows the preset `spacing`
 knob (`title`, `footnote`), exactly like a table.
@@ -164,9 +168,6 @@ knob (`title`, `footnote`), exactly like a table.
 (per-figure title / footnote / page-chrome styling),
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 (the table sibling).
-
-**Class predicate:**
-[`is_figure_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md).
 
 ## Examples
 
@@ -199,57 +200,57 @@ fig <- figure(
 )
 fig
 
-#tabular-f9d9a8fd9b { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-f9d9a8fd9b .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-f9d9a8fd9b p { line-height: inherit; }
-#tabular-f9d9a8fd9b .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-f9d9a8fd9b .tabular-caption { margin: 0; padding: 0; }
-#tabular-f9d9a8fd9b .tabular-pad { margin: 0; line-height: 1; }
-#tabular-f9d9a8fd9b .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-f9d9a8fd9b .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-f9d9a8fd9b .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-f9d9a8fd9b .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-f9d9a8fd9b .tabular-table th, #tabular-f9d9a8fd9b .tabular-table td { padding: .18rem .6rem; }
-#tabular-f9d9a8fd9b .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-f9d9a8fd9b .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-f9d9a8fd9b .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-f9d9a8fd9b .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-f9d9a8fd9b .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-f9d9a8fd9b .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-f9d9a8fd9b .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-f9d9a8fd9b .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-f9d9a8fd9b .tabular-table tbody tr td { border-top: none; }
-#tabular-f9d9a8fd9b .tabular-band { text-align: center; }
-#tabular-f9d9a8fd9b .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-f9d9a8fd9b .tabular-subgroup-label { font-weight: 600; }
-#tabular-f9d9a8fd9b .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-f9d9a8fd9b .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-f9d9a8fd9b .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-f9d9a8fd9b .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-f9d9a8fd9b .text-left { text-align: left; }
-#tabular-f9d9a8fd9b .text-center { text-align: center; }
-#tabular-f9d9a8fd9b .text-right { text-align: right; }
-#tabular-f9d9a8fd9b .tabular-table thead th.text-left { text-align: left; }
-#tabular-f9d9a8fd9b .tabular-table thead th.text-center { text-align: center; }
-#tabular-f9d9a8fd9b .tabular-table thead th.text-right { text-align: right; }
-#tabular-f9d9a8fd9b .tabular-table td.text-left { text-align: left; }
-#tabular-f9d9a8fd9b .tabular-table td.text-center { text-align: center; }
-#tabular-f9d9a8fd9b .tabular-table td.text-right { text-align: right; }
-#tabular-f9d9a8fd9b .valign-top { vertical-align: top; }
-#tabular-f9d9a8fd9b .valign-middle { vertical-align: middle; }
-#tabular-f9d9a8fd9b .valign-bottom { vertical-align: bottom; }
-#tabular-f9d9a8fd9b .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-f9d9a8fd9b .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-f9d9a8fd9b .tabular-page-break-row { display: none; }
-#tabular-f9d9a8fd9b { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-f9d9a8fd9b .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-f9d9a8fd9b .tabular-page-header, #tabular-f9d9a8fd9b .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-f9d9a8fd9b .tabular-page-header { margin-bottom: 1rem; }
-#tabular-f9d9a8fd9b .tabular-page-footer { margin-top: 1rem; }
-#tabular-f9d9a8fd9b .tabular-page-header-left, #tabular-f9d9a8fd9b .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-f9d9a8fd9b .tabular-page-header-center, #tabular-f9d9a8fd9b .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-f9d9a8fd9b .tabular-page-header-right, #tabular-f9d9a8fd9b .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-f9d9a8fd9b .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-f9d9a8fd9b .tabular-table tr { page-break-inside: avoid; } #tabular-f9d9a8fd9b .tabular-page-header, #tabular-f9d9a8fd9b .tabular-page-footer { display: none; } #tabular-f9d9a8fd9b .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-f9d9a8fd9b .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-f9d9a8fd9b .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-67bd06fa0a { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-67bd06fa0a .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-67bd06fa0a p { line-height: inherit; }
+#tabular-67bd06fa0a .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-67bd06fa0a .tabular-caption { margin: 0; padding: 0; }
+#tabular-67bd06fa0a .tabular-pad { margin: 0; line-height: 1; }
+#tabular-67bd06fa0a .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-67bd06fa0a .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-67bd06fa0a .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-67bd06fa0a .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-67bd06fa0a .tabular-table th, #tabular-67bd06fa0a .tabular-table td { padding: .18rem .6rem; }
+#tabular-67bd06fa0a .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-67bd06fa0a .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-67bd06fa0a .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-67bd06fa0a .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-67bd06fa0a .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-67bd06fa0a .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-67bd06fa0a .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-67bd06fa0a .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-67bd06fa0a .tabular-table tbody tr td { border-top: none; }
+#tabular-67bd06fa0a .tabular-band { text-align: center; }
+#tabular-67bd06fa0a .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-67bd06fa0a .tabular-subgroup-label { font-weight: 600; }
+#tabular-67bd06fa0a .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-67bd06fa0a .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-67bd06fa0a .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-67bd06fa0a .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-67bd06fa0a .text-left { text-align: left; }
+#tabular-67bd06fa0a .text-center { text-align: center; }
+#tabular-67bd06fa0a .text-right { text-align: right; }
+#tabular-67bd06fa0a .tabular-table thead th.text-left { text-align: left; }
+#tabular-67bd06fa0a .tabular-table thead th.text-center { text-align: center; }
+#tabular-67bd06fa0a .tabular-table thead th.text-right { text-align: right; }
+#tabular-67bd06fa0a .tabular-table td.text-left { text-align: left; }
+#tabular-67bd06fa0a .tabular-table td.text-center { text-align: center; }
+#tabular-67bd06fa0a .tabular-table td.text-right { text-align: right; }
+#tabular-67bd06fa0a .valign-top, #tabular-67bd06fa0a .tabular-table td.valign-top, #tabular-67bd06fa0a .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-67bd06fa0a .valign-middle, #tabular-67bd06fa0a .tabular-table td.valign-middle, #tabular-67bd06fa0a .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-67bd06fa0a .valign-bottom, #tabular-67bd06fa0a .tabular-table td.valign-bottom, #tabular-67bd06fa0a .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-67bd06fa0a .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-67bd06fa0a .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-67bd06fa0a .tabular-page-break-row { display: none; }
+#tabular-67bd06fa0a { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-67bd06fa0a .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-67bd06fa0a .tabular-page-header, #tabular-67bd06fa0a .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-67bd06fa0a .tabular-page-header { margin-bottom: 1rem; }
+#tabular-67bd06fa0a .tabular-page-footer { margin-top: 1rem; }
+#tabular-67bd06fa0a .tabular-page-header-left, #tabular-67bd06fa0a .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-67bd06fa0a .tabular-page-header-center, #tabular-67bd06fa0a .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-67bd06fa0a .tabular-page-header-right, #tabular-67bd06fa0a .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-67bd06fa0a .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-67bd06fa0a .tabular-table tr { page-break-inside: avoid; } #tabular-67bd06fa0a .tabular-page-header, #tabular-67bd06fa0a .tabular-page-footer { display: none; } #tabular-67bd06fa0a .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-67bd06fa0a .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-67bd06fa0a .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Figure 14.1.1
@@ -282,57 +283,57 @@ per_arm <- figure(
 )
 per_arm
 
-#tabular-76d5939605 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-76d5939605 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-76d5939605 p { line-height: inherit; }
-#tabular-76d5939605 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-76d5939605 .tabular-caption { margin: 0; padding: 0; }
-#tabular-76d5939605 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-76d5939605 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-76d5939605 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-76d5939605 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-76d5939605 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-76d5939605 .tabular-table th, #tabular-76d5939605 .tabular-table td { padding: .18rem .6rem; }
-#tabular-76d5939605 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-76d5939605 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-76d5939605 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-76d5939605 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-76d5939605 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-76d5939605 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-76d5939605 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-76d5939605 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-76d5939605 .tabular-table tbody tr td { border-top: none; }
-#tabular-76d5939605 .tabular-band { text-align: center; }
-#tabular-76d5939605 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-76d5939605 .tabular-subgroup-label { font-weight: 600; }
-#tabular-76d5939605 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-76d5939605 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-76d5939605 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-76d5939605 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-76d5939605 .text-left { text-align: left; }
-#tabular-76d5939605 .text-center { text-align: center; }
-#tabular-76d5939605 .text-right { text-align: right; }
-#tabular-76d5939605 .tabular-table thead th.text-left { text-align: left; }
-#tabular-76d5939605 .tabular-table thead th.text-center { text-align: center; }
-#tabular-76d5939605 .tabular-table thead th.text-right { text-align: right; }
-#tabular-76d5939605 .tabular-table td.text-left { text-align: left; }
-#tabular-76d5939605 .tabular-table td.text-center { text-align: center; }
-#tabular-76d5939605 .tabular-table td.text-right { text-align: right; }
-#tabular-76d5939605 .valign-top { vertical-align: top; }
-#tabular-76d5939605 .valign-middle { vertical-align: middle; }
-#tabular-76d5939605 .valign-bottom { vertical-align: bottom; }
-#tabular-76d5939605 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-76d5939605 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-76d5939605 .tabular-page-break-row { display: none; }
-#tabular-76d5939605 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-76d5939605 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-76d5939605 .tabular-page-header, #tabular-76d5939605 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-76d5939605 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-76d5939605 .tabular-page-footer { margin-top: 1rem; }
-#tabular-76d5939605 .tabular-page-header-left, #tabular-76d5939605 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-76d5939605 .tabular-page-header-center, #tabular-76d5939605 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-76d5939605 .tabular-page-header-right, #tabular-76d5939605 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-76d5939605 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-76d5939605 .tabular-table tr { page-break-inside: avoid; } #tabular-76d5939605 .tabular-page-header, #tabular-76d5939605 .tabular-page-footer { display: none; } #tabular-76d5939605 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-76d5939605 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-76d5939605 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-c477a3abb7 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-c477a3abb7 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-c477a3abb7 p { line-height: inherit; }
+#tabular-c477a3abb7 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-c477a3abb7 .tabular-caption { margin: 0; padding: 0; }
+#tabular-c477a3abb7 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-c477a3abb7 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-c477a3abb7 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-c477a3abb7 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-c477a3abb7 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-c477a3abb7 .tabular-table th, #tabular-c477a3abb7 .tabular-table td { padding: .18rem .6rem; }
+#tabular-c477a3abb7 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-c477a3abb7 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-c477a3abb7 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-c477a3abb7 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-c477a3abb7 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-c477a3abb7 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-c477a3abb7 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-c477a3abb7 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-c477a3abb7 .tabular-table tbody tr td { border-top: none; }
+#tabular-c477a3abb7 .tabular-band { text-align: center; }
+#tabular-c477a3abb7 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-c477a3abb7 .tabular-subgroup-label { font-weight: 600; }
+#tabular-c477a3abb7 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-c477a3abb7 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-c477a3abb7 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-c477a3abb7 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-c477a3abb7 .text-left { text-align: left; }
+#tabular-c477a3abb7 .text-center { text-align: center; }
+#tabular-c477a3abb7 .text-right { text-align: right; }
+#tabular-c477a3abb7 .tabular-table thead th.text-left { text-align: left; }
+#tabular-c477a3abb7 .tabular-table thead th.text-center { text-align: center; }
+#tabular-c477a3abb7 .tabular-table thead th.text-right { text-align: right; }
+#tabular-c477a3abb7 .tabular-table td.text-left { text-align: left; }
+#tabular-c477a3abb7 .tabular-table td.text-center { text-align: center; }
+#tabular-c477a3abb7 .tabular-table td.text-right { text-align: right; }
+#tabular-c477a3abb7 .valign-top, #tabular-c477a3abb7 .tabular-table td.valign-top, #tabular-c477a3abb7 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-c477a3abb7 .valign-middle, #tabular-c477a3abb7 .tabular-table td.valign-middle, #tabular-c477a3abb7 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-c477a3abb7 .valign-bottom, #tabular-c477a3abb7 .tabular-table td.valign-bottom, #tabular-c477a3abb7 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-c477a3abb7 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-c477a3abb7 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-c477a3abb7 .tabular-page-break-row { display: none; }
+#tabular-c477a3abb7 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-c477a3abb7 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-c477a3abb7 .tabular-page-header, #tabular-c477a3abb7 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-c477a3abb7 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-c477a3abb7 .tabular-page-footer { margin-top: 1rem; }
+#tabular-c477a3abb7 .tabular-page-header-left, #tabular-c477a3abb7 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-c477a3abb7 .tabular-page-header-center, #tabular-c477a3abb7 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-c477a3abb7 .tabular-page-header-right, #tabular-c477a3abb7 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-c477a3abb7 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-c477a3abb7 .tabular-table tr { page-break-inside: avoid; } #tabular-c477a3abb7 .tabular-page-header, #tabular-c477a3abb7 .tabular-page-footer { display: none; } #tabular-c477a3abb7 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-c477a3abb7 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-c477a3abb7 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 
  
 Figure 14.1.2

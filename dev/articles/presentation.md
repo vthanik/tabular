@@ -25,12 +25,9 @@ tabular(
     "BMI = body mass index."
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
-  group_rows(by = "variable") |>
-  cols_apply(arms, col_spec(align = "decimal"))
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  row_groups(by = "variable") |>
+  define_cols(arms, align = "decimal")
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -40,7 +37,7 @@ tabular(
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -49,8 +46,8 @@ tabular(
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 Percentages are based on the number of ITT subjects per arm.
 
@@ -66,18 +63,16 @@ ITT Population
 
  
 
-For an **anchored** footnote (an auto-numbered superscript on a specific
-cell or header) use
+To mark what a note is about, use
 [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
-with a `cells_*()` location:
+and name the place. `cols` alone marks a column header, `rows` with
+`cols` marks cells, and `part` reaches spanners, group headings,
+subgroup banners and titles. The marker is numbered for you:
 
 ``` r
 
 base |>
-  footnote(
-    "Excludes one subject withdrawn before dosing.",
-    .at = cells_headers(j = "Total")
-  )
+  footnote("Excludes one subject withdrawn before dosing.", cols = Total)
 ```
 
 |  | placebo | drug_50 | drug_100 | Total^(a) |
@@ -87,7 +82,7 @@ base |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -96,8 +91,8 @@ base |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 a Excludes one subject withdrawn before dosing.
 
@@ -133,7 +128,7 @@ Data cut: 2026-01-15
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -142,8 +137,8 @@ Data cut: 2026-01-15
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 The running header/footer is page chrome — it repeats on every page of
 the **paged backends** (RTF, PDF, DOCX) and does not appear in the
@@ -163,19 +158,19 @@ emit(chrome, "demographics.pdf") # protocol + page x of y on every page
 ## Cell styling
 
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-appends one location + attribute layer. Target a region with a
-`cells_*()` constructor; attributes include `bold`, `italic`,
-`underline`, `color`, `background`, and borders via
-[`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md):
+chooses rows and columns, then sets properties such as `bold`, `italic`,
+`color`, `background`, or a border made with
+[`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md). It
+styles the body cells unless `part` names another part of the table:
 
 ``` r
 
 base |>
   # the column-header band is bold by default, so style it with colour /
   # background for a visible change rather than re-applying bold
-  style(color = "#1F3B5C", background = "#DBE4F0", .at = cells_headers()) |>
-  style(italic = TRUE, .at = cells_group_headers()) |> # italic section rows
-  style(background = "#F2F2F2", .at = cells_body(j = "Total")) # shade the Total column
+  style(part = "header", color = "#1F3B5C", background = "#DBE4F0") |>
+  style(part = "group", italic = TRUE) |> # italic section rows
+  style(cols = Total, background = "#F2F2F2") # shade the Total column
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -185,7 +180,7 @@ base |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -194,13 +189,14 @@ base |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
-Body filters live on
-[`cells_body()`](https://vthanik.github.io/tabular/dev/reference/cells.md):
-`i =` (row index), `j =` (column name), `where =` (an expression over
-the data).
+`rows` takes a condition on the data, hidden columns included, or row
+numbers of the data you passed to
+[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
+`cols` takes column names, as in
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md).
 
 A border attribute takes a
 [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)
@@ -210,10 +206,7 @@ pooled Total column from the per-arm columns:
 ``` r
 
 base |>
-  style(
-    border_left = brdr("hairline", "solid", "#ADB5BD"),
-    .at = cells_body(j = "Total")
-  )
+  style(cols = Total, border_left = brdr("hairline", "solid", "#ADB5BD"))
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -223,7 +216,7 @@ base |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -232,8 +225,8 @@ base |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 `border` styles all four sides at once; `border_top` / `border_bottom` /
 `border_left` / `border_right` target one. The table-wide rules
@@ -245,15 +238,13 @@ knob on
 
 Plain strings render as plain text — a stray `**` never silently bolds
 the surrounding span. Wrap a string in
-[`md()`](https://vthanik.github.io/tabular/dev/reference/md.md)
+[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
 (CommonMark plus `^sup^` / `~sub~`) or
-[`html()`](https://vthanik.github.io/tabular/dev/reference/html.md) (a
-constrained inline tag set) to opt in, the same convention gt uses.
-Every string slot accepts them: titles, footnotes,
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-labels, and
-[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-pretext / posttext:
+[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+(a constrained inline tag set) to opt in, the same convention gt uses.
+Every string slot accepts them: titles, footnotes, and
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+labels:
 
 ``` r
 
@@ -262,19 +253,16 @@ tabular(
   titles = c(
     "Table 14-2.01",
     "Demographic and Baseline Characteristics",
-    md("*ITT Population*")
+    text_md("*ITT Population*")
   ),
   footnotes = c(
-    md("BMI = body mass index (kg/m^2^)."),
-    html("Source: <i>ADSL</i>, data cut 15JAN2026.")
+    text_md("BMI = body mass index (kg/m^2^)."),
+    text_html("Source: <i>ADSL</i>, data cut 15JAN2026.")
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
-  group_rows(by = "variable") |>
-  cols_apply(arms, col_spec(align = "decimal"))
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  row_groups(by = "variable") |>
+  define_cols(arms, align = "decimal")
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -284,7 +272,7 @@ tabular(
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -293,8 +281,8 @@ tabular(
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 BMI = body mass index (kg/m²).
 
@@ -313,9 +301,9 @@ Demographic and Baseline Characteristics
 The marked string survives [`c()`](https://rdrr.io/r/base/c.html)
 concatenation, so plain and marked lines mix freely in one titles or
 footnotes vector. Raw HTML inside
-[`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) passes
-through the same tag whitelist as
-[`html()`](https://vthanik.github.io/tabular/dev/reference/html.md);
+[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+passes through the same tag whitelist as
+[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md);
 tags outside it drop their wrapper and keep the text.
 
 ## Presets: cosmetics and fit
@@ -351,7 +339,7 @@ base |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -360,15 +348,15 @@ base |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
 Use
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
 once at the top of a study to make these defaults apply to every table
 without restating them.
 
-> **Decimal alignment** (`col_spec(align = "decimal")`) pads numeric
+> **Decimal alignment** (`define_cols(align = "decimal")`) pads numeric
 > cells with non-breaking spaces so the decimal points line up. Padding
 > is measured with the built-in font metrics
 > (`preset(decimal_metrics = "afm")`, the default), so alignment is

@@ -2,7 +2,225 @@
 
 ## tabular (development version)
 
+### Breaking changes
+
+- The article “Moving to the new functions” lists the old calls with
+  their replacements.
+
+- Titles, footnotes and labels are used as typed. `"N={n['placebo']}"`
+  no longer looks up `n`: use `define_cols(big_n = n)` for header counts
+  and [`paste0()`](https://rdrr.io/r/base/paste.html) elsewhere. A
+  single brace is now an error, inside
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  and
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  too, so an old label cannot be printed by mistake; double it to print
+  one. [name](https://github.com/christopherkenny/name) still works in
+  `subgroup(label = )`, in `figure(meta = )` and in page bands, where an
+  unknown name is an error.
+
+- The text column of adverse event tables is now `term`, not `label`, in
+  `cdisc_saf_aesocpt` and in what
+  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+  returns for a hierarchical ARD.
+  `define_cols(label = c(term = "SOC / PT"))` replaces
+  `label = c(label = "SOC / PT")`.
+
+- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  and
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  are the new names of `md()` and `html()`, which other table packages
+  also export: with one of those loaded last, a title printed its `**`
+  marks. One title, note or label marked by such a package now prints
+  correctly too, but inside [`c()`](https://rdrr.io/r/base/c.html) use
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md).
+
+- [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
+  replaces `check_fonts()`, `check_latex()` and `check_typst()`: one
+  report on the PDF engines and fonts of this computer, or on the fonts
+  of one table with `check_setup(spec)`.
+
+- [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+  has a new form: choose the columns, then name the properties, as in
+  `define_cols(placebo:Total, align = "decimal")` or
+  `define_cols(label = c(placebo = "Placebo", Total = "Total"))`. A
+  later call changes only the properties it names. `col_spec()`,
+  `cols_apply()`, `.hide`, `.default` and the `{.name}` label token are
+  gone, and vertical alignment is set with `style(valign = )`.
+
+- [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
+  marks what `rows`, `cols` and `part` choose, instead of a `cells_*()`
+  location: `cols` alone marks the column header, `rows` alone the first
+  visible column, and text alone is a plain line under the table. Notes
+  with the same text share one marker, so `id` is gone, and one `symbol`
+  for two notes is an error.
+
+- `figure(halign = )` is now `figure(align = )`.
+
+- [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  and
+  [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+  name the parts of a table as
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  does: `titles` and `footnotes` become `title` and `footnote` inside
+  `fonts`, `colors` and `padding`, and the `alignment` keys end in
+  `_align` instead of `_halign`. `group`, `pagehead` and `pagefoot` are
+  new. Keys that never had an effect, such as padding for titles, are
+  now errors.
+
+- `preset(.template =, .style =)`, `preset_minimal()`,
+  `style_template()` and `get_preset()` are gone:
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  and
+  [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+  set the same looks, and
+  [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+  returns the previous preset.
+
+- `is_*()` functions are gone, except
+  [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.md).
+
+- [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+  is the new name of `group_rows()`, which dplyr also has: loading dplyr
+  after tabular hid ours.
+
+- [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+  no longer changes tables that are already built:
+  [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
+  and
+  [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+  copy the session preset when they are called.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  chooses `rows`, `cols` and `part`, then sets named properties, as in
+  `style(rows = row_type == "soc", bold = TRUE)` or
+  `style(part = "header", color = "navy")`. The nine `cells_*()` helpers
+  are gone. `halign` is now `align`, the `padding_*` arguments are now
+  `padding = c(left = 4)`, border widths and colours go through
+  [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md),
+  `pretext` and `posttext` are gone, and an unknown property or column
+  is an error at the call.
+
+- `style(rows = )` numbers and conditions refer to the data passed to
+  [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md):
+  after
+  [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
+  a number follows its row, and under
+  [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
+  it styles one row, not one row of each subgroup. Header rows count up
+  from the column labels.
+
+- Decimal alignment (`define_cols(align = "decimal")`) no longer
+  shortens `0 (0.0)` to `0`: it adds and removes spaces only.
+
+- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+  no longer shortens an empty count such as `0 (0.0%)` to `0` unless you
+  pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off
+  and no longer has a say.
+
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
+  a `.pdf` file now uses Typst first and LaTeX when no usable Typst is
+  found, and prints a message that names the engine. Pass
+  `format = "latex"` to keep the old choice.
+
 ### Improvements
+
+- The website has an Examples menu with 35 kinds of tables, listings and
+  figures from a study report. Each page has the code and a picture of
+  the printed page, and they replace the Recipes article.
+
+- `define_cols(align = "decimal")` now aligns columns that write
+  decimals with a comma, such as `1,5`.
+
+- `define_cols(align = "decimal")` now treats a true minus sign (U+2212)
+  as part of its number, as it does a hyphen.
+
+- `define_cols(align = "decimal")` now aligns every line of a cell that
+  has several, instead of reading the cell as one long value.
+
+- [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+  gains `big_n`, which adds a line such as `N=86` to the header of each
+  column.
+
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
+  takes a list, to save several tables and figures in one file. Each
+  item keeps its own paper, orientation, fonts and running header, and
+  `{page}` and `{npages}` count through the whole file.
+
+- [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+  plots stay vector graphics in PDFs made with Typst 0.14 or later, and
+  their fonts are now embedded in PDFs from both engines.
+
+- [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
+  can now mark spanners, group headings and subgroup banners.
+
+- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  spanners now widen the columns under them when their longest word does
+  not fit, and are centred at the bottom of their row in LaTeX and
+  LaTeX-built PDF tables, as in the other formats.
+
+- [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md)
+  makes a table from cells that another package has already formatted:
+  text in pieces with their own look, merged cells, images, and a style
+  for every cell, title and note. It is meant for package authors.
+
+- Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex
+  code, or [`rgb()`](https://rdrr.io/r/grDevices/rgb.html), and an
+  unknown colour is now an error where it is written.
+
+- [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  and
+  [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+  gain `big_n_fmt`, how the number of subjects prints in a header, such
+  as `"(N={n})"`. `define_cols(big_n = )` and `subgroup(big_n = )` both
+  follow it.
+
+- [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  gains `decimal_mark`, `"."` or `","`, for columns that do not show
+  which mark separates decimals, such as `1,234`.
+
+- [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  now changes only the knobs it names, so one per-table knob no longer
+  drops the rest of the session preset.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  borders on single body and header cells are now drawn in LaTeX and
+  LaTeX-built PDF tables.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole
+  cell, blank rows included, not only the space behind the text.
+
+- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  and
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`,
+  `<s>`, `<del>`), highlight (`<mark>`), and the colour, background,
+  weight, slant, size, and family of `<span style="">`, in every output
+  format that can show them.
+
+- `paginate(continuation =)` now marks every continued page in PDFs made
+  with Typst, as LaTeX does.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  gains `strike` and `highlight`, a fill behind the text only.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  gains `align = "justify"`, `align = "decimal"`, `line_height`,
+  `row_height`, and `wrap` for body cells, and `rotate` for body cells
+  and column labels.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  can now style one line of the titles or footnotes, as in
+  `style(rows = 2, part = "title", bold = FALSE)`.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  layers now resolve about 14 times faster on a 1,200-row table with
+  five whole-body layers.
+
+- The package now requires S7 1.0.1 or later, and installs without the
+  property-default warnings that S7 will turn into errors
+  ([\#48](https://github.com/vthanik/tabular/issues/48)).
 
 - [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
   now rasterises recorded base plots and zero-argument drawing functions
@@ -16,6 +234,202 @@
 
 ### Bug fixes
 
+- `cdisc_saf_vital` and `cdisc_saf_subgroup` count subjects. They held
+  three or four readings of each subject per visit, so `n` was up to
+  four times too large and the means mixed lying and standing values.
+
+- A font name with a character such as `{`, `\` or `"` is now an error
+  in
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  and
+  [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md).
+  Before, it could add LaTeX commands to a `.tex` file.
+
+- RTF titles, headers and page bands with a style of their own no longer
+  start with an extra space.
+
+- A table whose columns are all hidden is now a clear error. Without
+  rows it prints the title, the “no data” message and the footnotes in
+  every format: RTF lost the title and the message, DOCX lost the title,
+  and Typst did not compile.
+
+- Decimal alignment keeps a comma at its number: `52, 89` below
+  `69.2, 81.8` no longer prints as `52 , 89`.
+
+- Decimal alignment keeps a single number and its brackets together:
+  `(1.878)` below `37.285` no longer prints as `( 1.878)`, and the
+  decimal marks stand in line.
+
+- DOCX files no longer underline a link whose style says
+  `underline = FALSE` or `text-decoration: none`.
+
+- DOCX files now keep every link working. A link in a repeating footnote
+  pointed to an address that Word could not find, and links in page
+  headers, page footers, subgroup lines and figure titles were printed
+  as plain text.
+
+- Markdown files now print table text as it is: `*`, `_`, a backtick or
+  an HTML tag in a value no longer changes how it looks.
+
+- PDF tables made with LaTeX or Typst now print typed text as it is:
+  straight quotes stay straight, `--`, `<<`, `>>` and `...` are not
+  joined into other characters, a leading `1.` is not turned into a
+  list, and Typst no longer drops a semicolon after formatted text.
+
+- PDF tables made with LaTeX now keep a cell value that has more than
+  one line inside its cell, centre and right-align indented cells, print
+  footnotes at 0.9 of the table’s font size, and leave no extra space
+  after a full stop.
+
+- PDF tables made with LaTeX no longer wrap a short indented group
+  heading, let a long spanner widen its columns, or make narrow columns
+  wider than the other formats do.
+
+- PDF tables made with LaTeX no longer add 6 points between the titles,
+  the table, and the footnotes, and draw a `"dashdot"` rule with dots
+  instead of solid.
+
+- PDF tables made with Typst no longer break a word at its hyphen or
+  slash when the word fits its line, keep the padding between a spanner
+  and its rule, and let a long page footer use the free middle of its
+  line.
+
+- PDF tables made with LaTeX now keep a space typed at the end of a
+  right-aligned value, and give a column label of several lines its full
+  height.
+
+- PDF tables made with LaTeX now make a row as tall as its `font_size`
+  needs, and `valign = "top"` and `"bottom"` now hold beside a cell or
+  label of several lines.
+
+- PDF tables no longer lose the blank line between two groups where a
+  long table passes the estimated page length.
+
+- PDF tables made with Typst no longer repeat the blank line between
+  groups under the last row when that row is a group of its own.
+
+- PDF tables made with Typst now move a row of several lines to the next
+  page whole, as the other formats do, instead of splitting it. A row
+  taller than a page still splits.
+
+- PDF tables made with Typst now draw a top border set on the first body
+  row, and rules around a
+  [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
+  line as wide as the table.
+
+- PDF tables made with Typst now give a data row without any text the
+  height of a line, as the other formats do.
+
+- PDF tables made with Typst now start the page footer clear of the last
+  table row, put no empty line between titles that are aligned
+  differently, and print the `paginate(continuation =)` text of a new
+  panel under the titles instead of above them.
+
+- `paginate(panels = )` now measures the columns of each page on their
+  own. A wide table that was split so that each page fits still warned
+  that it was too wide, and `width_mode = "window"` made the columns
+  share one page width across all panels.
+
+- [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+  images now leave room for the blank lines, larger text and borders
+  that
+  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  adds around them, so the footnotes no longer move to a second page.
+
+- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  labels with a line break now break there in HTML, LaTeX, Typst and PDF
+  output, as they did in RTF and DOCX.
+
+- `style(valign = )` now works in HTML files, where the general rules of
+  the table used to win.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  underlines no longer run on under the padding of a number aligned with
+  `col_spec(align = "decimal")`.
+
+- [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  and
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  links other than `http(s)://`, `mailto:`, and `#` keep their text but
+  are no longer written to the file, with a warning.
+
+- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  and
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  text in body cells now prints formatted instead of as raw tags in
+  every output format, and column widths and decimal alignment no longer
+  count the tags.
+
+- Named colours such as `"red"` no longer print black in RTF and DOCX or
+  produce invalid LaTeX.
+
+- `preset(rules =)` colours now reach every rule in RTF, and `spanrule`
+  now controls the line under a spanner there; RTF drew that line with
+  the `midrule` setting.
+
+- `group_rows()` no longer drops the label of a row that is alone in its
+  group: the group now prints its heading with the row under it. The two
+  still share one line when the labels are the same or the row has none.
+
+- [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
+  now keeps a group heading on the page of its first row in Word;
+  before, the heading could be left alone at the bottom of a page.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  and
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  cell padding in RTF now lands on the side it names; Word showed left
+  padding as top padding and top padding as left.
+
+- `style(font_family = )` now reaches LaTeX files, which printed every
+  such cell in the default font, and generic names such as `"mono"` now
+  give a real font in DOCX and HTML. It takes one name.
+
+- `style(font_family = )` and `style(font_size = )` now count when
+  column widths and decimal padding are measured, so larger text no
+  longer runs out of its column.
+
+- `brdr(style = "double")` now draws two lines in PDF tables, and its
+  `width` is that of each line in every format, as in Word; both PDF
+  engines drew one solid line, and HTML drew a thin one as solid.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  borders on single cells now win over the rules of the table;
+  `preset(rules = "none")` or `"grid"` used to erase them, and the last
+  row always kept the table’s own bottom rule.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  rules between columns (`cells_table(side = "cols")`, and the `grid`
+  rules of
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md))
+  now run through the header and the blank rows in every format; Word,
+  HTML and Typst left gaps there.
+
+- Word files now list the properties of a cell in the order the file
+  format asks for; strict readers could reject the old order.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  padding on a header cell now widens its column when the label would no
+  longer fit.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  text properties now work on every part of a table in every format that
+  can show them. Among the ones that did nothing: `strike` outside the
+  body in RTF, `highlight` on titles and footnotes in HTML, `background`
+  on them in Typst, `halign` on group headings outside DOCX, and `bold`,
+  `italic`, and `strike` on body cells in Markdown.
+
+- `style(.at = cells_headers(j =, level =, labels =))` now styles only
+  the header cells it names, not the whole header. A spanner changes
+  only when all of its columns are chosen.
+
+- `style(.at = cells_body(i =, j =))` no longer spreads one cell’s
+  padding, or a text colour shared by a few cells, over the whole table.
+
+- `set_preset(old)` now restores a session that had no preset, instead
+  of leaving the temporary one active.
+
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
   Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the
   decimal-alignment padding of `align = "decimal"` cells to per-cell
@@ -25,18 +439,23 @@
   version can collapse in markup, mis-centring every decimal row
   ([\#47](https://github.com/vthanik/tabular/issues/47)).
 
+- `style(part = "footnote")` borders now appear above and below the
+  notes in every format and under figures, and a `"double"` one is no
+  longer invisible in PDFs made with LaTeX.
+
+- `style(part = "header", valign = )` now moves spanners in RTF, DOCX
+  and HTML, which sit at the bottom of their row by default.
+
 ## tabular 0.3.2
 
 CRAN release: 2026-07-23
 
 ### Minor improvements and bug fixes
 
-- A
-  [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  unit test that verifies TinyTeX resolution off the `PATH` now carries
-  `skip_on_cran()`, so it no longer errors on CRAN machines that expose
-  a TinyTeX root without a functional TeX at it (the CRAN macOS arm64
-  check). Package code is unchanged.
+- A `check_latex()` unit test that verifies TinyTeX resolution off the
+  `PATH` now carries `skip_on_cran()`, so it no longer errors on CRAN
+  machines that expose a TinyTeX root without a functional TeX at it
+  (the CRAN macOS arm64 check). Package code is unchanged.
 
 ## tabular 0.3.1
 
@@ -82,13 +501,12 @@ CRAN release: 2026-07-20
   probe also fails, and the probe can be disabled with
   `options(tabular.device_metrics = FALSE)`.
 
-- [`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
-  is a new diagnostic that audits the Typst PDF toolchain: which typst
-  binary is discoverable (standalone `typst`, or the copy bundled inside
-  Quarto), whether its version meets the 0.11 floor, and which families
-  of the configured font chain the compiler can see; the chain is a
-  fallback chain, so the check reports ready as soon as any family
-  resolves and names the face PDFs render in.
+- `check_typst()` is a new diagnostic that audits the Typst PDF
+  toolchain: which typst binary is discoverable (standalone `typst`, or
+  the copy bundled inside Quarto), whether its version meets the 0.11
+  floor, and which families of the configured font chain the compiler
+  can see; the chain is a fallback chain, so the check reports ready as
+  soon as any family resolves and names the face PDFs render in.
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   warns after a Typst compile only when a family the user explicitly
   named cannot be found — missing members of the built-in cross-OS
@@ -118,19 +536,17 @@ CRAN release: 2026-07-20
   naming both remedies; `format = "latex"` / `format = "typst"` pick the
   engine explicitly.
 
-- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  now reports the TeX Live release year of the active `xelatex` and
-  fails the check when it predates 2023, the first release whose LaTeX
-  kernel (2022-11-01) can load the bundled tabularray; the report and
-  the
+- `check_latex()` now reports the TeX Live release year of the active
+  `xelatex` and fails the check when it predates 2023, the first release
+  whose LaTeX kernel (2022-11-01) can load the bundled tabularray; the
+  report and the
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   PDF compile error both explain the update / user-space TinyTeX remedy
   for images frozen on an old TeX Live.
 
-- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  and the PDF pre-compile staging now resolve TeX the same way the
-  compile does, preferring a TinyTeX at the standard root (installed by
-  either
+- `check_latex()` and the PDF pre-compile staging now resolve TeX the
+  same way the compile does, preferring a TinyTeX at the standard root
+  (installed by either
   [`tinytex::install_tinytex()`](https://rdrr.io/pkg/tinytex/man/install_tinytex.html)
   or `quarto install tinytex`) over the `PATH`, so the diagnostic can no
   longer describe a different TeX than the one
@@ -139,11 +555,10 @@ CRAN release: 2026-07-20
   route, which downloads from GitHub and therefore works behind proxies
   that block CTAN.
 
-- [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
-  accepts a bare string as label shorthand (`soc = "SOC / PT"` is
-  `soc = col_spec(label = "SOC / PT")`, including glue interpolation and
-  the deferred `{.name}` token) and a `.hide` argument that hides the
-  named columns in one flat vector.
+- `cols()` accepts a bare string as label shorthand (`soc = "SOC / PT"`
+  is `soc = col_spec(label = "SOC / PT")`, including glue interpolation
+  and the deferred `{.name}` token) and a `.hide` argument that hides
+  the named columns in one flat vector.
 
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   keep-together protection on the natively-paginating backends (RTF,
@@ -159,35 +574,30 @@ CRAN release: 2026-07-20
 
 ### Breaking changes
 
-- [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  no longer has `usage`, `group_display`, or `group_skip` arguments; row
-  grouping is a table-level fact and is now declared once with the new
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
-  verb. The inert-knob warning for `group_display`/`group_skip` on
-  non-group columns is gone with them.
+- `col_spec()` no longer has `usage`, `group_display`, or `group_skip`
+  arguments; row grouping is a table-level fact and is now declared once
+  with the new `group_rows()` verb. The inert-knob warning for
+  `group_display`/`group_skip` on non-group columns is gone with them.
 
-- [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
-  is the new structural verb: `group_rows(by, display, skip)` names only
-  the structural grouping keys outer to inner (the section headers and
-  any hidden break keys, not the visible label column, which stays an
-  ordinary
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
-  column and is auto-indented). `display` is a single value applied to
-  every key (`"section"`, `"collapse"`, or `"repeat"`); a hidden
-  break-only key is expressed with `col_spec(visible = FALSE)` rather
-  than a display mode. `skip` follows the
-  `readr::read_csv(col_names = )` pattern: `TRUE` (the default) derives
-  the blank spacers from `display` and key visibility, `FALSE` inserts
-  none, and a character subset of `by` breaks on exactly those keys
-  (e.g. `skip = "param"`). Nesting is just listing the header keys
-  (`by = c("param", "visit")`). It replaces a prior declaration
-  wholesale, and its keys may not overlap `subgroup(by = )`.
+- `group_rows()` is the new structural verb:
+  `group_rows(by, display, skip)` names only the structural grouping
+  keys outer to inner (the section headers and any hidden break keys,
+  not the visible label column, which stays an ordinary `cols()` column
+  and is auto-indented). `display` is a single value applied to every
+  key (`"section"`, `"collapse"`, or `"repeat"`); a hidden break-only
+  key is expressed with `col_spec(visible = FALSE)` rather than a
+  display mode. `skip` follows the `readr::read_csv(col_names = )`
+  pattern: `TRUE` (the default) derives the blank spacers from `display`
+  and key visibility, `FALSE` inserts none, and a character subset of
+  `by` breaks on exactly those keys (e.g. `skip = "param"`). Nesting is
+  just listing the header keys (`by = c("param", "visit")`). It replaces
+  a prior declaration wholesale, and its keys may not overlap
+  `subgroup(by = )`.
 
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   gained `repeat_cols`, replacing the `usage = "id"` role: the
-  horizontal-panel stub defaults to the visible
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
-  keys, and an explicit `repeat_cols` vector replaces that default.
+  horizontal-panel stub defaults to the visible `group_rows()` keys, and
+  an explicit `repeat_cols` vector replaces that default.
 
 ### Minor improvements and bug fixes
 
@@ -201,12 +611,11 @@ CRAN release: 2026-07-20
   instead of a quoted value, so a feature that itself contains quotes
   (`decimal_metrics = "afm"`) no longer prints with escaped quotes.
 
-- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  now probes package availability through `kpsewhich` (the resolver
-  xelatex itself uses) instead of the tlmgr package database, fixing
-  all-missing false negatives on apt-installed TeX Live and frozen
-  TinyTeX images, no longer requires the tinytex R package, and reports
-  a new `bundled` column.
+- `check_latex()` now probes package availability through `kpsewhich`
+  (the resolver xelatex itself uses) instead of the tlmgr package
+  database, fixing all-missing false negatives on apt-installed TeX Live
+  and frozen TinyTeX images, no longer requires the tinytex R package,
+  and reports a new `bundled` column.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
   DOCX now stamps the body’s left/right cell margins on section-header,
@@ -226,9 +635,7 @@ CRAN release: 2026-07-20
   column-label cells, so `preset(colors = list(header = ...))`,
   `preset(padding = list(header = ...))`, and the equivalent
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  at
-  [`cells_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  render as they do on RTF, HTML, LaTeX, and DOCX.
+  at `cells_headers()` render as they do on RTF, HTML, LaTeX, and DOCX.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
   LaTeX/PDF and Typst now places the running header band so its bottom
@@ -241,11 +648,10 @@ CRAN release: 2026-07-20
   on descenders in its content.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
-  HTML and Markdown no longer drops a
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
-  blank spacer when a group transition coincides with a page boundary;
-  the continuous flow keeps every spacer and only the very first row of
-  the table suppresses one.
+  HTML and Markdown no longer drops a `group_rows()` blank spacer when a
+  group transition coincides with a page boundary; the continuous flow
+  keeps every spacer and only the very first row of the table suppresses
+  one.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) to
   Markdown now renders the indent of nested section headers as `&nbsp;`
@@ -294,11 +700,10 @@ CRAN release: 2026-07-06
 
 - `col_spec(group_display = "header_row")` now collapses a single-member
   group to one flush-left row (the group value becomes the row label,
-  still carrying any
-  [`cells_group_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  styling) instead of emitting a redundant header plus a lone indented
-  child, and no longer emits an empty header for a blank or `NA` group
-  value. Multi-member groups are unchanged.
+  still carrying any `cells_group_headers()` styling) instead of
+  emitting a redundant header plus a lone indented child, and no longer
+  emits an empty header for a blank or `NA` group value. Multi-member
+  groups are unchanged.
 
 - [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
   renders a figure (the “F” in TFL) to every backend (RTF, LaTeX, PDF,
@@ -312,9 +717,7 @@ CRAN release: 2026-07-06
   per-page `{token}` values. On the continuous backends (HTML and
   Markdown) a multi-page figure’s shared titles and footnotes render
   once above the stacked plots; supplying `meta` switches to per-page
-  chrome.
-  [`is_figure_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  tests for the new spec, and
+  chrome. `is_figure_spec()` tests for the new spec, and
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   writes it to a file. A figure’s titles, footnotes, and page header /
   footer honour
@@ -360,13 +763,12 @@ CRAN release: 2026-07-06
 
 ### Breaking changes
 
-- [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  gained a single `indent` argument (an integer for a fixed level on
-  every body row, or a column name for per-row depth); the previous
-  `indent_by` argument and the `usage = "indent"` value were removed in
-  favour of it. An explicit `indent` on a `group_display = "header_row"`
-  host now suppresses the section auto-indent, yielding a single rather
-  than double indent.
+- `col_spec()` gained a single `indent` argument (an integer for a fixed
+  level on every body row, or a column name for per-row depth); the
+  previous `indent_by` argument and the `usage = "indent"` value were
+  removed in favour of it. An explicit `indent` on a
+  `group_display = "header_row"` host now suppresses the section
+  auto-indent, yielding a single rather than double indent.
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   removed the no-op `panels = "auto"`; `panels` is now a positive
   integer.
@@ -382,15 +784,12 @@ CRAN release: 2026-07-06
   `runtime`, `layout`, `fidelity`) mirroring the `tabular_error_<kind>`
   error taxonomy, so warnings can be caught selectively; the former
   `tabular_warn_layout` class was renamed to `tabular_warning_layout`.
-- [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  now warns when `group_display` or `group_skip` is set on a non-group
-  column (the knobs are inert unless `usage = "group"`).
-- [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-  [`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-  now restore a column’s visibility and reset `group_display` on a later
-  call, and merge every column attribute field-completely (previously a
-  default value could not be merged back and some fields could be
-  dropped).
+- `col_spec()` now warns when `group_display` or `group_skip` is set on
+  a non-group column (the knobs are inert unless `usage = "group"`).
+- `cols()` / `cols_apply()` now restore a column’s visibility and reset
+  `group_display` on a later call, and merge every column attribute
+  field-completely (previously a default value could not be merged back
+  and some fields could be dropped).
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   now centres decimal-aligned columns on every backend instead of
   right-aligning the uniformly NBSP-padded block, so the values sit
@@ -572,20 +971,12 @@ output is not yet supported and is the focus of the next release.
 - [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
   takes a pre-summarised wide data frame (one input row is one display
   row) plus multi-line `titles` and `footnotes`.
-- [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-  [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  set per-column usage, label, format, width, alignment (including
-  decimal alignment via bundled font metrics), visibility, NA text,
-  per-row indent (`indent_by`), and group display.
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
-  takes a `.default` fallback
-  [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
-  and
-  [`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-  applies one
-  [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  to many columns (by name or predicate), resolving a `{.name}` token in
-  a label to each matched column.
+- `cols()` / `col_spec()` set per-column usage, label, format, width,
+  alignment (including decimal alignment via bundled font metrics),
+  visibility, NA text, per-row indent (`indent_by`), and group display.
+  `cols()` takes a `.default` fallback `col_spec()`, and `cols_apply()`
+  applies one `col_spec()` to many columns (by name or predicate),
+  resolving a `{.name}` token in a label to each matched column.
 - [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
   builds multi-level column-header bands with passthrough leaves;
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
@@ -599,11 +990,9 @@ output is not yet supported and is the focus of the next release.
   [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
   /
   [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-  /
-  [`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md)
-  set cosmetic defaults (fonts, colours, rules, padding, alignment, page
-  chrome) per table or per session, with reusable house styles via
-  [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md).
+  / `get_preset()` set cosmetic defaults (fonts, colours, rules,
+  padding, alignment, page chrome) per table or per session, with
+  reusable house styles via `style_template()`.
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   attaches auto-numbered footnotes (letters, numbers, or symbols) to any
   cell, column header, or title, deduped by `id` and byte-identical
@@ -621,21 +1010,17 @@ output is not yet supported and is the focus of the next release.
 - Native emission to RTF, LaTeX, HTML, PDF (via LaTeX), and DOCX from a
   single resolved grid; output is verified by per-backend byte snapshots
   and a cross-backend CDISC-pilot qualification (`inst/qualification/`).
-- Inline markup via
-  [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) and
-  [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md).
+- Inline markup via `md()` and `html()`.
 - Glue-style `{expr}` interpolation in static labels, titles, footnotes,
   and header band labels, evaluated in the calling environment at build
   time.
 - Significant-whitespace preservation across all backends
   (`preset(whitespace = "preserve")`, the default).
-- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  reports LaTeX-package availability for PDF output and prints the exact
-  `tlmgr_install()` remedy for anything missing — including a
-  CTAN-mirror pin (`tinytex::tlmgr_repo("auto")`) when an install stalls
-  behind the redirecting default mirror (commonly on Windows);
-  [`check_fonts()`](https://vthanik.github.io/tabular/dev/reference/check_fonts.md)
-  does the same for fonts, per backend.
+- `check_latex()` reports LaTeX-package availability for PDF output and
+  prints the exact `tlmgr_install()` remedy for anything missing —
+  including a CTAN-mirror pin (`tinytex::tlmgr_repo("auto")`) when an
+  install stalls behind the redirecting default mirror (commonly on
+  Windows); `check_fonts()` does the same for fonts, per backend.
 
 ### Data
 

@@ -16,7 +16,7 @@ Two things to internalise up front:
 2.  **One immutable spec, built with verbs.** You pipe a
     [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
     object through verbs
-    ([`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md),
+    ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
     [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
     [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
     [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
@@ -58,11 +58,8 @@ spec <- tabular(
     "ITT Population"
   )
 ) |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
-  group_rows(by = "variable")
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  row_groups(by = "variable")
 
 spec
 ```
@@ -110,9 +107,10 @@ file.exists(out)
 
 That is the whole loop: **wide frame →
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
-→ [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) →
-[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)** —
-one spec, any backend.
+→
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+→ [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)**
+— one spec, any backend.
 
 ## The pipeline at a glance
 
@@ -153,7 +151,7 @@ The four-section clinical page and the verb that fills each section.
 - **Data section** — an optional
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
   banner, the column-header band built by
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
+  [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   and
   [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
   then the decimal-aligned data.
@@ -176,7 +174,7 @@ you are doing:
 - **[Structure](https://vthanik.github.io/tabular/articles/structure.html)**
   — columns, headers, BigN, and splitting wide or long tables across
   pages
-  ([`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md),
+  ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
   [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
   [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)).
@@ -185,9 +183,9 @@ you are doing:
   ([`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md),
   [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)).
-- **[Recipes](https://vthanik.github.io/tabular/articles/recipes.html)**
-  — the canonical CDISC-pilot safety and efficacy tables built end to
-  end, each rendered live.
+- **[Examples](https://vthanik.github.io/tabular/articles/index.html)**
+  — 35 kinds of tables, listings and figures from a study report, each
+  with its code and a picture of the printed page.
 - **[Output &
   qualification](https://vthanik.github.io/tabular/articles/output.html)**
   — the backends, their system requirements, and the CDISC-pilot

@@ -42,7 +42,7 @@
   <!-- tabular -->
   <rect class="phase" x="524" y="54" width="180" height="62" rx="2"/>
   <text class="phlbl" x="614" y="82"  text-anchor="middle">tabular()</text>
-  <text class="phsub" x="614" y="100" text-anchor="middle">|&gt; cols() |&gt; emit()</text>
+  <text class="phsub" x="614" y="100" text-anchor="middle">|&gt; define_cols() |&gt; emit()</text>
 
   <!-- caption -->
   <text x="324" y="104" text-anchor="middle" font-size="11" fill="#9ca3af">long &#8594; wide</text>

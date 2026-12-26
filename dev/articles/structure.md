@@ -7,15 +7,15 @@ in](https://vthanik.github.io/tabular/dev/articles/data-in.md)) and does
 not cover cosmetics (see
 [Presentation](https://vthanik.github.io/tabular/dev/articles/presentation.md)).
 
-## Row grouping: `group_rows()`
+## Row grouping: `row_groups()`
 
 Row structure is a fact about the whole table, so it is declared once
 with
-[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 — not per column. `by` names only the **structural** grouping key
 columns (section headers and hidden break keys), ordered outer to inner.
 The visible row-label column (the statistic stub) is an ordinary
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 column, not a grouping key — it is indented automatically. `display` (a
 single value) picks how the keys render:
 
@@ -27,13 +27,14 @@ single value) picks how the keys render:
 
 A **break-only key** — hidden, contributing only group transitions (the
 blank spacer and decimal-section reset) — is not a `display` mode: mark
-the key `col_spec(visible = FALSE)` and list it in `by`.
+the key `define_cols(visible = FALSE)` and list it in `by`.
 
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
-handles the per-column cosmetics — labels (`x = "Label"` is shorthand
-for `col_spec(label = )`), alignment, widths, and `.hide =` for helper
-columns. Indentation is the separate `col_spec(indent = …)` argument (a
-fixed integer level, or a column name for per-row depth).
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+sets how columns look: choose the columns, then name the properties
+(`label`, `align`, `width`, `format`, `visible`, `indent`, `big_n`). One
+value goes to every chosen column; a named vector sets one value per
+column. `indent` takes a fixed level, or the name of a column that holds
+the level of each row.
 
 ``` r
 
@@ -41,9 +42,9 @@ data(cdisc_saf_demo, package = "tabular")
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
-  group_rows(by = "variable")
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(arms, align = "decimal") |>
+  row_groups(by = "variable")
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -53,7 +54,7 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -62,8 +63,8 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -71,10 +72,9 @@ Demographics
 
  
 
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-attaches one shared `col_spec` to **all** the arm columns at once — use
-it instead of repeating `cols(placebo = …, drug_50 = …)` for a variable
-number of arms.
+`arms` is an ordinary character vector here, so the same code serves any
+number of arms. A range works too:
+`define_cols(placebo:Total, align = "decimal")`.
 
 > **Indent from exactly one source.** `display = "section"` already
 > indents its child rows one level, so the stub column (here
@@ -100,86 +100,81 @@ export or QC view):
 data(cdisc_saf_vital, package = "tabular")
 
 tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
-  cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
-  group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal") |>
+  row_groups(by = c("param", "visit"), display = "collapse", skip = FALSE)
 ```
 
 | Parameter | Visit | Statistic | placebo | drug_50 | drug_100 |
 |----|----|----|----|----|----|
-| Diastolic Blood Pressure (mmHg) | Baseline | n | 340          | 384          | 288          |
-|  |  | Mean (SD) |  77.1 (10.7) |  76.6 ( 9.8) |  78.2 (10.3) |
-|  |  | Median |  77.7        |  76.7        |  78.8        |
-|  |  | Min, Max |  40  , 110   |  48  , 108   |  51  , 108   |
-|  | Week 8 | n | 292          | 240          | 224          |
-|  |  | Mean (SD) |  75.2 ( 9.1) |  75.4 (10.6) |  77.4 ( 9.1) |
-|  |  | Median |  76.0        |  74.0        |  78.3        |
-|  |  | Min, Max |  49  , 101   |  52  , 100   |  54  , 98    |
-|  | Week 16 | n | 272          | 168          | 148          |
-|  |  | Mean (SD) |  75.1 (10.9) |  75.2 (10.0) |  76.0 ( 9.0) |
-|  |  | Median |  76.0        |  75.7        |  77.3        |
-|  |  | Min, Max |  49  , 98    |  55  , 98    |  50  , 92    |
-|  | End of Treatment | n | 222          | 177          | 168          |
-|  |  | Mean (SD) |  74.4 (10.7) |  76.0 (11.2) |  76.0 ( 9.9) |
-|  |  | Median |  73.5        |  76.0        |  78.0        |
-|  |  | Min, Max |  49  , 104   |  50  , 100   |  56  , 98    |
-| Pulse Rate (beats/min) | Baseline | n | 340          | 384          | 288          |
-|  |  | Mean (SD) |  73.5 (11.6) |  72.1 (10.8) |  72.4 ( 9.7) |
-|  |  | Median |  72.3        |  70.0        |  71.7        |
-|  |  | Min, Max |  51  , 134   |  50  , 104   |  52  , 100   |
-|  | Week 8 | n | 292          | 240          | 224          |
-|  |  | Mean (SD) |  71.8 ( 9.0) |  72.6 (11.1) |  74.0 ( 8.9) |
-|  |  | Median |  72.0        |  72.0        |  73.2        |
-|  |  | Min, Max |  52  , 102   |  49  , 104   |  50  , 104   |
-|  | Week 16 | n | 272          | 168          | 148          |
-|  |  | Mean (SD) |  70.6 ( 8.8) |  68.8 ( 9.4) |  73.2 ( 9.5) |
-|  |  | Median |  70.2        |  68.0        |  72.0        |
-|  |  | Min, Max |  50  , 90    |  48  , 104   |  51  , 96    |
-|  | End of Treatment | n | 222          | 177          | 168          |
-|  |  | Mean (SD) |  75.2 (11.5) |  74.1 ( 9.4) |  73.6 ( 9.6) |
-|  |  | Median |  74.0        |  75.0        |  73.0        |
-|  |  | Min, Max |  51  , 106   |  50  , 94    |  50  , 98    |
-| Systolic Blood Pressure (mmHg) | Baseline | n | 340          | 384          | 288          |
+| Diastolic Blood Pressure (mmHg) | Baseline | n |  85          |  96          |  72          |
+|  |  | Mean (SD) |  75.7 (11.1) |  76.5 ( 9.7) |  77.1 ( 9.9) |
+|  |  | Median |  76.0        |  76.0        |  78.0        |
+|  |  | Min, Max |  40,   99    |  57,   100   |  51,   98    |
+|  | Week 8 | n |  71          |  54          |  51          |
+|  |  | Mean (SD) |  75.1 ( 9.2) |  74.9 ( 9.4) |  76.0 ( 9.1) |
+|  |  | Median |  75.0        |  74.5        |  78.0        |
+|  |  | Min, Max |  49,   98    |  55,   98    |  59,   94    |
+|  | Week 16 | n |  67          |  32          |  33          |
+|  |  | Mean (SD) |  74.3 (10.4) |  74.5 (10.0) |  75.3 (10.3) |
+|  |  | Median |  76.0        |  75.5        |  76.0        |
+|  |  | Min, Max |  50,   98    |  56,   92    |  50,   92    |
+|  | End of Treatment | n |  74          |  59          |  56          |
+|  |  | Mean (SD) |  73.1 (10.2) |  76.0 (10.6) |  75.2 ( 9.6) |
+|  |  | Median |  72.0        |  76.0        |  77.0        |
+|  |  | Min, Max |  50,   99    |  57,   100   |  56,   94    |
+| Pulse Rate (beats/min) | Baseline | n |  85          |  96          |  72          |
+|  |  | Mean (SD) |  70.4 (10.5) |  69.3 (10.0) |  69.6 ( 8.6) |
+|  |  | Median |  70.0        |  68.0        |  67.5        |
+|  |  | Min, Max |  51,   100   |  50,   98    |  52,   92    |
+|  | Week 8 | n |  71          |  54          |  51          |
+|  |  | Mean (SD) |  69.1 ( 8.9) |  69.8 (11.6) |  71.3 ( 8.7) |
+|  |  | Median |  70.0        |  70.0        |  72.0        |
+|  |  | Min, Max |  52,   90    |  49,   98    |  50,   90    |
+|  | Week 16 | n |  67          |  32          |  33          |
+|  |  | Mean (SD) |  68.2 ( 9.5) |  65.4 ( 9.2) |  68.9 ( 9.4) |
+|  |  | Median |  66.0        |  66.5        |  68.0        |
+|  |  | Min, Max |  50,   88    |  48,   88    |  51,   86    |
+|  | End of Treatment | n |  74          |  59          |  56          |
+|  |  | Mean (SD) |  71.4 (10.1) |  71.0 ( 9.9) |  70.7 ( 9.1) |
+|  |  | Median |  71.0        |  72.0        |  71.0        |
+|  |  | Min, Max |  51,   96    |  50,   90    |  53,   88    |
+| Systolic Blood Pressure (mmHg) | Baseline | n |  85          |  96          |  72          |
 |  |  |  |  |  |  |
-|  |  | Mean (SD) | 136.8 (17.6) | 137.9 (18.5) | 137.8 (17.2) |
-|  |  | Median | 136.3        | 138.0        | 138.0        |
-|  |  | Min, Max |  80  , 184   | 100  , 194   | 100  , 192   |
-|  | Week 8 | n | 292          | 240          | 224          |
-|  |  | Mean (SD) | 136.3 (17.0) | 134.9 (17.8) | 135.1 (15.5) |
-|  |  | Median | 136.5        | 132.3        | 134.0        |
-|  |  | Min, Max |  90  , 189   |  92  , 200   |  91  , 198   |
-|  | Week 16 | n | 272          | 168          | 148          |
-|  |  | Mean (SD) | 134.6 (18.3) | 132.5 (14.3) | 133.7 (16.0) |
-|  |  | Median | 134.0        | 130.0        | 132.0        |
-|  |  | Min, Max |  76  , 190   | 100  , 168   |  99  , 186   |
-|  | End of Treatment | n | 222          | 177          | 168          |
-|  |  | Mean (SD) | 132.7 (15.4) | 133.0 (17.1) | 132.3 (15.6) |
-|  |  | Median | 131.0        | 130.0        | 131.0        |
-|  |  | Min, Max |  78  , 172   |  92  , 178   | 100  , 177   |
-| Temperature (C) | Baseline | n | 172          | 190          | 144          |
+|  |  | Mean (SD) | 138.6 (16.8) | 139.8 (17.6) | 139.0 (16.7) |
+|  |  | Median | 140.0        | 138.5        | 140.0        |
+|  |  | Min, Max |  90,   180   | 100,   188   | 100,   180   |
+|  | Week 8 | n |  71          |  54          |  51          |
+|  |  | Mean (SD) | 137.9 (17.6) | 136.1 (15.5) | 135.2 (16.2) |
+|  |  | Median | 138.0        | 137.5        | 134.0        |
+|  |  | Min, Max |  90,   189   | 100,   170   | 106,   188   |
+|  | Week 16 | n |  67          |  32          |  33          |
+|  |  | Mean (SD) | 135.3 (18.2) | 134.0 (14.2) | 135.3 (14.4) |
+|  |  | Median | 134.0        | 131.5        | 138.0        |
+|  |  | Min, Max |  90,   180   | 110,   165   | 110,   169   |
+|  | End of Treatment | n |  74          |  59          |  56          |
+|  |  | Mean (SD) | 135.0 (14.5) | 135.4 (15.9) | 133.4 (16.5) |
+|  |  | Median | 132.0        | 132.0        | 130.0        |
+|  |  | Min, Max | 100,   170   | 104,   170   | 100,   170   |
+| Temperature (C) | Baseline | n |  86          |  95          |  72          |
 |  |  | Mean (SD) |  36.6 ( 0.4) |  36.5 ( 0.4) |  36.6 ( 0.4) |
 |  |  | Median |  36.7        |  36.6        |  36.6        |
-|  |  | Min, Max |  35  , 37    |  35  , 37    |  36  , 37    |
-|  | Week 8 | n | 146          | 118          | 112          |
+|  |  | Min, Max |  35,   37    |  35,   37    |  36,   37    |
+|  | Week 8 | n |  71          |  53          |  51          |
 |  |  | Mean (SD) |  36.6 ( 0.4) |  36.6 ( 0.4) |  36.6 ( 0.4) |
-|  |  | Median |  36.6        |  36.7        |  36.7        |
-|  |  | Min, Max |  36  , 37    |  36  , 37    |  36  , 37    |
-|  | Week 16 | n | 136          |  82          |  74          |
+|  |  | Median |  36.7        |  36.6        |  36.7        |
+|  |  | Min, Max |  36,   37    |  36,   37    |  36,   37    |
+|  | Week 16 | n |  67          |  31          |  33          |
 |  |  | Mean (SD) |  36.7 ( 0.3) |  36.6 ( 0.4) |  36.6 ( 0.4) |
 |  |  | Median |  36.7        |  36.6        |  36.7        |
-|  |  | Min, Max |  36  , 37    |  36  , 37    |  36  , 37    |
+|  |  | Min, Max |  36,   37    |  36,   37    |  36,   37    |
 |  | End of Treatment | n |  74          |  59          |  56          |
 |  |  | Mean (SD) |  36.7 ( 0.4) |  36.6 ( 0.4) |  36.6 ( 0.4) |
 |  |  | Median |  36.8        |  36.7        |  36.7        |
-|  |  | Min, Max |  35  , 37    |  35  , 38    |  36  , 37    |
+|  |  | Min, Max |  35,   37    |  35,   38    |  36,   37    |
 
  
 
@@ -197,109 +192,104 @@ separates parameters but not the visits within one:
 ``` r
 
 tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
-  cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
-  group_rows(by = c("param", "visit"), skip = "param")
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal") |>
+  row_groups(by = c("param", "visit"), skip = "param")
 ```
 
 | Statistic                           | placebo      | drug_50      | drug_100     |
 |-------------------------------------|--------------|--------------|--------------|
 | **Diastolic Blood Pressure (mmHg)** |              |              |              |
 | **Baseline**                        |              |              |              |
-| n                                   | 340          | 384          | 288          |
-| Mean (SD)                           |  77.1 (10.7) |  76.6 ( 9.8) |  78.2 (10.3) |
-| Median                              |  77.7        |  76.7        |  78.8        |
-| Min, Max                            |  40  , 110   |  48  , 108   |  51  , 108   |
+| n                                   |  85          |  96          |  72          |
+| Mean (SD)                           |  75.7 (11.1) |  76.5 ( 9.7) |  77.1 ( 9.9) |
+| Median                              |  76.0        |  76.0        |  78.0        |
+| Min, Max                            |  40,   99    |  57,   100   |  51,   98    |
 | **Week 8**                          |              |              |              |
-| n                                   | 292          | 240          | 224          |
-| Mean (SD)                           |  75.2 ( 9.1) |  75.4 (10.6) |  77.4 ( 9.1) |
-| Median                              |  76.0        |  74.0        |  78.3        |
-| Min, Max                            |  49  , 101   |  52  , 100   |  54  , 98    |
+| n                                   |  71          |  54          |  51          |
+| Mean (SD)                           |  75.1 ( 9.2) |  74.9 ( 9.4) |  76.0 ( 9.1) |
+| Median                              |  75.0        |  74.5        |  78.0        |
+| Min, Max                            |  49,   98    |  55,   98    |  59,   94    |
 | **Week 16**                         |              |              |              |
-| n                                   | 272          | 168          | 148          |
-| Mean (SD)                           |  75.1 (10.9) |  75.2 (10.0) |  76.0 ( 9.0) |
-| Median                              |  76.0        |  75.7        |  77.3        |
-| Min, Max                            |  49  , 98    |  55  , 98    |  50  , 92    |
+| n                                   |  67          |  32          |  33          |
+| Mean (SD)                           |  74.3 (10.4) |  74.5 (10.0) |  75.3 (10.3) |
+| Median                              |  76.0        |  75.5        |  76.0        |
+| Min, Max                            |  50,   98    |  56,   92    |  50,   92    |
 | **End of Treatment**                |              |              |              |
-| n                                   | 222          | 177          | 168          |
-| Mean (SD)                           |  74.4 (10.7) |  76.0 (11.2) |  76.0 ( 9.9) |
-| Median                              |  73.5        |  76.0        |  78.0        |
-| Min, Max                            |  49  , 104   |  50  , 100   |  56  , 98    |
+| n                                   |  74          |  59          |  56          |
+| Mean (SD)                           |  73.1 (10.2) |  76.0 (10.6) |  75.2 ( 9.6) |
+| Median                              |  72.0        |  76.0        |  77.0        |
+| Min, Max                            |  50,   99    |  57,   100   |  56,   94    |
 |                                     |              |              |              |
 | **Pulse Rate (beats/min)**          |              |              |              |
 | **Baseline**                        |              |              |              |
-| n                                   | 340          | 384          | 288          |
-| Mean (SD)                           |  73.5 (11.6) |  72.1 (10.8) |  72.4 (9.7)  |
-| Median                              |  72.3        |  70.0        |  71.7        |
-| Min, Max                            |  51  , 134   |  50  , 104   |  52  , 100   |
+| n                                   |  85          |  96          |  72          |
+| Mean (SD)                           |  70.4 (10.5) |  69.3 (10.0) |  69.6 (8.6)  |
+| Median                              |  70.0        |  68.0        |  67.5        |
+| Min, Max                            |  51,   100   |  50,   98    |  52,   92    |
 | **Week 8**                          |              |              |              |
-| n                                   | 292          | 240          | 224          |
-| Mean (SD)                           |  71.8 ( 9.0) |  72.6 (11.1) |  74.0 (8.9)  |
-| Median                              |  72.0        |  72.0        |  73.2        |
-| Min, Max                            |  52  , 102   |  49  , 104   |  50  , 104   |
+| n                                   |  71          |  54          |  51          |
+| Mean (SD)                           |  69.1 ( 8.9) |  69.8 (11.6) |  71.3 (8.7)  |
+| Median                              |  70.0        |  70.0        |  72.0        |
+| Min, Max                            |  52,   90    |  49,   98    |  50,   90    |
 | **Week 16**                         |              |              |              |
-| n                                   | 272          | 168          | 148          |
-| Mean (SD)                           |  70.6 ( 8.8) |  68.8 ( 9.4) |  73.2 (9.5)  |
-| Median                              |  70.2        |  68.0        |  72.0        |
-| Min, Max                            |  50  , 90    |  48  , 104   |  51  , 96    |
+| n                                   |  67          |  32          |  33          |
+| Mean (SD)                           |  68.2 ( 9.5) |  65.4 ( 9.2) |  68.9 (9.4)  |
+| Median                              |  66.0        |  66.5        |  68.0        |
+| Min, Max                            |  50,   88    |  48,   88    |  51,   86    |
 | **End of Treatment**                |              |              |              |
-| n                                   | 222          | 177          | 168          |
-| Mean (SD)                           |  75.2 (11.5) |  74.1 ( 9.4) |  73.6 (9.6)  |
-| Median                              |  74.0        |  75.0        |  73.0        |
-| Min, Max                            |  51  , 106   |  50  , 94    |  50  , 98    |
+| n                                   |  74          |  59          |  56          |
+| Mean (SD)                           |  71.4 (10.1) |  71.0 ( 9.9) |  70.7 (9.1)  |
+| Median                              |  71.0        |  72.0        |  71.0        |
+| Min, Max                            |  51,   96    |  50,   90    |  53,   88    |
 |                                     |              |              |              |
 | **Systolic Blood Pressure (mmHg)**  |              |              |              |
 | **Baseline**                        |              |              |              |
-| n                                   | 340          | 384          | 288          |
+| n                                   |  85          |  96          |  72          |
 |                                     |              |              |              |
-| Mean (SD)                           | 136.8 (17.6) | 137.9 (18.5) | 137.8 (17.2) |
-| Median                              | 136.3        | 138.0        | 138.0        |
-| Min, Max                            |  80  , 184   | 100  , 194   | 100  , 192   |
+| Mean (SD)                           | 138.6 (16.8) | 139.8 (17.6) | 139.0 (16.7) |
+| Median                              | 140.0        | 138.5        | 140.0        |
+| Min, Max                            |  90,   180   | 100,   188   | 100,   180   |
 | **Week 8**                          |              |              |              |
-| n                                   | 292          | 240          | 224          |
-| Mean (SD)                           | 136.3 (17.0) | 134.9 (17.8) | 135.1 (15.5) |
-| Median                              | 136.5        | 132.3        | 134.0        |
-| Min, Max                            |  90  , 189   |  92  , 200   |  91  , 198   |
+| n                                   |  71          |  54          |  51          |
+| Mean (SD)                           | 137.9 (17.6) | 136.1 (15.5) | 135.2 (16.2) |
+| Median                              | 138.0        | 137.5        | 134.0        |
+| Min, Max                            |  90,   189   | 100,   170   | 106,   188   |
 | **Week 16**                         |              |              |              |
-| n                                   | 272          | 168          | 148          |
-| Mean (SD)                           | 134.6 (18.3) | 132.5 (14.3) | 133.7 (16.0) |
-| Median                              | 134.0        | 130.0        | 132.0        |
-| Min, Max                            |  76  , 190   | 100  , 168   |  99  , 186   |
+| n                                   |  67          |  32          |  33          |
+| Mean (SD)                           | 135.3 (18.2) | 134.0 (14.2) | 135.3 (14.4) |
+| Median                              | 134.0        | 131.5        | 138.0        |
+| Min, Max                            |  90,   180   | 110,   165   | 110,   169   |
 | **End of Treatment**                |              |              |              |
-| n                                   | 222          | 177          | 168          |
-| Mean (SD)                           | 132.7 (15.4) | 133.0 (17.1) | 132.3 (15.6) |
-| Median                              | 131.0        | 130.0        | 131.0        |
-| Min, Max                            |  78  , 172   |  92  , 178   | 100  , 177   |
+| n                                   |  74          |  59          |  56          |
+| Mean (SD)                           | 135.0 (14.5) | 135.4 (15.9) | 133.4 (16.5) |
+| Median                              | 132.0        | 132.0        | 130.0        |
+| Min, Max                            | 100,   170   | 104,   170   | 100,   170   |
 |                                     |              |              |              |
 | **Temperature (C)**                 |              |              |              |
 | **Baseline**                        |              |              |              |
-| n                                   | 172          | 190          | 144          |
+| n                                   |  86          |  95          |  72          |
 | Mean (SD)                           |  36.6 (0.4)  |  36.5 (0.4)  |  36.6 (0.4)  |
 | Median                              |  36.7        |  36.6        |  36.6        |
-| Min, Max                            |  35  , 37    |  35  , 37    |  36  , 37    |
+| Min, Max                            |  35,   37    |  35,   37    |  36,   37    |
 | **Week 8**                          |              |              |              |
-| n                                   | 146          | 118          | 112          |
+| n                                   |  71          |  53          |  51          |
 | Mean (SD)                           |  36.6 (0.4)  |  36.6 (0.4)  |  36.6 (0.4)  |
-| Median                              |  36.6        |  36.7        |  36.7        |
-| Min, Max                            |  36  , 37    |  36  , 37    |  36  , 37    |
+| Median                              |  36.7        |  36.6        |  36.7        |
+| Min, Max                            |  36,   37    |  36,   37    |  36,   37    |
 | **Week 16**                         |              |              |              |
-| n                                   | 136          |  82          |  74          |
+| n                                   |  67          |  31          |  33          |
 | Mean (SD)                           |  36.7 (0.3)  |  36.6 (0.4)  |  36.6 (0.4)  |
 | Median                              |  36.7        |  36.6        |  36.7        |
-| Min, Max                            |  36  , 37    |  36  , 37    |  36  , 37    |
+| Min, Max                            |  36,   37    |  36,   37    |  36,   37    |
 | **End of Treatment**                |              |              |              |
 | n                                   |  74          |  59          |  56          |
 | Mean (SD)                           |  36.7 (0.4)  |  36.6 (0.4)  |  36.6 (0.4)  |
 | Median                              |  36.8        |  36.7        |  36.7        |
-| Min, Max                            |  35  , 37    |  35  , 38    |  36  , 37    |
+| Min, Max                            |  35,   37    |  35,   38    |  36,   37    |
 
  
 
@@ -309,32 +299,18 @@ Vital Signs by Parameter and Visit
 
 ## BigN in the column headers
 
-The `(N=…)` denominator goes in each arm’s header label. Build it from a
-BigN table and interpolate with glue:
+Pass the counts as one vector named by column. `big_n` adds an `N=` line
+under each label, however many arms there are:
 
 ``` r
 
 data(cdisc_saf_n, package = "tabular")
-N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(
-    stat_label = col_spec(label = ""),
-    placebo = col_spec(
-      label = "Placebo\n(N={N['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\n(N={N['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\n(N={N['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\n(N={N['Total']})", align = "decimal")
-  )
+  row_groups(by = "variable") |>
+  define_cols(label = c(stat_label = "", placebo = "Placebo")) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 ```
 
 [TABLE]
@@ -344,37 +320,15 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 Demographics
 
  
+
+To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+for every table. For no counts, leave `big_n` out;
+`define_cols(Total, big_n = FALSE)` takes one away again.
 
 > **Clinical convention:** BigN is the population denominator (from
 > ADSL), **not** the number of rows in the domain dataset — compute it
 > from the population, not from the summarised data.
-
-For a **variable** number of arms, the per-arm label is one
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-call instead of a hand-written line each: the `{.name}` token resolves
-to each matched column’s name, and the rest of the `{…}` evaluates in
-the calling environment, so the BigN looks itself up:
-
-``` r
-
-arm_cols <- c("placebo", "drug_50", "drug_100", "Total")
-
-tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "")) |>
-  cols_apply(
-    arm_cols,
-    col_spec(label = "{.name}\n(N={N[.name]})", align = "decimal")
-  )
-```
-
-[TABLE]
-
- 
-
-Demographics
-
- 
 
 ## Multi-level headers and widths
 
@@ -384,9 +338,9 @@ builds spanning bands over groups of columns:
 ``` r
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "", width = "2.2in")) |>
-  cols_apply(arms, col_spec(align = "decimal", width = "1in")) |>
+  row_groups(by = "variable") |>
+  define_cols(stat_label, label = "", width = "2.2in") |>
+  define_cols(arms, align = "decimal", width = "1in") |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
@@ -398,7 +352,7 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -407,8 +361,8 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -417,17 +371,16 @@ Demographics
  
 
 Widths: `"auto"` (default) sizes to content; a pinned value (`"1in"`,
-`1.0`, `"20%"`) wraps within that width. **Set the shared arm width via
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-last** — its non-default `width` then wins the field-merge; a later
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) call
-carrying the default `width = "auto"` would otherwise be ambiguous.
+`1.0`, `"20%"`) wraps within that width. A later
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+call changes only the properties it names, so a width you set stays
+until you set another.
 
 ## Sorting rows
 
 Display cells are formatted strings — `"54 (21.3)"` sorts lexically, not
 numerically. The idiom: carry one hidden **numeric key** per sort level,
-hide it with `col_spec(visible = FALSE)`, and hand the keys to
+hide it with `define_cols(visible = FALSE)`, and hand the keys to
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md).
 `descending` takes one value per key, so mixed-direction sorts are a
 single call.
@@ -441,15 +394,13 @@ its SOC and orders both levels by frequency — the standard SAP ordering:
 
 data(cdisc_saf_aesocpt, package = "tabular")
 
-tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT, descending frequency") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "AEs by SOC and PT, descending frequency"
+) |>
+  define_cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(arms, align = "decimal") |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 ```
 
@@ -473,50 +424,50 @@ tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT, descending frequency") |
 | VOMITING |  3 ( 3.5) |  4 ( 4.2) |  6 ( 8.3) |  13 ( 5.1) |
 | NAUSEA |  3 ( 3.5) |  3 ( 3.1) |  6 ( 8.3) |  12 ( 4.7) |
 | ABDOMINAL PAIN |  1 ( 1.2) |  3 ( 3.1) |  1 ( 1.4) |   5 ( 2.0) |
-| SALIVARY HYPERSECRETION |  0        |  0        |  4 ( 5.6) |   4 ( 1.6) |
+| SALIVARY HYPERSECRETION |  0 ( 0.0) |  0 ( 0.0) |  4 ( 5.6) |   4 ( 1.6) |
 | NERVOUS SYSTEM DISORDERS |  6 ( 7.0) | 18 (18.8) | 17 (23.6) |  41 (16.1) |
 | DIZZINESS |  2 ( 2.3) |  9 ( 9.4) | 10 (13.9) |  21 ( 8.3) |
 | HEADACHE |  3 ( 3.5) |  3 ( 3.1) |  5 ( 6.9) |  11 ( 4.3) |
-| SYNCOPE |  0        |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
+| SYNCOPE |  0 ( 0.0) |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
 | SOMNOLENCE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| TRANSIENT ISCHAEMIC ATTACK |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| TRANSIENT ISCHAEMIC ATTACK |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | CARDIAC DISORDERS |  7 ( 8.1) | 12 (12.5) | 14 (19.4) |  33 (13.0) |
 | SINUS BRADYCARDIA |  2 ( 2.3) |  7 ( 7.3) |  8 (11.1) |  17 ( 6.7) |
 | MYOCARDIAL INFARCTION |  4 ( 4.7) |  2 ( 2.1) |  4 ( 5.6) |  10 ( 3.9) |
 | ATRIAL FIBRILLATION |  1 ( 1.2) |  2 ( 2.1) |  2 ( 2.8) |   5 ( 2.0) |
 | SUPRAVENTRICULAR EXTRASYSTOLES |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| VENTRICULAR EXTRASYSTOLES |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| VENTRICULAR EXTRASYSTOLES |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | INFECTIONS AND INFESTATIONS | 12 (14.0) |  6 ( 6.2) | 11 (15.3) |  29 (11.4) |
 | NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 |  |  |  |  |  |
 | UPPER RESPIRATORY TRACT INFECTION |  6 ( 7.0) |  1 ( 1.0) |  3 ( 4.2) |  10 ( 3.9) |
 | INFLUENZA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| URINARY TRACT INFECTION |  2 ( 2.3) |  0        |  1 ( 1.4) |   3 ( 1.2) |
-| CYSTITIS |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| URINARY TRACT INFECTION |  2 ( 2.3) |  0 ( 0.0) |  1 ( 1.4) |   3 ( 1.2) |
+| CYSTITIS |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS |  5 ( 5.8) |  8 ( 8.3) |  9 (12.5) |  22 ( 8.7) |
 | COUGH |  1 ( 1.2) |  5 ( 5.2) |  5 ( 6.9) |  11 ( 4.3) |
 | NASAL CONGESTION |  3 ( 3.5) |  1 ( 1.0) |  3 ( 4.2) |   7 ( 2.8) |
 | DYSPNOEA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| EPISTAXIS |  0        |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
-| PHARYNGOLARYNGEAL PAIN |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| EPISTAXIS |  0 ( 0.0) |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
+| PHARYNGOLARYNGEAL PAIN |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
 | PSYCHIATRIC DISORDERS |  7 ( 8.1) |  9 ( 9.4) |  3 ( 4.2) |  19 ( 7.5) |
 | CONFUSIONAL STATE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0        |   5 ( 2.0) |
-| INSOMNIA |  2 ( 2.3) |  0        |  2 ( 2.8) |   4 ( 1.6) |
-| ANXIETY |  0        |  3 ( 3.1) |  0        |   3 ( 1.2) |
-| DELUSION |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0 ( 0.0) |   5 ( 2.0) |
+| INSOMNIA |  2 ( 2.3) |  0 ( 0.0) |  2 ( 2.8) |   4 ( 1.6) |
+| ANXIETY |  0 ( 0.0) |  3 ( 3.1) |  0 ( 0.0) |   3 ( 1.2) |
+| DELUSION |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS |  3 ( 3.5) |  6 ( 6.2) |  5 ( 6.9) |  14 ( 5.5) |
 | BACK PAIN |  1 ( 1.2) |  1 ( 1.0) |  3 ( 4.2) |   5 ( 2.0) |
 | ARTHRALGIA |  1 ( 1.2) |  2 ( 2.1) |  1 ( 1.4) |   4 ( 1.6) |
-| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0        |   3 ( 1.2) |
-| MUSCLE SPASMS |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ARTHRITIS |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0 ( 0.0) |   3 ( 1.2) |
+| MUSCLE SPASMS |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ARTHRITIS |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 | INVESTIGATIONS |  5 ( 5.8) |  4 ( 4.2) |  3 ( 4.2) |  12 ( 4.7) |
-| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0        |   5 ( 2.0) |
+| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0 ( 0.0) |   5 ( 2.0) |
 | ELECTROCARDIOGRAM T WAVE INVERSION |  2 ( 2.3) |  1 ( 1.0) |  1 ( 1.4) |   4 ( 1.6) |
-| BLOOD GLUCOSE INCREASED |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0        |   2 ( 0.8) |
-| BIOPSY |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| BLOOD GLUCOSE INCREASED |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0 ( 0.0) |   2 ( 0.8) |
+| BIOPSY |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 
  
 
@@ -540,17 +491,9 @@ run:
 
 data(cdisc_saf_aesocpt, package = "tabular")
 ae_pages <- tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   paginate(
     keep_together = "soc",
     orphan_floor = 4,
@@ -580,50 +523,50 @@ ae_pages
 | VOMITING |  3 ( 3.5) |  4 ( 4.2) |  6 ( 8.3) |  13 ( 5.1) |
 | NAUSEA |  3 ( 3.5) |  3 ( 3.1) |  6 ( 8.3) |  12 ( 4.7) |
 | ABDOMINAL PAIN |  1 ( 1.2) |  3 ( 3.1) |  1 ( 1.4) |   5 ( 2.0) |
-| SALIVARY HYPERSECRETION |  0        |  0        |  4 ( 5.6) |   4 ( 1.6) |
+| SALIVARY HYPERSECRETION |  0 ( 0.0) |  0 ( 0.0) |  4 ( 5.6) |   4 ( 1.6) |
 | NERVOUS SYSTEM DISORDERS |  6 ( 7.0) | 18 (18.8) | 17 (23.6) |  41 (16.1) |
 | DIZZINESS |  2 ( 2.3) |  9 ( 9.4) | 10 (13.9) |  21 ( 8.3) |
 | HEADACHE |  3 ( 3.5) |  3 ( 3.1) |  5 ( 6.9) |  11 ( 4.3) |
-| SYNCOPE |  0        |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
+| SYNCOPE |  0 ( 0.0) |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
 | SOMNOLENCE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| TRANSIENT ISCHAEMIC ATTACK |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| TRANSIENT ISCHAEMIC ATTACK |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | CARDIAC DISORDERS |  7 ( 8.1) | 12 (12.5) | 14 (19.4) |  33 (13.0) |
 | SINUS BRADYCARDIA |  2 ( 2.3) |  7 ( 7.3) |  8 (11.1) |  17 ( 6.7) |
 | MYOCARDIAL INFARCTION |  4 ( 4.7) |  2 ( 2.1) |  4 ( 5.6) |  10 ( 3.9) |
 | ATRIAL FIBRILLATION |  1 ( 1.2) |  2 ( 2.1) |  2 ( 2.8) |   5 ( 2.0) |
 | SUPRAVENTRICULAR EXTRASYSTOLES |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| VENTRICULAR EXTRASYSTOLES |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| VENTRICULAR EXTRASYSTOLES |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 |  |  |  |  |  |
 | INFECTIONS AND INFESTATIONS | 12 (14.0) |  6 ( 6.2) | 11 (15.3) |  29 (11.4) |
 | NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 | UPPER RESPIRATORY TRACT INFECTION |  6 ( 7.0) |  1 ( 1.0) |  3 ( 4.2) |  10 ( 3.9) |
 | INFLUENZA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| URINARY TRACT INFECTION |  2 ( 2.3) |  0        |  1 ( 1.4) |   3 ( 1.2) |
-| CYSTITIS |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| URINARY TRACT INFECTION |  2 ( 2.3) |  0 ( 0.0) |  1 ( 1.4) |   3 ( 1.2) |
+| CYSTITIS |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS |  5 ( 5.8) |  8 ( 8.3) |  9 (12.5) |  22 ( 8.7) |
 | COUGH |  1 ( 1.2) |  5 ( 5.2) |  5 ( 6.9) |  11 ( 4.3) |
 | NASAL CONGESTION |  3 ( 3.5) |  1 ( 1.0) |  3 ( 4.2) |   7 ( 2.8) |
 | DYSPNOEA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| EPISTAXIS |  0        |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
-| PHARYNGOLARYNGEAL PAIN |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| EPISTAXIS |  0 ( 0.0) |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
+| PHARYNGOLARYNGEAL PAIN |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
 | PSYCHIATRIC DISORDERS |  7 ( 8.1) |  9 ( 9.4) |  3 ( 4.2) |  19 ( 7.5) |
 | CONFUSIONAL STATE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0        |   5 ( 2.0) |
-| INSOMNIA |  2 ( 2.3) |  0        |  2 ( 2.8) |   4 ( 1.6) |
-| ANXIETY |  0        |  3 ( 3.1) |  0        |   3 ( 1.2) |
-| DELUSION |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0 ( 0.0) |   5 ( 2.0) |
+| INSOMNIA |  2 ( 2.3) |  0 ( 0.0) |  2 ( 2.8) |   4 ( 1.6) |
+| ANXIETY |  0 ( 0.0) |  3 ( 3.1) |  0 ( 0.0) |   3 ( 1.2) |
+| DELUSION |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS |  3 ( 3.5) |  6 ( 6.2) |  5 ( 6.9) |  14 ( 5.5) |
 | BACK PAIN |  1 ( 1.2) |  1 ( 1.0) |  3 ( 4.2) |   5 ( 2.0) |
 | ARTHRALGIA |  1 ( 1.2) |  2 ( 2.1) |  1 ( 1.4) |   4 ( 1.6) |
-| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0        |   3 ( 1.2) |
-| MUSCLE SPASMS |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ARTHRITIS |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0 ( 0.0) |   3 ( 1.2) |
+| MUSCLE SPASMS |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ARTHRITIS |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 | INVESTIGATIONS |  5 ( 5.8) |  4 ( 4.2) |  3 ( 4.2) |  12 ( 4.7) |
-| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0        |   5 ( 2.0) |
+| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0 ( 0.0) |   5 ( 2.0) |
 | ELECTROCARDIOGRAM T WAVE INVERSION |  2 ( 2.3) |  1 ( 1.0) |  1 ( 1.4) |   4 ( 1.6) |
-| BLOOD GLUCOSE INCREASED |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0        |   2 ( 0.8) |
-| BIOPSY |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| BLOOD GLUCOSE INCREASED |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0 ( 0.0) |   2 ( 0.8) |
+| BIOPSY |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 
  
 
@@ -646,15 +589,15 @@ emit(ae_pages, "ae_soc_pt.pdf") # continuation marker repeats on each continued 
 When the columns don’t fit one page, `paginate(panels = N)` splits the
 **non-stub** columns into `N` chunks and repeats the stub on each panel
 (so the row labels reappear). The stub defaults to the
-[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 keys; name it explicitly with `repeat_cols` to carry the row label too:
 
 ``` r
 
 wide_split <- tabular(cdisc_saf_demo, titles = "Demographics (wide split)") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
-  group_rows(by = "variable") |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(arms, align = "decimal") |>
+  row_groups(by = "variable") |>
   paginate(
     panels = 2,
     repeat_cols = c("variable", "stat_label"), # both ride every panel
@@ -671,7 +614,7 @@ wide_split
 | Mean (SD) | 75.2 (8.59) | 76.0 (8.11) | 73.8 (7.94) |  75.1 (8.25) |
 | Median | 76.0        | 78.0        | 75.5        |  77.0        |
 | Q1, Q3 | 69.2, 81.8  | 71.0, 82.0  | 70.5, 79.0  |  70.0, 81.0  |
-| Min, Max | 52  , 89    | 51  , 88    | 56  , 88    |  51  , 89    |
+| Min, Max | 52,   89    | 51,   88    | 56,   88    |  51,   89    |
 |   |  |  |  |  |
 | **Sex, n (%)** |  |  |  |  |
 | F | 53 (61.6)   | 55 (57.3)   | 35 (48.6)   | 143 (56.3)   |
@@ -680,8 +623,8 @@ wide_split
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -718,17 +661,12 @@ hard page break. A partition-constant column can ride into the banner:
 
 data(cdisc_saf_subgroup, package = "tabular")
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
-  cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex", "sex_n", "paramcd")
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(c(sex, sex_n, paramcd), visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})") # page total in banner
 ```
 
@@ -737,104 +675,104 @@ tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
 | **Sex: F (N = 143)**    |              |              |              |              |
 | **Diastolic BP (mmHg)** |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 208          | 220          | 140          | 568          |
-| Mean (SD)               |  77.1 (11.2) |  76.3 (10.5) |  78.0 (10.8) |  77.0 (10.8) |
-| Median                  |  78.0        |  77.3        |  78.3        |  78.0        |
-| Min, Max                |  40  , 110   |  48  , 100   |  51  , 108   |  40  , 110   |
+| n                       |  52          |  55          |  35          | 142          |
+| Mean (SD)               |  75.6 (11.9) |  76.1 (10.2) |  76.3 (10.8) |  76.0 (10.9) |
+| Median                  |  77.0        |  76.0        |  79.0        |  78.0        |
+| Min, Max                |  40,   98    |  57,   98    |  51,   96    |  40,   98    |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 168          | 148          | 104          | 420          |
-| Mean (SD)               |  75.1 (9.4)  |  77.1 (11.0) |  76.0 (10.0) |  76.0 (10.1) |
-| Median                  |  76.0        |  79.7        |  78.0        |  78.0        |
-| Min, Max                |  49  , 98    |  55  , 98    |  54  , 98    |  49  , 98    |
+| n                       |  41          |  33          |  23          |  97          |
+| Mean (SD)               |  75.4 (9.8)  |  76.6 (10.4) |  74.8 (9.4)  |  75.7 (9.8)  |
+| Median                  |  78.0        |  78.0        |  78.0        |  78.0        |
+| Min, Max                |  49,   98    |  55,   98    |  59,   90    |  49,   98    |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 156          | 100          |  68          | 324          |
-| Mean (SD)               |  74.9 (11.1) |  75.6 (10.8) |  77.8 (8.9)  |  75.8 (10.6) |
-| Median                  |  77.7        |  76.0        |  79.0        |  78.0        |
-| Min, Max                |  49  , 98    |  55  , 98    |  56  , 92    |  49  , 98    |
+| n                       |  38          |  20          |  16          |  74          |
+| Mean (SD)               |  75.3 (10.8) |  75.3 (11.1) |  76.2 (10.8) |  75.5 (10.7) |
+| Median                  |  78.0        |  76.5        |  78.0        |  78.0        |
+| Min, Max                |  52,   98    |  56,   92    |  56,   92    |  52,   98    |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       | 129          | 108          |  81          | 318          |
-| Mean (SD)               |  74.0 (10.7) |  77.2 (11.9) |  76.5 (11.7) |  75.7 (11.5) |
-| Median                  |  74.0        |  79.5        |  80.0        |  78.0        |
-| Min, Max                |  49  , 100   |  50  , 100   |  56  , 98    |  49  , 100   |
+| n                       |  43          |  36          |  27          | 106          |
+| Mean (SD)               |  72.6 (11.0) |  77.2 (11.5) |  76.3 (11.7) |  75.1 (11.4) |
+| Median                  |  70.0        |  78.0        |  80.0        |  78.0        |
+| Min, Max                |  50,   98    |  59,   100   |  56,   94    |  50,   100   |
 |                         |              |              |              |              |
 | **Systolic BP (mmHg)**  |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 208          | 220          | 140          | 568          |
-| Mean (SD)               | 141.1 (16.9) | 139.2 (18.2) | 140.4 (19.5) | 140.2 (18.0) |
-| Median                  | 141.8        | 140.0        | 140.0        | 140.0        |
-| Min, Max                | 100  , 184   | 100  , 194   | 100  , 192   | 100  , 194   |
+| n                       |  52          |  55          |  35          | 142          |
+| Mean (SD)               | 142.9 (15.6) | 140.9 (16.9) | 142.1 (18.2) | 141.9 (16.7) |
+| Median                  | 142.0        | 140.0        | 142.0        | 142.0        |
+| Min, Max                | 108,   180   | 100,   184   | 100,   180   | 100,   184   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 168          | 148          | 104          | 420          |
-| Mean (SD)               | 138.1 (16.5) | 137.9 (17.8) | 139.6 (19.0) | 138.4 (17.6) |
-| Median                  | 139.5        | 135.7        | 140.0        | 138.7        |
-| Min, Max                | 100  , 184   |  92  , 200   |  91  , 198   |  91  , 200   |
+| n                       |  41          |  33          |  23          |  97          |
+| Mean (SD)               | 139.4 (16.9) | 139.4 (14.9) | 139.0 (20.7) | 139.3 (17.1) |
+| Median                  | 139.0        | 138.0        | 140.0        | 140.0        |
+| Min, Max                | 106,   180   | 100,   170   | 106,   188   | 100,   188   |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 156          | 100          |  68          | 324          |
-| Mean (SD)               | 137.9 (17.4) | 134.8 (15.0) | 142.0 (15.3) | 137.8 (16.4) |
-| Median                  | 139.5        | 130.5        | 140.0        | 138.0        |
-| Min, Max                | 106  , 190   | 100  , 168   | 107  , 186   | 100  , 190   |
+| n                       |  38          |  20          |  16          |  74          |
+| Mean (SD)               | 138.9 (17.7) | 136.8 (14.0) | 143.8 (12.3) | 139.4 (15.7) |
+| Median                  | 140.0        | 135.0        | 141.0        | 140.0        |
+| Min, Max                | 110,   180   | 110,   165   | 121,   169   | 110,   180   |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       | 129          | 108          |  81          | 318          |
-| Mean (SD)               | 135.8 (15.3) | 137.0 (16.1) | 138.0 (17.4) | 136.8 (16.1) |
-| Median                  | 133.0        | 133.0        | 140.0        | 136.0        |
-| Min, Max                |  95  , 172   |  98  , 178   | 100  , 177   |  95  , 178   |
+| n                       |  43          |  36          |  27          | 106          |
+| Mean (SD)               | 138.4 (14.5) | 140.2 (15.2) | 140.0 (18.9) | 139.4 (15.9) |
+| Median                  | 138.0        | 140.0        | 140.0        | 140.0        |
+| Min, Max                | 115,   170   | 104,   170   | 100,   170   | 100,   170   |
 |                         |              |              |              |              |
 | **Sex: M (N = 111)**    |              |              |              |              |
 | **Diastolic BP (mmHg)** |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 132          | 164          | 148          | 444          |
-| Mean (SD)               |  77.1 (10.0) |  77.1 (8.8)  |  78.5 (9.8)  |  77.6 (9.5)  |
-| Median                  |  76.0        |  76.3        |  80.0        |  76.8        |
-| Min, Max                |  54  , 102   |  58  , 108   |  58  , 100   |  54  , 108   |
+| n                       |  33          |  41          |  37          | 111          |
+| Mean (SD)               |  75.8 (9.9)  |  77.0 (9.0)  |  77.7 (9.1)  |  76.9 (9.2)  |
+| Median                  |  74.0        |  76.0        |  76.0        |  76.0        |
+| Min, Max                |  56,   99    |  60,   100   |  60,   98    |  56,   100   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 124          |  92          | 120          | 336          |
-| Mean (SD)               |  75.4 (8.8)  |  72.7 (9.3)  |  78.5 (8.1)  |  75.8 (9.0)  |
-| Median                  |  76.0        |  72.0        |  79.7        |  76.0        |
-| Min, Max                |  50  , 101   |  52  , 100   |  57  , 94    |  50  , 101   |
+| n                       |  30          |  21          |  28          |  79          |
+| Mean (SD)               |  74.8 (8.4)  |  72.2 (6.9)  |  76.9 (8.9)  |  74.9 (8.3)  |
+| Median                  |  73.5        |  74.0        |  77.5        |  75.0        |
+| Min, Max                |  60,   92    |  56,   82    |  60,   94    |  56,   94    |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 116          |  68          |  80          | 264          |
-| Mean (SD)               |  75.4 (10.7) |  74.6 (8.7)  |  74.5 (8.8)  |  74.9 (9.7)  |
-| Median                  |  76.0        |  73.7        |  75.5        |  75.3        |
-| Min, Max                |  50  , 98    |  59  , 94    |  50  , 90    |  50  , 98    |
+| n                       |  29          |  12          |  17          |  58          |
+| Mean (SD)               |  72.9 (9.8)  |  73.1 (8.1)  |  74.5 (10.0) |  73.4 (9.4)  |
+| Median                  |  72.0        |  72.5        |  75.0        |  73.5        |
+| Min, Max                |  50,   90    |  62,   84    |  50,   90    |  50,   90    |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       |  93          |  69          |  87          | 249          |
-| Mean (SD)               |  75.1 (10.6) |  74.0 (9.6)  |  75.6 (7.8)  |  75.0 (9.4)  |
-| Median                  |  73.0        |  74.0        |  76.0        |  74.0        |
-| Min, Max                |  58  , 104   |  52  , 94    |  57  , 90    |  52  , 104   |
+| n                       |  31          |  23          |  29          |  83          |
+| Mean (SD)               |  73.7 (9.0)  |  74.2 (9.1)  |  74.2 (7.2)  |  74.0 (8.3)  |
+| Median                  |  72.0        |  75.0        |  76.0        |  74.0        |
+| Min, Max                |  60,   99    |  57,   90    |  60,   86    |  57,   99    |
 |                         |              |              |              |              |
 | **Systolic BP (mmHg)**  |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 132          | 164          | 148          | 444          |
-| Mean (SD)               | 130.0 (16.5) | 136.1 (18.7) | 135.3 (14.4) | 134.0 (16.9) |
-| Median                  | 130.3        | 134.0        | 137.2        | 132.0        |
-| Min, Max                |  80  , 170   | 100  , 188   | 104  , 170   |  80  , 188   |
+| n                       |  33          |  41          |  37          | 111          |
+| Mean (SD)               | 131.9 (16.5) | 138.4 (18.6) | 136.0 (14.8) | 135.7 (16.8) |
+| Median                  | 132.0        | 136.0        | 138.0        | 137.0        |
+| Min, Max                |  90,   162   | 110,   188   | 107,   170   |  90,   188   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 124          |  92          | 120          | 336          |
-| Mean (SD)               | 133.7 (17.5) | 130.1 (16.9) | 131.2 (10.3) | 131.8 (15.2) |
-| Median                  | 131.0        | 131.0        | 131.2        | 131.0        |
-| Min, Max                |  90  , 189   |  98  , 180   | 110  , 158   |  90  , 189   |
+| n                       |  30          |  21          |  28          |  79          |
+| Mean (SD)               | 136.0 (18.7) | 131.0 (15.3) | 132.0 (10.8) | 133.3 (15.3) |
+| Median                  | 138.0        | 131.0        | 131.0        | 132.0        |
+| Min, Max                |  90,   189   | 102,   162   | 110,   158   |  90,   189   |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 116          |  68          |  80          | 264          |
-| Mean (SD)               | 130.2 (18.6) | 129.0 (12.5) | 126.5 (12.8) | 128.8 (15.6) |
-| Median                  | 130.0        | 129.7        | 126.0        | 128.0        |
-| Min, Max                |  76  , 178   | 100  , 158   |  99  , 154   |  76  , 178   |
+| n                       |  29          |  12          |  17          |  58          |
+| Mean (SD)               | 130.5 (18.1) | 129.2 (14.0) | 127.3 (11.6) | 129.3 (15.4) |
+| Median                  | 130.0        | 130.0        | 125.0        | 129.0        |
+| Min, Max                |  90,   178   | 110,   154   | 110,   150   |  90,   178   |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       |  93          |  69          |  87          | 249          |
-| Mean (SD)               | 128.5 (14.7) | 126.8 (16.8) | 127.0 (11.6) | 127.5 (14.3) |
-| Median                  | 130.0        | 124.0        | 130.0        | 130.0        |
-| Min, Max                |  78  , 164   |  92  , 162   | 100  , 156   |  78  , 164   |
+| n                       |  31          |  23          |  29          |  83          |
+| Mean (SD)               | 130.2 (13.4) | 127.9 (14.1) | 127.3 (11.1) | 128.5 (12.8) |
+| Median                  | 131.0        | 124.0        | 130.0        | 130.0        |
+| Min, Max                | 100,   164   | 104,   156   | 100,   146   | 100,   164   |
 
  
 
@@ -850,23 +788,18 @@ inline (this is also the shape `big_n` expects):
 ``` r
 
 big_n <- tibble::tribble(
-  ~sex, ~placebo, ~drug_50, ~drug_100, ~Total,
-  "F",       53L,      55L,       35L,    143L,
-  "M",       33L,      41L,       37L,    111L
+  ~sex , ~placebo , ~drug_50 , ~drug_100 , ~Total ,
+  "F"  , 53L      , 55L      , 35L       , 143L   ,
+  "M"  , 33L      , 41L      , 37L       , 111L
 )
 
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
-  cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex_n", "paramcd")
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n) # per-page (N=) per arm
 ```
 
@@ -876,105 +809,105 @@ tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
 |                         | (N=53)       | (N=55)       | (N=35)       | (N=143)      |
 | **Diastolic BP (mmHg)** |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 208          | 220          | 140          | 568          |
-| Mean (SD)               |  77.1 (11.2) |  76.3 (10.5) |  78.0 (10.8) |  77.0 (10.8) |
-| Median                  |  78.0        |  77.3        |  78.3        |  78.0        |
-| Min, Max                |  40  , 110   |  48  , 100   |  51  , 108   |  40  , 110   |
+| n                       |  52          |  55          |  35          | 142          |
+| Mean (SD)               |  75.6 (11.9) |  76.1 (10.2) |  76.3 (10.8) |  76.0 (10.9) |
+| Median                  |  77.0        |  76.0        |  79.0        |  78.0        |
+| Min, Max                |  40,   98    |  57,   98    |  51,   96    |  40,   98    |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 168          | 148          | 104          | 420          |
-| Mean (SD)               |  75.1 (9.4)  |  77.1 (11.0) |  76.0 (10.0) |  76.0 (10.1) |
-| Median                  |  76.0        |  79.7        |  78.0        |  78.0        |
-| Min, Max                |  49  , 98    |  55  , 98    |  54  , 98    |  49  , 98    |
+| n                       |  41          |  33          |  23          |  97          |
+| Mean (SD)               |  75.4 (9.8)  |  76.6 (10.4) |  74.8 (9.4)  |  75.7 (9.8)  |
+| Median                  |  78.0        |  78.0        |  78.0        |  78.0        |
+| Min, Max                |  49,   98    |  55,   98    |  59,   90    |  49,   98    |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 156          | 100          |  68          | 324          |
-| Mean (SD)               |  74.9 (11.1) |  75.6 (10.8) |  77.8 (8.9)  |  75.8 (10.6) |
-| Median                  |  77.7        |  76.0        |  79.0        |  78.0        |
-| Min, Max                |  49  , 98    |  55  , 98    |  56  , 92    |  49  , 98    |
+| n                       |  38          |  20          |  16          |  74          |
+| Mean (SD)               |  75.3 (10.8) |  75.3 (11.1) |  76.2 (10.8) |  75.5 (10.7) |
+| Median                  |  78.0        |  76.5        |  78.0        |  78.0        |
+| Min, Max                |  52,   98    |  56,   92    |  56,   92    |  52,   98    |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       | 129          | 108          |  81          | 318          |
-| Mean (SD)               |  74.0 (10.7) |  77.2 (11.9) |  76.5 (11.7) |  75.7 (11.5) |
-| Median                  |  74.0        |  79.5        |  80.0        |  78.0        |
-| Min, Max                |  49  , 100   |  50  , 100   |  56  , 98    |  49  , 100   |
+| n                       |  43          |  36          |  27          | 106          |
+| Mean (SD)               |  72.6 (11.0) |  77.2 (11.5) |  76.3 (11.7) |  75.1 (11.4) |
+| Median                  |  70.0        |  78.0        |  80.0        |  78.0        |
+| Min, Max                |  50,   98    |  59,   100   |  56,   94    |  50,   100   |
 |                         |              |              |              |              |
 | **Systolic BP (mmHg)**  |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 208          | 220          | 140          | 568          |
-| Mean (SD)               | 141.1 (16.9) | 139.2 (18.2) | 140.4 (19.5) | 140.2 (18.0) |
-| Median                  | 141.8        | 140.0        | 140.0        | 140.0        |
-| Min, Max                | 100  , 184   | 100  , 194   | 100  , 192   | 100  , 194   |
+| n                       |  52          |  55          |  35          | 142          |
+| Mean (SD)               | 142.9 (15.6) | 140.9 (16.9) | 142.1 (18.2) | 141.9 (16.7) |
+| Median                  | 142.0        | 140.0        | 142.0        | 142.0        |
+| Min, Max                | 108,   180   | 100,   184   | 100,   180   | 100,   184   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 168          | 148          | 104          | 420          |
-| Mean (SD)               | 138.1 (16.5) | 137.9 (17.8) | 139.6 (19.0) | 138.4 (17.6) |
-| Median                  | 139.5        | 135.7        | 140.0        | 138.7        |
-| Min, Max                | 100  , 184   |  92  , 200   |  91  , 198   |  91  , 200   |
+| n                       |  41          |  33          |  23          |  97          |
+| Mean (SD)               | 139.4 (16.9) | 139.4 (14.9) | 139.0 (20.7) | 139.3 (17.1) |
+| Median                  | 139.0        | 138.0        | 140.0        | 140.0        |
+| Min, Max                | 106,   180   | 100,   170   | 106,   188   | 100,   188   |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 156          | 100          |  68          | 324          |
-| Mean (SD)               | 137.9 (17.4) | 134.8 (15.0) | 142.0 (15.3) | 137.8 (16.4) |
-| Median                  | 139.5        | 130.5        | 140.0        | 138.0        |
-| Min, Max                | 106  , 190   | 100  , 168   | 107  , 186   | 100  , 190   |
+| n                       |  38          |  20          |  16          |  74          |
+| Mean (SD)               | 138.9 (17.7) | 136.8 (14.0) | 143.8 (12.3) | 139.4 (15.7) |
+| Median                  | 140.0        | 135.0        | 141.0        | 140.0        |
+| Min, Max                | 110,   180   | 110,   165   | 121,   169   | 110,   180   |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       | 129          | 108          |  81          | 318          |
-| Mean (SD)               | 135.8 (15.3) | 137.0 (16.1) | 138.0 (17.4) | 136.8 (16.1) |
-| Median                  | 133.0        | 133.0        | 140.0        | 136.0        |
-| Min, Max                |  95  , 172   |  98  , 178   | 100  , 177   |  95  , 178   |
+| n                       |  43          |  36          |  27          | 106          |
+| Mean (SD)               | 138.4 (14.5) | 140.2 (15.2) | 140.0 (18.9) | 139.4 (15.9) |
+| Median                  | 138.0        | 140.0        | 140.0        | 140.0        |
+| Min, Max                | 115,   170   | 104,   170   | 100,   170   | 100,   170   |
 |                         |              |              |              |              |
 | **Sex: M**              |              |              |              |              |
 |                         | (N=33)       | (N=41)       | (N=37)       | (N=111)      |
 | **Diastolic BP (mmHg)** |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 132          | 164          | 148          | 444          |
-| Mean (SD)               |  77.1 (10.0) |  77.1 (8.8)  |  78.5 (9.8)  |  77.6 (9.5)  |
-| Median                  |  76.0        |  76.3        |  80.0        |  76.8        |
-| Min, Max                |  54  , 102   |  58  , 108   |  58  , 100   |  54  , 108   |
+| n                       |  33          |  41          |  37          | 111          |
+| Mean (SD)               |  75.8 (9.9)  |  77.0 (9.0)  |  77.7 (9.1)  |  76.9 (9.2)  |
+| Median                  |  74.0        |  76.0        |  76.0        |  76.0        |
+| Min, Max                |  56,   99    |  60,   100   |  60,   98    |  56,   100   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 124          |  92          | 120          | 336          |
-| Mean (SD)               |  75.4 (8.8)  |  72.7 (9.3)  |  78.5 (8.1)  |  75.8 (9.0)  |
-| Median                  |  76.0        |  72.0        |  79.7        |  76.0        |
-| Min, Max                |  50  , 101   |  52  , 100   |  57  , 94    |  50  , 101   |
+| n                       |  30          |  21          |  28          |  79          |
+| Mean (SD)               |  74.8 (8.4)  |  72.2 (6.9)  |  76.9 (8.9)  |  74.9 (8.3)  |
+| Median                  |  73.5        |  74.0        |  77.5        |  75.0        |
+| Min, Max                |  60,   92    |  56,   82    |  60,   94    |  56,   94    |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 116          |  68          |  80          | 264          |
-| Mean (SD)               |  75.4 (10.7) |  74.6 (8.7)  |  74.5 (8.8)  |  74.9 (9.7)  |
-| Median                  |  76.0        |  73.7        |  75.5        |  75.3        |
-| Min, Max                |  50  , 98    |  59  , 94    |  50  , 90    |  50  , 98    |
+| n                       |  29          |  12          |  17          |  58          |
+| Mean (SD)               |  72.9 (9.8)  |  73.1 (8.1)  |  74.5 (10.0) |  73.4 (9.4)  |
+| Median                  |  72.0        |  72.5        |  75.0        |  73.5        |
+| Min, Max                |  50,   90    |  62,   84    |  50,   90    |  50,   90    |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       |  93          |  69          |  87          | 249          |
-| Mean (SD)               |  75.1 (10.6) |  74.0 (9.6)  |  75.6 (7.8)  |  75.0 (9.4)  |
-| Median                  |  73.0        |  74.0        |  76.0        |  74.0        |
-| Min, Max                |  58  , 104   |  52  , 94    |  57  , 90    |  52  , 104   |
+| n                       |  31          |  23          |  29          |  83          |
+| Mean (SD)               |  73.7 (9.0)  |  74.2 (9.1)  |  74.2 (7.2)  |  74.0 (8.3)  |
+| Median                  |  72.0        |  75.0        |  76.0        |  74.0        |
+| Min, Max                |  60,   99    |  57,   90    |  60,   86    |  57,   99    |
 |                         |              |              |              |              |
 | **Systolic BP (mmHg)**  |              |              |              |              |
 | **Baseline**            |              |              |              |              |
-| n                       | 132          | 164          | 148          | 444          |
-| Mean (SD)               | 130.0 (16.5) | 136.1 (18.7) | 135.3 (14.4) | 134.0 (16.9) |
-| Median                  | 130.3        | 134.0        | 137.2        | 132.0        |
-| Min, Max                |  80  , 170   | 100  , 188   | 104  , 170   |  80  , 188   |
+| n                       |  33          |  41          |  37          | 111          |
+| Mean (SD)               | 131.9 (16.5) | 138.4 (18.6) | 136.0 (14.8) | 135.7 (16.8) |
+| Median                  | 132.0        | 136.0        | 138.0        | 137.0        |
+| Min, Max                |  90,   162   | 110,   188   | 107,   170   |  90,   188   |
 |                         |              |              |              |              |
 | **Week 8**              |              |              |              |              |
-| n                       | 124          |  92          | 120          | 336          |
-| Mean (SD)               | 133.7 (17.5) | 130.1 (16.9) | 131.2 (10.3) | 131.8 (15.2) |
-| Median                  | 131.0        | 131.0        | 131.2        | 131.0        |
-| Min, Max                |  90  , 189   |  98  , 180   | 110  , 158   |  90  , 189   |
+| n                       |  30          |  21          |  28          |  79          |
+| Mean (SD)               | 136.0 (18.7) | 131.0 (15.3) | 132.0 (10.8) | 133.3 (15.3) |
+| Median                  | 138.0        | 131.0        | 131.0        | 132.0        |
+| Min, Max                |  90,   189   | 102,   162   | 110,   158   |  90,   189   |
 |                         |              |              |              |              |
 | **Week 16**             |              |              |              |              |
-| n                       | 116          |  68          |  80          | 264          |
-| Mean (SD)               | 130.2 (18.6) | 129.0 (12.5) | 126.5 (12.8) | 128.8 (15.6) |
-| Median                  | 130.0        | 129.7        | 126.0        | 128.0        |
-| Min, Max                |  76  , 178   | 100  , 158   |  99  , 154   |  76  , 178   |
+| n                       |  29          |  12          |  17          |  58          |
+| Mean (SD)               | 130.5 (18.1) | 129.2 (14.0) | 127.3 (11.6) | 129.3 (15.4) |
+| Median                  | 130.0        | 130.0        | 125.0        | 129.0        |
+| Min, Max                |  90,   178   | 110,   154   | 110,   150   |  90,   178   |
 |                         |              |              |              |              |
 | **End of Treatment**    |              |              |              |              |
-| n                       |  93          |  69          |  87          | 249          |
-| Mean (SD)               | 128.5 (14.7) | 126.8 (16.8) | 127.0 (11.6) | 127.5 (14.3) |
-| Median                  | 130.0        | 124.0        | 130.0        | 130.0        |
-| Min, Max                |  78  , 164   |  92  , 162   | 100  , 156   |  78  , 164   |
+| n                       |  31          |  23          |  29          |  83          |
+| Mean (SD)               | 130.2 (13.4) | 127.9 (14.1) | 127.3 (11.1) | 128.5 (12.8) |
+| Median                  | 131.0        | 124.0        | 130.0        | 130.0        |
+| Min, Max                | 100,   164   | 104,   156   | 100,   146   | 100,   164   |
 
  
 
@@ -1011,14 +944,16 @@ tabular(
   footnotes = "No subjects met the inclusion criteria for this cohort.",
   empty_text = "No data available to report"
 ) |>
-  group_rows(by = "variable") |>
-  cols(
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(label = "Placebo", align = "decimal"),
-    drug_50 = col_spec(label = "Drug 50 mg", align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100 mg", align = "decimal"),
-    Total = col_spec(align = "decimal")
-  )
+  row_groups(by = "variable") |>
+  define_cols(
+    label = c(
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50 mg",
+      drug_100 = "Drug 100 mg"
+    )
+  ) |>
+  define_cols(placebo:Total, align = "decimal")
 ```
 
 |          variable           | Statistic | Placebo | Drug 50 mg | Drug 100 mg | Total |

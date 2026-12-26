@@ -12,9 +12,9 @@
 <link rel="icon" sizes="any" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/DM_Sans-0.4.10/font.css" rel="stylesheet">
-<link href="deps/DM_Mono-0.4.10/font.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/DM_Sans-0.5.0/font.css" rel="stylesheet">
+<link href="deps/DM_Mono-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Clinical TFL rendering for R">
@@ -51,8 +51,56 @@
 <li><a class="dropdown-item" href="articles/data-in.html">Data in: the cards → tabular pipeline</a></li>
     <li><a class="dropdown-item" href="articles/structure.html">Structure: columns, headers, and pagination</a></li>
     <li><a class="dropdown-item" href="articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
-    <li><a class="dropdown-item" href="articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="articles/migration.html">Moving to the new functions</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="articles/index.html">More articles...</a></li>
+  </ul>
+</li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><h6 class="dropdown-header" data-toc-skip>Subjects</h6></li>
+    <li><a class="dropdown-item" href="articles/example-disposition.html">Subject disposition</a></li>
+    <li><a class="dropdown-item" href="articles/example-populations.html">Analysis populations</a></li>
+    <li><a class="dropdown-item" href="articles/example-enrolment.html">Enrolment by country and site</a></li>
+    <li><a class="dropdown-item" href="articles/example-demographics.html">Demographics</a></li>
+    <li><a class="dropdown-item" href="articles/example-medical-history.html">Medical history</a></li>
+    <li><a class="dropdown-item" href="articles/example-medications.html">Prior and concomitant medication</a></li>
+    <li><a class="dropdown-item" href="articles/example-deviations.html">Protocol deviations</a></li>
+    <li><a class="dropdown-item" href="articles/example-exposure.html">Exposure to study drug</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Adverse events</h6></li>
+    <li><a class="dropdown-item" href="articles/example-ae-overview.html">Adverse event overview</a></li>
+    <li><a class="dropdown-item" href="articles/example-ae-soc-pt.html">Adverse events by SOC and preferred term</a></li>
+    <li><a class="dropdown-item" href="articles/example-ae-severity.html">Adverse events by worst severity</a></li>
+    <li><a class="dropdown-item" href="articles/example-ae-events.html">Adverse events with event counts</a></li>
+    <li><a class="dropdown-item" href="articles/example-ae-exposure-adjusted.html">Exposure-adjusted adverse events</a></li>
+    <li><a class="dropdown-item" href="articles/example-ae-subgroup.html">Adverse events by age group</a></li>
+    <li><a class="dropdown-item" href="articles/example-deaths.html">Deaths</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Laboratory, vital signs and ECG</h6></li>
+    <li><a class="dropdown-item" href="articles/example-lab-shift.html">Laboratory shift table</a></li>
+    <li><a class="dropdown-item" href="articles/example-lab-grade.html">Laboratory results by worst grade</a></li>
+    <li><a class="dropdown-item" href="articles/example-lab-marked.html">Marked laboratory abnormalities</a></li>
+    <li><a class="dropdown-item" href="articles/example-vital-signs.html">Vital signs by visit</a></li>
+    <li><a class="dropdown-item" href="articles/example-change-from-baseline.html">Change from baseline</a></li>
+    <li><a class="dropdown-item" href="articles/example-ecg.html">ECG categories</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
+    <li><a class="dropdown-item" href="articles/example-response.html">Response rates</a></li>
+    <li><a class="dropdown-item" href="articles/example-time-to-event.html">Time to event</a></li>
+    <li><a class="dropdown-item" href="articles/example-estimates.html">Model estimates</a></li>
+    <li><a class="dropdown-item" href="articles/example-pk-parameters.html">Pharmacokinetic parameters</a></li>
+    <li><a class="dropdown-item" href="articles/example-figure.html">Figure</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Listings</h6></li>
+    <li><a class="dropdown-item" href="articles/example-listing.html">Listing</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Page and layout</h6></li>
+    <li><a class="dropdown-item" href="articles/example-spanning-headers.html">Spanning headers</a></li>
+    <li><a class="dropdown-item" href="articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
+    <li><a class="dropdown-item" href="articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="articles/example-page-header.html">Page header and footer</a></li>
+    <li><a class="dropdown-item" href="articles/example-page-by.html">One page for each group</a></li>
+    <li><a class="dropdown-item" href="articles/example-wide-table.html">Wide table over several pages</a></li>
+    <li><a class="dropdown-item" href="articles/example-no-data.html">A table without data</a></li>
+    <li><a class="dropdown-item" href="articles/example-several-outputs.html">Several outputs in one file</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -115,26 +163,26 @@
 </tr>
 <tr>
 <td>PDF</td>
-<td align="left">one of two engines: a TeX install (xelatex), <strong>or</strong> a typst binary — Quarto ≥ 1.4 bundles one, so most machines already qualify</td>
+<td align="left">one of two engines: a typst binary (Quarto ≥ 1.4 bundles one, so most machines already qualify) <strong>or</strong> a TeX install (xelatex)</td>
 </tr>
 </tbody>
 </table>
 <p>PDF is the only backend that shells out, and it has <strong>two engines</strong>:</p>
 <ul>
 <li>
-<strong>LaTeX</strong> — <code>emit(spec, "out.pdf")</code> compiles via <code>xelatex</code> when a usable TeX is found. <code>tabularray</code> + <code>ninecolors</code> ship with <code>tabular</code>, so no <code>tlmgr_install()</code> step is needed even on locked-down servers (Domino, Posit Workbench) where <code>tlmgr install</code> is impossible.</li>
+<strong>Typst</strong>: <code>emit(spec, "out.pdf")</code> uses the <code>typst</code> compiler when it finds one (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). It needs no TeX installation and compiles in well under a second.</li>
 <li>
-<strong>Typst</strong> — with no usable TeX, <code><a href="reference/emit.html">emit()</a></code> falls back to the <code>typst</code> compiler (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). No TeX installation at all, and compiles in well under a second.</li>
+<strong>LaTeX</strong>: with no usable typst, <code><a href="reference/emit.html">emit()</a></code> compiles via <code>xelatex</code>. <code>tabularray</code> + <code>ninecolors</code> ship with <code>tabular</code>, so no <code>tlmgr_install()</code> step is needed even on locked-down servers (Domino, Posit Workbench) where <code>tlmgr install</code> is impossible.</li>
 </ul>
-<p>Pass <code>format = "latex"</code> or <code>format = "typst"</code> to pick an engine explicitly; with neither engine present, install one:</p>
+<p>Every PDF save prints which engine it used. The two can break pages at slightly different rows, so pass <code>format = "typst"</code> or <code>format = "latex"</code> when a file must come out the same on another computer. With neither engine present, install one:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tinytex"</span><span class="op">)</span></span>
-<span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span>bundle <span class="op">=</span> <span class="st">"TinyTeX"</span><span class="op">)</span> <span class="co"># one-time TeX setup</span></span>
-<span><span class="co"># or: install Quarto (https://quarto.org) — it bundles the typst engine</span></span></code></pre></div>
-<p><code><a href="reference/check_latex.html">check_latex()</a></code> reports which LaTeX packages resolve (probed through <code>kpsewhich</code>, the same resolver <code>xelatex</code> uses) and prints the remedy for anything genuinely missing; <code><a href="reference/check_typst.html">check_typst()</a></code> does the same for the typst engine (binary, version floor, and the font chain PDFs render in); <code>check_fonts(spec)</code> audits the fonts a spec asks for, per backend.</p>
+<code class="sourceCode R"><span><span class="co"># install Quarto (https://quarto.org): it bundles the typst engine</span></span>
+<span><span class="co"># or set up TeX once:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tinytex"</span><span class="op">)</span></span>
+<span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span>bundle <span class="op">=</span> <span class="st">"TinyTeX"</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/check_setup.html">check_setup()</a></code> says which of the two engines this computer has, what is missing and how to get it, and which font the PDFs will use. Give it a table to check the fonts of that table.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_latex.html">check_latex</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># LaTeX-PDF readiness, with the install remedy</span></span>
-<span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_typst.html">check_typst</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># Typst-PDF readiness (no TeX needed)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_setup.html">check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <blockquote>
 <p><strong>TeX Live on a managed OS.</strong> If TeX Live came from the system package manager (RHEL <code>dnf</code>, Debian/Ubuntu <code>apt</code>), its <code>tlmgr</code> is usually locked and <code>tlmgr_install()</code> fails on permissions. Install user-space TinyTeX alongside it rather than fighting the system copy — and never reach for <code>--ignore-warning</code> to force it.</p>
 </blockquote>
@@ -166,24 +214,17 @@
 <span>  <span class="op">)</span>,</span>
 <span>  footnotes <span class="op">=</span> <span class="st">"Percentages are based on the number of subjects per treatment group."</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/cols.html">cols</a></span><span class="op">(</span></span>
-<span>    variable <span class="op">=</span> <span class="st">"Characteristic"</span>,</span>
-<span>    stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span>
-<span>    placebo <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Placebo (N={n['placebo']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    drug_50 <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Drug 50 (N={n['drug_50']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    drug_100 <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Drug 100 (N={n['drug_100']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    Total <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Total (N={n['Total']})"</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/define_cols.html">define_cols</a></span><span class="op">(</span></span>
+<span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>      variable <span class="op">=</span> <span class="st">"Characteristic"</span>,</span>
+<span>      stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span>
+<span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span>
+<span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span>
+<span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/group_rows.html">group_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">Total</span>, align <span class="op">=</span> <span class="st">"decimal"</span>, big_n <span class="op">=</span> <span class="va">n</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/row_groups.html">row_groups</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># render to any backend by file extension (or format = "...")</span></span>
 <span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/emit.html">emit</a></span><span class="op">(</span><span class="va">tab</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".rtf"</span><span class="op">)</span><span class="op">)</span> <span class="co"># submission deliverable</span></span></code></pre></div>
@@ -197,7 +238,7 @@
 </h2>
 <ul>
 <li>
-<strong>Every native backend, one spec.</strong> <code><a href="reference/emit.html">emit()</a></code> dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, <code>tabularray</code> LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through LaTeX when a TeX is installed, or through the typst engine (bundled with Quarto) on TeX-less machines. No JVM, no Office round-trip.</li>
+<strong>Every native backend, one spec.</strong> <code><a href="reference/emit.html">emit()</a></code> dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, <code>tabularray</code> LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through the typst engine (bundled with Quarto), or through LaTeX on machines without it. No JVM, no Office round-trip.</li>
 <li>
 <strong>Decimal alignment that survives the page.</strong> Numbers align on the decimal using the backend’s real font metrics, not guessed padding — so columns stay aligned in print, not just on screen.</li>
 <li>
