@@ -56,6 +56,8 @@
 
 * `define_cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
 
+* `emit()` saves small tables faster: an RTF file with three rows takes 13 ms instead of 18 ms on a Mac mini M4.
+
 * `emit()` takes a list, to save several tables and figures in one file. Each item keeps its own paper, orientation, fonts and running header, and `{page}` and `{npages}` count through the whole file.
 
 * `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.

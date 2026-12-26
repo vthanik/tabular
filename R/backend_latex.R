@@ -2133,7 +2133,7 @@ backend_latex <- function(grid, file) {
         label <- .latex_brace_lines(label)
         label <- .latex_indent_wrap(label, indent_pt_per_level * first$depth)
         padding <- if (is.na(host_idx)) {
-          .node_padding(style_node())
+          .node_padding(.blank_style())
         } else {
           own_padding(i, col_names_vis[[host_idx]])
         }
@@ -2362,7 +2362,7 @@ backend_latex <- function(grid, file) {
 # distance and its neighbours move with it.
 .latex_row_padding <- function(
   cells,
-  table = style_node(),
+  table = .blank_style(),
   height = NA_real_
 ) {
   sides <- do.call(rbind, cells)

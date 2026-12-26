@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # new_tabular(): a table from finished cells.
 
 .looks <- data.frame(

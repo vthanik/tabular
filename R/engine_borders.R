@@ -121,7 +121,7 @@
   # Finished cells bring all their rules, so the default ones are cleared.
   # A rule left unset would be drawn by the writer.
   if (length(defaults) > 0L && .is_imported(spec)) {
-    defaults <- .preset_rules_to_layers("none")
+    defaults <- .cleared_rule_layers()
   }
   sources <- defaults
   if (is_preset_spec(spec@preset)) {
@@ -313,7 +313,7 @@
   triple
 ) {
   if (!is_style_node(node)) {
-    node <- style_node()
+    node <- .blank_style()
   }
   args <- list(node)
   if (!is.null(triple$style) && !is.na(triple$style)) {
@@ -491,14 +491,14 @@ engine_chrome_borders <- function(spec, call = rlang::caller_env()) {
     for (s in slots) {
       existing <- cs$surfaces[[surface_key]][[s]]
       if (!is_style_node(existing)) {
-        existing <- style_node()
+        existing <- .blank_style()
       }
       cs$surfaces[[surface_key]][[s]] <- .merge_style_node(existing, node)
     }
   } else {
     existing <- cs$surfaces[[surface_key]]
     if (!is_style_node(existing)) {
-      existing <- style_node()
+      existing <- .blank_style()
     }
     cs$surfaces[[surface_key]] <- .merge_style_node(existing, node)
   }

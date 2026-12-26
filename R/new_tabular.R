@@ -642,7 +642,7 @@ new_tabular <- function(
   uniq <- unique(key)
   nodes <- lapply(match(uniq, key), function(k) {
     style <- part$style[[k]]
-    node <- if (is.na(style)) style_node() else part$nodes[[style]]
+    node <- if (is.na(style)) .blank_style() else part$nodes[[style]]
     finish(S7::set_props(node, merge = part$merge[[k]]))
   })
   structure(
@@ -652,7 +652,7 @@ new_tabular <- function(
       ncol(part$text),
       dimnames = list(NULL, names)
     ),
-    nodes = c(list(style_node()), nodes),
+    nodes = c(list(.blank_style()), nodes),
     class = "style_grid"
   )
 }
@@ -661,7 +661,7 @@ new_tabular <- function(
 .line_layers <- function(part, surface) {
   lapply(seq_along(part$style), function(i) {
     id <- part$style[[i]]
-    node <- if (is.na(id)) style_node() else part$nodes[[id]]
+    node <- if (is.na(id)) .blank_style() else part$nodes[[id]]
     style_layer(
       location = .new_location(surface, i = i),
       style = .chrome_defaults(node)
@@ -684,7 +684,7 @@ new_tabular <- function(
   })
   out <- under
   out[] <- match(key, key[uniq]) + 1L
-  attr(out, "nodes") <- c(list(style_node()), nodes)
+  attr(out, "nodes") <- c(list(.blank_style()), nodes)
   out
 }
 

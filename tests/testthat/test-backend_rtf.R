@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # backend_rtf — RTF 1.9.1 native backend. Covers registry wiring,
 # document shell, font table, section definition, page-band
 # emission with growth-direction semantics, header bands, body

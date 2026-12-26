@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # subgroup() — verb attaches a subgroup_spec to a tabular_spec.
 # Phase 1 covers single-var partitioning with glue-style label
 # templates. Edge cases: clear via empty vars, factor NA, unknown

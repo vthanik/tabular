@@ -76,7 +76,7 @@
     seq_len(nr) %in% which(keep_with_next)
   }
   # Styles are few and cells are many: look each style up once.
-  nodes <- list(style_node())
+  nodes <- list(.blank_style())
   id <- matrix(1L, nr, nc)
   known <- which(col_names %in% colnames(cells_style))
   if (length(known) > 0L) {

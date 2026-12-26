@@ -1435,18 +1435,18 @@ backend_html <- function(grid, file) {
 # fields gracefully.
 .cell_style_at <- function(cells_style, row_idx, col_name) {
   if (is.null(cells_style)) {
-    return(style_node())
+    return(.blank_style())
   }
   cn <- colnames(cells_style)
   if (is.null(cn) || !(col_name %in% cn)) {
-    return(style_node())
+    return(.blank_style())
   }
   if (row_idx < 1L || row_idx > nrow(cells_style)) {
-    return(style_node())
+    return(.blank_style())
   }
   sn <- cells_style[[row_idx, col_name]]
   if (!is_style_node(sn)) {
-    return(style_node())
+    return(.blank_style())
   }
   sn
 }
@@ -1865,7 +1865,7 @@ backend_html <- function(grid, file) {
   for (cn in colnames(mat)) {
     sn <- mat[[r, cn]]
     if (!is_style_node(sn)) {
-      sn <- style_node()
+      sn <- .blank_style()
     }
     sn <- S7::set_props(
       sn,

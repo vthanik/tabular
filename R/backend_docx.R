@@ -3621,7 +3621,7 @@ backend_docx <- function(grid, file) {
 # byte-determinism is trivial.
 .docx_rPr_from_style <- function(style, preset = NULL, bold_default = FALSE) {
   if (!is_style_node(style)) {
-    style <- style_node()
+    style <- .blank_style()
   }
   parts <- character()
   if (!is.na(style@font_family) && nzchar(style@font_family)) {
