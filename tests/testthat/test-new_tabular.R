@@ -563,3 +563,33 @@ test_that("finished cells get no blank lines of their own", {
     1L
   )
 })
+
+test_that("a link without an underline stays so in DOCX", {
+  # Word's link style underlines, so leaving the property out is not enough.
+  text <- function(...) {
+    file <- withr::local_tempfile(fileext = ".docx")
+    style <- data.frame(...)
+    piece <- list(text = "site", link = "https://example.org", style = 1L)
+    new_tabular(matrix(list(list(piece))), styles = style) |> emit(file)
+    dir <- withr::local_tempdir()
+    utils::unzip(file, exdir = dir)
+    paste(
+      readLines(file.path(dir, "word", "document.xml"), warn = FALSE),
+      collapse = ""
+    )
+  }
+  expect_match(text(underline = FALSE), "<w:u w:val=\"none\"/>", fixed = TRUE)
+  expect_no_match(text(color = "red"), "<w:u w:val=\"none\"/>", fixed = TRUE)
+  # Struck text inside underlined text keeps both.
+  both <- text_html("<u>a<s>b</s></u>")
+  file <- withr::local_tempfile(fileext = ".docx")
+  tabular(data.frame(x = 1), titles = both) |> emit(file)
+  dir <- withr::local_tempdir()
+  utils::unzip(file, exdir = dir)
+  xml <- readLines(file.path(dir, "word", "document.xml"), warn = FALSE)
+  expect_match(
+    paste(xml, collapse = ""),
+    "<w:strike/><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">b<",
+    fixed = TRUE
+  )
+})

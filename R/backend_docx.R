@@ -3834,6 +3834,8 @@ backend_docx <- function(grid, file) {
       paste0(
         if (isFALSE(run$node@bold)) "<w:b w:val=\"0\"/>",
         if (isFALSE(run$node@italic)) "<w:i w:val=\"0\"/>",
+        # Without it, a link takes the underline of Word's link style.
+        if (isFALSE(run$node@underline)) "<w:u w:val=\"none\"/>",
         .docx_rPr_from_style(run$node)
       ),
       default_rpr
