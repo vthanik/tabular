@@ -117,15 +117,16 @@
 #     precedes the `-`, so the hyphen stays in the inter-float literal.
 #     A leading `-` (token start, or after `(` / `,` / space) is still a
 #     sign, so genuine negatives (`-5.3`, `-0.0`, `(-0.21`) survive.
+#   * a true minus sign (U+2212) is a sign as well as the hyphen.
 .float_token_re <-
-  "(?:[<>=]?)(?:(?<![0-9])-?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)"
+  "(?:[<>=]?)(?:(?<![0-9])[-\u2212]?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)"
 
 # Capturing version for parsing one token into components. Group 1
 # is the comparator prefix; group 2 is the sign; group 3 is the
 # integer part (may be empty for leading-dot values, may carry
 # thousands commas); group 4 is the optional decimal part.
 .float_parse_re <-
-  "^([<>=]?)(-?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d+))?$"
+  "^([<>=]?)([-\u2212]?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d+))?$"
 
 # Default pad character for the public API: Unicode NBSP (U+00A0).
 # Survives RTF / HTML / DOCX cell rendering where ASCII space gets

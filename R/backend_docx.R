@@ -1106,6 +1106,7 @@ backend_docx <- function(grid, file) {
           .docx_par_edges(i, n, edges)
         },
         .docx_shd_from_style(surface_node),
+        .docx_par_padding(surface_node),
         jc_override,
         "</w:pPr>",
         runs,
@@ -1113,6 +1114,22 @@ backend_docx <- function(grid, file) {
       )
     },
     character(1L)
+  )
+}
+
+# The padding of a title or note that is a paragraph: space around it.
+.docx_par_padding <- function(node) {
+  p <- .node_padding(node)
+  tag <- function(name, sides) {
+    has <- !is.na(p[sides])
+    if (any(has)) {
+      at <- sprintf(" w:%s=\"%d\"", names(sides), as.integer(p[sides] * 20))
+      paste0("<w:", name, paste(at[has], collapse = ""), "/>")
+    }
+  }
+  paste0(
+    tag("spacing", c(before = "top", after = "bottom")),
+    tag("ind", c(left = "left", right = "right"))
   )
 }
 
@@ -1260,7 +1277,7 @@ backend_docx <- function(grid, file) {
     edge("bottom"),
     edge("right")
   )
-  paste0(borders, .docx_shd_from_style(node))
+  paste0(borders, .docx_shd_from_style(node), .docx_tcMar_from_style(node))
 }
 
 # Render the footnote block: one paragraph per footnote, each

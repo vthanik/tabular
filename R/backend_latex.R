@@ -539,17 +539,35 @@ backend_latex <- function(grid, file) {
         inner <- paste0("{\\bfseries ", inner, "}")
       }
       body <- .latex_wrap_text_props(inner, .without_fill(surface_node))
+      pad <- .node_padding(surface_node)
+      padded <- !all(is.na(pad))
+      pad[is.na(pad)] <- 0
+      par <- function(body, box) {
+        if (!padded) {
+          return(.latex_aligned_paragraph(body, halign))
+        }
+        if (!box) {
+          body <- paste0("\\strut ", body, "\\strut")
+        }
+        side <- sprintf(
+          "\\advance\\leftskip %spt\\advance\\rightskip %spt",
+          format(pad[["left"]]),
+          format(pad[["right"]])
+        )
+        paste0(
+          sprintf("\\vspace*{%spt}", format(pad[["top"]])),
+          .latex_aligned_paragraph(paste0(side, " ", body), halign),
+          sprintf("\\vspace*{%spt}", format(pad[["bottom"]]))
+        )
+      }
       if (is.na(surface_node@background)) {
-        body <- .latex_aligned_paragraph(body = body, halign = halign)
+        body <- par(body, box = FALSE)
       } else {
         # The fill runs behind the whole line, not only its words.
         body <- sprintf(
           "\\noindent{\\fboxsep0pt\\colorbox[HTML]{%s}{\\parbox{\\linewidth}{%s}}\\par}",
           .latex_hex6(surface_node@background),
-          .latex_aligned_paragraph(
-            body = paste0("\\strut ", body, "\\strut"),
-            halign = halign
-          )
+          par(paste0("\\strut ", body, "\\strut"), box = TRUE)
         )
       }
       edges <- .chrome_line_borders(cs, surface, i, length(ast))

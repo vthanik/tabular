@@ -42,6 +42,8 @@
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
+* `define_cols(align = "decimal")` now treats a true minus sign (U+2212) as part of its number, as it does a hyphen.
+
 * `define_cols(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
 
 * `define_cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
@@ -85,6 +87,8 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* RTF titles, headers and page bands with a style of their own no longer start with an extra space.
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
