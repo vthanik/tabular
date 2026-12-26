@@ -146,20 +146,17 @@ engine_headers <- function(spec) {
 # @keywords internal
 # @noRd
 .band_labels_for_depth <- function(headers, depth, col_names_visible) {
-  band_at_depth <- headers[headers$depth == depth, , drop = FALSE]
-  if (nrow(band_at_depth) == 0L) {
-    return(rep(NA_character_, length(col_names_visible)))
+  headers$label[.band_rows_for_depth(headers, depth, col_names_visible)]
+}
+
+# The same, but the row of `headers` that covers each column. Two spanners
+# may share a label, so cells are joined by this and never by the label.
+.band_rows_for_depth <- function(headers, depth, col_names_visible) {
+  out <- rep(NA_integer_, length(col_names_visible))
+  for (i in which(headers$depth == depth)) {
+    out[col_names_visible %in% headers$span_cols[[i]]] <- i
   }
-  lookup <- stats::setNames(
-    rep(NA_character_, length(col_names_visible)),
-    col_names_visible
-  )
-  for (i in seq_len(nrow(band_at_depth))) {
-    spans <- band_at_depth$span_cols[[i]]
-    visible_spans <- intersect(spans, col_names_visible)
-    lookup[visible_spans] <- band_at_depth$label[[i]]
-  }
-  unname(lookup)
+  out
 }
 
 # Map per-subgroup BigN records onto the visible column order for the

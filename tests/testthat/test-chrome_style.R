@@ -810,3 +810,37 @@ test_that("a finished table keeps the header padding of its source", {
   node <- .header_node(engine_chrome_borders(spec), "a")
   expect_true(is.na(node@padding_top))
 })
+
+test_that("neighbouring spanners with the same label stay apart (#70)", {
+  spec <- tabular(cdisc_saf_demo) |>
+    headers(
+      "Study 1" = list("Active" = c("placebo", "drug_50")),
+      "Study 2" = list("Active" = c("drug_100", "Total"))
+    )
+  meta <- as_grid(spec)@metadata
+  runs <- tabular:::.header_runs(
+    meta$headers,
+    2L,
+    c("placebo", "drug_50", "drug_100", "Total"),
+    meta$chrome_style
+  )
+  expect_identical(vapply(runs, \(r) r$value, ""), c("Active", "Active"))
+  expect_identical(vapply(runs, \(r) as.integer(r$length), 1L), c(2L, 2L))
+
+  # The rule between columns also runs between the two, when they are the
+  # first columns of the table.
+  ruled <- define_cols(spec, c(variable, stat_label), visible = FALSE) |>
+    preset(rules = list(colrule = brdr("thin")))
+  grid <- as_grid(ruled)@metadata$chrome_style$header
+  expect_identical(grid[[2L, "drug_100"]]@border_left_style, "solid")
+
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  expect_length(
+    grep(
+      ">Active</th>",
+      strsplit(paste(readLines(html), collapse = ""), "<th")[[1L]]
+    ),
+    2L
+  )
+})

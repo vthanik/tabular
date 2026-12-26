@@ -298,8 +298,8 @@ chrome_style <- function() {
     for (r in seq_len(n_rows)) {
       cols <- shown[-1L]
       if (r < n_rows) {
-        band <- .band_labels_for_depth(headers, depths[[r]], shown)
-        run <- rle(paste(is.na(band), band))$lengths
+        band <- .band_rows_for_depth(headers, depths[[r]], shown)
+        run <- rle(paste(band))$lengths
         cols <- shown[-seq_len(run[[1L]])]
       }
       grid <- .stamp_body_cols_force(
@@ -477,7 +477,7 @@ chrome_style <- function() {
   grid[[row %||% nrow(grid), col_name]]
 }
 
-# One band row as runs of equal label and equal style, left to right.
+# One band row as runs of one spanner and equal style, left to right.
 # `value` is NA over columns without a band. Finished cells (`new_tabular()`)
 # are never joined by their label, only by their merge number. They carry
 # their text as runs in `ast`, and `down`: the rows a cell covers, 0 for the
@@ -492,16 +492,16 @@ chrome_style <- function() {
     return(.own_header_cells(row, col_names_vis, cs, text))
   }
   depth <- sort(unique(headers$depth))[[row]]
-  labels <- .band_labels_for_depth(headers, depth, col_names_vis)
+  bands <- .band_rows_for_depth(headers, depth, col_names_vis)
   look <- rep(1L, length(col_names_vis))
   if (is.list(cs) && !is.null(cs$header)) {
     look <- unclass(cs$header)[row, col_names_vis]
   }
-  runs <- rle(paste(is.na(labels), labels, look))
+  runs <- rle(paste(bands, look))
   Map(
     function(end, n) {
       list(
-        value = labels[[end]],
+        value = headers$label[bands[[end]]],
         length = n,
         down = 1L,
         node = .header_node(cs, col_names_vis[[end]], row)

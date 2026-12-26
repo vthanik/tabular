@@ -96,6 +96,8 @@
 
 * `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
 
+* `headers()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
+
 * HTML output and the preview put the heading of a column without an `align` on the left, as RTF, DOCX and PDF do. It was centred (#64).
 
 * A border that a row sets for itself with `style(border_top = )` is no longer hidden by the line between rows, such as that of `preset(rules = "grid")`, in PDFs made with Typst (#64).
