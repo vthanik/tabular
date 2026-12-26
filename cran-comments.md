@@ -9,11 +9,16 @@ S7 1.0.1 or later is now required.
 
 ## R CMD check results
 
-TO FILL IN from the checks of the release tarball.
+0 errors | 0 warnings | 1 note
+
+* Local `R CMD check --as-cran`: the only NOTE says that the HTML Tidy on this
+  computer is too old to check the HTML manual.
 
 ## Test environments
 
-TO FILL IN.
+* local macOS (arm64), R release, `R CMD check --as-cran`
+* TO DO before submission: GitHub Actions (five systems), win-builder,
+  macbuilder
 
 ## Notes for the reviewer
 
