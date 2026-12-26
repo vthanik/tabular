@@ -48,9 +48,12 @@ the other parts.}
 \item{cols}{\emph{Which columns.} \verb{<tidy selection>: default all}. Bare
 names, \code{a:b}, \code{c(a, b)}, \code{-a} or a character vector.}
 
-\item{part}{\emph{Which part of the table.} \verb{<character(1)>: default "body"}.
+\item{part}{\emph{Which part of the table.} \verb{<character>: default "body"}.
 One of \code{"body"}, \code{"header"}, \code{"spanner"}, \code{"group"}, \code{"subgroup"},
-\code{"title"}, \code{"footnote"}, \code{"pagehead"}, \code{"pagefoot"}, \code{"table"}.}
+\code{"title"}, \code{"footnote"}, \code{"pagehead"}, \code{"pagefoot"}, \code{"table"}.
+\code{"header"} includes the spanners. Several parts, such as
+\code{c("title", "footnote")}, get the same look; \code{cols} then goes to each
+of them, and \code{rows} cannot be used.}
 
 \item{bold, italic, underline, strike}{\emph{Weight and lines of the text.}
 \verb{<logical(1)>}. \code{FALSE} takes the property away again.}

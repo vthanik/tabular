@@ -517,3 +517,57 @@ test_that("rules around the notes are visible in a PDF, double ones too", {
     expect_true(any(diff(rows(0, 0, 1)) > 1), info = engine)
   }
 })
+
+test_that("style() takes several parts in one call (#74)", {
+  spec <- tabular(
+    data.frame(a = "1", b = "2"),
+    titles = "Title",
+    footnotes = "Note"
+  )
+  layers <- function(x) x@styles@layers
+  expect_identical(
+    layers(style(spec, part = c("title", "footnote"), color = "navy")),
+    layers(
+      spec |>
+        style(part = "title", color = "navy") |>
+        style(part = "footnote", color = "navy")
+    )
+  )
+  # `cols` goes to each part: a column shaded with its header.
+  expect_identical(
+    layers(style(spec, part = c("header", "body"), cols = b, bold = TRUE)),
+    layers(
+      spec |>
+        style(part = "header", cols = b, bold = TRUE) |>
+        style(part = "body", cols = b, bold = TRUE)
+    )
+  )
+  # A part named twice counts once.
+  expect_length(
+    layers(style(spec, part = c("title", "title"), bold = TRUE)),
+    1L
+  )
+  bad <- function(...) {
+    expect_error(style(spec, ...), class = "tabular_error_input")
+  }
+  bad(part = c("title", "heading"), bold = TRUE)
+  bad(part = character(), bold = TRUE)
+  bad(part = c("title", NA), bold = TRUE)
+  # Every part must take the property and the columns.
+  bad(part = c("body", "title"), rotate = 90)
+  bad(part = c("body", "title"), cols = a, bold = TRUE)
+  expect_snapshot(
+    error = TRUE,
+    style(spec, part = c("body", "title"), rows = 1, bold = TRUE)
+  )
+  fig <- figure(\() plot(1), titles = "Title", footnotes = "Note")
+  expect_length(
+    layers(style(fig, part = c("title", "footnote"), bold = TRUE)),
+    2L
+  )
+  expect_error(
+    style(fig, part = c("title", "body"), bold = TRUE),
+    "body",
+    class = "tabular_error_input"
+  )
+})

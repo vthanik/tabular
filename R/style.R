@@ -80,9 +80,12 @@
 #' @param cols *Which columns.* `<tidy selection>: default all`. Bare
 #'   names, `a:b`, `c(a, b)`, `-a` or a character vector.
 #'
-#' @param part *Which part of the table.* `<character(1)>: default "body"`.
+#' @param part *Which part of the table.* `<character>: default "body"`.
 #'   One of `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`,
 #'   `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
+#'   `"header"` includes the spanners. Several parts, such as
+#'   `c("title", "footnote")`, get the same look; `cols` then goes to each
+#'   of them, and `rows` cannot be used.
 #'
 #' @param bold,italic,underline,strike *Weight and lines of the text.*
 #'   `<logical(1)>`. `FALSE` takes the property away again.
@@ -203,7 +206,7 @@ style <- function(
   call <- rlang::caller_env()
   check_renderable_spec(.spec, call = call)
   .check_not_imported(.spec, "style", call)
-  part <- .check_part(part, names(.style_parts), call)
+  part <- .check_part(part, names(.style_parts), call, several = TRUE)
   props <- Filter(
     Negate(is.null),
     list(
@@ -242,10 +245,11 @@ style <- function(
       call = call
     )
   }
-  if (is_figure_spec(.spec) && !part %in% .figure_parts) {
+  absent <- if (is_figure_spec(.spec)) setdiff(part, .figure_parts)
+  if (length(absent) > 0L) {
     cli::cli_abort(
       c(
-        "A figure has no {.val {part}} part.",
+        "A figure has no {.val {absent}} part.",
         "i" = "Use one of {.val {(.figure_parts)}}."
       ),
       class = "tabular_error_input",
@@ -253,22 +257,35 @@ style <- function(
     )
   }
 
-  location <- .part_location(
-    .spec,
-    part,
-    rlang::enquo(rows),
-    rlang::enquo(cols),
-    call
-  )
-  .check_part_props(names(props), part, !is.null(location$i), call)
-  layer <- style_layer(
-    location = location,
-    style = .props_to_node(props, part, call)
-  )
+  rows <- rlang::enquo(rows)
+  cols <- rlang::enquo(cols)
+  if (
+    length(part) > 1L &&
+      !(rlang::quo_is_missing(rows) || rlang::quo_is_null(rows))
+  ) {
+    cli::cli_abort(
+      c(
+        "{.arg rows} needs one {.arg part}.",
+        "x" = "You supplied {.val {part}}, and each counts its own rows.",
+        "i" = "Call {.fn style} once for each part."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+
+  layers <- lapply(part, function(part) {
+    location <- .part_location(.spec, part, rows, cols, call)
+    .check_part_props(names(props), part, !is.null(location$i), call)
+    style_layer(
+      location = location,
+      style = .props_to_node(props, part, call)
+    )
+  })
   current <- if (is_style_spec(.spec@styles)) .spec@styles else style_spec()
   S7::set_props(
     .spec,
-    styles = S7::set_props(current, layers = c(current@layers, list(layer)))
+    styles = S7::set_props(current, layers = c(current@layers, layers))
   )
 }
 
@@ -345,9 +362,13 @@ style <- function(
 # These belong to a whole block, not to one of its lines.
 .block_props <- c(.border_props, "blank_above", "blank_below")
 
-.check_part <- function(part, choices, call) {
-  if (is.character(part) && length(part) == 1L && part %in% choices) {
-    return(part)
+.check_part <- function(part, choices, call, several = FALSE) {
+  if (
+    is.character(part) &&
+      (length(part) == 1L || (several && length(part) > 1L)) &&
+      all(part %in% choices)
+  ) {
+    return(unique(part))
   }
   cli::cli_abort(
     c(
