@@ -1478,8 +1478,12 @@ backend_typst <- function(grid, file) {
           }
           .render_typst_inline(rich, preserve = ws_preserve)
         }
-        # A row without any text has no height in typst.
-        if (cell$col == tall && no_text[i]) {
+        # A row without any text has no height in typst; a picture has one.
+        if (
+          cell$col == tall &&
+            no_text[i] &&
+            !grepl("image(", text, fixed = TRUE)
+        ) {
           text <- "#hide[X]"
         }
         if (no_wrap) {
@@ -2208,7 +2212,9 @@ backend_typst <- function(grid, file) {
       run$node
     ),
     image = sprintf(
-      "#box(image(\"%s\", width: %sin, height: %sin, alt: \"%s\"))",
+      # The picture hangs to the bottom edge of the line, see .typst_box_line().
+      "#box(baseline: %sem, image(\"%s\", width: %sin, height: %sin, alt: \"%s\"))",
+      .typst_num(round(0.3 * .tabular_baseline_ratio, 4L)),
       run$name,
       .typst_num(round(run$width, 3L)),
       .typst_num(round(run$height, 3L)),
