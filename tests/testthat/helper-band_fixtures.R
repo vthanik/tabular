@@ -30,27 +30,27 @@ band_fixture <- function(
 
   switch(
     scenario,
-    A = headers(base, "Var" = "term"),
-    B = headers(base, "Sum" = "Total"),
-    C = headers(base, "Arm" = "placebo"),
-    D = headers(
+    A = spanners(base, "Var" = "term"),
+    B = spanners(base, "Sum" = "Total"),
+    C = spanners(base, "Arm" = "placebo"),
+    D = spanners(
       base,
       "All" = c("term", "soc_n", "placebo", "drug_50", "drug_100", "Total")
     ),
-    E = headers(base, "Right" = c("drug_50", "drug_100", "Total")),
-    F = headers(base, "Left" = c("term", "soc_n", "placebo")),
-    G = headers(base, "Active Treatment" = c("drug_50", "drug_100")),
-    H = headers(
+    E = spanners(base, "Right" = c("drug_50", "drug_100", "Total")),
+    F = spanners(base, "Left" = c("term", "soc_n", "placebo")),
+    G = spanners(base, "Active Treatment" = c("drug_50", "drug_100")),
+    H = spanners(
       base,
       "A" = "placebo",
       "B" = c("drug_50", "drug_100")
     ),
-    I = headers(
+    I = spanners(
       base,
       "A" = "placebo",
       "B" = c("drug_50", "drug_100", "Total")
     ),
-    J = headers(
+    J = spanners(
       base,
       "Treatment" = list(
         "Control" = "placebo",

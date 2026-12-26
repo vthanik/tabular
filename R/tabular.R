@@ -7,7 +7,7 @@
 #' Wrap a pre-summarised data frame into a `tabular_spec` ready for
 #' the verb chain. `tabular()` is the entry verb — it owns the
 #' `data`, `titles`, and `footnotes` slots; every downstream verb
-#' ([`define_cols()`], [`headers()`], [`sort_rows()`],
+#' ([`define_cols()`], [`spanners()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`]) returns an updated
 #' spec for further chaining, terminating in [`emit()`] (write to
 #' file) or [`as_grid()`] (resolve without writing).
@@ -93,7 +93,7 @@
 #'   body, where the first data row would otherwise sit.
 #'
 #' @return *A `tabular_spec` S7 object.* Pipe it into [`define_cols()`],
-#'   [`headers()`], [`sort_rows()`], [`style()`],
+#'   [`spanners()`], [`sort_rows()`], [`style()`],
 #'   [`paginate()`], and [`preset()`] to build the display, then
 #'   into [`emit()`] to render or [`as_grid()`] to resolve without
 #'   writing.
@@ -259,7 +259,7 @@
 #'
 #' @seealso
 #' **Downstream build verbs:** [`define_cols()`],
-#' [`headers()`], [`sort_rows()`], [`style()`],
+#' [`spanners()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'
 #' **Terminal verbs:** [`emit()`] (write), [`as_grid()`] (resolve

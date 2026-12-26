@@ -118,14 +118,14 @@ To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
 
 ## Multi-level headers and widths
 
-`headers()` builds spanning bands over groups of columns:
+`spanners()` builds spanning bands over groups of columns:
 
 ```{r}
 tabular(cdisc_saf_demo, titles = "Demographics") |>
   row_groups(by = "variable") |>
   define_cols(stat_label, label = "", width = "2.2in") |>
   define_cols(arms, align = "decimal", width = "1in") |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
 Widths: `"auto"` (default) sizes to content; a pinned value (`"1in"`, `1.0`,

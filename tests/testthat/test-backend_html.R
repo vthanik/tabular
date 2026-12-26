@@ -900,7 +900,7 @@ test_that("header band labels emit as <th colspan=\"N\"> above the column-labels
       active_high = "3"
     )
   ) |>
-    headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
+    spanners("Treatment Arm" = c("placebo", "active_low", "active_high"))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
@@ -2678,7 +2678,7 @@ test_that("page chrome font is max(fs-1,6)pt and borderless (#chrome-style)", {
 test_that("preset(padding=list(header=...)) emits header-surface padding (#thread-C)", {
   df <- data.frame(grp = c("A", "B"), d50 = c("1", "2"), d100 = c("3", "4"))
   spec <- tabular(df) |>
-    headers("Drug" = c("d50", "d100")) |>
+    spanners("Drug" = c("d50", "d100")) |>
     preset(padding = list(header = c(top = 6, bottom = 6)))
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
@@ -2694,7 +2694,7 @@ test_that("stripe + header background reach special rows in HTML (#thread-B)", {
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100")) |>
+    spanners("Active" = c("drug_50", "drug_100")) |>
     preset(
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
       colors = list(header = c(background = "#dddddd"))
@@ -2915,7 +2915,7 @@ test_that("a heading without an alignment is left, as in RTF, DOCX and PDF", {
     active = "2"
   )) |>
     define_cols(c(placebo, active), align = "center") |>
-    headers("Treatment" = c("placebo", "active"))
+    spanners("Treatment" = c("placebo", "active"))
   html <- withr::local_tempfile(fileext = ".html")
   emit(spec, html)
   lines <- readLines(html, warn = FALSE)

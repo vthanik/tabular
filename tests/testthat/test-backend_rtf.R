@@ -497,7 +497,7 @@ test_that("body cell alignment maps to \\ql / \\qc / \\qr / decimal -> \\qc", {
 
 test_that("multi-level header bands emit one row per band depth", {
   spec <- tabular(data.frame(a = 1, b = 1, c = 1)) |>
-    headers("Group X" = c("a", "b"))
+    spanners("Group X" = c("a", "b"))
   rtf <- .rtf_emit_text(spec)
   # The band row exists (a span "Group X" cell + a span over c)
   expect_true(grepl("Group X", rtf, fixed = TRUE))
@@ -627,7 +627,7 @@ test_that("native RTF emits one continuous table (no per-vertical-page \\sbkpage
 test_that("spanner band carries \\trhdr so Word repeats it on every page (#1)", {
   spec <- tabular(data.frame(a = "x", b = "y")) |>
     define_cols(label = c(a = "A", b = "B")) |>
-    headers("Active Treatment" = c("a", "b"))
+    spanners("Active Treatment" = c("a", "b"))
   rtf <- .rtf_emit_text(spec)
   # The band row that carries the spanner label is a \trhdr row.
   lines <- strsplit(rtf, "\n")[[1L]]
@@ -642,7 +642,7 @@ test_that("merged rows keep the body \\cellx grid (\\clmgf/\\clmrg)", {
   # the panel as one coherent table.
   spec <- tabular(data.frame(a = "x", b = "y")) |>
     define_cols(label = c(a = "A", b = "B")) |>
-    headers("Active Treatment" = c("a", "b"))
+    spanners("Active Treatment" = c("a", "b"))
   rtf <- .rtf_emit_text(spec)
   lines <- strsplit(rtf, "\n")[[1L]]
   band_line <- grep("Active Treatment", lines)[[1L]]
@@ -1068,7 +1068,7 @@ test_that("spanner band carries a full-width top rule; cmidrule scoped to spanne
         tot = "Total"
       )
     ) |>
-    headers("Active" = c("lo", "hi"))
+    spanners("Active" = c("lo", "hi"))
   rtf <- .rtf_emit_text(spec)
   lines <- strsplit(rtf, "\n")[[1L]]
   band_label <- grep("\\{\\\\b Active\\}", lines)[[1L]]
@@ -1316,7 +1316,7 @@ test_that("RTF backend renders styled multi-level headers with per-column valign
     define_cols(label = c(a = "A", b = "B")) |>
     style(cols = a, part = "header", valign = "top") |>
     style(cols = b, part = "header", valign = "bottom") |>
-    headers("Treatment Group" = c("a", "b")) |>
+    spanners("Treatment Group" = c("a", "b")) |>
     style(part = "header", bold = TRUE, align = "center")
   txt <- .rtf_emit_text(spec)
   expect_match(txt, "Treatment Group", fixed = TRUE)
@@ -1399,7 +1399,7 @@ test_that("opt-in footnoterule draws a table-width merged-row rule, not a page-w
 test_that("preset(padding=list(header=...)) emits header cell padding (#thread-C)", {
   df <- data.frame(grp = c("A", "B"), d50 = c("1", "2"), d100 = c("3", "4"))
   spec <- tabular(df) |>
-    headers("Drug" = c("d50", "d100")) |>
+    spanners("Drug" = c("d50", "d100")) |>
     preset(padding = list(header = c(top = 6, bottom = 6)))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -1416,7 +1416,7 @@ test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100")) |>
+    spanners("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".rtf")
   suppressWarnings(emit(spec, out))
@@ -1630,7 +1630,7 @@ test_that("RTF grid rows share the body \\trgaph under a custom cell_padding (#r
       )
     ) |>
     define_cols(paramcd, visible = FALSE) |>
-    headers("Arms" = "placebo") |>
+    spanners("Arms" = "placebo") |>
     row_groups(by = c("param", "visit"), skip = "param") |>
     subgroup(by = "param") |>
     preset(cell_padding = 10)
@@ -1670,7 +1670,7 @@ test_that("a styled heading, title or note prints without a space before it", {
     titles = "Title",
     footnotes = "Note"
   ) |>
-    headers("Both" = c("a", "b")) |>
+    spanners("Both" = c("a", "b")) |>
     subgroup("s") |>
     row_groups("g") |>
     preset(pagehead = list(left = "Head"))

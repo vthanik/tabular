@@ -254,7 +254,7 @@ pivot_across(
 ```
 
 You reference the emitted `"<variable>..<arm>"` / `"<variable>..<stat>"` names
-verbatim in a manual `headers()` call to draw the band spanners — `pivot_across()`
+verbatim in a manual `spanners()` call to draw the band spanners — `pivot_across()`
 never builds spanners itself.
 
 ## Auxiliary comparison columns

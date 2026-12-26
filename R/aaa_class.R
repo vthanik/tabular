@@ -139,7 +139,7 @@
 #' S7 class definitions backing tabular's display-side IR. Users do
 #' not construct these directly except for [`define_cols()`]; every
 #' other class is built and chained by the verb pipeline
-#' ([`tabular()`] -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`]
+#' ([`tabular()`] -> [`define_cols()`] -> [`spanners()`] -> [`sort_rows()`]
 #' -> [`style()`] -> [`paginate()`] -> [`preset()`] -> [`as_grid()`]
 #' / [`emit()`]).
 #'
@@ -152,7 +152,7 @@
 #' |---------------------|-------------------------------------------------------|-----------------------------------|
 #' | `tabular_spec`      | root container; carries data + every other spec slot  | [`tabular()`]                     |
 #' | `col_spec`          | per-column DSL (label, format, align, width, ...)     | [`define_cols()`]                        |
-#' | `header_node`       | one node in the multi-level header tree               | internal — built by [`headers()`] |
+#' | `header_node`       | one node in the multi-level header tree               | internal — built by [`spanners()`] |
 #' | `sort_spec`         | sort keys + per-key direction                         | internal — built by [`sort_rows()`]|
 #' | `row_group_spec`    | row-grouping plan (keys + per-key display / skip)     | internal — built by [`row_groups()`]|
 #' | `style_node`        | one resolved style attribute set (per-cell)           | internal — built by [`style()`]   |

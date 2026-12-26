@@ -168,7 +168,7 @@ test_that("as_grid() carries the resolved header band grid in metadata", {
     active = c(4, 5, 6)
   )
   spec <- tabular(d) |>
-    headers("Treatment" = c("placebo", "active"))
+    spanners("Treatment" = c("placebo", "active"))
   g <- as_grid(spec)
   hdrs <- g@metadata$headers
   expect_s3_class(hdrs, "data.frame")

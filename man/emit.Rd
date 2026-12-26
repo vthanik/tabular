@@ -16,7 +16,7 @@ emit(
 \arguments{
 \item{.spec}{\emph{The table or figure to save, or a list of them.}
 \verb{<tabular_spec | figure_spec | list>: required}. The full verb chain (\code{\link[=tabular]{tabular()}}
--> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
+-> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=spanners]{spanners()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
 -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}}) feeds into \code{emit()}'s first
 argument by pipe.}
 
@@ -346,7 +346,7 @@ without writing a file — use during development to inspect what
 \code{emit()} would hand a backend.
 
 \strong{Build verbs the pipeline feeds from:} \code{\link[=tabular]{tabular()}},
-\code{\link[=define_cols]{define_cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+\code{\link[=define_cols]{define_cols()}}, \code{\link[=spanners]{spanners()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Inline formatting helpers:} \code{\link[=text_md]{text_md()}}, \code{\link[=text_html]{text_html()}} (titles,

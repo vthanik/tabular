@@ -156,7 +156,7 @@
 #'   different-length) stat lists; ragged bands pad with `NA`.
 #'
 #'   **Tip:** you reference the emitted column names verbatim in a
-#'   manual [`headers()`] call to build the band spanners; pivot_across
+#'   manual [`spanners()`] call to build the band spanners; pivot_across
 #'   does not build spanners itself.
 #'
 #' @param row_group *Second, non-column grouping dimension.*
@@ -249,7 +249,7 @@
 #'   statistic (difference, hazard ratio, p-value, ...) computed in its
 #'   own ARD and bound on as a trailing column, aligned 1:1 on the
 #'   `row_group` key. The entry name is the column name; reference it in
-#'   a manual [`headers()`] call. Each entry is a list:
+#'   a manual [`spanners()`] call. Each entry is a list:
 #'
 #'   *   `ard` — the auxiliary ARD (required), one row per `row_group`.
 #'   *   `statistic` — its format string (e.g.
@@ -483,7 +483,7 @@
 #' # its own band of arm columns (the "value and change side by side"
 #' # shape), with statistics stacked as rows. Per-variable `statistic` /
 #' # `decimals` resolve inside each band. Emitted columns are named
-#' # "<variable>..<arm>"; reference them verbatim in a manual `headers()`
+#' # "<variable>..<arm>"; reference them verbatim in a manual `spanners()`
 #' # call to draw the band spanners (pivot_across never builds spanners).
 #' vitals <- cdisc_saf_demo_ard[
 #'   cdisc_saf_demo_ard$variable %in% c("AGE", "WEIGHT"),
@@ -519,7 +519,7 @@
 #'       `WEIGHT..Xanomeline High Dose` = "Drug 100"
 #'     )
 #'   ) |>
-#'   headers(
+#'   spanners(
 #'     Age = c(
 #'       "AGE..Placebo",
 #'       "AGE..Xanomeline Low Dose",
@@ -603,7 +603,7 @@
 #' frame this helper returns.
 #'
 #' **Downstream spec-build verbs:** [`define_cols()`],
-#' [`headers()`], [`sort_rows()`], [`style()`],
+#' [`spanners()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'
 #' **Terminal verbs:** [`emit()`], [`as_grid()`].
@@ -870,7 +870,7 @@ pivot_across <- function(
 
 # Separator between a variable band and its arm / stat sub-column in the
 # emitted column name (e.g. "AVAL..Mean (SD)"). User references these names
-# verbatim in a manual headers() call, so it is part of the wire contract.
+# verbatim in a manual spanners() call, so it is part of the wire contract.
 .tabular_band_sep <- ".."
 
 # ---------------------------------------------------------------------

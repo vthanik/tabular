@@ -19,7 +19,7 @@ test_that("engine_headers() returns an empty schema when no headers set", {
 
 test_that("engine_headers() flattens a single flat band", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Arms" = c("placebo", "drug_50", "drug_100", "Total"))
+    spanners("Arms" = c("placebo", "drug_50", "drug_100", "Total"))
   out <- tabular:::engine_headers(spec)
   expect_equal(nrow(out), 1L)
   expect_equal(out$depth, 1L)
@@ -37,7 +37,7 @@ test_that("engine_headers() flattens a single flat band", {
 
 test_that("engine_headers() rows are ordered by depth then col_start", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "Treatment Group" = list(
         "Control" = "placebo",
         "Active" = c("drug_100", "drug_50", "Total")
@@ -58,7 +58,7 @@ test_that("engine_headers() errors when a band's leaves are non-contiguous", {
   # cdisc_saf_demo column order: variable, stat_label, placebo, drug_100, drug_50, Total
   # Spanning c("placebo", "Total") leaves drug_100 and drug_50 between them.
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Bad" = c("placebo", "Total"))
+    spanners("Bad" = c("placebo", "Total"))
   expect_error(
     tabular:::engine_headers(spec),
     class = "tabular_error_input"
@@ -67,7 +67,7 @@ test_that("engine_headers() errors when a band's leaves are non-contiguous", {
 
 test_that("engine_headers() error names the intruder column", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Bad" = c("placebo", "Total"))
+    spanners("Bad" = c("placebo", "Total"))
   err <- tryCatch(
     tabular:::engine_headers(spec),
     tabular_error_input = function(e) e
@@ -80,7 +80,7 @@ test_that("engine_headers() error names the intruder column", {
 
 test_that("engine_headers() preserves depth across arbitrary nesting", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "L1" = list(
         "L2" = list(
           "L3" = list(
@@ -100,7 +100,7 @@ test_that("engine_headers() preserves depth across arbitrary nesting", {
 
 test_that("engine_headers() handles two top-level bands at same depth", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "Left" = c("variable", "stat_label"),
       "Right" = c("placebo", "drug_100", "drug_50", "Total")
     )
@@ -116,7 +116,7 @@ test_that("engine_headers() handles two top-level bands at same depth", {
 
 test_that("engine_headers() preserves the spanned column names", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Arms" = c("placebo", "drug_50", "drug_100", "Total"))
+    spanners("Arms" = c("placebo", "drug_50", "drug_100", "Total"))
   out <- tabular:::engine_headers(spec)
   expect_identical(
     out$span_cols[[1]],
@@ -131,7 +131,7 @@ test_that("engine_headers() preserves the spanned column names", {
 test_that("engine_headers() emits NA label for a passthrough leaf", {
   # cdisc_saf_demo column order: variable, stat_label, placebo, drug_50, drug_100, Total
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "Top" = list(
         "Inner" = c("placebo", "drug_50"),
         "drug_100"
@@ -151,7 +151,7 @@ test_that("engine_headers() emits NA label for a passthrough leaf", {
 
 test_that("engine_headers() error snapshot", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Bad" = c("placebo", "Total"))
+    spanners("Bad" = c("placebo", "Total"))
   expect_snapshot(error = TRUE, tabular:::engine_headers(spec))
 })
 
@@ -165,7 +165,7 @@ test_that(".band_labels_for_depth() returns all-NA when no bands exist", {
 
 test_that(".band_labels_for_depth() labels each spanned visible column", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Treatment" = c("placebo", "drug_50", "drug_100", "Total"))
+    spanners("Treatment" = c("placebo", "drug_50", "drug_100", "Total"))
   headers <- tabular:::engine_headers(spec)
   out <- tabular:::.band_labels_for_depth(
     headers,
@@ -180,7 +180,7 @@ test_that(".band_labels_for_depth() labels each spanned visible column", {
 
 test_that(".band_labels_for_depth() silently drops hidden columns inside a span", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Treatment" = c("placebo", "drug_50", "drug_100", "Total"))
+    spanners("Treatment" = c("placebo", "drug_50", "drug_100", "Total"))
   headers <- tabular:::engine_headers(spec)
   out <- tabular:::.band_labels_for_depth(
     headers,
@@ -192,7 +192,7 @@ test_that(".band_labels_for_depth() silently drops hidden columns inside a span"
 
 test_that(".band_labels_for_depth() returns NA for columns not in any span", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers("Arms" = c("placebo", "drug_50", "drug_100"))
+    spanners("Arms" = c("placebo", "drug_50", "drug_100"))
   headers <- tabular:::engine_headers(spec)
   out <- tabular:::.band_labels_for_depth(
     headers,
@@ -204,7 +204,7 @@ test_that(".band_labels_for_depth() returns NA for columns not in any span", {
 
 test_that(".band_labels_for_depth() handles two peer bands at same depth", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "A" = "placebo",
       "B" = c("drug_50", "drug_100")
     )
@@ -219,7 +219,7 @@ test_that(".band_labels_for_depth() handles two peer bands at same depth", {
 
 test_that(".band_labels_for_depth() selects per-depth bands independently", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "Treatment" = list(
         "Control" = "placebo",
         "Active" = c("drug_50", "drug_100")
@@ -245,7 +245,7 @@ test_that("a header band tolerates a hidden column between its leaves (#cw5)", {
   spec <- tabular(df) |>
     define_cols(label = c(a = "A", b = "B")) |>
     define_cols(hid, visible = FALSE) |>
-    headers("Span" = c("a", "b"))
+    spanners("Span" = c("a", "b"))
   out <- withr::local_tempfile(fileext = ".html")
   expect_no_error(suppressWarnings(emit(spec, out)))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -256,7 +256,7 @@ test_that("a header band still rejects a VISIBLE intruder column (#cw5)", {
   df <- data.frame(a = "1", mid = "x", b = "2", stringsAsFactors = FALSE)
   spec <- tabular(df) |>
     define_cols(label = c(a = "A", mid = "M", b = "B")) |>
-    headers("Span" = c("a", "b"))
+    spanners("Span" = c("a", "b"))
   out <- withr::local_tempfile(fileext = ".html")
   expect_error(emit(spec, out), class = "tabular_error_input")
 })

@@ -69,7 +69,7 @@ Describe each column's role, label, width, alignment, and visibility.
 
 Build multi-level column spanners above the data columns.
 
-- `headers`: Add multi-level column header bands / spanners
+- `spanners`: Add spanning headers over several columns; a nested list adds levels
 
 ### Row ordering and grouping
 
@@ -89,7 +89,7 @@ Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
-- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
+- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. `part = "header"` is the whole header, with `rows = 1` only the column labels. For a spanner use `part = "spanner"` with `rows = "Active"` or a level (1 = just above the column labels); `cols` tells spanners with the same label apart
 - `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, `big_n_fmt`, ...). `big_n_fmt = "(N={n})"` sets how every header N prints; `define_cols(big_n = FALSE)` takes N off
 - `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec

@@ -58,7 +58,7 @@ mk_anchor_spec <- function() {
     tabular(titles = c("Table 1", "Adverse events")) |>
     define_cols(label = c(term = "Term", a = "Low", b = "High")) |>
     define_cols(n, visible = FALSE) |>
-    headers("Active" = c("a", "b"))
+    spanners("Active" = c("a", "b"))
 }
 # The text in front of every marker, by marker, from the HTML output.
 marked <- function(spec) {
@@ -101,7 +101,16 @@ test_that("spanners, group headings, banners and titles take a mark", {
   part <- function(..., spec = mk_anchor_spec()) {
     marked(footnote(spec, "N", ...))
   }
-  expect_identical(part(part = "header", rows = "Active"), "Active^a")
+  expect_identical(part(part = "spanner", rows = "Active"), "Active^a")
+  expect_identical(part(part = "spanner", rows = 1), "Active^a")
+  expect_identical(part(part = "spanner", cols = c(a, b)), "Active^a")
+  # Only the spanner, also when a level above it is left alone.
+  two <- tabular(data.frame(a = "1", b = "2")) |>
+    spanners("One" = list("Active" = "a"), "Two" = list("Active" = "b"))
+  expect_identical(
+    part(part = "spanner", rows = "Active", cols = b, spec = two),
+    "Active^a"
+  )
   expect_identical(part(part = "header", rows = 1, cols = a), "Low^a")
   expect_identical(part(part = "title"), "Adverse events^a")
   expect_identical(part(part = "title", rows = 1), "Table 1^a")

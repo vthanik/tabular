@@ -370,7 +370,11 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   if (!is_tabular_spec(spec) || .is_imported(spec)) {
     return(0L)
   }
-  grid <- engine_chrome_borders(spec)$header
+  # The render itself gives the warnings about half selected spanners.
+  grid <- suppressWarnings(
+    engine_chrome_borders(spec)$header,
+    classes = "tabular_warning_input"
+  )
   pads <- vapply(
     attr(grid, "nodes"),
     \(node) sum(.node_padding(node)[c("top", "bottom")], na.rm = TRUE),

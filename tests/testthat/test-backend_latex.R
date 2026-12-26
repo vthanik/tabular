@@ -617,7 +617,7 @@ test_that("header bands emit as \\SetCell[c=N]{c}", {
       active_high = "3"
     )
   ) |>
-    headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
+    spanners("Treatment Arm" = c("placebo", "active_low", "active_high"))
   txt <- render_tex(spec)
   expect_match(
     txt,
@@ -650,7 +650,7 @@ test_that("rowhead = bands + 1 so headers repeat across page breaks", {
   spec <- tabular(
     data.frame(grp = "x", a = "1", b = "2", c = "3")
   ) |>
-    headers("Band A" = c("a", "b"), "Band B" = "c")
+    spanners("Band A" = c("a", "b"), "Band B" = "c")
   txt <- render_tex(spec)
   expect_match(txt, "rowhead=2", fixed = TRUE)
 })
@@ -1178,7 +1178,7 @@ mk_multipage_band_spec <- function(n = 80L) {
     define_cols(
       label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
-    headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
+    spanners("Group A" = c("a", "b"), "Group B" = c("c", "d"))
 }
 
 test_that("LaTeX band underline rides an outer multi-range hline (no inline cmidrule)", {
@@ -1219,7 +1219,7 @@ test_that("banded .tex output matches snapshot (band SetCell + outer hline)", {
     define_cols(
       label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
-    headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
+    spanners("Group A" = c("a", "b"), "Group B" = c("c", "d"))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   expect_snapshot_file(out, "banded_multirange.tex")
@@ -1270,7 +1270,7 @@ mk_band_spec_small <- function() {
     define_cols(
       label = c(param = "Param", a = "C1", b = "C2", c = "C3", d = "C4")
     ) |>
-    headers("Group A" = c("a", "b"), "Group B" = c("c", "d"))
+    spanners("Group A" = c("a", "b"), "Group B" = c("c", "d"))
 }
 
 test_that("LaTeX header rules ride outer hlines, no inline header rule (#parity-s4)", {
@@ -1813,7 +1813,7 @@ test_that("opt-in footnoterule draws a table-width \\rule and drops the bottomru
 test_that("preset(padding=list(header=...)) emits \\SetRow rowsep (#thread-C)", {
   df <- data.frame(grp = c("A", "B"), d50 = c("1", "2"), d100 = c("3", "4"))
   spec <- tabular(df) |>
-    headers("Drug" = c("d50", "d100")) |>
+    spanners("Drug" = c("d50", "d100")) |>
     preset(padding = list(header = c(top = 6, bottom = 6)))
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
@@ -2064,7 +2064,7 @@ test_that("a cell over several columns is as wide as those columns", {
   ) |>
     define_cols(s, label = "Stat", width = 1) |>
     define_cols(c(a, b), width = 1) |>
-    headers("Number of patients with at least one event" = c("a", "b")) |>
+    spanners("Number of patients with at least one event" = c("a", "b")) |>
     row_groups(by = c("p", "w"))
   tex <- render_tex(spec)
   # Without a width tabularray sizes the cell by its text, which cuts an
@@ -2125,7 +2125,7 @@ test_that("a dash-dot rule is not drawn solid in LaTeX", {
 
 test_that("spanners sit at the bottom of their row unless styled", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
-    headers("One" = c("a", "b"), "Two\nlines" = "c")
+    spanners("One" = c("a", "b"), "Two\nlines" = "c")
   band <- function(spec) {
     grep(
       "textbf{One}",
@@ -2136,7 +2136,7 @@ test_that("spanners sit at the bottom of their row unless styled", {
   }
   expect_match(band(spec), "\\SetCell[c=2]{c,valign=f", fixed = TRUE)
   expect_match(band(spec), "& \\SetCell{halign=c,valign=f", fixed = TRUE)
-  top <- spec |> style(rows = 2, part = "header", valign = "top")
+  top <- spec |> style(part = "spanner", valign = "top")
   expect_match(band(top), "\\SetCell[c=2]{c,valign=h", fixed = TRUE)
 })
 

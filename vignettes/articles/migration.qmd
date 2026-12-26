@@ -112,7 +112,7 @@ demographics |>
 |---|---|
 | `.at = cells_body(i = 1, j = "a")` | `rows = 1, cols = a` |
 | `.at = cells_body(where = a > 5)` | `rows = a > 5` |
-| `.at = cells_headers()` | `part = "header"` |
+| `.at = cells_headers()` | `part = "header"`; for spanners only, `part = "spanner"` |
 | `.at = cells_title()` | `part = "title"` |
 | `.at = cells_footnotes()` | `part = "footnote"` |
 | `.at = cells_group_headers()` | `part = "group"` |
@@ -142,6 +142,7 @@ so there is no `id` any more.
 | Instead of | Type |
 |---|---|
 | `cols()` | `define_cols()` |
+| `headers()` | `spanners()` |
 | `md()`, `html()` | `text_md()`, `text_html()` |
 | `group_rows()` | `row_groups()` |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |

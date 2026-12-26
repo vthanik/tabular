@@ -23,10 +23,19 @@
       style(spec, part = "heading", bold = TRUE)
     Condition
       Error:
-      ! `part` must be one of "body", "header", "group", "subgroup", "title", "footnote", "pagehead", "pagefoot", and "table".
+      ! `part` must be one of "body", "header", "spanner", "group", "subgroup", "title", "footnote", "pagehead", "pagefoot", and "table".
       x You supplied "heading".
 
 # style() rejects rows and columns that do not exist
+
+    Code
+      style(spec, part = "header", rows = "Active", bold = TRUE)
+    Condition
+      Error:
+      ! `rows` can only be 1, the column labels, in `part = "header"`.
+      i For the labels above them use `part = "spanner"`, for one column `cols`.
+
+---
 
     Code
       style(spec, rows = nope == 1, bold = TRUE)

@@ -132,7 +132,7 @@ tabular(
 
 }
 \seealso{
-\strong{Around the columns:} \code{\link[=headers]{headers()}} for spanning headers,
+\strong{Around the columns:} \code{\link[=spanners]{spanners()}} for spanning headers,
 \code{\link[=row_groups]{row_groups()}} for group headings.
 
 \strong{Single cells:} \code{\link[=style]{style()}}.

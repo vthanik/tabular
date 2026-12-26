@@ -216,7 +216,7 @@ test_that("titles repeat inside table.header by default", {
 test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
   spec <- tabular(data.frame(a = 1L, b = 2L, c = 3L)) |>
     define_cols(label = c(a = "A", b = "B", c = "C")) |>
-    headers("Group" = c("b", "c"))
+    spanners("Group" = c("b", "c"))
   txt <- render_typ(spec)
   expect_match(txt, "colspan: 2", fixed = TRUE)
   expect_match(txt, "#text(weight: \"bold\")[Group]", fixed = TRUE)
@@ -923,12 +923,12 @@ test_that("a Typst column is never narrower than its measured width", {
 
 test_that("a Typst spanner keeps its bottom padding above its rule", {
   spec <- tabular(data.frame(s = "x", a = "1", b = "2")) |>
-    headers(Active = c("a", "b"))
+    spanners(Active = c("a", "b"))
   expect_match(render_typ(spec), "[Active]] #v(3pt) #line(", fixed = TRUE)
   own <- style(
     spec,
     rows = "Active",
-    part = "header",
+    part = "spanner",
     padding = c(bottom = 7)
   )
   expect_match(render_typ(own), "[Active]] #v(7pt) #line(", fixed = TRUE)
@@ -1060,8 +1060,8 @@ test_that("the two PDF engines break a long subgroup table at the same rows", {
 
 test_that("a spanner's own vertical alignment moves its text, not its rule", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
-    headers("One" = c("a", "b"), "Two\nlines" = "c") |>
-    style(rows = 2, part = "header", valign = "top")
+    spanners("One" = c("a", "b"), "Two\nlines" = "c") |>
+    style(part = "spanner", valign = "top")
   f <- withr::local_tempfile(fileext = ".typ")
   emit(spec, f)
   one <- grep("[One]", readLines(f), value = TRUE, fixed = TRUE)

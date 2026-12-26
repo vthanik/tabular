@@ -26,11 +26,13 @@
 
 * `row_groups()` is the new name of `group_rows()`, which dplyr also has: loading dplyr after tabular hid ours.
 
+* `spanners()` is the new name of `headers()`, for the labels over several columns. `headers()` suggested the column labels or the title, and httr has a function of that name (#71).
+
 * `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
 
 * `style()` chooses `rows`, `cols` and `part`, then sets named properties, as in `style(rows = row_type == "soc", bold = TRUE)` or `style(part = "header", color = "navy")`. The nine `cells_*()` helpers are gone. `halign` is now `align`, the `padding_*` arguments are now `padding = c(left = 4)`, border widths and colours go through `brdr()`, `pretext` and `posttext` are gone, and an unknown property or column is an error at the call.
 
-* `style(rows = )` numbers and conditions refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup. Header rows count up from the column labels.
+* `style(rows = )` numbers and conditions refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup. In `part = "header"`, `rows = 1` is the column labels; the labels above them have the part `"spanner"` (#71).
 
 * Decimal alignment (`define_cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only.
 
@@ -39,6 +41,8 @@
 * `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
 
 ## Improvements
+
+* `style()`, `footnote()` and the lists of `preset()` take the part `spanner`. In the first two, `rows` is the label of a spanner or its level, where 1 is just above the column labels, and `cols` tells two spanners with the same label apart (#71).
 
 * The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
 
@@ -56,7 +60,7 @@
 
 * `footnote()` can now mark spanners, group headings and subgroup banners.
 
-* `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
+* `spanners()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
 
 * `new_tabular()` makes a table from cells that another package has already formatted: text in pieces with their own look, merged cells, images, and a style for every cell, title and note. It is meant for package authors.
 
@@ -96,7 +100,7 @@
 
 * `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
 
-* `headers()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
+* `spanners()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
 
 * HTML output and the preview put the heading of a column without an `align` on the left, as RTF, DOCX and PDF do. It was centred (#64).
 
@@ -158,7 +162,7 @@
 
 * `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
 
-* `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
+* `spanners()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
 
 * `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 

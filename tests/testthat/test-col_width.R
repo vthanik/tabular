@@ -457,7 +457,7 @@ test_that("the columns under a spanner hold its longest word", {
   }
   plain <- widths(tabular(data))
   spec <- tabular(data) |>
-    headers("Treatments given" = c("a", "b"), "Total" = "c")
+    spanners("Treatments given" = c("a", "b"), "Total" = "c")
   # 10 and 5 characters of Courier at 10pt, and the cell padding.
   got <- widths(spec)
   expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
@@ -468,5 +468,5 @@ test_that("the columns under a spanner hold its longest word", {
   expect_equal(got[["a"]], 0.3)
   expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
   # A spanner that fits changes nothing.
-  expect_equal(widths(tabular(data) |> headers("x" = c("a", "b"))), plain)
+  expect_equal(widths(tabular(data) |> spanners("x" = c("a", "b"))), plain)
 })

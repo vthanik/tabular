@@ -13,8 +13,8 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
 
 \item{rows}{\emph{Which rows to mark.} \verb{<condition | integer>}. A condition
 on the data or row numbers of the input data, as in \code{\link[=style]{style()}}. With
-\code{part = "header"}, the label of a spanner or a header row number
-counted from the column labels up. With \code{part = "title"}, line
+\code{part = "spanner"}, the label of a spanner or its level, where 1 is
+just above the column labels. With \code{part = "title"}, line
 numbers; the last line by default.}
 
 \item{cols}{\emph{Which columns to mark.} \verb{<tidy selection>}. Bare names,
@@ -22,7 +22,7 @@ numbers; the last line by default.}
 
 \item{part}{\emph{What to mark when it is not a cell or a column header.}
 \verb{<character(1)> | NULL: default NULL}. One of \code{"body"}, \code{"header"},
-\code{"group"}, \code{"subgroup"}, \code{"title"}.}
+\code{"spanner"}, \code{"group"}, \code{"subgroup"}, \code{"title"}.}
 
 \item{symbol}{\emph{A marker of your own.} \verb{<character(1)> | NULL}. The
 automatic markers skip it.}
@@ -81,14 +81,14 @@ ae |>
 # ---- Example 2: Notes on rows and on a spanner ----
 #
 # The condition marks the first visible column of every frequent term.
-# `part = "header"` with a label reaches the spanner.
+# `part = "spanner"` with a label reaches the spanner.
 ae |>
-  headers("Xanomeline" = c("drug_50", "drug_100")) |>
+  spanners("Xanomeline" = c("drug_50", "drug_100")) |>
   footnote(
     text_md("Events of *any* severity."),
     rows = row_type == "pt" & n_total >= 30
   ) |>
-  footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
+  footnote("Transdermal patch.", rows = "Xanomeline", part = "spanner")
 
 }
 \seealso{

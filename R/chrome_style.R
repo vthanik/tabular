@@ -79,6 +79,7 @@
   pagehead = "pagehead",
   title = "title",
   headers = "header",
+  spanners = "header",
   subgroup_labels = "subgroup",
   footnotes = "footer",
   pagefoot = "pagefoot"
@@ -255,11 +256,11 @@ chrome_style <- function() {
 #
 # `cs$header` is one style grid for the whole column header: a row for
 # each band, top first, then the column labels, and a column for each data
-# column. Layers without a filter also land on `cs$surfaces$header` and
+# column. Layers for the header without a filter also land on `cs$surfaces$header` and
 # `cs$borders`, which hold what applies to the header as a whole.
 
 .header_is_filtered <- function(loc) {
-  !is.null(loc$j) || !is.null(loc$level) || !is.null(loc$labels)
+  identical(loc$surface, "spanners") || !is.null(loc$j) || !is.null(loc$level)
 }
 
 # A layer reaches a band only when it selects every visible column the
@@ -316,14 +317,17 @@ chrome_style <- function() {
 
   for (layer in layers) {
     loc <- layer@location
-    if (!identical(loc$surface, "headers") || !is.null(loc$chrome_region)) {
+    if (
+      !loc$surface %in% c("headers", "spanners") ||
+        !is.null(loc$chrome_region)
+    ) {
       next
     }
     filtered <- .header_is_filtered(loc)
     # The top and bottom of the header as a whole are its outer rules.
     node <- if (filtered) layer@style else .without_rules(layer@style)
     target <- .header_targets(loc, spec, headers, call)
-    .check_header_target(target, node, n_rows, call)
+    .check_header_target(target, call)
     for (r in which(lengths(target$cols) > 0L)) {
       cols <- target$cols[[r]]
       grid <- .restyle(grid, r, match(cols, col_names), function(old) {
@@ -360,51 +364,50 @@ chrome_style <- function() {
 # Which header cells a location selects. `cols` holds the column names per
 # header row, top row first and the column labels last; `split` the
 # spanners that were only partly selected, and `bands` the rows of
-# `headers` that were selected whole.
+# `headers` that were selected whole. Level 1 is the column labels for the
+# header, and the row just above them for the spanners.
 .header_targets <- function(loc, spec, headers, call) {
   col_names <- names(spec@data)
   shown <- col_names[.visible_col_indices(spec, col_names)]
   depths <- sort(unique(headers$depth))
-  n_rows <- length(depths) + 1L
+  n_bands <- length(depths)
   picked <- loc$j %||% col_names
+  spanner <- identical(loc$surface, "spanners")
 
-  labels <- .header_label_text(spec, col_names)
-  unknown <- setdiff(loc$labels, c(headers$label, labels, col_names))
+  unknown <- setdiff(loc$labels, headers$label)
   if (length(unknown) > 0L) {
-    known <- unique(c(headers$label, labels[shown]))
+    known <- unique(headers$label)
     cli::cli_abort(
       c(
-        "{.arg rows} names {.val {unknown}}, which no header cell shows.",
-        "i" = "The header shows {.val {known}}."
+        "{.arg rows} names {.val {unknown}}, which no spanner shows.",
+        "i" = if (length(known) > 0L) "The spanners are {.val {known}}."
       ),
       class = "tabular_error_input",
       call = call
     )
   }
-  if (any(loc$level > n_rows)) {
+  if (spanner && any(loc$level > n_bands)) {
     cli::cli_abort(
       c(
-        "{.arg rows} asks for header row {.val {max(loc$level)}}.",
-        "i" = "The header has {n_rows} row{?s}, counted from the column labels up."
+        "{.arg rows} asks for spanner level {max(loc$level)}.",
+        "i" = "The table has {n_bands} level{?s} of spanners, counted from the column labels up."
       ),
       class = "tabular_error_input",
       call = call
     )
   }
-  rows <- if (is.null(loc$level)) seq_len(n_rows) else n_rows + 1L - loc$level
+  rows <- seq_len(n_bands)
+  if (!is.null(loc$level)) {
+    rows <- if (spanner) n_bands + 1L - loc$level
+  }
 
-  cols <- vector("list", n_rows)
+  cols <- vector("list", n_bands + 1L)
+  if (!spanner) {
+    cols[[n_bands + 1L]] <- intersect(picked, col_names)
+  }
   whole <- integer()
   split <- character()
   for (r in rows) {
-    if (r == n_rows) {
-      named <- labels %in% loc$labels | col_names %in% loc$labels
-      cols[[r]] <- intersect(
-        picked,
-        if (is.null(loc$labels)) col_names else col_names[named]
-      )
-      next
-    }
     at <- which(headers$depth == depths[[r]])
     bands <- headers[at, , drop = FALSE]
     spans <- lapply(bands$span_cols, intersect, y = shown)
@@ -413,32 +416,35 @@ chrome_style <- function() {
     hit <- named & share %in% 1
     whole <- c(whole, at[hit])
     split <- c(split, bands$label[named & share > 0 & share < 1])
+    # Never NULL, which would take the row out of the list.
     cols[[r]] <- c(
+      character(),
       unlist(spans[hit]),
-      if (is.null(loc$labels)) setdiff(picked, unlist(spans))
+      # The cells beside the spanners belong to the header as a whole.
+      if (!spanner) setdiff(picked, unlist(spans))
     )
   }
-  # Without `rows`, leaving out half a spanner is what the caller expects.
-  asked <- !is.null(loc$level) || !is.null(loc$labels)
-  list(cols = cols, bands = whole, split = if (asked) unique(split))
+  if (
+    spanner &&
+      !all(lengths(loc[c("j", "level", "labels")]) == 0L) &&
+      length(whole) == 0L &&
+      length(split) == 0L
+  ) {
+    cli::cli_abort(
+      c(
+        "{.arg rows} and {.arg cols} choose no spanner.",
+        "i" = "Select every column under a spanner to reach it."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  # In the whole header, leaving out half a spanner is what the caller
+  # expects.
+  list(cols = cols, bands = whole, split = if (spanner) unique(split))
 }
 
-.header_label_text <- function(spec, col_names) {
-  vapply(
-    col_names,
-    function(nm) {
-      cs <- spec@cols[[nm]]
-      if (is_col_spec(cs) && length(cs@label) == 1L && !is.na(cs@label)) {
-        as.character(cs@label)
-      } else {
-        nm
-      }
-    },
-    character(1L)
-  )
-}
-
-.check_header_target <- function(target, node, n_rows, call) {
+.check_header_target <- function(target, call) {
   any_cell <- any(lengths(target$cols) > 0L)
   split <- target$split
   if (length(split) > 0L) {
@@ -453,15 +459,6 @@ chrome_style <- function() {
       } else {
         "tabular_error_input"
       },
-      call = call
-    )
-  }
-  if (
-    !is.na(node@rotate) && any_cell && length(target$cols[[n_rows]]) == 0L
-  ) {
-    cli::cli_abort(
-      "Only the column labels can be rotated, not a spanner.",
-      class = "tabular_error_input",
       call = call
     )
   }

@@ -41,7 +41,8 @@
 #' | `part` | `rows` | `cols` | Properties besides text |
 #' |---|---|---|---|
 #' | `"body"` | condition or row numbers | columns | all except `blank_*` |
-#' | `"header"` | 1 = column labels, 2 = the spanners above them, or labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+#' | `"header"` | all of the header, or 1 = only the column labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+#' | `"spanner"` | labels, or levels: 1 = just above the column labels | columns | `align`, `valign`, `padding`, borders |
 #' | `"group"` | condition on the first row of the group | the `row_groups()` key | `align`, `padding`, borders |
 #' | `"subgroup"` | condition on the first row of the subgroup | | `align`, `padding`, `border_top`, `border_bottom` |
 #' | `"title"` | line numbers | | `align`, `border_top`, `border_bottom`, `blank_above`, `blank_below` |
@@ -55,9 +56,13 @@
 #' part but `"table"` takes them. Rules between all rows or all columns are
 #' set with `preset(rules = )`.
 #'
-#' **Spanners.** A spanner is styled only when every column under it is
-#' selected. When `rows` names a spanner that is half selected, a warning
-#' lists it.
+#' **Spanners.** `part = "spanner"` reaches the labels of [`spanners()`].
+#' `rows = "Active"` is the spanner with that label, and
+#' `rows = c("Active", "Control")` are two of them. When two spanners share
+#' a label, `cols` picks one: `rows = "Active", cols = c(b1, b2)`. A spanner
+#' is styled only when every visible column under it is selected; a warning
+#' lists those that are half selected. For a different look per spanner,
+#' call `style()` once for each.
 #'
 #' **Figures.** A [`figure()`] takes the parts `"title"`, `"footnote"`,
 #' `"pagehead"` and `"pagefoot"`.
@@ -76,8 +81,8 @@
 #'   names, `a:b`, `c(a, b)`, `-a` or a character vector.
 #'
 #' @param part *Which part of the table.* `<character(1)>: default "body"`.
-#'   One of `"body"`, `"header"`, `"group"`, `"subgroup"`, `"title"`,
-#'   `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
+#'   One of `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`,
+#'   `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
 #'
 #' @param bold,italic,underline,strike *Weight and lines of the text.*
 #'   `<logical(1)>`. `FALSE` takes the property away again.
@@ -143,7 +148,7 @@
 #'
 #' # ---- Example 2: Header, title and table edges ----
 #' #
-#' # Header row 1 is the column labels and row 2 the spanner above them.
+#' # The whole header is blue, and the spanner is italic too.
 #' # The second title line is set apart, and the table gets a frame.
 #' tabular(
 #'   cdisc_saf_demo,
@@ -151,9 +156,9 @@
 #' ) |>
 #'   define_cols(variable, label = "Characteristic") |>
 #'   define_cols(stat_label, label = "Statistic") |>
-#'   headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
+#'   spanners("Treatment" = c("placebo", "drug_50", "drug_100")) |>
 #'   style(part = "header", color = "#1a5276") |>
-#'   style(rows = "Treatment", part = "header", italic = TRUE) |>
+#'   style(rows = "Treatment", part = "spanner", italic = TRUE) |>
 #'   style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
 #'   style(part = "table", border = brdr("medium"))
 #'
@@ -306,6 +311,7 @@ style <- function(
     .border_props,
     "rotate"
   ),
+  spanner = c(.text_props, "align", "valign", "padding", .border_props),
   group = c(.text_props, "align", "padding", .border_props),
   subgroup = c(
     .text_props,
@@ -403,6 +409,7 @@ style <- function(
 .part_surfaces <- c(
   body = "body",
   header = "headers",
+  spanner = "spanners",
   group = "group_headers",
   subgroup = "subgroup_labels",
   title = "title",
@@ -442,10 +449,24 @@ style <- function(
   }
   if (part == "header") {
     value <- .eval_rows(rows, NULL, call)
+    if (!is.numeric(value) || !isTRUE(all(value == 1))) {
+      cli::cli_abort(
+        c(
+          "{.arg rows} can only be 1, the column labels, in {.code part = \"header\"}.",
+          "i" = "For the labels above them use {.code part = \"spanner\"}, for one column {.arg cols}."
+        ),
+        class = "tabular_error_input",
+        call = call
+      )
+    }
+    return(.new_location(surface, j = j, level = 1L))
+  }
+  if (part == "spanner") {
+    value <- .eval_rows(rows, NULL, call)
     if (is.character(value) && length(value) > 0L && !anyNA(value)) {
       return(.new_location(surface, j = j, labels = value))
     }
-    .check_line_numbers(value, Inf, "header row", call)
+    .check_line_numbers(value, Inf, "spanner level", call)
     return(.new_location(surface, j = j, level = as.integer(value)))
   }
   if (part %in% c("title", "footnote")) {

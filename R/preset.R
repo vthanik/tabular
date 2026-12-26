@@ -80,7 +80,7 @@
 #'
 #' **Per-spec, chained.** `preset()` is the per-spec override — a
 #' verb that returns a modified spec, composable on the pipe alongside
-#' [`define_cols()`] / [`headers()`] / [`paginate()`]. Use it when a single
+#' [`define_cols()`] / [`spanners()`] / [`paginate()`]. Use it when a single
 #' table needs a one-off geometry (e.g. landscape A4 for one wide
 #' efficacy summary inside a portfolio of portrait letter tables).
 #'
@@ -255,9 +255,9 @@
 #'       fallback `"<interactive>"`.
 #'   *   **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the
 #'       look of one part of the table. The parts are those of
-#'       [`style()`]: `body`, `header`, `group`, `subgroup`, `title`,
-#'       `footnote`, `pagehead` and `pagefoot`. Padding exists for the
-#'       first four, `valign` for `body` and `header`.
+#'       [`style()`]: `body`, `header`, `spanner`, `group`, `subgroup`,
+#'       `title`, `footnote`, `pagehead` and `pagefoot`. Padding exists
+#'       for the first five, `valign` for the first three.
 #'
 #'       ```r
 #'       preset(
@@ -546,7 +546,7 @@
 #'   define_cols(term, indent = "indent_level") |>
 #'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   define_cols(placebo:Total, big_n = n) |>
-#'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+#'   spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   preset(
 #'     orientation = "landscape",
@@ -573,7 +573,7 @@
 #' and font size.
 #'
 #' **Sibling build verbs:** [`define_cols()`],
-#' [`headers()`], [`sort_rows()`], [`style()`].
+#' [`spanners()`], [`sort_rows()`], [`style()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].

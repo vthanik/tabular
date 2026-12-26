@@ -300,14 +300,14 @@ test_that("Title sub-sections carry explicit order integers", {
   expect_identical(orders, 1:3)
 })
 
-test_that("Header section includes band labels when headers() is used", {
+test_that("Header section includes band labels when spanners() is used", {
   d <- data.frame(
     grp = letters[1:3],
     placebo = c(1, 2, 3),
     active = c(4, 5, 6)
   )
   spec <- tabular(d) |>
-    headers("Treatment" = c("placebo", "active"))
+    spanners("Treatment" = c("placebo", "active"))
   grid <- as_grid(spec)
   m <- tabular:::.build_manifest(
     spec = spec,

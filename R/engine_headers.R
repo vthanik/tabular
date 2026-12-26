@@ -1,6 +1,6 @@
 # engine_headers.R — resolve-engine phase that flattens the header
 # tree on spec@headers into a band-grid the backends can render. The
-# verb (R/headers.R) has already validated existence and uniqueness
+# verb (R/spanners.R) has already validated existence and uniqueness
 # of every spanned column; the engine adds the contiguity check
 # (header spans must map to a contiguous range of data columns) and
 # computes per-node (col_start, col_end) positions.
@@ -79,7 +79,7 @@ engine_headers <- function(spec) {
 #    depth + 1L.
 .flatten_header_node <- function(node, depth, col_order, visible_cols, call) {
   spans <- .collect_header_spans(node)
-  # The verb (R/headers.R) has already validated every name is in
+  # The verb (R/spanners.R) has already validated every name is in
   # data, so `match()` cannot return NA here.
   positions <- sort(match(spans, col_order))
   col_start <- positions[1L]
@@ -94,7 +94,7 @@ engine_headers <- function(spec) {
     if (length(visible_intruders) > 0L) {
       cli::cli_abort(
         c(
-          "{.fn headers} band {.val {node@label}} spans non-contiguous columns.",
+          "{.fn spanners} band {.val {node@label}} spans non-contiguous columns.",
           "x" = "{length(visible_intruders)} intruder column{?s} between its leaves: {.val {visible_intruders}}.",
           "i" = "Reorder data columns upstream, or place the intruder under the same band."
         ),

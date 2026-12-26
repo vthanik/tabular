@@ -49,8 +49,8 @@ the other parts.}
 names, \code{a:b}, \code{c(a, b)}, \code{-a} or a character vector.}
 
 \item{part}{\emph{Which part of the table.} \verb{<character(1)>: default "body"}.
-One of \code{"body"}, \code{"header"}, \code{"group"}, \code{"subgroup"}, \code{"title"},
-\code{"footnote"}, \code{"pagehead"}, \code{"pagefoot"}, \code{"table"}.}
+One of \code{"body"}, \code{"header"}, \code{"spanner"}, \code{"group"}, \code{"subgroup"},
+\code{"title"}, \code{"footnote"}, \code{"pagehead"}, \code{"pagefoot"}, \code{"table"}.}
 
 \item{bold, italic, underline, strike}{\emph{Weight and lines of the text.}
 \verb{<logical(1)>}. \code{FALSE} takes the property away again.}
@@ -122,7 +122,8 @@ variable another name, or write \code{.env$name} for it.
 is lost without a word.\tabular{llll}{
    \code{part} \tab \code{rows} \tab \code{cols} \tab Properties besides text \cr
    \code{"body"} \tab condition or row numbers \tab columns \tab all except \verb{blank_*} \cr
-   \code{"header"} \tab 1 = column labels, 2 = the spanners above them, or labels \tab columns \tab \code{align}, \code{valign}, \code{padding}, borders, \code{rotate} (labels only) \cr
+   \code{"header"} \tab all of the header, or 1 = only the column labels \tab columns \tab \code{align}, \code{valign}, \code{padding}, borders, \code{rotate} (labels only) \cr
+   \code{"spanner"} \tab labels, or levels: 1 = just above the column labels \tab columns \tab \code{align}, \code{valign}, \code{padding}, borders \cr
    \code{"group"} \tab condition on the first row of the group \tab the \code{row_groups()} key \tab \code{align}, \code{padding}, borders \cr
    \code{"subgroup"} \tab condition on the first row of the subgroup \tab  \tab \code{align}, \code{padding}, \code{border_top}, \code{border_bottom} \cr
    \code{"title"} \tab line numbers \tab  \tab \code{align}, \code{border_top}, \code{border_bottom}, \code{blank_above}, \code{blank_below} \cr
@@ -138,9 +139,13 @@ The text properties are \code{bold}, \code{italic}, \code{underline}, \code{stri
 part but \code{"table"} takes them. Rules between all rows or all columns are
 set with \code{preset(rules = )}.
 
-\strong{Spanners.} A spanner is styled only when every column under it is
-selected. When \code{rows} names a spanner that is half selected, a warning
-lists it.
+\strong{Spanners.} \code{part = "spanner"} reaches the labels of \code{\link[=spanners]{spanners()}}.
+\code{rows = "Active"} is the spanner with that label, and
+\code{rows = c("Active", "Control")} are two of them. When two spanners share
+a label, \code{cols} picks one: \verb{rows = "Active", cols = c(b1, b2)}. A spanner
+is styled only when every visible column under it is selected; a warning
+lists those that are half selected. For a different look per spanner,
+call \code{style()} once for each.
 
 \strong{Figures.} A \code{\link[=figure]{figure()}} takes the parts \code{"title"}, \code{"footnote"},
 \code{"pagehead"} and \code{"pagefoot"}.
@@ -171,7 +176,7 @@ tabular(
 
 # ---- Example 2: Header, title and table edges ----
 #
-# Header row 1 is the column labels and row 2 the spanner above them.
+# The whole header is blue, and the spanner is italic too.
 # The second title line is set apart, and the table gets a frame.
 tabular(
   cdisc_saf_demo,
@@ -179,9 +184,9 @@ tabular(
 ) |>
   define_cols(variable, label = "Characteristic") |>
   define_cols(stat_label, label = "Statistic") |>
-  headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
+  spanners("Treatment" = c("placebo", "drug_50", "drug_100")) |>
   style(part = "header", color = "#1a5276") |>
-  style(rows = "Treatment", part = "header", italic = TRUE) |>
+  style(rows = "Treatment", part = "spanner", italic = TRUE) |>
   style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
   style(part = "table", border = brdr("medium"))
 
