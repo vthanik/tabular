@@ -700,13 +700,7 @@ backend_typst <- function(grid, file) {
     if (any(grepl("inside: tabular-inset", table, fixed = TRUE))) {
       sprintf(
         "#let tabular-inset = %s",
-        if (!whole_rows) {
-          "none"
-        } else if (length(inset_arg) > 0L) {
-          inset_arg
-        } else {
-          "(left: 5pt, right: 5pt, top: 5pt, bottom: 5pt)"
-        }
+        if (whole_rows && length(inset_arg) > 0L) inset_arg else "none"
       )
     },
     table
@@ -1136,7 +1130,7 @@ backend_typst <- function(grid, file) {
         content <- sprintf(
           "%s #v(%spt) #%s",
           content,
-          .typst_num(if (is.na(gap)) .tabular_row_pad_pt else gap),
+          .typst_num(max(gap, 0, na.rm = TRUE)),
           rule
         )
         inset <- .typst_cell_inset(S7::set_props(
@@ -1950,8 +1944,7 @@ backend_typst <- function(grid, file) {
 
 # Space above plus below the text of a row, in points.
 .typst_row_gap_pt <- function(cells_style) {
-  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
-  sum(ifelse(is.na(sides), .tabular_row_pad_pt, sides))
+  sum(.row_padding(cells_style))
 }
 
 # Compose the `columns:` tuple. One entry per visible column: the
@@ -2046,17 +2039,13 @@ backend_typst <- function(grid, file) {
     return(character())
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
-  sides <- .node_padding(.grid_default(cells_style))
-  top <- sides[["top"]]
-  bottom <- sides[["bottom"]]
-  top <- if (is.na(top)) .tabular_row_pad_pt else top
-  bottom <- if (is.na(bottom)) .tabular_row_pad_pt else bottom
+  sides <- .row_padding(cells_style)
   sprintf(
     "(left: %spt, right: %spt, top: %spt, bottom: %spt)",
     .typst_num(lr[[1L]]),
     .typst_num(lr[[2L]]),
-    .typst_num(top),
-    .typst_num(bottom)
+    .typst_num(sides[["top"]]),
+    .typst_num(sides[["bottom"]])
   )
 }
 

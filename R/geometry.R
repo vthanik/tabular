@@ -54,6 +54,13 @@
 # padding, so that rows are equally high in every format.
 .tabular_row_pad_pt <- 0.5
 
+# Space above and below the text of a body row: that of the table's own style,
+# else the default.
+.row_padding <- function(cells_style) {
+  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
+  ifelse(is.na(sides), .tabular_row_pad_pt, sides)
+}
+
 # The same for a row of the column header, which sits between two rules.
 .tabular_header_pad_pt <- 3
 

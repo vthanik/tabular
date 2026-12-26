@@ -625,11 +625,8 @@ backend_md <- function(grid, file) {
     pos <- pos[!is.na(pos)]
     labels[pos] <- span$label
   }
-  cells <- vapply(
-    labels,
-    function(l) if (is.na(l)) "" else paste0("*", .md_escape_cell(l), "*"),
-    character(1L)
-  )
+  cells <- paste0("*", vapply(labels, .md_escape_cell, ""), "*")
+  cells[is.na(labels)] <- ""
   .md_pipe_row(cells)
 }
 
