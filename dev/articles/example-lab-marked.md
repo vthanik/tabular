@@ -77,9 +77,6 @@ leaves the repeats blank.
 
 ## On the page
 
-    #> Warning in sprintf(filenames, pages, format): 2 arguments not used by format
-    #> 'example-lab-marked_files/figure-html/page-1.png'
-
 ![The printed page of this
 example](example-lab-marked_files/figure-html/page-1.png)
 

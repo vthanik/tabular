@@ -64,9 +64,6 @@ Pharmacokinetic Population
 
 ## On the page
 
-    #> Warning in sprintf(filenames, pages, format): 2 arguments not used by format
-    #> 'example-pk-parameters_files/figure-html/page-1.png'
-
 ![The printed page of this
 example](example-pk-parameters_files/figure-html/page-1.png)
 

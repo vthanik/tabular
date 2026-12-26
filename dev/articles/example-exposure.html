@@ -172,158 +172,138 @@
 <span><span class="va">tbl</span></span></code></pre></div>
 <div class="cell-output-display">
 <style>
-#tabular-268f5c0dc2 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-268f5c0dc2 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-268f5c0dc2 p { line-height: inherit; }
-#tabular-268f5c0dc2 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-268f5c0dc2 .tabular-caption { margin: 0; padding: 0; }
-#tabular-268f5c0dc2 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-268f5c0dc2 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-268f5c0dc2 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-268f5c0dc2 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-268f5c0dc2 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-268f5c0dc2 .tabular-table th, #tabular-268f5c0dc2 .tabular-table td { padding: .18rem .6rem; }
-#tabular-268f5c0dc2 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-268f5c0dc2 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-268f5c0dc2 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-268f5c0dc2 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-268f5c0dc2 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-268f5c0dc2 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-268f5c0dc2 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-268f5c0dc2 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-268f5c0dc2 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-268f5c0dc2 .tabular-table tbody tr td { border-top: none; }
-#tabular-268f5c0dc2 .tabular-band { text-align: center; }
-#tabular-268f5c0dc2 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-268f5c0dc2 .tabular-subgroup-label { font-weight: 600; }
-#tabular-268f5c0dc2 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-268f5c0dc2 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-268f5c0dc2 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-268f5c0dc2 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-268f5c0dc2 .text-left { text-align: left; }
-#tabular-268f5c0dc2 .text-center { text-align: center; }
-#tabular-268f5c0dc2 .text-right { text-align: right; }
-#tabular-268f5c0dc2 .tabular-table thead th.text-left { text-align: left; }
-#tabular-268f5c0dc2 .tabular-table thead th.text-center { text-align: center; }
-#tabular-268f5c0dc2 .tabular-table thead th.text-right { text-align: right; }
-#tabular-268f5c0dc2 .tabular-table td.text-left { text-align: left; }
-#tabular-268f5c0dc2 .tabular-table td.text-center { text-align: center; }
-#tabular-268f5c0dc2 .tabular-table td.text-right { text-align: right; }
-#tabular-268f5c0dc2 .valign-top, #tabular-268f5c0dc2 .tabular-table td.valign-top, #tabular-268f5c0dc2 .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-268f5c0dc2 .valign-middle, #tabular-268f5c0dc2 .tabular-table td.valign-middle, #tabular-268f5c0dc2 .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-268f5c0dc2 .valign-bottom, #tabular-268f5c0dc2 .tabular-table td.valign-bottom, #tabular-268f5c0dc2 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-268f5c0dc2 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-268f5c0dc2 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-268f5c0dc2 .tabular-page-break-row { display: none; }
-#tabular-268f5c0dc2 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-268f5c0dc2 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-268f5c0dc2 .tabular-page-header, #tabular-268f5c0dc2 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-268f5c0dc2 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-268f5c0dc2 .tabular-page-footer { margin-top: 1rem; }
-#tabular-268f5c0dc2 .tabular-page-header-left, #tabular-268f5c0dc2 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-268f5c0dc2 .tabular-page-header-center, #tabular-268f5c0dc2 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-268f5c0dc2 .tabular-page-header-right, #tabular-268f5c0dc2 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-268f5c0dc2 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-268f5c0dc2 .tabular-table tr { page-break-inside: avoid; } #tabular-268f5c0dc2 .tabular-page-header, #tabular-268f5c0dc2 .tabular-page-footer { display: none; } #tabular-268f5c0dc2 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-268f5c0dc2 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-268f5c0dc2 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-1f31e64fef { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-1f31e64fef .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-1f31e64fef p { line-height: inherit; }
+#tabular-1f31e64fef .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-1f31e64fef .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-1f31e64fef .tabular-pad { margin: 0; line-height: 1; }
+#tabular-1f31e64fef .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-1f31e64fef .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-1f31e64fef .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-1f31e64fef .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-1f31e64fef .tabular-table th, #tabular-1f31e64fef .tabular-table td { padding: 0 .6rem; }
+#tabular-1f31e64fef .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-1f31e64fef .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-1f31e64fef .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-1f31e64fef .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-1f31e64fef .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1f31e64fef .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1f31e64fef .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1f31e64fef .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1f31e64fef .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-1f31e64fef .tabular-table tbody tr td { border-top: none; }
+#tabular-1f31e64fef .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-1f31e64fef .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-1f31e64fef .tabular-subgroup-label { font-weight: 600; }
+#tabular-1f31e64fef .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-1f31e64fef .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-1f31e64fef .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-1f31e64fef .tabular-blank-row td { padding: 0; border: none; }
+#tabular-1f31e64fef .tabular-value { white-space: nowrap; }
+#tabular-1f31e64fef .text-left { text-align: left; }
+#tabular-1f31e64fef .text-center { text-align: center; }
+#tabular-1f31e64fef .text-right { text-align: right; }
+#tabular-1f31e64fef .tabular-table thead th.text-left { text-align: left; }
+#tabular-1f31e64fef .tabular-table thead th.text-center { text-align: center; }
+#tabular-1f31e64fef .tabular-table thead th.text-right { text-align: right; }
+#tabular-1f31e64fef .tabular-table td.text-left { text-align: left; }
+#tabular-1f31e64fef .tabular-table td.text-center { text-align: center; }
+#tabular-1f31e64fef .tabular-table td.text-right { text-align: right; }
+#tabular-1f31e64fef .valign-top, #tabular-1f31e64fef .tabular-table td.valign-top, #tabular-1f31e64fef .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-1f31e64fef .valign-middle, #tabular-1f31e64fef .tabular-table td.valign-middle, #tabular-1f31e64fef .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-1f31e64fef .valign-bottom, #tabular-1f31e64fef .tabular-table td.valign-bottom, #tabular-1f31e64fef .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-1f31e64fef .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-1f31e64fef .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-1f31e64fef .tabular-page-break-row { display: none; }
+#tabular-1f31e64fef { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-1f31e64fef .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-1f31e64fef .tabular-page-header, #tabular-1f31e64fef .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-1f31e64fef .tabular-page-header { margin-bottom: 1rem; }
+#tabular-1f31e64fef .tabular-page-footer { margin-top: 1rem; }
+#tabular-1f31e64fef .tabular-page-header-left, #tabular-1f31e64fef .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-1f31e64fef .tabular-page-header-center, #tabular-1f31e64fef .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-1f31e64fef .tabular-page-header-right, #tabular-1f31e64fef .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-1f31e64fef .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-1f31e64fef .tabular-table tr { page-break-inside: avoid; } #tabular-1f31e64fef .tabular-page-header, #tabular-1f31e64fef .tabular-page-footer { display: none; } #tabular-1f31e64fef .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-1f31e64fef .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-1f31e64fef .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 </style>
-<div id="tabular-268f5c0dc2" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+<div id="tabular-1f31e64fef" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
 <p class="tabular-title">Table 14.1.8</p>
 <p class="tabular-title">Exposure to Study Drug</p>
 <p class="tabular-title">Safety Population</p>
 <p class="tabular-pad"> </p>
 </figcaption><div class="tabular-table-wrap">
-
-<table class="table tabular-table caption-top">
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead><tr class="header">
-<th data-quarto-table-cell-role="th">Parameter<br>
-  Statistic</th>
-<th class="text-center" data-quarto-table-cell-role="th">Placebo<br>
-N=86</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 50<br>
-N=96</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 100<br>
-N=72</th>
+<table class="table tabular-table" data-quarto-disable-processing="true">
+<thead><tr>
+<th>Parameter<br>  Statistic</th>
+<th class="text-center">Placebo<br>N=86</th>
+<th class="text-center">Drug 50<br>N=96</th>
+<th class="text-center">Drug 100<br>N=72</th>
 </tr></thead>
 <tbody>
-<tr class="tabular-group-header odd">
-<td colspan="4"><strong>Duration (days)</strong></td>
+<tr class="tabular-group-header"><td colspan="4"><strong>Duration (days)</strong></td></tr>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">n</td>
+<td class="text-center tabular-value"> 86          </td>
+<td class="text-center tabular-value">96          </td>
+<td class="text-center tabular-value"> 72          </td>
 </tr>
-<tr class="even">
-<td style="padding-left: calc(.6rem + 1.2em)">n</td>
-<td class="text-center"> 86          </td>
-<td class="text-center">96          </td>
-<td class="text-center"> 72          </td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">Mean (SD)</td>
+<td class="text-center tabular-value">147.8 (62.13)</td>
+<td class="text-center tabular-value">85.9 (70.66)</td>
+<td class="text-center tabular-value">112.2 (65.52)</td>
 </tr>
-<tr class="odd">
-<td style="padding-left: calc(.6rem + 1.2em)">Mean (SD)</td>
-<td class="text-center">147.8 (62.13)</td>
-<td class="text-center">85.9 (70.66)</td>
-<td class="text-center">112.2 (65.52)</td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">Median</td>
+<td class="text-center tabular-value">182.0        </td>
+<td class="text-center tabular-value">62.5        </td>
+<td class="text-center tabular-value"> 96.5        </td>
 </tr>
-<tr class="even">
-<td style="padding-left: calc(.6rem + 1.2em)">Median</td>
-<td class="text-center">182.0        </td>
-<td class="text-center">62.5        </td>
-<td class="text-center"> 96.5        </td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">Min, Max</td>
+<td class="text-center tabular-value">  0,   210   </td>
+<td class="text-center tabular-value"> 0,   212   </td>
+<td class="text-center tabular-value"> 15,   200   </td>
 </tr>
-<tr class="odd">
-<td style="padding-left: calc(.6rem + 1.2em)">Min, Max</td>
-<td class="text-center">  0,   210   </td>
-<td class="text-center"> 0,   212   </td>
-<td class="text-center"> 15,   200   </td>
+<tr class="tabular-blank-row"><td colspan="4"> </td></tr>
+<tr class="tabular-group-header"><td colspan="4"><strong>Average daily dose (mg)</strong></td></tr>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">n</td>
+<td class="text-center tabular-value"> 86          </td>
+<td class="text-center tabular-value">96          </td>
+<td class="text-center tabular-value"> 72          </td>
 </tr>
-<tr class="tabular-blank-row even">
-<td colspan="4"> </td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">Mean (SD)</td>
+<td class="text-center tabular-value">  0.0 (0.00) </td>
+<td class="text-center tabular-value">54.0 (0.00) </td>
+<td class="text-center tabular-value"> 72.9 (9.68) </td>
 </tr>
-<tr class="tabular-group-header odd">
-<td colspan="4"><strong>Average daily dose (mg)</strong></td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">Median</td>
+<td class="text-center tabular-value">  0.0        </td>
+<td class="text-center tabular-value">54.0        </td>
+<td class="text-center tabular-value"> 75.9        </td>
 </tr>
-<tr class="even">
-<td style="padding-left: calc(.6rem + 1.2em)">n</td>
-<td class="text-center"> 86          </td>
-<td class="text-center">96          </td>
-<td class="text-center"> 72          </td>
+<tr class="tabular-blank-row"><td colspan="4"> </td></tr>
+<tr class="tabular-group-header"><td colspan="4"><strong>Time on treatment, n (%)</strong></td></tr>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">At least 30 days</td>
+<td class="text-center tabular-value"> 78 (90.7)   </td>
+<td class="text-center tabular-value">65 (67.7)   </td>
+<td class="text-center tabular-value"> 67 (93.1)   </td>
 </tr>
-<tr class="odd">
-<td style="padding-left: calc(.6rem + 1.2em)">Mean (SD)</td>
-<td class="text-center">  0.0 (0.00) </td>
-<td class="text-center">54.0 (0.00) </td>
-<td class="text-center"> 72.9 (9.68) </td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em);">At least 90 days</td>
+<td class="text-center tabular-value"> 67 (77.9)   </td>
+<td class="text-center tabular-value">40 (41.7)   </td>
+<td class="text-center tabular-value"> 38 (52.8)   </td>
 </tr>
-<tr class="even">
-<td style="padding-left: calc(.6rem + 1.2em)">Median</td>
-<td class="text-center">  0.0        </td>
-<td class="text-center">54.0        </td>
-<td class="text-center"> 75.9        </td>
-</tr>
-<tr class="tabular-blank-row odd">
-<td colspan="4"> </td>
-</tr>
-<tr class="tabular-group-header even">
-<td colspan="4"><strong>Time on treatment, n (%)</strong></td>
-</tr>
-<tr class="odd">
-<td style="padding-left: calc(.6rem + 1.2em)">At least 30 days</td>
-<td class="text-center"> 78 (90.7)   </td>
-<td class="text-center">65 (67.7)   </td>
-<td class="text-center"> 67 (93.1)   </td>
-</tr>
-<tr class="even">
-<td style="padding-left: calc(.6rem + 1.2em)">At least 90 days</td>
-<td class="text-center"> 67 (77.9)   </td>
-<td class="text-center">40 (41.7)   </td>
-<td class="text-center"> 38 (52.8)   </td>
-</tr>
-<tr class="odd">
-<td style="padding-left: calc(.6rem + 1.2em); border-bottom: 0.5pt solid #212529">At least 180 days</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 55 (64.0)   </td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529">25 (26.0)   </td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 26 (36.1)   </td>
+<tr>
+<td style="padding-left: calc(.6rem + 1.2em); border-bottom: 0.5pt solid #212529;">At least 180 days</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 55 (64.0)   </td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">25 (26.0)   </td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 26 (36.1)   </td>
 </tr>
 </tbody>
 </table>
@@ -334,17 +314,15 @@ N=72</th>
 <section class="level2"><h2 id="on-the-page">On the page<a class="anchor" aria-label="anchor" href="#on-the-page"></a>
 </h2>
 <div class="cell" data-original.code="show_pages(tbl, 1)">
-<pre><code><span><span class="co">#&gt; Warning in sprintf(filenames, pages, format): 2 arguments not used by format</span></span>
-<span><span class="co">#&gt; 'example-exposure_files/figure-html/page-1.png'</span></span></code></pre>
 <div class="cell-output-display">
-<div>
-<figure><p><img src="example-exposure_files/figure-html/page-1.png" style="width:100.0%" alt="The printed page of this example"></p>
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="example-exposure_files/figure-html/page-1.png" class="quarto-figure quarto-figure-center" style="width:62.0%" alt="The printed page of this example"></p>
 </figure>
 </div>
 </div>
 </div>
 <div class="cell" data-original.code='emit(tbl, "exposure.rtf") # or .pdf, .docx, .html'>
-<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">tbl</span>, <span class="st">"exposure.rtf"</span><span class="op">)</span> <span class="co"># or .pdf, .docx, .html</span></span></code></pre></div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

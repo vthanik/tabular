@@ -188,160 +188,149 @@
 <span><span class="va">demographics</span></span></code></pre></div>
 <div class="cell-output-display">
 <style>
-#tabular-6f6c8c1083 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-6f6c8c1083 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-6f6c8c1083 p { line-height: inherit; }
-#tabular-6f6c8c1083 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-6f6c8c1083 .tabular-caption { margin: 0; padding: 0; }
-#tabular-6f6c8c1083 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-6f6c8c1083 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-6f6c8c1083 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-6f6c8c1083 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-6f6c8c1083 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-6f6c8c1083 .tabular-table th, #tabular-6f6c8c1083 .tabular-table td { padding: .18rem .6rem; }
-#tabular-6f6c8c1083 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-6f6c8c1083 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-6f6c8c1083 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-6f6c8c1083 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-6f6c8c1083 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-6f6c8c1083 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-6f6c8c1083 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-6f6c8c1083 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-6f6c8c1083 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-6f6c8c1083 .tabular-table tbody tr td { border-top: none; }
-#tabular-6f6c8c1083 .tabular-band { text-align: center; }
-#tabular-6f6c8c1083 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-6f6c8c1083 .tabular-subgroup-label { font-weight: 600; }
-#tabular-6f6c8c1083 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-6f6c8c1083 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-6f6c8c1083 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-6f6c8c1083 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-6f6c8c1083 .text-left { text-align: left; }
-#tabular-6f6c8c1083 .text-center { text-align: center; }
-#tabular-6f6c8c1083 .text-right { text-align: right; }
-#tabular-6f6c8c1083 .tabular-table thead th.text-left { text-align: left; }
-#tabular-6f6c8c1083 .tabular-table thead th.text-center { text-align: center; }
-#tabular-6f6c8c1083 .tabular-table thead th.text-right { text-align: right; }
-#tabular-6f6c8c1083 .tabular-table td.text-left { text-align: left; }
-#tabular-6f6c8c1083 .tabular-table td.text-center { text-align: center; }
-#tabular-6f6c8c1083 .tabular-table td.text-right { text-align: right; }
-#tabular-6f6c8c1083 .valign-top, #tabular-6f6c8c1083 .tabular-table td.valign-top, #tabular-6f6c8c1083 .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-6f6c8c1083 .valign-middle, #tabular-6f6c8c1083 .tabular-table td.valign-middle, #tabular-6f6c8c1083 .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-6f6c8c1083 .valign-bottom, #tabular-6f6c8c1083 .tabular-table td.valign-bottom, #tabular-6f6c8c1083 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-6f6c8c1083 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-6f6c8c1083 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-6f6c8c1083 .tabular-page-break-row { display: none; }
-#tabular-6f6c8c1083 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-6f6c8c1083 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-6f6c8c1083 .tabular-page-header, #tabular-6f6c8c1083 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-6f6c8c1083 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-6f6c8c1083 .tabular-page-footer { margin-top: 1rem; }
-#tabular-6f6c8c1083 .tabular-page-header-left, #tabular-6f6c8c1083 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-6f6c8c1083 .tabular-page-header-center, #tabular-6f6c8c1083 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-6f6c8c1083 .tabular-page-header-right, #tabular-6f6c8c1083 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-6f6c8c1083 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-6f6c8c1083 .tabular-table tr { page-break-inside: avoid; } #tabular-6f6c8c1083 .tabular-page-header, #tabular-6f6c8c1083 .tabular-page-footer { display: none; } #tabular-6f6c8c1083 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-6f6c8c1083 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-6f6c8c1083 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-1d34cbd963 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-1d34cbd963 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-1d34cbd963 p { line-height: inherit; }
+#tabular-1d34cbd963 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-1d34cbd963 .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-1d34cbd963 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-1d34cbd963 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-1d34cbd963 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-1d34cbd963 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-1d34cbd963 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-1d34cbd963 .tabular-table th, #tabular-1d34cbd963 .tabular-table td { padding: 0 .6rem; }
+#tabular-1d34cbd963 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-1d34cbd963 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-1d34cbd963 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-1d34cbd963 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-1d34cbd963 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1d34cbd963 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1d34cbd963 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1d34cbd963 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-1d34cbd963 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-1d34cbd963 .tabular-table tbody tr td { border-top: none; }
+#tabular-1d34cbd963 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-1d34cbd963 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-1d34cbd963 .tabular-subgroup-label { font-weight: 600; }
+#tabular-1d34cbd963 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-1d34cbd963 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-1d34cbd963 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-1d34cbd963 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-1d34cbd963 .tabular-value { white-space: nowrap; }
+#tabular-1d34cbd963 .text-left { text-align: left; }
+#tabular-1d34cbd963 .text-center { text-align: center; }
+#tabular-1d34cbd963 .text-right { text-align: right; }
+#tabular-1d34cbd963 .tabular-table thead th.text-left { text-align: left; }
+#tabular-1d34cbd963 .tabular-table thead th.text-center { text-align: center; }
+#tabular-1d34cbd963 .tabular-table thead th.text-right { text-align: right; }
+#tabular-1d34cbd963 .tabular-table td.text-left { text-align: left; }
+#tabular-1d34cbd963 .tabular-table td.text-center { text-align: center; }
+#tabular-1d34cbd963 .tabular-table td.text-right { text-align: right; }
+#tabular-1d34cbd963 .valign-top, #tabular-1d34cbd963 .tabular-table td.valign-top, #tabular-1d34cbd963 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-1d34cbd963 .valign-middle, #tabular-1d34cbd963 .tabular-table td.valign-middle, #tabular-1d34cbd963 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-1d34cbd963 .valign-bottom, #tabular-1d34cbd963 .tabular-table td.valign-bottom, #tabular-1d34cbd963 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-1d34cbd963 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-1d34cbd963 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-1d34cbd963 .tabular-page-break-row { display: none; }
+#tabular-1d34cbd963 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-1d34cbd963 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-1d34cbd963 .tabular-page-header, #tabular-1d34cbd963 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-1d34cbd963 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-1d34cbd963 .tabular-page-footer { margin-top: 1rem; }
+#tabular-1d34cbd963 .tabular-page-header-left, #tabular-1d34cbd963 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-1d34cbd963 .tabular-page-header-center, #tabular-1d34cbd963 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-1d34cbd963 .tabular-page-header-right, #tabular-1d34cbd963 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-1d34cbd963 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-1d34cbd963 .tabular-table tr { page-break-inside: avoid; } #tabular-1d34cbd963 .tabular-page-header, #tabular-1d34cbd963 .tabular-page-footer { display: none; } #tabular-1d34cbd963 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-1d34cbd963 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-1d34cbd963 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 </style>
-<div id="tabular-6f6c8c1083" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+<div id="tabular-1d34cbd963" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
 <p class="tabular-title">Demographics</p>
 <p class="tabular-pad"> </p>
 </figcaption><div class="tabular-table-wrap">
-
-<table class="table tabular-table caption-top">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-</colgroup>
-<thead><tr class="header">
-<th data-quarto-table-cell-role="th">Statistic</th>
-<th class="text-center" data-quarto-table-cell-role="th">Placebo<br>
-N=86</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 50<br>
-N=96</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 100<br>
-N=72</th>
-<th class="text-center" data-quarto-table-cell-role="th">Total<br>
-N=254</th>
+<table class="table tabular-table" data-quarto-disable-processing="true">
+<thead><tr>
+<th>Statistic</th>
+<th class="text-center">Placebo<br>N=86</th>
+<th class="text-center">Drug 50<br>N=96</th>
+<th class="text-center">Drug 100<br>N=72</th>
+<th class="text-center">Total<br>N=254</th>
 </tr></thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>n</td>
-<td class="text-center">86          </td>
-<td class="text-center">96          </td>
-<td class="text-center">72          </td>
-<td class="text-center">254          </td>
+<td class="text-center tabular-value">86          </td>
+<td class="text-center tabular-value">96          </td>
+<td class="text-center tabular-value">72          </td>
+<td class="text-center tabular-value">254          </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Mean (SD)</td>
-<td class="text-center">75.2 ( 8.59)</td>
-<td class="text-center">76.0 ( 8.11)</td>
-<td class="text-center">73.8 ( 7.94)</td>
-<td class="text-center"> 75.1 ( 8.25)</td>
+<td class="text-center tabular-value">75.2 ( 8.59)</td>
+<td class="text-center tabular-value">76.0 ( 8.11)</td>
+<td class="text-center tabular-value">73.8 ( 7.94)</td>
+<td class="text-center tabular-value"> 75.1 ( 8.25)</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Median</td>
-<td class="text-center">76.0        </td>
-<td class="text-center">78.0        </td>
-<td class="text-center">75.5        </td>
-<td class="text-center"> 77.0        </td>
+<td class="text-center tabular-value">76.0        </td>
+<td class="text-center tabular-value">78.0        </td>
+<td class="text-center tabular-value">75.5        </td>
+<td class="text-center tabular-value"> 77.0        </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Q1, Q3</td>
-<td class="text-center">69.2, 81.8  </td>
-<td class="text-center">71.0, 82.0  </td>
-<td class="text-center">70.5, 79.0  </td>
-<td class="text-center"> 70.0, 81.0  </td>
+<td class="text-center tabular-value">69.2, 81.8  </td>
+<td class="text-center tabular-value">71.0, 82.0  </td>
+<td class="text-center tabular-value">70.5, 79.0  </td>
+<td class="text-center tabular-value"> 70.0, 81.0  </td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Min, Max</td>
-<td class="text-center">52,   89    </td>
-<td class="text-center">51,   88    </td>
-<td class="text-center">56,   88    </td>
-<td class="text-center"> 51,   89    </td>
+<td class="text-center tabular-value">52,   89    </td>
+<td class="text-center tabular-value">51,   88    </td>
+<td class="text-center tabular-value">56,   88    </td>
+<td class="text-center tabular-value"> 51,   89    </td>
 </tr>
-<tr class="even">
+<tr>
 <td>F</td>
-<td class="text-center">53   (61.6 )</td>
-<td class="text-center">55   (57.3 )</td>
-<td class="text-center">35   (48.6 )</td>
-<td class="text-center">143   (56.3 )</td>
+<td class="text-center tabular-value">53   (61.6 )</td>
+<td class="text-center tabular-value">55   (57.3 )</td>
+<td class="text-center tabular-value">35   (48.6 )</td>
+<td class="text-center tabular-value">143   (56.3 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>M</td>
-<td class="text-center">33   (38.4 )</td>
-<td class="text-center">41   (42.7 )</td>
-<td class="text-center">37   (51.4 )</td>
-<td class="text-center">111   (43.7 )</td>
+<td class="text-center tabular-value">33   (38.4 )</td>
+<td class="text-center tabular-value">41   (42.7 )</td>
+<td class="text-center tabular-value">37   (51.4 )</td>
+<td class="text-center tabular-value">111   (43.7 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>WHITE</td>
-<td class="text-center">78   (90.7 )</td>
-<td class="text-center">90   (93.8 )</td>
-<td class="text-center">62   (86.1 )</td>
-<td class="text-center">230   (90.6 )</td>
+<td class="text-center tabular-value">78   (90.7 )</td>
+<td class="text-center tabular-value">90   (93.8 )</td>
+<td class="text-center tabular-value">62   (86.1 )</td>
+<td class="text-center tabular-value">230   (90.6 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>BLACK OR AFRICAN AMERICAN</td>
-<td class="text-center"> 8   ( 9.3 )</td>
-<td class="text-center"> 6   ( 6.2 )</td>
-<td class="text-center"> 9   (12.5 )</td>
-<td class="text-center"> 23   ( 9.1 )</td>
+<td class="text-center tabular-value"> 8   ( 9.3 )</td>
+<td class="text-center tabular-value"> 6   ( 6.2 )</td>
+<td class="text-center tabular-value"> 9   (12.5 )</td>
+<td class="text-center tabular-value"> 23   ( 9.1 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ASIAN</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center">  0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value">  0   ( 0.0 )</td>
 </tr>
-<tr class="odd">
-<td style="border-bottom: 0.5pt solid #212529">AMERICAN INDIAN OR ALASKA NATIVE</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 1   ( 1.4 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529">  1   ( 0.4 )</td>
+<tr>
+<td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 1   ( 1.4 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">  1   ( 0.4 )</td>
 </tr>
 </tbody>
 </table>
@@ -407,160 +396,149 @@ N=254</th>
 <span>  <span class="fu"><a href="../reference/style.html">style</a></span><span class="op">(</span>part <span class="op">=</span> <span class="st">"header"</span>, color <span class="op">=</span> <span class="st">"navy"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <style>
-#tabular-e47af0ed3c { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-e47af0ed3c .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-e47af0ed3c p { line-height: inherit; }
-#tabular-e47af0ed3c .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-e47af0ed3c .tabular-caption { margin: 0; padding: 0; }
-#tabular-e47af0ed3c .tabular-pad { margin: 0; line-height: 1; }
-#tabular-e47af0ed3c .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-e47af0ed3c .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-e47af0ed3c .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-e47af0ed3c .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-e47af0ed3c .tabular-table th, #tabular-e47af0ed3c .tabular-table td { padding: .18rem .6rem; }
-#tabular-e47af0ed3c .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-e47af0ed3c .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-e47af0ed3c .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-e47af0ed3c .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-e47af0ed3c .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e47af0ed3c .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e47af0ed3c .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e47af0ed3c .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e47af0ed3c .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-e47af0ed3c .tabular-table tbody tr td { border-top: none; }
-#tabular-e47af0ed3c .tabular-band { text-align: center; }
-#tabular-e47af0ed3c .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-e47af0ed3c .tabular-subgroup-label { font-weight: 600; }
-#tabular-e47af0ed3c .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-e47af0ed3c .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-e47af0ed3c .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-e47af0ed3c .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-e47af0ed3c .text-left { text-align: left; }
-#tabular-e47af0ed3c .text-center { text-align: center; }
-#tabular-e47af0ed3c .text-right { text-align: right; }
-#tabular-e47af0ed3c .tabular-table thead th.text-left { text-align: left; }
-#tabular-e47af0ed3c .tabular-table thead th.text-center { text-align: center; }
-#tabular-e47af0ed3c .tabular-table thead th.text-right { text-align: right; }
-#tabular-e47af0ed3c .tabular-table td.text-left { text-align: left; }
-#tabular-e47af0ed3c .tabular-table td.text-center { text-align: center; }
-#tabular-e47af0ed3c .tabular-table td.text-right { text-align: right; }
-#tabular-e47af0ed3c .valign-top, #tabular-e47af0ed3c .tabular-table td.valign-top, #tabular-e47af0ed3c .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-e47af0ed3c .valign-middle, #tabular-e47af0ed3c .tabular-table td.valign-middle, #tabular-e47af0ed3c .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-e47af0ed3c .valign-bottom, #tabular-e47af0ed3c .tabular-table td.valign-bottom, #tabular-e47af0ed3c .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-e47af0ed3c .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-e47af0ed3c .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-e47af0ed3c .tabular-page-break-row { display: none; }
-#tabular-e47af0ed3c { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-e47af0ed3c .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-e47af0ed3c .tabular-page-header, #tabular-e47af0ed3c .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-e47af0ed3c .tabular-page-header { margin-bottom: 1rem; }
-#tabular-e47af0ed3c .tabular-page-footer { margin-top: 1rem; }
-#tabular-e47af0ed3c .tabular-page-header-left, #tabular-e47af0ed3c .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-e47af0ed3c .tabular-page-header-center, #tabular-e47af0ed3c .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-e47af0ed3c .tabular-page-header-right, #tabular-e47af0ed3c .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-e47af0ed3c .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-e47af0ed3c .tabular-table tr { page-break-inside: avoid; } #tabular-e47af0ed3c .tabular-page-header, #tabular-e47af0ed3c .tabular-page-footer { display: none; } #tabular-e47af0ed3c .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-e47af0ed3c .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-e47af0ed3c .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-85bdcf24ab { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-85bdcf24ab .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-85bdcf24ab p { line-height: inherit; }
+#tabular-85bdcf24ab .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-85bdcf24ab .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-85bdcf24ab .tabular-pad { margin: 0; line-height: 1; }
+#tabular-85bdcf24ab .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-85bdcf24ab .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-85bdcf24ab .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-85bdcf24ab .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-85bdcf24ab .tabular-table th, #tabular-85bdcf24ab .tabular-table td { padding: 0 .6rem; }
+#tabular-85bdcf24ab .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-85bdcf24ab .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-85bdcf24ab .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-85bdcf24ab .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-85bdcf24ab .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-85bdcf24ab .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-85bdcf24ab .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-85bdcf24ab .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-85bdcf24ab .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-85bdcf24ab .tabular-table tbody tr td { border-top: none; }
+#tabular-85bdcf24ab .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-85bdcf24ab .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-85bdcf24ab .tabular-subgroup-label { font-weight: 600; }
+#tabular-85bdcf24ab .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-85bdcf24ab .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-85bdcf24ab .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-85bdcf24ab .tabular-blank-row td { padding: 0; border: none; }
+#tabular-85bdcf24ab .tabular-value { white-space: nowrap; }
+#tabular-85bdcf24ab .text-left { text-align: left; }
+#tabular-85bdcf24ab .text-center { text-align: center; }
+#tabular-85bdcf24ab .text-right { text-align: right; }
+#tabular-85bdcf24ab .tabular-table thead th.text-left { text-align: left; }
+#tabular-85bdcf24ab .tabular-table thead th.text-center { text-align: center; }
+#tabular-85bdcf24ab .tabular-table thead th.text-right { text-align: right; }
+#tabular-85bdcf24ab .tabular-table td.text-left { text-align: left; }
+#tabular-85bdcf24ab .tabular-table td.text-center { text-align: center; }
+#tabular-85bdcf24ab .tabular-table td.text-right { text-align: right; }
+#tabular-85bdcf24ab .valign-top, #tabular-85bdcf24ab .tabular-table td.valign-top, #tabular-85bdcf24ab .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-85bdcf24ab .valign-middle, #tabular-85bdcf24ab .tabular-table td.valign-middle, #tabular-85bdcf24ab .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-85bdcf24ab .valign-bottom, #tabular-85bdcf24ab .tabular-table td.valign-bottom, #tabular-85bdcf24ab .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-85bdcf24ab .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-85bdcf24ab .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-85bdcf24ab .tabular-page-break-row { display: none; }
+#tabular-85bdcf24ab { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-85bdcf24ab .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-85bdcf24ab .tabular-page-header, #tabular-85bdcf24ab .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-85bdcf24ab .tabular-page-header { margin-bottom: 1rem; }
+#tabular-85bdcf24ab .tabular-page-footer { margin-top: 1rem; }
+#tabular-85bdcf24ab .tabular-page-header-left, #tabular-85bdcf24ab .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-85bdcf24ab .tabular-page-header-center, #tabular-85bdcf24ab .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-85bdcf24ab .tabular-page-header-right, #tabular-85bdcf24ab .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-85bdcf24ab .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-85bdcf24ab .tabular-table tr { page-break-inside: avoid; } #tabular-85bdcf24ab .tabular-page-header, #tabular-85bdcf24ab .tabular-page-footer { display: none; } #tabular-85bdcf24ab .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-85bdcf24ab .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-85bdcf24ab .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 </style>
-<div id="tabular-e47af0ed3c" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+<div id="tabular-85bdcf24ab" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
 <p class="tabular-title">Demographics</p>
 <p class="tabular-pad"> </p>
 </figcaption><div class="tabular-table-wrap">
-
-<table class="table tabular-table caption-top">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-</colgroup>
-<thead><tr class="header">
-<th data-quarto-table-cell-role="th" style="color: #000080">Statistic</th>
-<th class="text-center" data-quarto-table-cell-role="th" style="color: #000080">Placebo<br>
-N=86</th>
-<th class="text-center" data-quarto-table-cell-role="th" style="color: #000080">Drug 50<br>
-N=96</th>
-<th class="text-center" data-quarto-table-cell-role="th" style="color: #000080">Drug 100<br>
-N=72</th>
-<th class="text-center" data-quarto-table-cell-role="th" style="color: #000080">Total<br>
-N=254</th>
+<table class="table tabular-table" data-quarto-disable-processing="true">
+<thead><tr>
+<th style="color: #000080">Statistic</th>
+<th class="text-center" style="color: #000080">Placebo<br>N=86</th>
+<th class="text-center" style="color: #000080">Drug 50<br>N=96</th>
+<th class="text-center" style="color: #000080">Drug 100<br>N=72</th>
+<th class="text-center" style="color: #000080">Total<br>N=254</th>
 </tr></thead>
 <tbody>
-<tr class="odd">
-<td style="font-weight: bold">n</td>
-<td class="text-center" style="font-weight: bold">86          </td>
-<td class="text-center" style="font-weight: bold">96          </td>
-<td class="text-center" style="font-weight: bold">72          </td>
-<td class="text-center" style="font-weight: bold">254          </td>
+<tr>
+<td style="font-weight: bold;">n</td>
+<td class="text-center tabular-value" style="font-weight: bold;">86          </td>
+<td class="text-center tabular-value" style="font-weight: bold;">96          </td>
+<td class="text-center tabular-value" style="font-weight: bold;">72          </td>
+<td class="text-center tabular-value" style="font-weight: bold;">254          </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Mean (SD)</td>
-<td class="text-center">75.2 ( 8.59)</td>
-<td class="text-center">76.0 ( 8.11)</td>
-<td class="text-center">73.8 ( 7.94)</td>
-<td class="text-center"> 75.1 ( 8.25)</td>
+<td class="text-center tabular-value">75.2 ( 8.59)</td>
+<td class="text-center tabular-value">76.0 ( 8.11)</td>
+<td class="text-center tabular-value">73.8 ( 7.94)</td>
+<td class="text-center tabular-value"> 75.1 ( 8.25)</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Median</td>
-<td class="text-center">76.0        </td>
-<td class="text-center">78.0        </td>
-<td class="text-center">75.5        </td>
-<td class="text-center"> 77.0        </td>
+<td class="text-center tabular-value">76.0        </td>
+<td class="text-center tabular-value">78.0        </td>
+<td class="text-center tabular-value">75.5        </td>
+<td class="text-center tabular-value"> 77.0        </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Q1, Q3</td>
-<td class="text-center">69.2, 81.8  </td>
-<td class="text-center">71.0, 82.0  </td>
-<td class="text-center">70.5, 79.0  </td>
-<td class="text-center"> 70.0, 81.0  </td>
+<td class="text-center tabular-value">69.2, 81.8  </td>
+<td class="text-center tabular-value">71.0, 82.0  </td>
+<td class="text-center tabular-value">70.5, 79.0  </td>
+<td class="text-center tabular-value"> 70.0, 81.0  </td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Min, Max</td>
-<td class="text-center">52,   89    </td>
-<td class="text-center">51,   88    </td>
-<td class="text-center">56,   88    </td>
-<td class="text-center"> 51,   89    </td>
+<td class="text-center tabular-value">52,   89    </td>
+<td class="text-center tabular-value">51,   88    </td>
+<td class="text-center tabular-value">56,   88    </td>
+<td class="text-center tabular-value"> 51,   89    </td>
 </tr>
-<tr class="even">
+<tr>
 <td>F</td>
-<td class="text-center">53   (61.6 )</td>
-<td class="text-center">55   (57.3 )</td>
-<td class="text-center">35   (48.6 )</td>
-<td class="text-center">143   (56.3 )</td>
+<td class="text-center tabular-value">53   (61.6 )</td>
+<td class="text-center tabular-value">55   (57.3 )</td>
+<td class="text-center tabular-value">35   (48.6 )</td>
+<td class="text-center tabular-value">143   (56.3 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>M</td>
-<td class="text-center">33   (38.4 )</td>
-<td class="text-center">41   (42.7 )</td>
-<td class="text-center">37   (51.4 )</td>
-<td class="text-center">111   (43.7 )</td>
+<td class="text-center tabular-value">33   (38.4 )</td>
+<td class="text-center tabular-value">41   (42.7 )</td>
+<td class="text-center tabular-value">37   (51.4 )</td>
+<td class="text-center tabular-value">111   (43.7 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>WHITE</td>
-<td class="text-center">78   (90.7 )</td>
-<td class="text-center">90   (93.8 )</td>
-<td class="text-center">62   (86.1 )</td>
-<td class="text-center">230   (90.6 )</td>
+<td class="text-center tabular-value">78   (90.7 )</td>
+<td class="text-center tabular-value">90   (93.8 )</td>
+<td class="text-center tabular-value">62   (86.1 )</td>
+<td class="text-center tabular-value">230   (90.6 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>BLACK OR AFRICAN AMERICAN</td>
-<td class="text-center"> 8   ( 9.3 )</td>
-<td class="text-center"> 6   ( 6.2 )</td>
-<td class="text-center"> 9   (12.5 )</td>
-<td class="text-center"> 23   ( 9.1 )</td>
+<td class="text-center tabular-value"> 8   ( 9.3 )</td>
+<td class="text-center tabular-value"> 6   ( 6.2 )</td>
+<td class="text-center tabular-value"> 9   (12.5 )</td>
+<td class="text-center tabular-value"> 23   ( 9.1 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ASIAN</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center">  0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value">  0   ( 0.0 )</td>
 </tr>
-<tr class="odd">
-<td style="border-bottom: 0.5pt solid #212529">AMERICAN INDIAN OR ALASKA NATIVE</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 1   ( 1.4 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529">  1   ( 0.4 )</td>
+<tr>
+<td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 1   ( 1.4 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">  1   ( 0.4 )</td>
 </tr>
 </tbody>
 </table>
@@ -633,161 +611,150 @@ N=254</th>
 <span>  <span class="fu"><a href="../reference/footnote.html">footnote</a></span><span class="op">(</span><span class="st">"Dose reduced after week 4."</span>, cols <span class="op">=</span> <span class="va">drug_100</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <style>
-#tabular-3da34a45ef { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-3da34a45ef .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-3da34a45ef p { line-height: inherit; }
-#tabular-3da34a45ef .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-3da34a45ef .tabular-caption { margin: 0; padding: 0; }
-#tabular-3da34a45ef .tabular-pad { margin: 0; line-height: 1; }
-#tabular-3da34a45ef .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-3da34a45ef .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-3da34a45ef .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-3da34a45ef .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-3da34a45ef .tabular-table th, #tabular-3da34a45ef .tabular-table td { padding: .18rem .6rem; }
-#tabular-3da34a45ef .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-3da34a45ef .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-3da34a45ef .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-3da34a45ef .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-3da34a45ef .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-3da34a45ef .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-3da34a45ef .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-3da34a45ef .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-3da34a45ef .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-3da34a45ef .tabular-table tbody tr td { border-top: none; }
-#tabular-3da34a45ef .tabular-band { text-align: center; }
-#tabular-3da34a45ef .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-3da34a45ef .tabular-subgroup-label { font-weight: 600; }
-#tabular-3da34a45ef .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-3da34a45ef .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-3da34a45ef .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-3da34a45ef .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-3da34a45ef .text-left { text-align: left; }
-#tabular-3da34a45ef .text-center { text-align: center; }
-#tabular-3da34a45ef .text-right { text-align: right; }
-#tabular-3da34a45ef .tabular-table thead th.text-left { text-align: left; }
-#tabular-3da34a45ef .tabular-table thead th.text-center { text-align: center; }
-#tabular-3da34a45ef .tabular-table thead th.text-right { text-align: right; }
-#tabular-3da34a45ef .tabular-table td.text-left { text-align: left; }
-#tabular-3da34a45ef .tabular-table td.text-center { text-align: center; }
-#tabular-3da34a45ef .tabular-table td.text-right { text-align: right; }
-#tabular-3da34a45ef .valign-top, #tabular-3da34a45ef .tabular-table td.valign-top, #tabular-3da34a45ef .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-3da34a45ef .valign-middle, #tabular-3da34a45ef .tabular-table td.valign-middle, #tabular-3da34a45ef .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-3da34a45ef .valign-bottom, #tabular-3da34a45ef .tabular-table td.valign-bottom, #tabular-3da34a45ef .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-3da34a45ef .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-3da34a45ef .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-3da34a45ef .tabular-page-break-row { display: none; }
-#tabular-3da34a45ef { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-3da34a45ef .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-3da34a45ef .tabular-page-header, #tabular-3da34a45ef .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-3da34a45ef .tabular-page-header { margin-bottom: 1rem; }
-#tabular-3da34a45ef .tabular-page-footer { margin-top: 1rem; }
-#tabular-3da34a45ef .tabular-page-header-left, #tabular-3da34a45ef .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-3da34a45ef .tabular-page-header-center, #tabular-3da34a45ef .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-3da34a45ef .tabular-page-header-right, #tabular-3da34a45ef .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-3da34a45ef .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-3da34a45ef .tabular-table tr { page-break-inside: avoid; } #tabular-3da34a45ef .tabular-page-header, #tabular-3da34a45ef .tabular-page-footer { display: none; } #tabular-3da34a45ef .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-3da34a45ef .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-3da34a45ef .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-e494451a95 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-e494451a95 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-e494451a95 p { line-height: inherit; }
+#tabular-e494451a95 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-e494451a95 .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-e494451a95 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-e494451a95 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-e494451a95 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-e494451a95 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-e494451a95 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-e494451a95 .tabular-table th, #tabular-e494451a95 .tabular-table td { padding: 0 .6rem; }
+#tabular-e494451a95 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-e494451a95 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-e494451a95 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-e494451a95 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-e494451a95 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-e494451a95 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-e494451a95 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-e494451a95 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-e494451a95 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-e494451a95 .tabular-table tbody tr td { border-top: none; }
+#tabular-e494451a95 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-e494451a95 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-e494451a95 .tabular-subgroup-label { font-weight: 600; }
+#tabular-e494451a95 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-e494451a95 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-e494451a95 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-e494451a95 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-e494451a95 .tabular-value { white-space: nowrap; }
+#tabular-e494451a95 .text-left { text-align: left; }
+#tabular-e494451a95 .text-center { text-align: center; }
+#tabular-e494451a95 .text-right { text-align: right; }
+#tabular-e494451a95 .tabular-table thead th.text-left { text-align: left; }
+#tabular-e494451a95 .tabular-table thead th.text-center { text-align: center; }
+#tabular-e494451a95 .tabular-table thead th.text-right { text-align: right; }
+#tabular-e494451a95 .tabular-table td.text-left { text-align: left; }
+#tabular-e494451a95 .tabular-table td.text-center { text-align: center; }
+#tabular-e494451a95 .tabular-table td.text-right { text-align: right; }
+#tabular-e494451a95 .valign-top, #tabular-e494451a95 .tabular-table td.valign-top, #tabular-e494451a95 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-e494451a95 .valign-middle, #tabular-e494451a95 .tabular-table td.valign-middle, #tabular-e494451a95 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-e494451a95 .valign-bottom, #tabular-e494451a95 .tabular-table td.valign-bottom, #tabular-e494451a95 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-e494451a95 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-e494451a95 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-e494451a95 .tabular-page-break-row { display: none; }
+#tabular-e494451a95 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-e494451a95 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-e494451a95 .tabular-page-header, #tabular-e494451a95 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-e494451a95 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-e494451a95 .tabular-page-footer { margin-top: 1rem; }
+#tabular-e494451a95 .tabular-page-header-left, #tabular-e494451a95 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-e494451a95 .tabular-page-header-center, #tabular-e494451a95 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-e494451a95 .tabular-page-header-right, #tabular-e494451a95 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-e494451a95 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-e494451a95 .tabular-table tr { page-break-inside: avoid; } #tabular-e494451a95 .tabular-page-header, #tabular-e494451a95 .tabular-page-footer { display: none; } #tabular-e494451a95 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-e494451a95 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-e494451a95 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 </style>
-<div id="tabular-3da34a45ef" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+<div id="tabular-e494451a95" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
 <p class="tabular-title">Demographics</p>
 <p class="tabular-pad"> </p>
 </figcaption><div class="tabular-table-wrap">
-
-<table class="table tabular-table caption-top">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-</colgroup>
-<thead><tr class="header">
-<th data-quarto-table-cell-role="th">Statistic</th>
-<th class="text-center" data-quarto-table-cell-role="th">Placebo<br>
-N=86</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 50<br>
-N=96</th>
-<th class="text-center" data-quarto-table-cell-role="th">Drug 100<br>
-N=72<sup>a</sup>
+<table class="table tabular-table" data-quarto-disable-processing="true">
+<thead><tr>
+<th>Statistic</th>
+<th class="text-center">Placebo<br>N=86</th>
+<th class="text-center">Drug 50<br>N=96</th>
+<th class="text-center">Drug 100<br>N=72<sup>a</sup>
 </th>
-<th class="text-center" data-quarto-table-cell-role="th">Total<br>
-N=254</th>
+<th class="text-center">Total<br>N=254</th>
 </tr></thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>n</td>
-<td class="text-center">86          </td>
-<td class="text-center">96          </td>
-<td class="text-center">72          </td>
-<td class="text-center">254          </td>
+<td class="text-center tabular-value">86          </td>
+<td class="text-center tabular-value">96          </td>
+<td class="text-center tabular-value">72          </td>
+<td class="text-center tabular-value">254          </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Mean (SD)</td>
-<td class="text-center">75.2 ( 8.59)</td>
-<td class="text-center">76.0 ( 8.11)</td>
-<td class="text-center">73.8 ( 7.94)</td>
-<td class="text-center"> 75.1 ( 8.25)</td>
+<td class="text-center tabular-value">75.2 ( 8.59)</td>
+<td class="text-center tabular-value">76.0 ( 8.11)</td>
+<td class="text-center tabular-value">73.8 ( 7.94)</td>
+<td class="text-center tabular-value"> 75.1 ( 8.25)</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Median</td>
-<td class="text-center">76.0        </td>
-<td class="text-center">78.0        </td>
-<td class="text-center">75.5        </td>
-<td class="text-center"> 77.0        </td>
+<td class="text-center tabular-value">76.0        </td>
+<td class="text-center tabular-value">78.0        </td>
+<td class="text-center tabular-value">75.5        </td>
+<td class="text-center tabular-value"> 77.0        </td>
 </tr>
-<tr class="even">
+<tr>
 <td>Q1, Q3</td>
-<td class="text-center">69.2, 81.8  </td>
-<td class="text-center">71.0, 82.0  </td>
-<td class="text-center">70.5, 79.0  </td>
-<td class="text-center"> 70.0, 81.0  </td>
+<td class="text-center tabular-value">69.2, 81.8  </td>
+<td class="text-center tabular-value">71.0, 82.0  </td>
+<td class="text-center tabular-value">70.5, 79.0  </td>
+<td class="text-center tabular-value"> 70.0, 81.0  </td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Min, Max</td>
-<td class="text-center">52,   89    </td>
-<td class="text-center">51,   88    </td>
-<td class="text-center">56,   88    </td>
-<td class="text-center"> 51,   89    </td>
+<td class="text-center tabular-value">52,   89    </td>
+<td class="text-center tabular-value">51,   88    </td>
+<td class="text-center tabular-value">56,   88    </td>
+<td class="text-center tabular-value"> 51,   89    </td>
 </tr>
-<tr class="even">
+<tr>
 <td>F</td>
-<td class="text-center">53   (61.6 )</td>
-<td class="text-center">55   (57.3 )</td>
-<td class="text-center">35   (48.6 )</td>
-<td class="text-center">143   (56.3 )</td>
+<td class="text-center tabular-value">53   (61.6 )</td>
+<td class="text-center tabular-value">55   (57.3 )</td>
+<td class="text-center tabular-value">35   (48.6 )</td>
+<td class="text-center tabular-value">143   (56.3 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>M</td>
-<td class="text-center">33   (38.4 )</td>
-<td class="text-center">41   (42.7 )</td>
-<td class="text-center">37   (51.4 )</td>
-<td class="text-center">111   (43.7 )</td>
+<td class="text-center tabular-value">33   (38.4 )</td>
+<td class="text-center tabular-value">41   (42.7 )</td>
+<td class="text-center tabular-value">37   (51.4 )</td>
+<td class="text-center tabular-value">111   (43.7 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>WHITE</td>
-<td class="text-center">78   (90.7 )</td>
-<td class="text-center">90   (93.8 )</td>
-<td class="text-center">62   (86.1 )</td>
-<td class="text-center">230   (90.6 )</td>
+<td class="text-center tabular-value">78   (90.7 )</td>
+<td class="text-center tabular-value">90   (93.8 )</td>
+<td class="text-center tabular-value">62   (86.1 )</td>
+<td class="text-center tabular-value">230   (90.6 )</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>BLACK OR AFRICAN AMERICAN</td>
-<td class="text-center"> 8   ( 9.3 )</td>
-<td class="text-center"> 6   ( 6.2 )</td>
-<td class="text-center"> 9   (12.5 )</td>
-<td class="text-center"> 23   ( 9.1 )</td>
+<td class="text-center tabular-value"> 8   ( 9.3 )</td>
+<td class="text-center tabular-value"> 6   ( 6.2 )</td>
+<td class="text-center tabular-value"> 9   (12.5 )</td>
+<td class="text-center tabular-value"> 23   ( 9.1 )</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ASIAN</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center"> 0   ( 0.0 )</td>
-<td class="text-center">  0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value">  0   ( 0.0 )</td>
 </tr>
-<tr class="odd">
-<td style="border-bottom: 0.5pt solid #212529">AMERICAN INDIAN OR ALASKA NATIVE</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 0   ( 0.0 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529"> 1   ( 1.4 )</td>
-<td class="text-center" style="border-bottom: 0.5pt solid #212529">  1   ( 0.4 )</td>
+<tr>
+<td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 0   ( 0.0 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;"> 1   ( 1.4 )</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">  1   ( 0.4 )</td>
 </tr>
 </tbody>
 </table>

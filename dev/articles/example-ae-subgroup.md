@@ -59,9 +59,6 @@ Safety Population
 
 ## On the page
 
-    #> Warning in sprintf(filenames, pages, format): 2 arguments not used by format
-    #> 'example-ae-subgroup_files/figure-html/page-1.png'
-
 ![The printed page of this
 example](example-ae-subgroup_files/figure-html/page-1.png)
 

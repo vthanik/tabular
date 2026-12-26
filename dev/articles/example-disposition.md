@@ -53,9 +53,6 @@ column, which is then hidden.
 
 ## On the page
 
-    #> Warning in sprintf(filenames, pages, format): 2 arguments not used by format
-    #> 'example-disposition_files/figure-html/page-1.png'
-
 ![The printed page of this
 example](example-disposition_files/figure-html/page-1.png)
 

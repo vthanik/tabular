@@ -85,10 +85,11 @@ preset(.spec, ..., .reset = FALSE)
         explicit stack (shape 4).
 
     4.  **Explicit stack** — `c("Inter", "Helvetica", "sans")`. User
-        owns the chain. Returned verbatim — alias lookup is
-        **bypassed**, so `c("Times", "Times")` honours the exact name
-        with no chain expansion (escape hatch for users who genuinely
-        want exact-name semantics).
+        owns the chain. Names are used verbatim, and a generic family
+        stands for its own chain. Alias lookup is **bypassed**, so
+        `c("Times", "Times")` honours the exact name with no chain
+        expansion (escape hatch for users who genuinely want exact-name
+        semantics).
 
     **Note:** tabular bundles no fonts. Because the default chain leads
     with the Office face, Word's font dropdown shows a face the reader
@@ -516,16 +517,16 @@ tabular(
 #tabular-da34745d33 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 8pt; line-height: 1.3; }
 #tabular-da34745d33 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
 #tabular-da34745d33 p { line-height: inherit; }
-#tabular-da34745d33 .tabular-title { font-size: 8pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-da34745d33 .tabular-caption { margin: 0; padding: 0; }
+#tabular-da34745d33 .tabular-title { font-size: 8pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-da34745d33 .tabular-caption { margin: 0; padding: 0; color: inherit; }
 #tabular-da34745d33 .tabular-pad { margin: 0; line-height: 1; }
 #tabular-da34745d33 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
 #tabular-da34745d33 .tabular-table { border-collapse: collapse; font-size: 8pt; margin: 0 auto; }
 #tabular-da34745d33 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
 #tabular-da34745d33 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-da34745d33 .tabular-table th, #tabular-da34745d33 .tabular-table td { padding: .18rem .6rem; }
+#tabular-da34745d33 .tabular-table th, #tabular-da34745d33 .tabular-table td { padding: 0 .6rem; }
 #tabular-da34745d33 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-da34745d33 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-da34745d33 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
 #tabular-da34745d33 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
 #tabular-da34745d33 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
 #tabular-da34745d33 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
@@ -534,13 +535,14 @@ tabular(
 #tabular-da34745d33 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
 #tabular-da34745d33 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
 #tabular-da34745d33 .tabular-table tbody tr td { border-top: none; }
-#tabular-da34745d33 .tabular-band { text-align: center; }
+#tabular-da34745d33 .tabular-table thead th.tabular-band { text-align: center; }
 #tabular-da34745d33 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
 #tabular-da34745d33 .tabular-subgroup-label { font-weight: 600; }
 #tabular-da34745d33 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
 #tabular-da34745d33 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-da34745d33 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-da34745d33 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-da34745d33 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-da34745d33 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-da34745d33 .tabular-value { white-space: nowrap; }
 #tabular-da34745d33 .text-left { text-align: left; }
 #tabular-da34745d33 .text-center { text-align: center; }
 #tabular-da34745d33 .text-right { text-align: right; }
@@ -553,7 +555,7 @@ tabular(
 #tabular-da34745d33 .valign-top, #tabular-da34745d33 .tabular-table td.valign-top, #tabular-da34745d33 .tabular-table thead th.valign-top { vertical-align: top; }
 #tabular-da34745d33 .valign-middle, #tabular-da34745d33 .tabular-table td.valign-middle, #tabular-da34745d33 .tabular-table thead th.valign-middle { vertical-align: middle; }
 #tabular-da34745d33 .valign-bottom, #tabular-da34745d33 .tabular-table td.valign-bottom, #tabular-da34745d33 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-da34745d33 .tabular-footnote { font-size: 8pt; color: #495057; margin: .25rem 0; }
+#tabular-da34745d33 .tabular-footnote { font-size: 8pt; color: #495057; margin: 0; }
 #tabular-da34745d33 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-da34745d33 .tabular-page-break-row { display: none; }
 #tabular-da34745d33 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }

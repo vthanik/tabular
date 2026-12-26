@@ -234,6 +234,21 @@
 
 ### Bug fixes
 
+- HTML output and the preview put the heading of a column without an
+  `align` on the left, as RTF, DOCX and PDF do. It was centred.
+
+- Table rows are single-spaced in every format. PDF rows were a quarter
+  higher than RTF and DOCX rows and than the page breaks allowed for,
+  and HTML added space around rows, group headings and title lines.
+  `preset(padding = list(body = c(top = 2, bottom = 2)))` gives the
+  earlier PDF spacing.
+
+- HTML output and the preview keep a decimal-aligned value such as
+  `45 (52.3)` on one line.
+
+- Tables shown in a Quarto document keep their own column widths. Quarto
+  made all columns equally wide and added stripes.
+
 - `cdisc_saf_vital` and `cdisc_saf_subgroup` count subjects. They held
   three or four readings of each subject per visit, so `n` was up to
   four times too large and the means mixed lying and standing values.
@@ -363,6 +378,11 @@
 
 - Named colours such as `"red"` no longer print black in RTF and DOCX or
   produce invalid LaTeX.
+
+- `preset(font_family =)`: a general family at the end of a list of
+  fonts, as in `c("Inter", "sans")`, now stands for fonts that exist.
+  PDF files made with Typst looked for a font called “sans” and could
+  fall back to one with serifs.
 
 - `preset(rules =)` colours now reach every rule in RTF, and `spanrule`
   now controls the line under a spanner there; RTF drew that line with

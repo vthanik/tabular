@@ -138,7 +138,11 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li><p><code>cdisc_saf_vital</code> and <code>cdisc_saf_subgroup</code> count subjects. They held three or four readings of each subject per visit, so <code>n</code> was up to four times too large and the means mixed lying and standing values.</p></li>
+<ul><li><p>HTML output and the preview put the heading of a column without an <code>align</code> on the left, as RTF, DOCX and PDF do. It was centred.</p></li>
+<li><p>Table rows are single-spaced in every format. PDF rows were a quarter higher than RTF and DOCX rows and than the page breaks allowed for, and HTML added space around rows, group headings and title lines. <code>preset(padding = list(body = c(top = 2, bottom = 2)))</code> gives the earlier PDF spacing.</p></li>
+<li><p>HTML output and the preview keep a decimal-aligned value such as <code>45 (52.3)</code> on one line.</p></li>
+<li><p>Tables shown in a Quarto document keep their own column widths. Quarto made all columns equally wide and added stripes.</p></li>
+<li><p><code>cdisc_saf_vital</code> and <code>cdisc_saf_subgroup</code> count subjects. They held three or four readings of each subject per visit, so <code>n</code> was up to four times too large and the means mixed lying and standing values.</p></li>
 <li><p>A font name with a character such as <code>{</code>, <code>\</code> or <code>"</code> is now an error in <code><a href="../reference/style.html">style()</a></code>, <code><a href="../reference/preset.html">preset()</a></code> and <code><a href="../reference/new_tabular.html">new_tabular()</a></code>. Before, it could add LaTeX commands to a <code>.tex</code> file.</p></li>
 <li><p>RTF titles, headers and page bands with a style of their own no longer start with an extra space.</p></li>
 <li><p>A table whose columns are all hidden is now a clear error. Without rows it prints the title, the “no data” message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.</p></li>
@@ -168,6 +172,7 @@
 <li><p><code><a href="../reference/text_html.html">text_html()</a></code> and <code><a href="../reference/text_md.html">text_md()</a></code> links other than <code>http(s)://</code>, <code>mailto:</code>, and <code>#</code> keep their text but are no longer written to the file, with a warning.</p></li>
 <li><p><code><a href="../reference/text_md.html">text_md()</a></code> and <code><a href="../reference/text_html.html">text_html()</a></code> text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.</p></li>
 <li><p>Named colours such as <code>"red"</code> no longer print black in RTF and DOCX or produce invalid LaTeX.</p></li>
+<li><p><code>preset(font_family =)</code>: a general family at the end of a list of fonts, as in <code>c("Inter", "sans")</code>, now stands for fonts that exist. PDF files made with Typst looked for a font called “sans” and could fall back to one with serifs.</p></li>
 <li><p><code>preset(rules =)</code> colours now reach every rule in RTF, and <code>spanrule</code> now controls the line under a spanner there; RTF drew that line with the <code>midrule</code> setting.</p></li>
 <li><p><code>group_rows()</code> no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.</p></li>
 <li><p><code><a href="../reference/paginate.html">paginate()</a></code> now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.</p></li>

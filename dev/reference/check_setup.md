@@ -142,8 +142,10 @@ demo <- tabular(
   preset(font_family = c("Inter", "Arial", "sans"))
 found <- check_setup(demo, quiet = TRUE)
 found$typst
-#>    font available
-#> 1 Inter     FALSE
-#> 2 Arial      TRUE
-#> 3  sans     FALSE
+#>              font available
+#> 1           Inter     FALSE
+#> 2           Arial      TRUE
+#> 3       Helvetica      TRUE
+#> 4     Nimbus Sans     FALSE
+#> 5 Liberation Sans     FALSE
 ```

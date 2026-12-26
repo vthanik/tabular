@@ -61,9 +61,6 @@ A list of plots makes one page for each plot.
 
 ## On the page
 
-    #> Warning in sprintf(filenames, pages, format): 2 arguments not used by format
-    #> 'example-figure_files/figure-html/page-1.png'
-
 ![The printed page of this
 example](example-figure_files/figure-html/page-1.png)
 

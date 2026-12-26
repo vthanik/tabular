@@ -127,16 +127,16 @@ tabular(
 #tabular-04d130afcc { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-04d130afcc .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
 #tabular-04d130afcc p { line-height: inherit; }
-#tabular-04d130afcc .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-04d130afcc .tabular-caption { margin: 0; padding: 0; }
+#tabular-04d130afcc .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-04d130afcc .tabular-caption { margin: 0; padding: 0; color: inherit; }
 #tabular-04d130afcc .tabular-pad { margin: 0; line-height: 1; }
 #tabular-04d130afcc .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
 #tabular-04d130afcc .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
 #tabular-04d130afcc .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
 #tabular-04d130afcc .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-04d130afcc .tabular-table th, #tabular-04d130afcc .tabular-table td { padding: .18rem .6rem; }
+#tabular-04d130afcc .tabular-table th, #tabular-04d130afcc .tabular-table td { padding: 0 .6rem; }
 #tabular-04d130afcc .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-04d130afcc .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-04d130afcc .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
 #tabular-04d130afcc .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
 #tabular-04d130afcc .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
 #tabular-04d130afcc .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
@@ -145,13 +145,14 @@ tabular(
 #tabular-04d130afcc .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
 #tabular-04d130afcc .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
 #tabular-04d130afcc .tabular-table tbody tr td { border-top: none; }
-#tabular-04d130afcc .tabular-band { text-align: center; }
+#tabular-04d130afcc .tabular-table thead th.tabular-band { text-align: center; }
 #tabular-04d130afcc .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
 #tabular-04d130afcc .tabular-subgroup-label { font-weight: 600; }
 #tabular-04d130afcc .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
 #tabular-04d130afcc .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-04d130afcc .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-04d130afcc .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-04d130afcc .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-04d130afcc .tabular-blank-row td { padding: 0; border: none; }
+#tabular-04d130afcc .tabular-value { white-space: nowrap; }
 #tabular-04d130afcc .text-left { text-align: left; }
 #tabular-04d130afcc .text-center { text-align: center; }
 #tabular-04d130afcc .text-right { text-align: right; }
@@ -164,7 +165,7 @@ tabular(
 #tabular-04d130afcc .valign-top, #tabular-04d130afcc .tabular-table td.valign-top, #tabular-04d130afcc .tabular-table thead th.valign-top { vertical-align: top; }
 #tabular-04d130afcc .valign-middle, #tabular-04d130afcc .tabular-table td.valign-middle, #tabular-04d130afcc .tabular-table thead th.valign-middle { vertical-align: middle; }
 #tabular-04d130afcc .valign-bottom, #tabular-04d130afcc .tabular-table td.valign-bottom, #tabular-04d130afcc .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-04d130afcc .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-04d130afcc .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
 #tabular-04d130afcc .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-04d130afcc .tabular-page-break-row { display: none; }
 #tabular-04d130afcc { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
