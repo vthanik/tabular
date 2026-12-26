@@ -1161,7 +1161,7 @@ backend_latex <- function(grid, file) {
   c(
     paste0(
       "\\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, ",
-      "headsep=0pt, footsep=2pt]{",
+      sprintf("headsep=0pt, footsep=%spt]{", .tabular_row_pad_pt),
       outer_args,
       "}"
     ),
@@ -2343,29 +2343,16 @@ backend_latex <- function(grid, file) {
 # single cell's own padding goes through `.latex_row_padding()` and
 # `.latex_margin_wrap()`.
 #
-# Returns an empty character vector when no padding override is
-# active so the longtblr arg stays minimal.
+# Without padding of its own the table gets `.tabular_row_pad_pt`, not
+# tabularray's 2pt, which would make rows higher than in RTF and DOCX.
 .latex_rowsep_inner <- function(cells_style) {
-  # Vertical per-cell padding -> tabularray row separation. Symmetric
-  # top == bottom collapses to a single `rowsep`; an asymmetric override
-  # (e.g. `padding_bottom` alone) emits `abovesep` / `belowsep` so the
-  # bottom padding is no longer dropped. Default cell_padding leaves both
-  # NA, so the arg is omitted (tabularray's own rowsep default applies).
-  sides <- .node_padding(.grid_default(cells_style))
-  pt <- sides[["top"]]
-  pb <- sides[["bottom"]]
-  fmt <- function(v) format(v, trim = TRUE, scientific = FALSE)
-  if (!is.na(pt) && !is.na(pb) && isTRUE(all.equal(pt, pb))) {
-    return(sprintf("rowsep=%spt", fmt(pt)))
+  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
+  sides[is.na(sides)] <- .tabular_row_pad_pt
+  pt <- vapply(sides, format, "", trim = TRUE, scientific = FALSE)
+  if (pt[["top"]] == pt[["bottom"]]) {
+    return(sprintf("rowsep=%spt", pt[["top"]]))
   }
-  out <- character()
-  if (!is.na(pt)) {
-    out <- c(out, sprintf("abovesep=%spt", fmt(pt)))
-  }
-  if (!is.na(pb)) {
-    out <- c(out, sprintf("belowsep=%spt", fmt(pb)))
-  }
-  out
+  sprintf(c("abovesep=%spt", "belowsep=%spt"), pt)
 }
 
 # `\SetRow{abovesep=,belowsep=}` prefix for a row in which some cell sets
@@ -2381,7 +2368,7 @@ backend_latex <- function(grid, file) {
   sides <- do.call(rbind, cells)
   base <- .node_padding(table)
   keys <- character()
-  gap <- ifelse(is.na(base), 2, base)[c("top", "bottom")]
+  gap <- ifelse(is.na(base), .tabular_row_pad_pt, base)[c("top", "bottom")]
   for (side in c("top", "bottom")) {
     own <- sides[!is.na(sides[, side]), side]
     if (length(own) == 0L) {

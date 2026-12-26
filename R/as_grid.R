@@ -1657,8 +1657,10 @@ as_grid <- function(.spec) {
     size <- 10
   }
   sides <- .node_padding(.grid_default(cells_style))
-  top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
-  bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
+  top <- sides[["top"]]
+  bottom <- sides[["bottom"]]
+  top <- if (is.na(top)) .tabular_row_pad_pt else top
+  bottom <- if (is.na(bottom)) .tabular_row_pad_pt else bottom
   size * .tabular_baseline_ratio + top + bottom
 }
 

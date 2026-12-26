@@ -275,8 +275,8 @@ test_that("plain blank separators become discardable row-gutter entries", {
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "row-gutter: (", fixed = TRUE)
-  # Default 10pt body + 2pt/2pt inset -> a 16pt gap entry.
-  expect_match(txt, "16pt")
+  # A single-spaced 10pt row -> a 13pt gap entry.
+  expect_match(txt, "13pt")
   expect_false(grepl("#hide[X]", txt, fixed = TRUE))
 })
 
@@ -923,7 +923,7 @@ test_that("a Typst column is never narrower than its measured width", {
 test_that("a Typst spanner keeps its bottom padding above its rule", {
   spec <- tabular(data.frame(s = "x", a = "1", b = "2")) |>
     headers(Active = c("a", "b"))
-  expect_match(render_typ(spec), "[Active]] #v(2pt) #line(", fixed = TRUE)
+  expect_match(render_typ(spec), "[Active]] #v(0.5pt) #line(", fixed = TRUE)
   own <- style(
     spec,
     rows = "Active",
@@ -1161,7 +1161,7 @@ test_that("a row stays on one page unless it is taller than a page", {
     suppressMessages(emit(tabular(df), f, format = "typst"))
     list(lines = lines, text = pdftools::pdf_text(f))
   }
-  short <- pages(tall = 6, before = 25)
+  short <- pages(tall = 6, before = 30)
   expect_length(short$text, 2L)
   expect_no_match(short$text[[1L]], "w1w")
   expect_match(short$text[[2L]], "w1w")

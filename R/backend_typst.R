@@ -1120,7 +1120,7 @@ backend_typst <- function(grid, file) {
         content <- sprintf(
           "%s #v(%spt) #%s",
           content,
-          .typst_num(if (is.na(gap)) .typst_row_pad_pt else gap),
+          .typst_num(if (is.na(gap)) .tabular_row_pad_pt else gap),
           rule
         )
         inset <- .typst_cell_inset(S7::set_props(
@@ -1907,7 +1907,7 @@ backend_typst <- function(grid, file) {
 # Space above plus below the text of a row, in points.
 .typst_row_gap_pt <- function(cells_style) {
   sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
-  sum(ifelse(is.na(sides), .typst_row_pad_pt, sides))
+  sum(ifelse(is.na(sides), .tabular_row_pad_pt, sides))
 }
 
 # Compose the `columns:` tuple. One entry per visible column: the
@@ -1994,11 +1994,9 @@ backend_typst <- function(grid, file) {
 # Table-level `inset:` dict from the horizontal cell-padding SSOT
 # (`.resolve_cell_padding_lr`, so the rendered per-side margin matches
 # the measured column width) and the vertical padding override
-# (`.typst_row_pad_pt`, tabularray's default, fills in, keeping the row
-# pitch at LaTeX parity). Returns character(0) without a preset so
+# (`.tabular_row_pad_pt` fills in, keeping rows as high as in the other
+# formats). Returns character(0) without a preset so
 # headless callers keep typst's own default inset.
-.typst_row_pad_pt <- 2
-
 .typst_table_inset <- function(cells_style = NULL, preset = NULL) {
   if (!is_preset_spec(preset)) {
     return(character())
@@ -2007,8 +2005,8 @@ backend_typst <- function(grid, file) {
   sides <- .node_padding(.grid_default(cells_style))
   top <- sides[["top"]]
   bottom <- sides[["bottom"]]
-  top <- if (is.na(top)) .typst_row_pad_pt else top
-  bottom <- if (is.na(bottom)) .typst_row_pad_pt else bottom
+  top <- if (is.na(top)) .tabular_row_pad_pt else top
+  bottom <- if (is.na(bottom)) .tabular_row_pad_pt else bottom
   sprintf(
     "(left: %spt, right: %spt, top: %spt, bottom: %spt)",
     .typst_num(lr[[1L]]),

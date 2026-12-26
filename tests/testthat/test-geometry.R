@@ -93,3 +93,18 @@ test_that(".effective_preset returns defaults when no preset attached", {
   expect_identical(out@font_size, 10)
   expect_identical(out@orientation, "landscape")
 })
+
+test_that("a body row is single-spaced and equally high in every paged format", {
+  spec <- tabular(data.frame(term = c("Any event", "Headache"))) |>
+    preset(font_size = 10)
+  source <- function(ext) {
+    file <- withr::local_tempfile(fileext = ext)
+    emit(spec, file)
+    paste(readLines(file, warn = FALSE), collapse = "\n")
+  }
+  # 12pt of text and 1pt between two rows: what page breaks count on.
+  expect_identical(tabular:::.row_height_twips(10), 260L)
+  expect_match(source(".rtf"), "\\trrh260", fixed = TRUE)
+  expect_match(source(".tex"), "rowsep=0.5pt", fixed = TRUE)
+  expect_match(source(".typ"), "top: 0.5pt, bottom: 0.5pt", fixed = TRUE)
+})

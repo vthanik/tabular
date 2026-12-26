@@ -198,7 +198,7 @@ test_that("title block is a semantic <figcaption> with engine-driven pad spacers
   # The caption itself contributes no fixed gap (no hardcoded margin).
   expect_match(
     txt,
-    ".tabular-caption { margin: 0; padding: 0; }",
+    ".tabular-caption { margin: 0; padding: 0; color: inherit; }",
     fixed = TRUE
   )
 })
@@ -387,7 +387,7 @@ test_that("body alignment classes carry a specificity-bumped td override (effect
   )
   # The decimal value cell carries the centre class that the override
   # now makes effective.
-  expect_match(txt, "<td class=\"text-center\"[^>]*>")
+  expect_match(txt, "<td class=\"text-center tabular-value\"[^>]*>")
 })
 
 # ---------------------------------------------------------------------
@@ -644,12 +644,12 @@ test_that(".tabular-title + .tabular-footnote also render at preset@font_size", 
   txt <- paste(readLines(out), collapse = "\n")
   expect_match(
     txt,
-    ".tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }",
+    ".tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }",
     fixed = TRUE
   )
   expect_match(
     txt,
-    ".tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }",
+    ".tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }",
     fixed = TRUE
   )
 })
@@ -662,12 +662,12 @@ test_that("preset(font_size = N) cascades to title + footnote rules too", {
   txt <- paste(readLines(out), collapse = "\n")
   expect_match(
     txt,
-    ".tabular-title { font-size: 12pt; font-weight: 600; text-align: center; margin: .2rem 0; }",
+    ".tabular-title { font-size: 12pt; font-weight: 600; text-align: center; margin: 0; }",
     fixed = TRUE
   )
   expect_match(
     txt,
-    ".tabular-footnote { font-size: 12pt; color: #495057; margin: .25rem 0; }",
+    ".tabular-footnote { font-size: 12pt; color: #495057; margin: 0; }",
     fixed = TRUE
   )
 })
@@ -1698,7 +1698,7 @@ test_that("HTML indent cells emit padding-left and strip engine prefix", {
   # value is AFM-derived from the default body font (Liberation Mono
   # / Courier): "  " is 1200/1000-em -> 1.2em per depth level. The
   # CSS `calc(.6rem + 1.2em)` is ADDITIVE over the baseline
-  # `.tabular-table td { padding: .18rem .6rem }` left slot so the
+  # `.tabular-table td { padding: 0 .6rem }` left slot so the
   # PT cell sits a full 1.2em beyond the SOC cell (not just
   # 1.2em - .6rem). `%g` format trims trailing zeros.
   expect_true(grepl(
@@ -1744,14 +1744,6 @@ test_that(".tabular-table-wrap top + bottom margins are symmetric (variant α)",
   expect_match(
     html,
     "\\.tabular-table-wrap \\{ overflow-x: auto; margin: \\.2rem 0; \\}",
-    perl = TRUE
-  )
-
-  # Wrap top margin equals title bottom margin -> gap above and below
-  # the title-pad is identical.
-  expect_match(
-    html,
-    "\\.tabular-title \\{[^}]*margin:\\s*\\.2rem 0",
     perl = TRUE
   )
 
@@ -1892,7 +1884,7 @@ test_that("define_cols(align) routes through to <th> per the convention rule", {
 # pad, and emits with `%g`-trimmed format (no trailing zeros).
 #
 # Bug: `padding-left: 1.2000em` REPLACED the `.tabular-table td
-# { padding: .18rem .6rem }` left slot, so a PT cell visually sat
+# { padding: 0 .6rem }` left slot, so a PT cell visually sat
 # only `1.2em - .6rem` (~4.8px in 12px Courier) further right than
 # its parent SOC cell -- sub-character, basically invisible. Fix:
 # emit `padding-left: calc(.6rem + Xem)` so the AFM-derived indent
@@ -2836,7 +2828,7 @@ test_that("default cell_padding keeps the responsive rem padding in HTML (#html-
   f <- withr::local_tempfile(fileext = ".html")
   emit(spec, f)
   html <- paste(readLines(f, warn = FALSE), collapse = "\n")
-  expect_true(grepl("padding: .18rem .6rem;", html, fixed = TRUE))
+  expect_true(grepl("padding: 0 .6rem;", html, fixed = TRUE))
 })
 
 test_that("HTML names a font verbatim and never embeds @font-face", {
@@ -2893,4 +2885,58 @@ test_that("HTML keeps the group spacer when a transition falls on a page boundar
     gregexpr("<tr class=\"tabular-blank-row\">", html, fixed = TRUE)
   )[[1L]]
   expect_identical(length(blanks), n_params - 1L)
+})
+
+test_that("a heading without an alignment is left, as in RTF, DOCX and PDF", {
+  spec <- tabular(data.frame(
+    term = "Any event",
+    placebo = "1",
+    active = "2"
+  )) |>
+    define_cols(c(placebo, active), align = "center") |>
+    headers("Treatment" = c("placebo", "active"))
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  rule <- function(selector) {
+    found <- grep(paste0(selector, " {"), lines, fixed = TRUE, value = TRUE)
+    sub(".*text-align: ([a-z]+);.*", "\\1", found)
+  }
+  expect_match(lines, "<th[^>]*>term</th>", all = FALSE)
+  expect_no_match(lines, "<th[^>]*text-(center|right)[^>]*>term</th>")
+  expect_identical(rule(".tabular-table thead th"), "left")
+  expect_identical(rule(".tabular-table thead th.tabular-band"), "center")
+})
+
+test_that("group headings and title lines get no space of their own", {
+  spec <- tabular(cdisc_saf_demo, titles = c("Table 1", "Demographics")) |>
+    row_groups("variable", display = "section")
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  heading <- grep(
+    ".tabular-group-header td {",
+    lines,
+    fixed = TRUE,
+    value = TRUE
+  )
+  title <- grep(".tabular-title {", lines, fixed = TRUE, value = TRUE)
+  expect_length(heading, 1L)
+  expect_no_match(heading, "padding", fixed = TRUE)
+  expect_length(title, 1L)
+  expect_match(title, "margin: 0;", fixed = TRUE)
+})
+
+test_that("a decimal-aligned value stays on one line, as in the other formats", {
+  spec <- tabular(data.frame(term = "Any event", placebo = "45 (52.3)")) |>
+    define_cols(placebo, align = "decimal")
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  value <- grep("52.3", lines, fixed = TRUE, value = TRUE)
+  expect_length(value, 1L)
+  expect_match(value, 'class="text-center tabular-value"', fixed = TRUE)
+  expect_no_match(value, "tabular-value[^>]*>Any event")
+  rule <- grep(".tabular-value {", lines, fixed = TRUE, value = TRUE)
+  expect_match(rule, "white-space: nowrap;", fixed = TRUE)
 })

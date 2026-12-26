@@ -49,6 +49,11 @@
   }
 }
 
+# Space above and below the text of a body row, in points, when the table
+# sets no padding. RTF and DOCX get it as row height, LaTeX and Typst as
+# padding, so that rows are equally high in every format.
+.tabular_row_pad_pt <- 0.5
+
 # Row height in twips for body text at the given point size. Uses
 # the LaTeX Companion formula:
 #   height = array_stretch * (extra_row_height_pt + baseline_skip_pt)
@@ -57,7 +62,7 @@
 .row_height_twips <- function(
   font_size_pt,
   array_stretch = 1.0,
-  extra_row_height_pt = 1.0
+  extra_row_height_pt = 2 * .tabular_row_pad_pt
 ) {
   baseline_pt <- .tabular_baseline_ratio * font_size_pt
   height_pt <- array_stretch * (extra_row_height_pt + baseline_pt)
