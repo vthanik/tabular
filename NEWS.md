@@ -94,6 +94,8 @@
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
+* Decimal alignment keeps a comma at its number: `52, 89` below `69.2, 81.8` no longer prints as `52  , 89`.
+
 * Decimal alignment keeps a single number and its brackets together: `(1.878)` below `37.285` no longer prints as `( 1.878)`, and the decimal marks stand in line.
 
 * DOCX files no longer underline a link whose style says `underline = FALSE` or `text-decoration: none`.

@@ -944,6 +944,15 @@ engine_decimal <- function(
       measure = measure
     )
     parts[[2L * j + 1L]] <- dominant$literals[[j + 1L]]
+    # A comma hugs a number without decimals: "52,   89", never "52  , 89".
+    # The room for the decimals moves behind the separator, so the next
+    # number stays in line.
+    if (!nzchar(p$dec) && grepl("^[,;]", parts[[2L * j + 1L]])) {
+      number <- sub(paste0(pad, "+$"), "", parts[[2L * j]])
+      gap <- substring(parts[[2L * j]], nchar(number) + 1L)
+      parts[[2L * j]] <- number
+      parts[[2L * j + 1L]] <- paste0(parts[[2L * j + 1L]], gap)
+    }
   }
   paste0(parts, collapse = "")
 }

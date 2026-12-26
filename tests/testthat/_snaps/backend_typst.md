@@ -36,7 +36,7 @@
         [], [#pad(left: 12pt)[Mean~(SD)]], [75.2~(8.59)], [76.0~(8.11)], [73.8~(7.94)], table.cell(inset: (left: 11.4pt))[75.1~(8.25)],
         [], [#pad(left: 12pt)[Median]], table.cell(inset: (right: 47.4pt))[76.0], [78.0], [75.5], table.cell(inset: (left: 11.4pt, right: 47.4pt))[77.0],
         [], [#pad(left: 12pt)[Q1,~Q3]], table.cell(inset: (right: 11.4pt))[69.2,~81.8], [71.0,~82.0], [70.5,~79.0], table.cell(inset: (left: 11.4pt, right: 11.4pt))[70.0,~81.0],
-        [], [#pad(left: 12pt)[Min,~Max]], table.cell(inset: (right: 23.4pt))[52~~,~89], [51,~88], [56,~88], table.cell(inset: (left: 11.4pt, right: 23.4pt))[51~~,~89],
+        [], [#pad(left: 12pt)[Min,~Max]], table.cell(inset: (right: 23.4pt))[52,~~~89], [51,~88], [56,~88], table.cell(inset: (left: 11.4pt, right: 23.4pt))[51,~~~89],
         table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Sex, n (%)]],
         [#pad(left: 12pt)[F]], table.cell(inset: (right: 17.4pt))[53~(61.6)], [55~(57.3)], [35~(48.6)], table.cell(inset: (right: 17.4pt))[143~(56.3)],
         [], [#pad(left: 12pt)[M]], table.cell(inset: (right: 17.4pt))[33~(38.4)], [41~(42.7)], [37~(51.4)], table.cell(inset: (right: 17.4pt))[111~(43.7)],
