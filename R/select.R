@@ -34,6 +34,7 @@
     if (!is.na(at)) {
       return(at)
     }
+    missing_name <- !exists(as.character(expr), envir = env)
     # An argument of the user's own function is only looked at here, so a bare
     # column name passed to it fails at this point.
     value <- tryCatch(
@@ -51,7 +52,7 @@
         )
       }
     )
-    if (is.null(value) || is.function(value)) {
+    if (missing_name || is.function(value)) {
       .select_abort_unknown(as.character(expr), data_names, arg, call)
     }
     return(.select_value(value, data_names, arg, call))
@@ -94,6 +95,10 @@
 # Names, whole numbers or one TRUE / FALSE per column.
 .select_value <- function(value, data_names, arg, call) {
   n <- length(data_names)
+  # As in `c("a", NULL)`: an optional column that is not wanted.
+  if (is.null(value)) {
+    return(integer())
+  }
   if (is.character(value) || is.factor(value)) {
     at <- match(as.character(value), data_names)
     if (anyNA(at)) {

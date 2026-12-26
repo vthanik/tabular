@@ -72,3 +72,16 @@ test_that("a wrapper that forgets {{ }} is told to use it", {
   expect_identical(held(spec, a:b)@cols$b@align, "right")
   expect_identical(bare(spec, c("a", "b"))@cols$b@align, "right")
 })
+
+test_that("a variable that holds NULL adds no column", {
+  arms <- c("a", "b")
+  total <- NULL
+  expect_identical(pick(c(arms, total)), pick(c("a", "b")))
+  expect_identical(pick(c(a, NULL)), "a")
+  expect_error(
+    pick(total),
+    "selects no column",
+    class = "tabular_error_input"
+  )
+  expect_error(pick(c(a, totl)), "totl", class = "tabular_error_input")
+})
