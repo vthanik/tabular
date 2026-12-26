@@ -24,3 +24,14 @@ test_that("bundled summary datasets carry arms in canonical dose order (#arm-ord
     expect_identical(as_stored, as_canonical, info = nm)
   }
 })
+
+test_that("the vital signs tables count subjects, not readings", {
+  arms <- c("placebo", "drug_50", "drug_100")
+  big_n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+  for (data in list(cdisc_saf_vital, cdisc_saf_subgroup)) {
+    n <- data[data$stat_label == "n", arms]
+    for (arm in arms) {
+      expect_lte(max(as.integer(n[[arm]])), big_n[[arm]])
+    }
+  }
+})

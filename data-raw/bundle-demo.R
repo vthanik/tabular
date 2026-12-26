@@ -507,6 +507,20 @@ cdisc_saf_aesocpt <- cdisc_saf_aesocpt[, c(
 # Richer than the v0 2-visit × 4-param shape; supports paginate() and
 # pivot_across() examples that need a multi-panel structure.
 # ────────────────────────────────────────────────────────────────────────
+# ADVS holds several records per subject and visit: blood pressure and pulse at
+# three time points, their average, and repeats. Keep the one that is flagged
+# for analysis, lying down where there is a choice, so that `n` counts subjects.
+one_reading <- function(advs) {
+  advs <- filter(
+    advs,
+    ABLFL %in% "Y" | ANL01FL %in% "Y",
+    is.na(ATPT) | ATPT == "AFTER LYING DOWN FOR 5 MINUTES",
+    !DTYPE %in% "AVERAGE"
+  )
+  stopifnot(!anyDuplicated(advs[c("USUBJID", "PARAMCD", "AVISIT")]))
+  advs
+}
+
 vital_visits <- c("Baseline", "Week 8", "Week 16", "End of Treatment")
 
 advs_saf <- pharmaverseadam::advs |>
@@ -517,6 +531,7 @@ advs_saf <- pharmaverseadam::advs |>
     PARAMCD %in% c("SYSBP", "DIABP", "PULSE", "TEMP"),
     AVISIT %in% vital_visits
   ) |>
+  one_reading() |>
   mutate(
     AVISIT = factor(AVISIT, levels = vital_visits),
     TRT01A = factor(TRT01A, levels = arm_levels)
@@ -714,6 +729,7 @@ advs_subgroup <- pharmaverseadam::advs |>
     AVISIT %in% subgroup_visits,
     SEX %in% c("F", "M")
   ) |>
+  one_reading() |>
   mutate(
     sex = factor(SEX, levels = c("F", "M")),
     visit = factor(AVISIT, levels = subgroup_visits),

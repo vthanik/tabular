@@ -88,6 +88,8 @@
 
 ## Bug fixes
 
+* `cdisc_saf_vital` and `cdisc_saf_subgroup` count subjects. They held three or four readings of each subject per visit, so `n` was up to four times too large and the means mixed lying and standing values.
+
 * A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
 
 * RTF titles, headers and page bands with a style of their own no longer start with an extra space.
