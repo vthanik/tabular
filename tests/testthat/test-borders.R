@@ -517,12 +517,12 @@ test_that("a double rule is two lines of the given width in every format", {
   expect_match(typ, "#let tabular-double", fixed = TRUE)
   expect_match(
     typ,
-    "bottom: tabular-double(1.5pt, rgb(\"#0000CC\"))",
+    "bottom: tabular-double(1.5pt, rgb(\"#0000CC\"), inside: tabular-inset)",
     fixed = TRUE
   )
   expect_match(
     typ,
-    "left: tabular-double(1.5pt, rgb(\"#0000CC\"), down: true)",
+    "left: tabular-double(1.5pt, rgb(\"#0000CC\"), down: true, inside: tabular-inset)",
     fixed = TRUE
   )
   # A file without a double rule carries no definition.

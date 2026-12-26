@@ -1205,7 +1205,7 @@ backend_html <- function(grid, file) {
   # user header bands. character(0) for single-panel / non-continuous.
   out <- c(
     out,
-    .render_html_panel_note_row(panel_spans, col_names_visible, cs)
+    .render_html_panel_note_row(panel_spans, col_names_visible)
   )
   band_rows <- .render_html_header_bands(
     headers,
@@ -1229,19 +1229,17 @@ backend_html <- function(grid, file) {
 # `panel_spans` (from the engine) lists each would-be panel's non-stub
 # columns; we paint "Panel i" over those columns and leave the stub
 # columns blank, then collapse to `<th colspan>` runs exactly like
-# `.render_html_header_bands`. Returns character(0) when `panel_spans`
+# `.render_html_header_bands`. The note is not part of the table: a small
+# grey strip above the top rule, without the header's look. Returns character(0) when `panel_spans`
 # is NULL/empty (single-panel or non-continuous render), so the
 # `<thead>` is byte-identical to today in the common case.
 .render_html_panel_note_row <- function(
   panel_spans,
-  col_names_visible,
-  cs = NULL
+  col_names_visible
 ) {
   if (is.null(panel_spans) || length(panel_spans) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_style <- .html_chrome_inline_style(surface_node)
   labels <- rep(NA_character_, length(col_names_visible))
   for (span in panel_spans) {
     pos <- match(span$col_names, col_names_visible)
@@ -1255,19 +1253,22 @@ backend_html <- function(grid, file) {
       lbl <- run$value
       span <- run$length
       if (is.na(lbl)) {
-        sprintf("<th colspan=\"%d\"%s></th>", span, surface_style)
+        sprintf("<th colspan=\"%d\"></th>", span)
       } else {
         sprintf(
-          "<th colspan=\"%d\" class=\"tabular-band tabular-panel-note\"%s>%s</th>",
+          "<th colspan=\"%d\" class=\"tabular-panel-note\"><span>%s</span></th>",
           span,
-          surface_style,
           .html_escape(lbl)
         )
       }
     },
     character(1L)
   )
-  paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+  paste0(
+    "<tr class=\"tabular-panel-row\">",
+    paste(cells, collapse = ""),
+    "</tr>"
+  )
 }
 
 # Render multi-level header bands using real `colspan`. For each
@@ -2313,6 +2314,8 @@ backend_html <- function(grid, file) {
   scope_id = NULL
 ) {
   cs <- cs %||% chrome_style()
+  top_rule <- (if (is.list(body_borders)) body_borders[["outer_top"]]) %||%
+    .chrome_border_at(cs, "header_top")
   # Structural rules driven from the SSOT (chrome_style + the body
   # bottomrule manifest) rather than hardcoded `1px solid #212529`.
   # An off rule (NULL / "none") drops out, so `rules = list(... = "none")`
@@ -2325,8 +2328,14 @@ backend_html <- function(grid, file) {
       # top rule, so `style(part = "table")` thickens the
       # true top edge. Falls back to the chrome `header_top` rule when no
       # outer frame is set.
-      (if (is.list(body_borders)) body_borders[["outer_top"]] else NULL) %||%
-        .chrome_border_at(cs, "header_top")
+      top_rule
+    ),
+    # The panel note stands above the table, so the top rule moves below it.
+    ".tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }",
+    .html_structural_rule(
+      ".tabular-table thead tr.tabular-panel-row + tr th",
+      "top",
+      top_rule
     ),
     .html_structural_rule(
       ".tabular-table thead tr:last-child th",
@@ -2488,6 +2497,7 @@ backend_html <- function(grid, file) {
     structural_rules,
     ".tabular-table tbody tr td { border-top: none; }",
     ".tabular-table thead th.tabular-band { text-align: center; }",
+    ".tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }",
     ".tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }",
     ".tabular-subgroup-label { font-weight: 600; }",
     # The closing rule rides the BOTTOM of the per-arm (N=x) row (when

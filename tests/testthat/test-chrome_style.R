@@ -761,3 +761,52 @@ test_that("a style on one subgroup leaves the other banners alone", {
   expect_no_match(banner("g: x"), "\\ul", fixed = TRUE)
   expect_match(banner("g: y"), "\\ul", fixed = TRUE)
 })
+
+test_that("the column header has room above and below in every format", {
+  spec <- tabular(
+    data.frame(stat = "n", placebo = "86", drug_50 = "96"),
+    footnotes = "Note."
+  ) |>
+    headers(Treatment = c("placebo", "drug_50"))
+  written <- function(spec, ext) {
+    out <- withr::local_tempfile(fileext = paste0(".", ext))
+    emit(spec, out)
+    if (ext == "docx") {
+      dir <- withr::local_tempdir()
+      utils::unzip(out, "word/document.xml", exdir = dir)
+      out <- file.path(dir, "word", "document.xml")
+    }
+    paste(readLines(out, warn = FALSE), collapse = "\n")
+  }
+  room <- c(
+    rtf = "\\clpadl60\\clpadfl3",
+    tex = "abovesep=3pt,belowsep=3pt",
+    typ = "top: 3pt, bottom: 3pt",
+    html = "padding-top: 3pt",
+    docx = "<w:top w:w=\"60\" w:type=\"dxa\"/>"
+  )
+  plain <- style(spec, part = "header", padding = 0)
+  for (ext in names(room)) {
+    expect_match(written(spec, ext), room[[ext]], fixed = TRUE, label = ext)
+    expect_no_match(
+      written(plain, ext),
+      room[[ext]],
+      fixed = TRUE,
+      label = ext
+    )
+  }
+})
+
+test_that("more cell padding in the preset gives the header more room", {
+  spec <- tabular(data.frame(a = "1")) |> preset(cell_padding = c(8, 5))
+  node <- .header_node(engine_chrome_borders(spec), "a")
+  expect_identical(node@padding_top, 8)
+  expect_identical(node@padding_bottom, 8)
+})
+
+test_that("a finished table keeps the header padding of its source", {
+  # `new_tabular()` sets every look itself: no default is added.
+  spec <- new_tabular(data.frame(a = "1"))
+  node <- .header_node(engine_chrome_borders(spec), "a")
+  expect_true(is.na(node@padding_top))
+})

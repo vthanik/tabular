@@ -349,7 +349,9 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   chrome_rows <- cl$chrome_rows
 
   usable_twips <- page_height - margin_v
-  height_twips <- usable_twips - chrome_rows * one_row
+  height_twips <- usable_twips -
+    chrome_rows * one_row -
+    .header_padding_twips(spec)
 
   list(
     width_twips = width_twips,
@@ -360,6 +362,27 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
     one_row_twips = one_row,
     chrome_rows = chrome_rows
   )
+}
+
+# Height that the padding of the column header adds to its lines: in each
+# row, that of the cell with the most. A finished table counts its own.
+.header_padding_twips <- function(spec) {
+  if (!is_tabular_spec(spec) || .is_imported(spec)) {
+    return(0L)
+  }
+  grid <- engine_chrome_borders(spec)$header
+  pads <- vapply(
+    attr(grid, "nodes"),
+    \(node) sum(.node_padding(node)[c("top", "bottom")], na.rm = TRUE),
+    numeric(1L)
+  )
+  ids <- unclass(grid)
+  most <- vapply(
+    seq_len(nrow(ids)),
+    \(r) max(0, pads[ids[r, ]]),
+    numeric(1L)
+  )
+  .pt_to_twips(sum(most))
 }
 
 .compute_rows_per_page <- function(spec, native = FALSE) {

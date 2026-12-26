@@ -340,10 +340,10 @@ test_that("horizontal panels collapse to one pipe table with a Panel note row (c
   txt <- paste(lines, collapse = "\n")
   # Markdown has no page width: ONE pipe table -> ONE alignment row.
   expect_identical(length(grep("^\\| :", lines)), 1L)
-  # The panel boundaries surface as a `**Panel i**` note row, repeated
+  # The panel boundaries surface as a `*Panel i*` note row, repeated
   # across each panel's columns and blank over the stub.
-  expect_match(txt, "**Panel 1**", fixed = TRUE)
-  expect_match(txt, "**Panel 2**", fixed = TRUE)
+  expect_match(txt, "| *Panel 1* |", fixed = TRUE)
+  expect_match(txt, "| *Panel 2* |", fixed = TRUE)
   # No inter-page comment or rule between panels.
   expect_false(any(grepl("<!-- page", lines, fixed = TRUE)))
 })

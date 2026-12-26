@@ -28,7 +28,7 @@
       #align(center)[#text(weight: "bold")[Table 14.1.1] \ #text(weight: "bold")[Demographics]]
       #v(12pt)],
           table.hline(stroke: 0.5pt + rgb("#212529")),
-          [], table.cell(align: left + bottom)[#text(weight: "bold")[Statistic]], table.cell(align: center + bottom)[#text(weight: "bold")[Placebo \ N\=86]], table.cell(align: left + bottom)[#text(weight: "bold")[drug\_50]], table.cell(align: left + bottom)[#text(weight: "bold")[drug\_100]], table.cell(align: center + bottom)[#text(weight: "bold")[Total \ N\=254]],
+          [], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Statistic]], table.cell(align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Placebo \ N\=86]], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[drug\_50]], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[drug\_100]], table.cell(align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Total \ N\=254]],
           table.hline(stroke: 0.5pt + rgb("#212529")),
         ),
         table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Age (years)]],

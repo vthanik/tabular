@@ -908,12 +908,11 @@ test_that("header band labels emit as <th colspan=\"N\"> above the column-labels
   # it carries the flush-right edge modifier (its underline runs to the
   # table edge rather than being inset there).
   expect_true(grepl(
-    "<th colspan=\"3\" class=\"tabular-band tabular-band-flush-right\">Treatment Arm</th>",
-    txt,
-    fixed = TRUE
+    "<th colspan=\"3\" class=\"tabular-band tabular-band-flush-right\"[^>]*>Treatment Arm</th>",
+    txt
   ))
   # The leftmost unbanded column emits an empty <th colspan="1">.
-  expect_true(grepl("<th colspan=\"1\"></th>", txt, fixed = TRUE))
+  expect_true(grepl("<th colspan=\"1\"[^>]*></th>", txt))
   # Band row must come before the column-labels row (look for `grp`
   # column label coming after the band line).
   band_pos <- regexpr("Treatment Arm", txt, fixed = TRUE)
@@ -1031,6 +1030,28 @@ test_that("horizontal panels collapse to one <table> with a panel-spanner note (
   expect_match(txt, "Panel 2")
   # The stub (group) column shows once, not repeated per panel.
   expect_identical(length(grep(">grp</th>", lines, fixed = TRUE)), 1L)
+})
+
+test_that("the panel note does not look like a column header", {
+  spec <- tabular(data.frame(c1 = 1, c2 = 2, c3 = 3, c4 = 4)) |>
+    style(part = "header", background = "#ff0000") |>
+    paginate(panels = 2L)
+  out <- withr::local_tempfile(fileext = ".html")
+  emit(spec, out)
+  lines <- readLines(out)
+  note <- grep(">Panel 1<", lines, value = TRUE, fixed = TRUE)
+  expect_length(note, 1L)
+  # Neither the class nor the fill of a spanner.
+  expect_no_match(note, "tabular-band")
+  expect_no_match(note, "ff0000")
+  # The top rule of the table is drawn under the note, not above it.
+  css <- grep("tabular-panel-row", lines, value = TRUE, fixed = TRUE)
+  expect_match(css, "tabular-panel-row th \\{ border-top: none", all = FALSE)
+  expect_match(
+    css,
+    "tabular-panel-row \\+ tr th \\{ border-top: ",
+    all = FALSE
+  )
 })
 
 test_that("panel note spans the chunks when there is no stub column", {
@@ -2428,8 +2449,8 @@ test_that("HTML scenario G: band underline scopes to .tabular-band cells only", 
   )
   # Run-grouping collapses contiguous NA runs: three blanks on the
   # left (label, soc_n, placebo), one on the right (Total).
-  expect_match(html, "<th colspan=\"3\"></th>")
-  expect_match(html, "<th colspan=\"1\"></th>")
+  expect_match(html, "<th colspan=\"3\"[^>]*></th>")
+  expect_match(html, "<th colspan=\"1\"[^>]*></th>")
   # CSS: old blanket rule gone, new band-scoped rule present. The band
   # underline is trimmed at both ends (booktabs cmidrule(lr) parity), so
   # it is painted as an inset background gradient, not a full-width
@@ -2597,7 +2618,7 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
 
   # bold = FALSE on the header surface -> th cells carry inline normal.
   hdr <- emit_str(base |> style(part = "header", bold = FALSE))
-  expect_match(hdr, "<th style=\"font-weight: normal\"", fixed = TRUE)
+  expect_match(hdr, "<th style=\"font-weight: normal[;\"]")
 
   # bold = FALSE on the title surface -> the <p> carries inline normal.
   ttl <- emit_str(base |> style(part = "title", bold = FALSE))

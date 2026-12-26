@@ -54,6 +54,9 @@
 # padding, so that rows are equally high in every format.
 .tabular_row_pad_pt <- 0.5
 
+# The same for a row of the column header, which sits between two rules.
+.tabular_header_pad_pt <- 3
+
 # Row height in twips for body text at the given point size. Uses
 # the LaTeX Companion formula:
 #   height = array_stretch * (extra_row_height_pt + baseline_skip_pt)
