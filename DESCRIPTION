@@ -53,6 +53,6 @@ SystemRequirements: Quarto command line tool
     (<https://github.com/typst/typst>, standalone or the copy bundled
     with Quarto); see check_setup().
 Config/testthat/edition: 3
-Config/Needs/website: pkgdown
+Config/Needs/website: pkgdown, pdftools, png
 LazyData: true
 Config/roxygen2/version: 8.1.0

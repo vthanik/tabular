@@ -52,7 +52,7 @@ A list of plots makes one page for each plot.
 
 ## On the page
 
-```{r page, echo = FALSE, out.width = "100%", fig.alt = "The printed page of this example"}
+```{r page, echo = FALSE, fig.alt = "The printed page of this example"}
 show_pages(tbl, 1)
 ```
 
