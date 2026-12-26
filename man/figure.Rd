@@ -27,11 +27,11 @@ of any of these for a multi-page figure.
 and a PNG path can share one multi-page figure.}
 
 \item{titles}{\emph{Title lines above the figure.} \verb{<character> | NULL}.
-One element per line, up to four; same \code{{glue}} interpolation and
+One element per line, up to four; same \code{{name}} placeholders and
 \code{\link[=md]{md()}} / \code{\link[=html]{html()}} inline formatting as \code{\link[=tabular]{tabular()}}. \code{NULL}
 draws no titles.}
 
-\item{footnotes}{\emph{Footnote lines below the figure.} \verb{<character> | NULL}. One element per line; same interpolation and inline
+\item{footnotes}{\emph{Footnote lines below the figure.} \verb{<character> | NULL}. One element per line; same placeholders and inline
 formatting as \code{titles}. \code{NULL} draws no footnotes.}
 
 \item{width}{\emph{Drawn image width in inches.} \verb{<numeric(1)> | NULL}.
@@ -105,8 +105,11 @@ Markdown) render the figure responsively, contained to the viewport, so
 \code{halign} still applies but \code{valign} is a no-op there.
 
 \strong{Format-aware rasterisation.} Plot inputs render to vector PDF for
-\code{.pdf} / \code{.tex} targets and to PNG at \code{dpi} for every other backend;
-file inputs pass through byte-for-byte. No raster work happens until
+\code{.pdf}, \code{.tex} and \code{.typ} targets and to PNG at \code{dpi} for every other
+backend; file inputs pass through byte-for-byte. Vector plots in Typst
+need Typst 0.14 or later; with an older one the plot is a PNG and a
+message says so. The plot's fonts are embedded on macOS and wherever
+R's cairo device works. No raster work happens until
 \code{\link[=emit]{emit()}}.
 
 \strong{Styling the chrome.} A figure carries the same chrome surfaces as a

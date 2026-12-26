@@ -109,14 +109,15 @@ test_that("set_preset() rejects non-scalar reset", {
   )
 })
 
-test_that("set_preset() is visible to engine_paginate when spec has no per-spec preset", {
+test_that("a table paginates with the session preset it was built under", {
   clear_session_preset()
   set_preset(orientation = "portrait")
   spec <- tabular(data.frame(x = 1:5))
   plan_portrait <- tabular:::engine_paginate(spec)
 
   set_preset(orientation = "landscape")
-  plan_landscape <- tabular:::engine_paginate(spec)
+  expect_identical(tabular:::engine_paginate(spec), plan_portrait)
+  plan_landscape <- tabular:::engine_paginate(tabular(data.frame(x = 1:5)))
   # Portrait letter has more vertical room (11in) than landscape (8.5in)
   # at the same margins, so rows-per-page is higher in portrait.
   expect_gt(plan_portrait$rows_per_page, plan_landscape$rows_per_page)
@@ -248,4 +249,25 @@ test_that("set_preset() new-arg error messages snapshot", {
     error = TRUE,
     set_preset("not a preset_spec")
   )
+})
+
+test_that("set_preset(old) restores a session that had no preset", {
+  clear_session_preset()
+  old <- set_preset(font_size = 8)
+  expect_null(old)
+  set_preset(old)
+  expect_null(get_preset())
+  expect_error(
+    set_preset(NULL, font_size = 8),
+    class = "tabular_error_input"
+  )
+})
+
+test_that("preset() changes only the knobs it names", {
+  clear_session_preset()
+  withr::defer(clear_session_preset())
+  set_preset(paper_size = "a4", font_size = 9)
+  s <- tabular(cdisc_saf_demo) |> preset(font_size = 7)
+  expect_identical(s@preset@paper_size, "a4")
+  expect_identical(s@preset@font_size, 7)
 })

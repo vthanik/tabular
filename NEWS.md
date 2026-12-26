@@ -1,12 +1,112 @@
 # tabular (development version)
 
+## Breaking changes
+
+* Braces in titles, footnotes, labels, and band labels hold a name (`{n}`) or one element of it (`{n['placebo']}`) and are never run as R code: work out `{sum(n)}` first and give the result a name. A key that does not exist is now an error, not `NA`.
+
+* `cells_body(i = )` numbers and every `where` condition now refer to the data passed to `tabular()`: after `sort_rows()` a number follows its row, and under `subgroup()` it styles one row, not one row of each subgroup.
+
+* `set_preset()` no longer changes tables that are already built: `tabular()` and `figure()` copy the session preset when they are called.
+
+* Decimal alignment (`col_spec(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only. `pivot_across()` still writes `0` for an empty count, unless its `statistic` says otherwise.
+
+* `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
+
 ## Improvements
+
+* `col_spec(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
+
+* `col_spec(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
+
+* `figure()` plots stay vector graphics in PDFs made with Typst 0.14 or later, and their fonts are now embedded in PDFs from both engines.
+
+* `headers()` spanners now widen the columns under them when their longest word does not fit, and are centred at the bottom of their row in LaTeX and LaTeX-built PDF tables, as in the other formats.
+
+* Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
+
+* `preset()` now changes only the knobs it names, so one per-table knob no longer drops the rest of the session preset.
+
+* `style()` borders on single body and header cells are now drawn in LaTeX and LaTeX-built PDF tables.
+
+* `style()` backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole cell, blank rows included, not only the space behind the text.
+
+* `md()` and `html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
+
+* `paginate(continuation =)` now marks every continued page in PDFs made with Typst, as LaTeX does.
+
+* `style()` gains `strike` and `highlight`, a fill behind the text only.
+
+* `style()` gains `halign = "justify"`, `line_height`, `row_height`, and `wrap` for body cells, and `rotate` for body cells and column labels.
+
+* `style()` layers now resolve about 14 times faster on a 1,200-row table with five whole-body layers.
 
 * The package now requires S7 1.0.1 or later, and installs without the property-default warnings that S7 will turn into errors (#48).
 
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.
+
+* PDF tables made with LaTeX now keep a cell value that has more than one line inside its cell, centre and right-align indented cells, print footnotes at 0.9 of the table's font size, and leave no extra space after a full stop.
+
+* PDF tables made with LaTeX no longer wrap a short indented group heading, let a long spanner widen its columns, or make narrow columns wider than the other formats do.
+
+* PDF tables made with LaTeX no longer add 6 points between the titles, the table, and the footnotes, and draw a `"dashdot"` rule with dots instead of solid.
+
+* PDF tables made with Typst no longer break a word at its hyphen or slash when the word fits its line, keep the padding between a spanner and its rule, and let a long page footer use the free middle of its line.
+
+* PDF tables made with LaTeX now keep a space typed at the end of a right-aligned value, and give a column label of several lines its full height.
+
+* PDF tables made with LaTeX now make a row as tall as its `font_size` needs, and `valign = "top"` and `"bottom"` now hold beside a cell or label of several lines.
+
+* PDF tables no longer lose the blank line between two groups where a long table passes the estimated page length.
+
+* PDF tables made with Typst no longer repeat the blank line between groups under the last row when that row is a group of its own.
+
+* PDF tables made with Typst now move a row of several lines to the next page whole, as the other formats do, instead of splitting it. A row taller than a page still splits.
+
+* PDF tables made with Typst now draw a top border set on the first body row, and rules around a `subgroup()` line as wide as the table.
+
+* PDF tables made with Typst now give a data row without any text the height of a line, as the other formats do.
+
+* PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
+
+* `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
+
+* `html()` and `md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
+
+* `md()` and `html()` text in body cells now prints formatted instead of as raw tags in every output format, and column widths and decimal alignment no longer count the tags.
+
+* Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
+
+* `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
+
+* `group_rows()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.
+
+* `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
+
+* `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style(font_family = )` and `style(font_size = )` now count when column widths and decimal padding are measured, so larger text no longer runs out of its column.
+
+* `brdr(style = "double")` now draws two lines in PDF tables, and its `width` is that of each line in every format, as in Word; both PDF engines drew one solid line, and HTML drew a thin one as solid.
+
+* `style()` borders on single cells now win over the rules of the table; `preset(rules = "none")` or `"grid"` used to erase them, and the last row always kept the table's own bottom rule.
+
+* `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
+
+* Word files now list the properties of a cell in the order the file format asks for; strict readers could reject the old order.
+
+* `style()` padding on a header cell now widens its column when the label would no longer fit.
+
+* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `halign` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
+
+* `style(.at = cells_headers(j =, level =, labels =))` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
+
+* `style(.at = cells_body(i =, j =))` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
+
+* `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 
 * `emit()` to Typst (`.typ`, and `.pdf` via the Typst engine) now lowers the decimal-alignment padding of `align = "decimal"` cells to per-cell inset geometry plus the `~` non-breaking-space shorthand instead of literal U+00A0 characters, which typst 0.11–0.12 (the supported minimum, bundled with Quarto 1.6) trims at cell edges and every typst version can collapse in markup, mis-centring every decimal row (#47).
 

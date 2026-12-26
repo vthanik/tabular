@@ -8,7 +8,7 @@
 \usepackage{tabularray}
 \usepackage{xcolor}
 \usepackage{graphicx}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \UseTblrLibrary{siunitx}
 \definecolor{tabularrule212529}{HTML}{212529}
 \definecolor{tabularruleADB5BD}{HTML}{ADB5BD}
@@ -21,6 +21,9 @@
 \fi
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
+\setlength{\lineskip}{0pt}
+\setlength{\normallineskip}{0pt}
+\frenchspacing
 \pagestyle{empty}
 \begin{document}
 \fontsize{10}{12}\selectfont
@@ -40,26 +43,26 @@
 }
 \DefTblrTemplate{firstfoot, middlefoot, lastfoot}{default}{%
 \begin{minipage}{7.3333in}
-\noindent\small
+\noindent\fontsize{9}{10.8}\selectfont\strut
 {\raggedright Source: ADSL.\par}
-\normalsize
+\fontsize{10}{12}\selectfont
 \end{minipage}
 }
-\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt]{colspec={Q[l,wd=2.833894in] Q[c,wd=0.917227in] Q[c,wd=0.917227in] Q[c,wd=0.917227in] Q[c,wd=1.000560in]}, rowhead=1, leftsep=5.4pt, rightsep=5.4pt, rows={valign=t}, hline{1}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{2}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{16}={0.5pt, solid, fg=tabularrule212529}, hline{8}={16pt, solid, white}, hline{11}={16pt, solid, white}}
-\SetCell{valign=b} \textbf{Statistic} & \SetCell{valign=b} \parbox[b]{\hsize}{\centering \textbf{Placebo \\{} N=86}} & \SetCell{valign=b} \parbox[b]{\hsize}{\centering \textbf{Low Dose \\{} N=96}} & \SetCell{valign=b} \parbox[b]{\hsize}{\centering \textbf{High Dose \\{} N=72}} & \SetCell{valign=b} \parbox[b]{\hsize}{\centering \textbf{Total \\{} N=254}} \\
-\SetCell[c=5]{l} \textbf{Age (years)} & & & & \\*
-{\leftskip=12pt\relax n} & 86          & 96          & 72          & 254          \\
-{\leftskip=12pt\relax Mean (SD)} & 75.2 (8.59) & 76.0 (8.11) & 73.8 (7.94) &  75.1 (8.25) \\
-{\leftskip=12pt\relax Median} & 76.0        & 78.0        & 75.5        &  77.0        \\
-{\leftskip=12pt\relax Q1, Q3} & 69.2, 81.8  & 71.0, 82.0  & 70.5, 79.0  &  70.0, 81.0  \\
-{\leftskip=12pt\relax Min, Max} & 52  , 89    & 51  , 88    & 56  , 88    &  51  , 89    \\
-\SetCell[c=5]{l} \textbf{Sex, n (\%)} & & & & \\*
-{\leftskip=12pt\relax F} & 53 (61.6)   & 55 (57.3)   & 35 (48.6)   & 143 (56.3)   \\
-{\leftskip=12pt\relax M} & 33 (38.4)   & 41 (42.7)   & 37 (51.4)   & 111 (43.7)   \\
-\SetCell[c=5]{l} \textbf{Race, n (\%)} & & & & \\*
-{\leftskip=12pt\relax WHITE} & 78 (90.7)   & 90 (93.8)   & 62 (86.1)   & 230 (90.6)   \\
-{\leftskip=12pt\relax BLACK OR AFRICAN AMERICAN} &  8 ( 9.3)   &  6 ( 6.2)   &  9 (12.5)   &  23 ( 9.1)   \\
-{\leftskip=12pt\relax ASIAN} &  0          &  0          &  0          &   0          \\
-{\leftskip=12pt\relax AMERICAN INDIAN OR ALASKA NATIVE} &  0          &  0          &  1 ( 1.4)   &   1 ( 0.4)   \\
+\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, headsep=0pt, footsep=2pt]{colspec={Q[l,wd=2.833894in] Q[c,wd=0.917227in] Q[c,wd=0.917227in] Q[c,wd=0.917227in] Q[c,wd=1.000560in]}, rowhead=1, leftsep=5.4pt, rightsep=5.4pt, rows={valign=h}, hline{1}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{2}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{16}={0.5pt, solid, fg=tabularrule212529}, hline{8}={16pt, solid, white}, hline{11}={16pt, solid, white}}
+\SetCell{valign=f} \textbf{Statistic} & \SetCell{halign=c,valign=f} {\textbf{Placebo \\{} N=86}} & \SetCell{halign=c,valign=f} {\textbf{Low Dose \\{} N=96}} & \SetCell{halign=c,valign=f} {\textbf{High Dose \\{} N=72}} & \SetCell{halign=c,valign=f} {\textbf{Total \\{} N=254}} \\
+\SetCell[c=5]{l,wd=7.183894in} \textbf{Age (years)} & & & & \\*
+{\advance\leftskip by 12pt\relax n} & 86          & 96          & 72          & 254          \\
+{\advance\leftskip by 12pt\relax Mean (SD)} & 75.2 (8.59) & 76.0 (8.11) & 73.8 (7.94) &  75.1 (8.25) \\
+{\advance\leftskip by 12pt\relax Median} & 76.0        & 78.0        & 75.5        &  77.0        \\
+{\advance\leftskip by 12pt\relax Q1, Q3} & 69.2, 81.8  & 71.0, 82.0  & 70.5, 79.0  &  70.0, 81.0  \\
+{\advance\leftskip by 12pt\relax Min, Max} & 52  , 89    & 51  , 88    & 56  , 88    &  51  , 89    \\
+\SetCell[c=5]{l,wd=7.183894in} \textbf{Sex, n (\%)} & & & & \\*
+{\advance\leftskip by 12pt\relax F} & 53 (61.6)   & 55 (57.3)   & 35 (48.6)   & 143 (56.3)   \\
+{\advance\leftskip by 12pt\relax M} & 33 (38.4)   & 41 (42.7)   & 37 (51.4)   & 111 (43.7)   \\
+\SetCell[c=5]{l,wd=7.183894in} \textbf{Race, n (\%)} & & & & \\*
+{\advance\leftskip by 12pt\relax WHITE} & 78 (90.7)   & 90 (93.8)   & 62 (86.1)   & 230 (90.6)   \\
+{\advance\leftskip by 12pt\relax BLACK OR AFRICAN AMERICAN} &  8 ( 9.3)   &  6 ( 6.2)   &  9 (12.5)   &  23 ( 9.1)   \\
+{\advance\leftskip by 12pt\relax ASIAN} &  0 ( 0.0)   &  0 ( 0.0)   &  0 ( 0.0)   &   0 ( 0.0)   \\
+{\advance\leftskip by 12pt\relax AMERICAN INDIAN OR ALASKA NATIVE} &  0 ( 0.0)   &  0 ( 0.0)   &  1 ( 1.4)   &   1 ( 0.4)   \\
 \end{longtblr}
 \end{document}

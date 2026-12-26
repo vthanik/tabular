@@ -112,7 +112,7 @@ wins when both are supplied. Each backend lives in its own
    \code{.html}, \code{.htm} \tab \code{html} \tab self-contained Bootstrap 5 \cr
    \code{.tex}, \code{.latex} \tab \code{latex} \tab tabularray \cr
    \code{.typ} \tab \code{typst} \tab Typst native \verb{#table} \cr
-   \code{.pdf} \tab (probed) \tab LaTeX (tinytex) or Typst compile \cr
+   \code{.pdf} \tab (probed) \tab Typst or LaTeX (tinytex) compile \cr
    \code{.rtf} \tab \code{rtf} \tab RTF 1.9.1, native \cr
    \code{.docx} \tab \code{docx} \tab OOXML native, no JVM \cr
 }
@@ -124,17 +124,18 @@ message lists the currently registered formats so the failure is
 actionable.
 
 \strong{PDF engines.} A \code{.pdf} target compiles through one of two
-engines: \strong{LaTeX} (via \code{\link[tinytex:latexmk]{tinytex::latexmk()}}; needs a TeX
-installation) or \strong{Typst} (via the standalone \code{typst} binary or
-the copy bundled inside Quarto >= 1.4; needs no TeX at all). Pass
-\code{format = "latex"} or \code{format = "typst"} to pick one explicitly.
-With no \code{format}, \code{emit()} probes the machine LaTeX-first: a
-usable TeX (found the way the compile finds it, preferring a
-standard-root TinyTeX, and not frozen on a pre-2023 TeX Live
-kernel) keeps the historical LaTeX path; otherwise a discoverable
-typst binary takes over; with neither, \code{emit()} aborts up front
-naming both remedies. Audit the toolchains with \code{\link[=check_latex]{check_latex()}}
-and \code{\link[=check_typst]{check_typst()}}.
+engines: \strong{Typst} (via the standalone \code{typst} binary or the copy
+bundled inside Quarto >= 1.4; needs no TeX at all) or \strong{LaTeX}
+(via \code{\link[tinytex:latexmk]{tinytex::latexmk()}}; needs a TeX installation). Pass
+\code{format = "typst"} or \code{format = "latex"} to pick one explicitly.
+With no \code{format}, \code{emit()} uses Typst when it finds version 0.11 or
+later, and otherwise a TeX that is not frozen on a pre-2023 TeX Live
+kernel. With neither, \code{emit()} stops before it starts and names both
+remedies. Every PDF save prints a message that names the engine,
+because the two can break pages at slightly different rows. Name the
+engine in \code{format} when a file must come out the same on another
+computer. Audit the toolchains with \code{\link[=check_typst]{check_typst()}} and
+\code{\link[=check_latex]{check_latex()}}.
 
 \strong{Typst capability notes.} The Typst output matches the LaTeX
 layout contract, including the engine's keep-with-next mask

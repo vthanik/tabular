@@ -12,9 +12,9 @@ active.
 }
 \description{
 Return the \code{preset_spec} last attached via \code{\link[=set_preset]{set_preset()}}, or
-\code{NULL} when no session default has been set. The cascade resolver
-calls this internally; users call it for diagnostics ("what is my
-session inheriting?") or to copy the active default into a
+\code{NULL} when no session default has been set. \code{\link[=tabular]{tabular()}}
+calls this internally; users call it for diagnostics ("what will my
+next table inherit?") or to copy the active default into a
 per-spec override via \code{\link[=preset]{preset()}}.
 }
 \examples{

@@ -99,7 +99,7 @@
 #' | `.html`, `.htm`    | `html`  | self-contained Bootstrap 5           |
 #' | `.tex`, `.latex`   | `latex` | tabularray                           |
 #' | `.typ`             | `typst` | Typst native `#table`                |
-#' | `.pdf`             | (probed) | LaTeX (tinytex) or Typst compile    |
+#' | `.pdf`             | (probed) | Typst or LaTeX (tinytex) compile    |
 #' | `.rtf`             | `rtf`   | RTF 1.9.1, native                    |
 #' | `.docx`            | `docx`  | OOXML native, no JVM                  |
 #'
@@ -109,17 +109,18 @@
 #' actionable.
 #'
 #' **PDF engines.** A `.pdf` target compiles through one of two
-#' engines: **LaTeX** (via [`tinytex::latexmk()`]; needs a TeX
-#' installation) or **Typst** (via the standalone `typst` binary or
-#' the copy bundled inside Quarto >= 1.4; needs no TeX at all). Pass
-#' `format = "latex"` or `format = "typst"` to pick one explicitly.
-#' With no `format`, `emit()` probes the machine LaTeX-first: a
-#' usable TeX (found the way the compile finds it, preferring a
-#' standard-root TinyTeX, and not frozen on a pre-2023 TeX Live
-#' kernel) keeps the historical LaTeX path; otherwise a discoverable
-#' typst binary takes over; with neither, `emit()` aborts up front
-#' naming both remedies. Audit the toolchains with [`check_latex()`]
-#' and [`check_typst()`].
+#' engines: **Typst** (via the standalone `typst` binary or the copy
+#' bundled inside Quarto >= 1.4; needs no TeX at all) or **LaTeX**
+#' (via [`tinytex::latexmk()`]; needs a TeX installation). Pass
+#' `format = "typst"` or `format = "latex"` to pick one explicitly.
+#' With no `format`, `emit()` uses Typst when it finds version 0.11 or
+#' later, and otherwise a TeX that is not frozen on a pre-2023 TeX Live
+#' kernel. With neither, `emit()` stops before it starts and names both
+#' remedies. Every PDF save prints a message that names the engine,
+#' because the two can break pages at slightly different rows. Name the
+#' engine in `format` when a file must come out the same on another
+#' computer. Audit the toolchains with [`check_typst()`] and
+#' [`check_latex()`].
 #'
 #' **Typst capability notes.** The Typst output matches the LaTeX
 #' layout contract, including the engine's keep-with-next mask
@@ -413,6 +414,7 @@ emit <- function(
   # relative `file` to the wrong directory.
   abs_file <- .emit_absolute_path(file)
   backend(grid, abs_file)
+  .inform_pdf_engine(file, format)
 
   data_file_path <- NULL
   if (!is.null(data_file)) {
@@ -530,9 +532,7 @@ emit <- function(
 # LaTeX (registry key "pdf") or Typst (registry key "typst_pdf").
 # `format = "latex"` / `format = "typst"` on a `.pdf` target name the
 # ENGINE (they map to the compiling keys, not the source-emitting
-# ones); a bare `.pdf` probes the machine, LaTeX first — a working TeX
-# keeps the historical behaviour byte-stable, and the Quarto-bundled
-# typst rescues TeX-less or frozen-TeX machines.
+# ones); a bare `.pdf` probes the machine, Typst first.
 .resolve_format <- function(file, format, call) {
   if (!is.null(format)) {
     if (
@@ -590,36 +590,58 @@ emit <- function(
   resolved
 }
 
-# Pick the PDF engine for a bare `.pdf` target: LaTeX when a usable TeX
-# is found (preserves pre-typst behaviour on every machine with TeX),
-# else Typst when a typst binary is found, else an up-front abort
-# naming both remedies (better than failing inside a compile that was
-# never going to start). Probed fresh on every emit — the probes are a
-# `Sys.which()` plus, when TeX is present, one `xelatex --version`
-# spawn, both negligible next to a compile — so installing a toolchain
+# Pick the PDF engine for a bare `.pdf` target: Typst when a usable
+# binary is found, else LaTeX when a usable TeX is found, else an
+# up-front abort naming both remedies (better than failing inside a
+# compile that was never going to start). Probed fresh on every emit —
+# each probe is a `Sys.which()` plus one `--version` spawn, negligible
+# next to a compile — so installing a toolchain
 # mid-session is picked up immediately. `.tex_ok` / `.typst_ok` are
 # injected seams for tests.
 .pdf_default_format <- function(
   call,
   .tex_ok = .pdf_tex_ok,
-  .typst_ok = function() !is.null(.typst_bin())
+  .typst_ok = .pdf_typst_ok
 ) {
-  if (isTRUE(.tex_ok())) {
-    return("pdf")
-  }
   if (isTRUE(.typst_ok())) {
     return("typst_pdf")
+  }
+  if (isTRUE(.tex_ok())) {
+    return("pdf")
   }
   cli::cli_abort(
     c(
       "No PDF engine found.",
-      "x" = "PDF output compiles via LaTeX (a TeX installation) or Typst (the typst binary, bundled with Quarto), and neither was found.",
-      "i" = "Install a TeX with {.run tinytex::install_tinytex(bundle = \"TinyTeX\")} or {.code quarto install tinytex}, or install Quarto (>= 1.4, which bundles typst) from {.url https://quarto.org}.",
-      "i" = "Audit either toolchain with {.run tabular::check_latex()} or {.run tabular::check_typst()}.",
+      "x" = "PDF output compiles via Typst (the typst binary, bundled with Quarto) or LaTeX (a TeX installation), and neither was found.",
+      "i" = "Install Quarto (>= 1.4, which bundles typst) from {.url https://quarto.org}, or a TeX with {.run tinytex::install_tinytex(bundle = \"TinyTeX\")} or {.code quarto install tinytex}.",
+      "i" = "Audit either toolchain with {.run tabular::check_typst()} or {.run tabular::check_latex()}.",
       "i" = "Or render to another format: {.code emit(spec, \"out.rtf\")} / {.code emit(spec, \"out.html\")}."
     ),
     class = "tabular_error_input",
     call = call
+  )
+}
+
+# TRUE when a typst new enough for the constructs the backend emits is
+# found. A version that cannot be read counts as usable, as for TeX.
+.pdf_typst_ok <- function() {
+  bin <- .typst_bin()
+  if (is.null(bin)) {
+    return(FALSE)
+  }
+  version <- .typst_version(bin)
+  is.na(version) || version >= .tabular_min_typst_version
+}
+
+# Name the engine that made a PDF, so a fallback is never silent.
+.inform_pdf_engine <- function(file, format) {
+  engine <- c(pdf = "LaTeX", typst_pdf = "Typst")[format]
+  if (is.na(engine)) {
+    return(invisible())
+  }
+  cli::cli_inform(
+    "Made {.file {basename(file)}} with {engine}.",
+    class = "tabular_message_backend"
   )
 }
 
@@ -629,8 +651,7 @@ emit <- function(
 # the tabularray kernel floor. An undeterminable year (MiKTeX,
 # unparseable banner) counts as usable — the honest default is to let
 # the compile try. A frozen pre-2023 TeX Live (the Domino/containerised
-# image case) fails here so the bare-`.pdf` default can fall through to
-# Typst instead of dying mid-compile.
+# image case) fails here, up front, instead of dying mid-compile.
 .pdf_tex_ok <- function() {
   .local_path_prepend(.tinytex_bin_dir())
   if (!nzchar(Sys.which("xelatex"))) {

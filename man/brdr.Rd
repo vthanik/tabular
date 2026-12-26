@@ -58,6 +58,10 @@ Keywords resolve to numeric points immediately; the constructed
 value carries a numeric \code{width}. Numeric inputs pass through
 unchanged after a non-negative check.
 
+For \code{"double"}, \code{width} is that of each of the two lines, as in Word;
+the gap between them is as wide. PDF files made with LaTeX draw a
+vertical double rule as a single line.
+
 \strong{Style enum.} \code{style} is one of \code{"solid"} (default),
 \code{"dashed"}, \code{"dotted"}, \code{"double"}, \code{"dashdot"}, \code{"none"}.
 \code{"none"} is the explicit clear-this-rule sentinel: setting a rule

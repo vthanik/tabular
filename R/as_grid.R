@@ -278,7 +278,14 @@ as_grid <- function(.spec) {
 # per panel (typst paginates the body, `table.header(repeat: true)`
 # replays the header band). Every other backend (and `as_grid()` with
 # `format = NA`) keeps tabular's estimated vertical split.
-.native_pagination_formats <- c("rtf", "latex", "docx", "typst")
+.native_pagination_formats <- c(
+  "rtf",
+  "latex",
+  "pdf",
+  "docx",
+  "typst",
+  "typst_pdf"
+)
 
 # Continuous, scrollable backends have no fixed page width, so a
 # horizontal `panels = N` split is meaningless: the engine collapses it
@@ -302,8 +309,8 @@ as_grid <- function(.spec) {
 .resolve_spec_to_grid <- function(spec, format, call) {
   # Finalize boundary (A): resolve the NA "unset" col_spec visible
   # sentinel to its concrete default on spec@cols before any engine
-  # phase or backend reads it. engine_borders and engine_paginate read
-  # spec@cols directly (with isTRUE / identical), and engine_borders
+  # phase or backend reads it. engine_style and engine_paginate read
+  # spec@cols directly (with isTRUE / identical), and engine_style
   # runs before the visibility merge-back, so a raw default col_spec
   # (visible = NA) must already read as TRUE here. Boundary (B) is
   # inside `.cols_by_name()` for the synthesized defaults of unlisted
@@ -349,13 +356,17 @@ as_grid <- function(.spec) {
     base_headers <- engine_headers(spec)
   }
 
+  # One look for the header in every subgroup, resolved before `(N = x)`
+  # joins the labels that `cells_headers(labels = )` matches.
+  chrome <- engine_chrome_borders(spec)
   sub_grids <- lapply(groups, function(g) {
     .resolve_single_to_grid(
       g$spec,
       format = format,
       call = call,
       runtime = g$runtime,
-      registry = registry
+      registry = registry,
+      chrome = chrome
     )
   })
 
@@ -378,7 +389,8 @@ as_grid <- function(.spec) {
   format,
   call,
   runtime,
-  registry = NULL
+  registry = NULL,
+  chrome = NULL
 ) {
   spec <- engine_sort(spec)
 
@@ -390,23 +402,15 @@ as_grid <- function(.spec) {
 
   headers <- engine_headers(spec)
   style_mat <- engine_style(spec)
-  # engine_borders runs after engine_style so per-cell predicate
-  # borders (the user's highest-priority layer via `style(border_
-  # <side>_*)`) survive theme-side region stamping. Region values
-  # only apply where the predicate layer is silent.
-  # The table-surface cascade is collected once and shared by the
-  # per-cell stamping pass and the manifest resolution below.
-  table_layers <- .collect_table_layers(spec)
-  style_mat <- engine_borders(spec, style_mat, layers = table_layers)
   # Body-region border manifest (outer edges + row/col separators) —
   # one resolved triple per side. Backends like LaTeX consume this
   # to emit table-level `hline{i}={spec}` / `vline{j}={spec}`
   # directives without inferring from per-cell scalars on cells_style.
-  body_borders_mat <- .body_border_manifest(spec, layers = table_layers)
+  body_borders_mat <- .body_border_manifest(spec)
   # Chrome regions (header_*, subgroup_*, footer_*, pagehead_bottom,
   # pagefoot_top) live outside the body-cell matrix; populate the
   # parallel sidecar from the lowered cells_*() chrome layers.
-  chrome_style_mat <- engine_chrome_borders(spec)
+  chrome_style_mat <- chrome %||% engine_chrome_borders(spec)
   fmt <- engine_format(spec)
 
   # Footnotes — AST surfaces (column labels / titles) get a native
@@ -490,15 +494,9 @@ as_grid <- function(.spec) {
   if (identical(format, "md")) {
     decimal_metrics <- "chars"
   }
+  decimal_cells <- .decimal_cells(fmt$cells_text, cols_named, style_mat)
   afm_name <- if (identical(decimal_metrics, "afm")) {
     family <- eff_preset@font_family
-    has_decimal_col <- any(
-      vapply(
-        cols_named,
-        \(cs) is_col_spec(cs) && isTRUE(cs@align == "decimal"),
-        logical(1)
-      )
-    )
     # No metric table for this face AND no graphics device could
     # measure it (`.device_afm_register()`): be honest that we measure
     # with the serif (Times) fallback. Gated on a decimal column
@@ -506,7 +504,7 @@ as_grid <- function(.spec) {
     # the device probe succeeds the face is measured exactly, so
     # nothing warns.
     if (
-      has_decimal_col &&
+      any(decimal_cells) &&
         is.na(.font_chain_family_class(family, default = NA_character_)) &&
         is.na(.device_afm_register(family))
     ) {
@@ -519,7 +517,7 @@ as_grid <- function(.spec) {
         )
       )
     }
-    .resolve_afm_name(family)
+    .column_afm_names(fmt$cells_text, style_mat, decimal_cells, eff_preset)
   } else {
     NA_character_
   }
@@ -542,7 +540,8 @@ as_grid <- function(.spec) {
     sections = decimal_sections,
     not_considered = eff_preset@decimal_markers,
     metrics = decimal_metrics,
-    afm_name = afm_name
+    afm_name = afm_name,
+    cells = decimal_cells
   )
 
   # Stamp footnote markers on body cells AFTER decimal alignment (so the
@@ -553,10 +552,14 @@ as_grid <- function(.spec) {
   cells_text <- .engine_footnotes_mark_body(
     cells_text,
     registry,
-    data = spec@data,
+    source = .spec_source(spec),
     col_names = names(spec@data),
     call = call
   )
+
+  # Rich cells now take the padding, indent and markers their plain text
+  # collected above.
+  fmt$cells_ast <- .weave_rich_cells(fmt$cells_ast, cells_text)
 
   # Resolve col widths via AFM Core 13 metrics (auto sizing).
   # Runs AFTER engine_decimal so prefix-padded values contribute
@@ -569,7 +572,9 @@ as_grid <- function(.spec) {
     cells_text = cells_text,
     col_labels_ast = fmt$col_labels_ast,
     cols_override = spec_cols_post,
-    cells_style = style_mat
+    cells_style = style_mat,
+    chrome = chrome_style_mat,
+    headers = headers
   )
 
   # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit
@@ -600,6 +605,19 @@ as_grid <- function(.spec) {
   # emit the centred banner row above the column-header rule.
   pages <- .stamp_subgroup_runtime(pages, runtime = runtime, call = call)
 
+  # Rules between columns run through the blank rows added above.
+  if (!is.null(.drawn(body_borders_mat$cols))) {
+    pages <- lapply(pages, function(page) {
+      page$cells_style <- .stamp_body_cols_force(
+        .as_style_grid(page$cells_style),
+        seq_len(ncol(page$cells_text)),
+        body_borders_mat$cols,
+        rows = which(page$is_blank_row)
+      )
+      page
+    })
+  }
+
   # Attach a per-rendered-row keep vector to every page WHILE
   # `pag$keep_with_next` is still group-local (each sub-spec resolves
   # independently). Native backends read `page$keep_with_next` to drive
@@ -607,6 +625,7 @@ as_grid <- function(.spec) {
   # out-of-bounds guard against the merged (first-subgroup-only) metadata
   # mask.
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
+  pages <- .settle_merged_cells(pages, pag$rows_per_page)
 
   # Page chrome (header / footer bands) — resolved against the
   # cascade-effective preset so the session default's pagehead /
@@ -634,7 +653,7 @@ as_grid <- function(.spec) {
   pages <- .stamp_group_headers(
     pages,
     .collect_group_header_layers(spec),
-    spec@data,
+    .spec_source(spec),
     call = call
   )
 
@@ -715,7 +734,7 @@ as_grid <- function(.spec) {
 # may themselves be md() / html()-wrapped: the text path strips the
 # inline marker so width / decimal measure the displayed glyphs, while
 # the AST path parses each affix to its own runs and splices them on.
-# `style_mat` is the post-engine_borders matrix, index-aligned 1:1 with
+# `style_mat` is the engine_style matrix, index-aligned 1:1 with
 # `fmt$cells_text` / `fmt$cells_ast` (same shape + column dimnames).
 .apply_affixes <- function(fmt, style_mat, spec, call) {
   ct <- fmt$cells_text
@@ -731,6 +750,7 @@ as_grid <- function(.spec) {
   if (!.cascade_has_affixes(spec)) {
     return(fmt)
   }
+  plain <- \(x) .ast_flatten_text(.parse_inline(x, call = call))
   for (j in seq_len(ncol(ct))) {
     for (i in seq_len(nrow(ct))) {
       sn <- style_mat[[i, j]]
@@ -745,10 +765,10 @@ as_grid <- function(.spec) {
         next
       }
       if (has_pre) {
-        ct[i, j] <- paste0(.strip_inline_marker(pre), ct[[i, j]])
+        ct[i, j] <- paste0(plain(pre), ct[[i, j]])
       }
       if (has_post) {
-        ct[i, j] <- paste0(ct[[i, j]], .strip_inline_marker(post))
+        ct[i, j] <- paste0(ct[[i, j]], plain(post))
       }
       runs <- ca[[i, j]]@runs
       if (has_pre) {
@@ -765,8 +785,8 @@ as_grid <- function(.spec) {
   fmt
 }
 
-# TRUE when any style layer in the cascade (session preset, spec
-# preset, spec styles) declares pretext / posttext. O(layers), so the
+# TRUE when any style layer in the cascade (preset, spec
+# styles) declares pretext / posttext. O(layers), so the
 # per-cell affix scan can be skipped for the common no-affix table.
 .cascade_has_affixes <- function(spec) {
   layer_has <- function(layer) {
@@ -774,29 +794,7 @@ as_grid <- function(.spec) {
     (length(node@pretext) == 1L && !is.na(node@pretext)) ||
       (length(node@posttext) == 1L && !is.na(node@posttext))
   }
-  session_preset <- get_preset()
-  if (is_preset_spec(session_preset)) {
-    for (layer in session_preset@style) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  if (is_preset_spec(spec@preset)) {
-    for (layer in spec@preset@style) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  if (is_style_spec(spec@styles)) {
-    for (layer in spec@styles@layers) {
-      if (layer_has(layer)) {
-        return(TRUE)
-      }
-    }
-  }
-  FALSE
+  any(vapply(.collect_cascade_layers(spec), layer_has, logical(1L)))
 }
 
 # Stamp per-group subgroup runtime onto every page in `pages` and
@@ -863,6 +861,38 @@ as_grid <- function(.spec) {
     }
     keep[[n_rendered]] <- FALSE
     p$keep_with_next <- keep
+    p
+  })
+}
+
+# Settle the merged cells of every page: no borders inside them, and rows
+# that stay on one page. A merged cell over more than half a page may
+# break, or it would leave a large gap before it.
+.settle_merged_cells <- function(pages, rows_per_page) {
+  no_border <- function(side) {
+    \(node) {
+      S7::prop(node, paste0("border_", side, "_style")) <- "none"
+      node
+    }
+  }
+  lapply(pages, function(p) {
+    grid <- .as_style_grid(p$cells_style)
+    is_data <- !(p$is_header_row | p$is_blank_row)
+    cells <- .merged_cells(attr(grid, "nodes"), unclass(grid), is_data)
+    for (one in cells) {
+      n <- length(one$rows)
+      m <- length(one$cols)
+      grid <- .restyle(grid, one$rows[-1L], one$cols, no_border("top"))
+      grid <- .restyle(grid, one$rows[-n], one$cols, no_border("bottom"))
+      grid <- .restyle(grid, one$rows, one$cols[-1L], no_border("left"))
+      grid <- .restyle(grid, one$rows, one$cols[-m], no_border("right"))
+      if (n > 1L && n <= max(2, rows_per_page / 2)) {
+        p$keep_with_next[one$rows[-n]] <- TRUE
+      }
+    }
+    if (length(cells) > 0L) {
+      p$cells_style <- grid
+    }
     p
   })
 }
@@ -952,6 +982,7 @@ as_grid <- function(.spec) {
   if (length(panel_pages) == 1L) {
     return(list(
       cells_text = first$cells_text,
+      cells_ast = first$cells_ast,
       cells_style = first$cells_style,
       cells_indent = first$cells_indent,
       is_header_row = first$is_header_row,
@@ -964,6 +995,10 @@ as_grid <- function(.spec) {
     cells_text = do.call(
       rbind,
       lapply(panel_pages, function(p) p$cells_text)
+    ),
+    cells_ast = do.call(
+      rbind,
+      lapply(panel_pages, function(p) p$cells_ast)
     ),
     cells_style = do.call(
       rbind,
@@ -1216,7 +1251,7 @@ as_grid <- function(.spec) {
 # pages. An explicit per-cell background (from the `colors` knob /
 # `style()`) is never overwritten -- the stripe is a default fill only.
 # Collect every `cells_group_headers()` style layer in the three-tier
-# cascade, in priority order (session preset -> spec preset -> per-spec
+# cascade, in priority order (preset -> per-spec
 # layers; later layers win per attribute). Mirrors
 # `.collect_chrome_layers()` in R/engine_borders.R but for the
 # `group_headers` surface, which `engine_style()` deliberately drops
@@ -1240,20 +1275,20 @@ as_grid <- function(.spec) {
 # background).
 #
 # Each layer is resolved ONCE up front (not per row): `j` to a set of
-# column names, `where` to a single vectorized `logical(nrow(data))`
-# mask via the same one-shot eval `engine_style()` uses. Per header row
+# column names, `where` to a single logical per current row, via the
+# same `.eval_row_mask()` the body uses. Per header row
 # then collapses to a band-column membership test plus a mask index --
 # no predicate eval, no allocation, in the page/row loops.
 .stamp_group_headers <- function(
   pages,
   layers,
-  data,
+  source,
   call = rlang::caller_env()
 ) {
   if (length(layers) == 0L || length(pages) == 0L) {
     return(pages)
   }
-  col_names <- names(data)
+  col_names <- names(source$data)
   # Pre-resolve every layer's column + row predicates once.
   resolved <- lapply(layers, function(layer) {
     loc <- layer@location
@@ -1265,7 +1300,12 @@ as_grid <- function(.spec) {
     where_mask <- if (is.null(loc$where)) {
       NULL
     } else {
-      .group_header_where_mask(loc$where, data, call = call)
+      .eval_row_mask(
+        loc$where,
+        source$data,
+        "cells_group_headers",
+        call = call
+      )[source$rows]
     }
     list(style = layer@style, cols_mask = cols_mask, where_mask = where_mask)
   })
@@ -1275,6 +1315,7 @@ as_grid <- function(.spec) {
     if (is.null(mat) || nrow(mat) == 0L || ncol(mat) == 0L) {
       next
     }
+    mat <- .as_style_grid(mat)
     is_hdr <- pages[[pi]]$is_header_row %||% rep(FALSE, nrow(mat))
     meta <- pages[[pi]]$header_meta %||% vector("list", nrow(mat))
     for (r in seq_len(nrow(mat))) {
@@ -1299,51 +1340,14 @@ as_grid <- function(.spec) {
         ) {
           next
         }
-        for (cn in colnames(mat)) {
-          sn <- mat[[r, cn]]
-          if (!is_style_node(sn)) {
-            sn <- style_node()
-          }
-          mat[[r, cn]] <- .merge_style_node(sn, res$style)
-        }
+        mat <- .restyle(mat, r, seq_len(ncol(mat)), function(node) {
+          .merge_style_node(node, res$style)
+        })
       }
     }
     pages[[pi]]$cells_style <- mat
   }
   pages
-}
-
-# Evaluate a `cells_group_headers(where = )` predicate against the
-# source data, returning a `logical(nrow(data))` mask. Reuses the
-# `engine_style()` contract: `.eval_style_where()` for the data-mask
-# eval, length-1 recycling, and a `tabular_error_input` on a
-# non-logical result.
-.group_header_where_mask <- function(quo, data, call) {
-  result <- .eval_style_where(quo, data, call = call)
-  if (!is.logical(result)) {
-    cli::cli_abort(
-      c(
-        "{.fn cells_group_headers} {.arg where} must evaluate to a logical vector.",
-        "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  if (length(result) == 1L && nrow(data) > 1L) {
-    result <- rep(result, nrow(data))
-  }
-  if (length(result) != nrow(data)) {
-    cli::cli_abort(
-      c(
-        "{.fn cells_group_headers} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
-        "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-  result
 }
 
 .stamp_stripe <- function(pages, stripe) {
@@ -1356,8 +1360,10 @@ as_grid <- function(.spec) {
     if (is.null(mat) || nrow(mat) == 0L || ncol(mat) == 0L) {
       next
     }
+    mat <- .as_style_grid(mat)
     is_hdr <- pages[[pi]]$is_header_row %||% rep(FALSE, nrow(mat))
     is_blk <- pages[[pi]]$is_blank_row %||% rep(FALSE, nrow(mat))
+    fills <- rep(NA_character_, nrow(mat))
     for (r in seq_len(nrow(mat))) {
       is_special <- isTRUE(is_hdr[[r]]) || isTRUE(is_blk[[r]])
       if (is_special) {
@@ -1379,19 +1385,21 @@ as_grid <- function(.spec) {
           stripe[["even"]]
         }
       }
-      if (is.na(fill)) {
-        next
-      }
-      for (cn in colnames(mat)) {
-        sn <- mat[[r, cn]]
-        if (!is_style_node(sn)) {
-          sn <- style_node()
+      fills[[r]] <- fill
+    }
+    for (fill in stats::na.omit(unique(fills))) {
+      mat <- .restyle(
+        mat,
+        which(fills == fill),
+        seq_len(ncol(mat)),
+        function(node) {
+          bg <- node@background
+          if (length(bg) == 0L || is.na(bg)) {
+            node <- S7::set_props(node, background = fill)
+          }
+          node
         }
-        bg <- sn@background
-        if (length(bg) == 0L || is.na(bg)) {
-          mat[[r, cn]] <- S7::set_props(sn, background = fill)
-        }
-      }
+      )
     }
     pages[[pi]]$cells_style <- mat
   }
@@ -1661,7 +1669,7 @@ as_grid <- function(.spec) {
   if (length(size) != 1L || !is.finite(size)) {
     size <- 10
   }
-  sides <- .first_cell_padding_sides(cells_style)
+  sides <- .node_padding(.grid_default(cells_style))
   top <- if (is.na(sides[["top"]])) 2 else sides[["top"]]
   bottom <- if (is.na(sides[["bottom"]])) 2 else sides[["bottom"]]
   size * .tabular_baseline_ratio + top + bottom

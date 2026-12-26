@@ -30,7 +30,7 @@ cdisc_saf_n
 \description{
 Per-arm subject counts (BigN) for the safety population, plus a
 \code{Total} row. Use this table to embed BigN inline in column headers
-with a glue-style \code{{expr}} template against \code{cols(col_spec(label = ...))}; there is no dedicated BigN field on \code{col_spec} because the
+with a \code{{n['placebo']}} placeholder in \code{cols(col_spec(label = ...))}; there is no dedicated BigN field on \code{col_spec} because the
 denominator already lives here in a discoverable, joinable form.
 }
 \details{

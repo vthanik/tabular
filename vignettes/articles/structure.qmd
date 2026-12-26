@@ -107,7 +107,7 @@ tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
 ## BigN in the column headers
 
 The `(N=…)` denominator goes in each arm's header label. Build it from a BigN
-table and interpolate with glue:
+table and name the element you want in braces:
 
 ```{r}
 data(cdisc_saf_n, package = "tabular")

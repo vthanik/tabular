@@ -38,8 +38,8 @@ title spacing, and outer-frame borders without a single per-table
 \code{style()} call.
 
 \strong{Cascade order.} Engines apply layers low-to-high priority:
-backend defaults → session preset's \verb{@style} → spec preset's
-\verb{@style} → per-spec \code{style()} layers. Later layers override prior
+backend defaults → the preset's \verb{@style} → per-spec \code{style()}
+layers. Later layers override prior
 ones per attribute; NA fields leave the prior layer's value in
 place.
 }

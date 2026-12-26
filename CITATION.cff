@@ -7,8 +7,8 @@ abstract: >-
   Native rendering of pre-summarised clinical submission tables,
   listings, and figures to RTF, LaTeX, Typst, HTML, PDF, DOCX, and
   Markdown from one immutable verb pipeline, with no external Java or
-  SAS dependency. PDF compiles through LaTeX or, on TeX-less machines,
-  the typst engine bundled with Quarto.
+  SAS dependency. PDF compiles through the typst engine bundled with
+  Quarto or, on machines without it, LaTeX.
 authors:
   - family-names: Thanikachalam
     given-names: Vignesh

@@ -1,4 +1,4 @@
-# Tests for the glue-style `{expr}` interpolation helper (R/interpolate.R)
+# Tests for the `{name}` placeholder helper (R/interpolate.R)
 # and its wiring into col_spec / tabular / headers / footnote.
 
 # Helper: interpolate a scalar against the caller's environment.
@@ -7,7 +7,7 @@ interp <- function(x, env = parent.frame()) {
 }
 
 # ---------------------------------------------------------------------
-# Scanner / scalar happy paths
+# Scalar happy paths
 # ---------------------------------------------------------------------
 
 test_that("plain strings pass through unchanged (fast path)", {
@@ -37,42 +37,55 @@ test_that("doubled braces are literal", {
   expect_identical(interp("{{{x}}}"), "{99}")
 })
 
-test_that("nested braces in a call parse and evaluate", {
-  f <- function(z) z * 2
-  y <- 3
-  expect_identical(interp("{f({y})}"), "6")
+test_that("a key may be quoted, a number, or another name", {
+  v <- c(placebo = 86, "a b" = 1, "}" = 7)
+  arm <- "placebo"
+  row <- data.frame(dose = "50 mg")
+  expect_identical(interp("{v['placebo']}"), "86")
+  expect_identical(interp('{ v[["a b"]] }'), "1")
+  expect_identical(interp("{v['}']}"), "7")
+  expect_identical(interp("{v[2]}"), "1")
+  expect_identical(interp("{v[arm]}"), "86")
+  expect_identical(interp("{row$dose}"), "50 mg")
 })
 
-test_that("braces inside string literals do not close the expression", {
-  sq <- c("}" = "ok")
-  expect_identical(interp("{sq['}']}"), "ok")
-  dq <- c("}" = "good")
-  expect_identical(interp('{dq["}"]}'), "good")
-  expect_identical(interp('{paste0("a", "}", "b")}'), "a}b")
-})
-
-test_that("backtick names and escaped quotes parse", {
+test_that("backtick and non-ASCII names are found", {
   `weird }name` <- 7
   expect_identical(interp("{`weird }name`}"), "7")
-  expect_identical(interp('{paste0("a\\"b")}'), 'a"b')
+  e <- list2env(stats::setNames(list(3), "gr\u00f6\u00dfe"))
+  expect_identical(interp("{gr\u00f6\u00dfe}", env = e), "3")
 })
 
-test_that("multi-statement bodies return the last value", {
-  expect_identical(interp("{a <- 1; a + 4}"), "5")
+test_that("large counts print in full", {
+  n <- 100000
+  expect_identical(interp("N={n}"), "N=100000")
 })
 
-test_that("a # comment inside an expression is consumed to end of line", {
-  expect_identical(interp("{1 + # inline comment\n 2}"), "3")
+test_that("a filled value is never read again", {
+  n <- "{stop('ran')} \\1 {{"
+  expect_identical(interp("N={n}"), "N={stop('ran')} \\1 {{")
 })
 
-test_that("escaped quotes inside a single-quoted string literal parse", {
-  expect_identical(interp("{nchar('a\\'b')}"), "3")
-})
-
-test_that("a child eval env is used so assignments do not leak", {
-  e <- new.env()
-  tabular:::.interpolate("{z <- 9; z}", env = e, call = rlang::caller_env())
-  expect_false(exists("z", envir = e, inherits = FALSE))
+test_that("code between braces is an error and never runs", {
+  ran <- FALSE
+  mark <- function(...) ran <<- TRUE
+  n <- 1
+  for (x in c(
+    "{mark()}",
+    "{ran <<- TRUE}",
+    "{n * 2}",
+    "{n; mark()}",
+    "{n[mark()]}",
+    "{n[['a']][mark()]}",
+    "{base::stop('x')}",
+    "{n$a$b}",
+    "{(n)}",
+    "{'n'}",
+    "{1}"
+  )) {
+    expect_error(interp(x), class = "tabular_error_input")
+  }
+  expect_false(ran)
 })
 
 test_that("newlines are preserved (no docstring trim)", {
@@ -80,8 +93,9 @@ test_that("newlines are preserved (no docstring trim)", {
   expect_identical(interp("Placebo\nN={n}"), "Placebo\nN=10")
 })
 
-test_that("UTF-8 literals survive the character scan", {
-  expect_identical(interp("Temperature 37°C {1+1}"), "Temperature 37°C 2")
+test_that("UTF-8 text around a placeholder survives", {
+  n <- 2
+  expect_identical(interp("Temperature 37°C {n}"), "Temperature 37°C 2")
 })
 
 test_that("factor and named-vector results coerce sensibly", {
@@ -124,24 +138,27 @@ test_that("unbalanced braces error", {
   expect_error(interp("a{b"), class = "tabular_error_input")
 })
 
-test_that("parse and eval failures error", {
-  expect_error(interp("{1 +}"), class = "tabular_error_input")
-  expect_error(interp("{nope_unbound_symbol}"), class = "tabular_error_input")
-})
-
-test_that("non-scalar results error", {
-  expect_error(interp("{1:2}"), class = "tabular_error_input")
-  expect_error(interp("{NULL}"), class = "tabular_error_input")
-  expect_error(interp("{invisible(1:3)}"), class = "tabular_error_input")
+test_that("missing names, missing keys and longer values error", {
+  v <- c(placebo = 86)
+  l <- list(a = list(1))
+  many <- 1:2
+  for (x in c("{nope}", "{v['drug']}", "{v[9]}", "{v[nope]}", "{many}")) {
+    expect_error(interp(x), class = "tabular_error_input")
+  }
+  expect_error(interp("{l}"), class = "tabular_error_input")
+  expect_error(interp("{l$a}"), class = "tabular_error_input")
+  # `c` exists, but as a function.
+  expect_error(interp("{c}"), class = "tabular_error_input")
 })
 
 test_that("interpolation error messages are stable", {
-  expect_snapshot(error = TRUE, interp("a{}b"))
+  v <- c(placebo = 86)
+  many <- 1:2
   expect_snapshot(error = TRUE, interp("a{b"))
-  expect_snapshot(error = TRUE, interp("a}b"))
-  expect_snapshot(error = TRUE, interp("{1 +}"))
-  expect_snapshot(error = TRUE, interp("{nope_unbound_symbol}"))
-  expect_snapshot(error = TRUE, interp("{1:2}"))
+  expect_snapshot(error = TRUE, interp("N={sum(n)}"))
+  expect_snapshot(error = TRUE, interp("{nope}"))
+  expect_snapshot(error = TRUE, interp("{v['drug']}"))
+  expect_snapshot(error = TRUE, interp("{many}"))
 })
 
 # ---------------------------------------------------------------------
@@ -239,10 +256,10 @@ test_that("tabular titles and footnotes are interpolated elementwise", {
   spec <- tabular(
     cdisc_saf_demo,
     titles = c("Table 14.1.1", "N={n}"),
-    footnotes = "Total = {n * 2}"
+    footnotes = "Total = {n}"
   )
   expect_identical(spec@titles[[2L]], "N=3")
-  expect_identical(spec@footnotes[[1L]], "Total = 6")
+  expect_identical(spec@footnotes[[1L]], "Total = 3")
 })
 
 test_that("footnote() text is interpolated, md() untouched", {

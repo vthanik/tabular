@@ -211,7 +211,9 @@
 #' | `cells_table(side, i, j)`         | outer edge / row separator / etc.|
 #'
 #' @param i *Row index filter.* `<integer | logical | character | NULL>`.
-#'   Integer = 1-based row numbers; logical = length-`nrow` mask
+#'   Integer = 1-based rows of the data given to [`tabular()`], also
+#'   after [`sort_rows()`] or inside a [`subgroup()`]; logical =
+#'   length-`nrow` mask
 #'   (broadcasts from scalar TRUE/FALSE); character = matches the
 #'   visible row labels. `NULL` (default) = no filter (every row).
 #'
@@ -220,7 +222,8 @@
 #'   names in `spec@data`. `NULL` (default) = every column.
 #'
 #' @param where *Predicate.* An unquoted expression evaluating to a
-#'   length-`nrow` logical vector when run against the data grid.
+#'   length-`nrow` logical vector when run against the whole data given
+#'   to [`tabular()`], also under [`subgroup()`].
 #'   Captured as an rlang quosure (so `pvalue < 0.05` works without
 #'   needing to wrap in `vars()` or similar). Mutually exclusive with
 #'   `i`.
@@ -243,7 +246,8 @@
 #'   `<character(1) | NULL>`. One of `"outer"` (all four outer
 #'   edges), `"outer_top"`, `"outer_bottom"`, `"outer_left"`,
 #'   `"outer_right"`, `"rows"` (horizontal separator between body
-#'   rows), `"cols"` (vertical separator between body columns), or
+#'   rows), `"cols"` (vertical separator between columns, header
+#'   included; a cell over several columns has none inside), or
 #'   `NULL` for whole-body (same as `cells_body()`).
 #'
 #' @param x *Any R object* — tested by `is_tabular_location()` for

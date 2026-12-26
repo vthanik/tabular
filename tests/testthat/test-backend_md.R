@@ -519,9 +519,10 @@ test_that("backend_md() is callable directly with a grid + file", {
   expect_true(any(grepl("^# T", readLines(out))))
 })
 
-test_that(".render_md_run handles span (drops wrapper, keeps children)", {
+test_that(".render_md_run keeps a span's text and names the lost colour", {
   ast <- .parse_inline(html("<span style='color:red'>red</span>"))
-  expect_identical(tabular:::.render_md_inline(ast), "red")
+  expect_warning(out <- tabular:::.render_md_inline(ast), "color")
+  expect_identical(out, "red")
 })
 
 test_that(".render_md_children returns '' on empty children list", {

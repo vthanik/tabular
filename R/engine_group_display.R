@@ -291,15 +291,13 @@ engine_group_display <- function(
         depth = b - 1L
       )
     }
-    # Single-member singleton (single `section` band only). A run of
-    # length 1 needs no section header: the lone member renders as one
-    # flush-left row whose host label IS the group value (no injected
-    # header, no auto-indent), still carrying any `cells_group_headers()`
-    # styling via the provenance stamped into `singleton_meta`. An empty /
-    # NA group value (a blank that would otherwise print an empty bold
-    # header) is treated the same way EXCEPT its host label is left as the
-    # member's own text (overwriting with the blank value would erase it),
-    # and it carries no provenance (nothing to style).
+    # One-row groups (single `section` band only). When the row's own label
+    # says the same as the group, or nothing, heading and row merge into one
+    # flush-left row that shows the group label and keeps any
+    # `cells_group_headers()` styling through `singleton_meta`. A row with
+    # another label gets a heading like any group, so no text is lost.
+    # An empty / NA group value prints no heading: its rows stay flush left
+    # with their own labels.
     #
     # ponytail: single-band only; extend to per-band masks if a real
     # nested two-`section` case appears.
@@ -313,9 +311,12 @@ engine_group_display <- function(
       is_start <- c(TRUE, diff(run_ids) != 0L)
       empty_val <- is.na(gv) | !nzchar(trimws(gv))
 
-      header_start <- is_start & run_len >= 2L & !empty_val
-      indent_rows <- run_len >= 2L & !empty_val
-      singleton_rows <- run_len == 1L & !empty_val
+      own <- if (is.na(host_col)) "" else cells_text[, host_col]
+      plain <- function(x) trimws(x, whitespace = "[\\h\\v]")
+      same <- is.na(own) | plain(own) %in% "" | plain(own) == plain(gv)
+      singleton_rows <- run_len == 1L & !empty_val & same
+      indent_rows <- !singleton_rows & !empty_val
+      header_start <- is_start & indent_rows
 
       bands[[1L]]$transitions <- which(header_start)
 
@@ -803,7 +804,6 @@ engine_group_display <- function(
 
   ncol_visible <- length(visible_col_names)
   blank_ast <- .parse_inline("", call = call)
-  default_node <- style_node()
 
   n_page <- length(row_indices)
   # Output-row upper bound: data rows + one row per band-transition
@@ -824,9 +824,9 @@ engine_group_display <- function(
     dimnames = list(NULL, visible_col_names)
   )
   ast_out <- matrix(list(), nrow = total_out_max, ncol = ncol_visible)
-  style_out <- matrix(list(), nrow = total_out_max, ncol = ncol_visible)
   colnames(ast_out) <- visible_col_names
-  colnames(style_out) <- visible_col_names
+  # Page row shown on each output row; NA rows keep the default style.
+  source_row <- rep(NA_integer_, total_out_max)
   # Sidecar travels with the matrices. Data rows copy from
   # `cells_indent`; header rows are zero on every column except
   # host_col, where the BAND's own depth lands (band 1 = 0, band 2
@@ -862,7 +862,6 @@ engine_group_display <- function(
       out_pos <- out_pos + 1L
       for (j in seq_len(ncol_visible)) {
         ast_out[[out_pos, j]] <- blank_ast
-        style_out[[out_pos, j]] <- default_node
       }
       is_blank_row[[out_pos]] <- TRUE
     }
@@ -883,7 +882,6 @@ engine_group_display <- function(
           } else {
             blank_ast
           }
-          style_out[[out_pos, j]] <- default_node
         }
         # Band depth lives on the host column so backends can read
         # `cells_indent[i, host_idx]` and paint native padding.
@@ -902,8 +900,8 @@ engine_group_display <- function(
     indent_out[out_pos, ] <- cells_indent[k, ]
     for (j in seq_len(ncol_visible)) {
       ast_out[[out_pos, j]] <- cells_ast[[k, j]]
-      style_out[[out_pos, j]] <- cells_style[[k, j]]
     }
+    source_row[[out_pos]] <- k
     is_header_row[[out_pos]] <- FALSE
     is_blank_row[[out_pos]] <- FALSE
     # A collapsed singleton stays a plain data row (`is_header_row` FALSE),
@@ -919,10 +917,13 @@ engine_group_display <- function(
   }
 
   total_out <- out_pos
+  source_row <- source_row[seq_len(total_out)]
+  cells_style <- .as_style_grid(cells_style)[source_row, , drop = FALSE]
+  cells_style[is.na(source_row), ] <- 1L
   list(
     cells_text = text_out[seq_len(total_out), , drop = FALSE],
     cells_ast = ast_out[seq_len(total_out), , drop = FALSE],
-    cells_style = style_out[seq_len(total_out), , drop = FALSE],
+    cells_style = cells_style,
     cells_indent = indent_out[seq_len(total_out), , drop = FALSE],
     is_header_row = is_header_row[seq_len(total_out)],
     is_blank_row = is_blank_row[seq_len(total_out)],

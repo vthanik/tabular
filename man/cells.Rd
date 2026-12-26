@@ -36,7 +36,9 @@ is_tabular_location(x)
 }
 \arguments{
 \item{i}{\emph{Row index filter.} \verb{<integer | logical | character | NULL>}.
-Integer = 1-based row numbers; logical = length-\code{nrow} mask
+Integer = 1-based rows of the data given to \code{\link[=tabular]{tabular()}}, also
+after \code{\link[=sort_rows]{sort_rows()}} or inside a \code{\link[=subgroup]{subgroup()}}; logical =
+length-\code{nrow} mask
 (broadcasts from scalar TRUE/FALSE); character = matches the
 visible row labels. \code{NULL} (default) = no filter (every row).}
 
@@ -45,7 +47,8 @@ Integer = 1-based column positions; character = matches column
 names in \code{spec@data}. \code{NULL} (default) = every column.}
 
 \item{where}{\emph{Predicate.} An unquoted expression evaluating to a
-length-\code{nrow} logical vector when run against the data grid.
+length-\code{nrow} logical vector when run against the whole data given
+to \code{\link[=tabular]{tabular()}}, also under \code{\link[=subgroup]{subgroup()}}.
 Captured as an rlang quosure (so \code{pvalue < 0.05} works without
 needing to wrap in \code{vars()} or similar). Mutually exclusive with
 \code{i}.}
@@ -68,7 +71,8 @@ or \code{NULL} for every slot.}
 \verb{<character(1) | NULL>}. One of \code{"outer"} (all four outer
 edges), \code{"outer_top"}, \code{"outer_bottom"}, \code{"outer_left"},
 \code{"outer_right"}, \code{"rows"} (horizontal separator between body
-rows), \code{"cols"} (vertical separator between body columns), or
+rows), \code{"cols"} (vertical separator between columns, header
+included; a cell over several columns has none inside), or
 \code{NULL} for whole-body (same as \code{cells_body()}).}
 
 \item{x}{\emph{Any R object} — tested by \code{is_tabular_location()} for

@@ -722,3 +722,18 @@ test_that(".separator_gap_pt falls back to the 10 pt body size", {
     10 * tabular:::.tabular_baseline_ratio + 2 + 2
   )
 })
+
+test_that("a PDF gets the same body as the source it is made from", {
+  # The PDF used to be cut at the estimated page length and joined again,
+  # which lost the blank line of a group that began at the cut.
+  df <- data.frame(g = rep(1:40, each = 3), a = paste("item", 1:120))
+  spec <- tabular(df) |>
+    cols(g = col_spec(visible = FALSE)) |>
+    group_rows(by = "g", skip = "g")
+  pages <- function(format) {
+    tabular:::.resolve_spec_to_grid(spec, format = format)@pages
+  }
+  expect_identical(pages("pdf"), pages("latex"))
+  expect_identical(pages("typst_pdf"), pages("typst"))
+  expect_equal(sum(pages("pdf")[[1L]]$is_blank_row), 39)
+})

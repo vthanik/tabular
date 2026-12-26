@@ -543,9 +543,8 @@ backend_html <- function(grid, file) {
     if (!.page_band_slot_populated(slot_asts)) {
       next
     }
-    slot_style <- .html_chrome_inline_style(
-      .chrome_surface_at_slot(cs, surface, slot = slot_name)
-    )
+    slot_node <- .chrome_surface_at_slot(cs, surface, slot = slot_name)
+    slot_style <- .html_chrome_inline_style(slot_node)
     slot_divs <- c(
       slot_divs,
       sprintf(
@@ -553,10 +552,13 @@ backend_html <- function(grid, file) {
         cls,
         slot_name,
         slot_style,
-        .html_chrome_slot_text(
-          slot_asts,
-          reverse = reverse,
-          total_pages = total_pages
+        .html_highlight(
+          .html_chrome_slot_text(
+            slot_asts,
+            reverse = reverse,
+            total_pages = total_pages
+          ),
+          slot_node
         )
       )
     )
@@ -622,6 +624,29 @@ backend_html <- function(grid, file) {
   gsub("{npages}", as.character(total_pages), html, fixed = TRUE)
 }
 
+# Underline and strike share one CSS property. NULL when neither is on.
+.html_text_decoration <- function(node) {
+  on <- c(
+    if (isTRUE(node@underline)) "underline",
+    if (isTRUE(node@strike)) "line-through"
+  )
+  if (length(on) > 0L) {
+    paste("text-decoration:", paste(on, collapse = " "))
+  }
+}
+
+# Fill behind the text only, unlike `background`, which fills the cell.
+.html_highlight <- function(html, node) {
+  if (!is_style_node(node) || is.na(node@highlight)) {
+    return(html)
+  }
+  sprintf(
+    "<span style=\"background-color: %s\">%s</span>",
+    node@highlight,
+    html
+  )
+}
+
 # Render the run-level inline-style declarations from a chrome
 # surface style_node. Returns a `style="..."` attribute fragment
 # when any prop is set, else an empty string. Backends append this
@@ -643,9 +668,7 @@ backend_html <- function(grid, file) {
   if (isTRUE(node@italic)) {
     decls <- c(decls, "font-style: italic")
   }
-  if (isTRUE(node@underline)) {
-    decls <- c(decls, "text-decoration: underline")
-  }
+  decls <- c(decls, .html_text_decoration(node))
   fs <- node@font_size
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
     decls <- c(decls, sprintf("font-size: %spt", format(fs, trim = TRUE)))
@@ -773,7 +796,10 @@ backend_html <- function(grid, file) {
         "<p class=\"%s\"%s>%s</p>",
         paste(cls, collapse = " "),
         line_style,
-        .render_html_inline(ast[[i]], preserve = ws_preserve)
+        .html_highlight(
+          .render_html_inline(ast[[i]], preserve = ws_preserve),
+          surface_node
+        )
       )
     },
     character(1L)
@@ -957,80 +983,41 @@ backend_html <- function(grid, file) {
     }
     return(out)
   }
-  # Per-cell indent depth comes from the engine sidecar (`col_spec@indent`
-  # plus any `display = "section"` auto-indent). Default to a
-  # zero matrix so fixtures that bypass the engine (older tests, ad-hoc
-  # page synthesis) still work.
-  cells_indent <- page$cells_indent %||%
-    matrix(
-      0L,
-      nrow = nrow_data,
-      ncol = length(col_names_visible),
-      dimnames = list(NULL, col_names_visible)
-    )
   # One indent level = N space-widths of the active body font, in CSS
-  # `em` units. `.indent_em_per_level()` is the single source of truth
-  # (R/font_metrics.R) -- the leading-space strip below uses the same
-  # `indent_size` to recover N for trimming the engine-baked prefix.
-  indent_size <- if (is_preset_spec(preset)) preset@indent_size else 2L
-  indent_unit <- nchar(.indent_text_unit(indent_size))
+  # `em` units.
   indent_em_per_level <- .indent_em_per_level(preset)
   ws_preserve <- .preset_ws_preserve(preset)
-  # Synthesised section-header rows + blank-gap rows from the engine
-  # `display = "section"` plan. The host column carries the
-  # group value; other cells are blank. Render as a single colspan'd
-  # cell so the header band reads as a unit, not a row of empty cells.
-  is_header_row <- page$is_header_row %||% rep(FALSE, nrow_data)
-  is_blank_row <- page$is_blank_row %||% rep(FALSE, nrow_data)
   ncols_vis <- length(col_names_visible)
-  # Escape the whole cell matrix in one vectorised pass (7 gsub calls
-  # total instead of 7 per cell). Indented cells strip their leading
-  # spaces BEFORE escaping (preserve mode rewrites spaces), so those
-  # few fall back to a per-cell escape below.
-  esc_cells <- cells_text
-  if (length(esc_cells) > 0L) {
-    esc_cells[] <- .html_escape_cell(
-      as.character(cells_text),
-      preserve = ws_preserve
-    )
-  }
+  body <- .body_layout(
+    cells_text,
+    page$cells_ast,
+    stats::setNames(col_specs, col_names_visible),
+    col_names_visible,
+    cells_style,
+    page$cells_indent,
+    page$is_header_row,
+    page$is_blank_row,
+    preset = preset
+  )
+  markup <- .cell_markup(
+    body,
+    \(x) .html_escape_cell(x, preserve = ws_preserve),
+    \(ast) .render_html_inline(ast, preserve = ws_preserve)
+  )
   rows <- vapply(
     seq_len(nrow_data),
     function(i) {
-      if (isTRUE(is_blank_row[[i]])) {
-        # The blank separator carries a resolved style_node too (the
-        # stripe fill, stamped uniformly across the row). Emit its
-        # background so the zebra band stays continuous across the gap
-        # instead of leaving a white stripe.
-        blank_node <- if (!is.null(page$cells_style)) {
-          page$cells_style[[i, 1L]]
-        } else {
-          NULL
-        }
+      row <- body$rows[[i]]
+      first <- row$cells[[1L]]
+      if (row$kind == "blank") {
         return(sprintf(
           "<tr class=\"tabular-blank-row\"><td colspan=\"%d\"%s>&nbsp;</td></tr>",
           ncols_vis,
-          .html_chrome_inline_style(blank_node)
+          .html_chrome_inline_style(first$node)
         ))
       }
-      if (isTRUE(is_header_row[[i]])) {
-        # The engine placed the group value in the host column; every
-        # other cell is blank. Pull the first non-empty cell as the
-        # header text — robust whether the host column ships verbatim
-        # or with the dimname-attribute quirk. Track the cell's
-        # column index so we can read the per-band depth from
-        # cells_indent[i, host_idx] (band-2 header sits one level
-        # indented under band-1 etc.).
-        host_text <- ""
-        host_idx <- NA_integer_
-        for (jj in seq_along(col_names_visible)) {
-          val <- cells_text[i, jj]
-          if (!is.na(val) && nzchar(val)) {
-            host_text <- val
-            host_idx <- jj
-            break
-          }
-        }
+      if (row$kind == "group") {
+        host_node <- first$node
         # Group-header weight + text props come from the host cell's
         # resolved style_node (stamped by `.stamp_group_headers()`):
         # NA bold == bold (keep `<strong>`), `isFALSE` == off (drop
@@ -1038,24 +1025,13 @@ backend_html <- function(grid, file) {
         # `.tabular-group-header td { 600 }` class). The chrome inline
         # decls (`.html_chrome_inline_style`, the subgroup-banner helper)
         # are merged with the band-depth padding into one `style=`.
-        host_node <- if (!is.null(page$cells_style) && !is.na(host_idx)) {
-          page$cells_style[[i, host_idx]]
-        } else {
-          NULL
-        }
         is_bold <- !(is_style_node(host_node) && isFALSE(host_node@bold))
         decls <- character()
-        if (!is.na(host_idx)) {
-          header_depth <- cells_indent[i, host_idx]
-          if (isTRUE(header_depth > 0L) && indent_em_per_level > 0) {
-            decls <- c(
-              decls,
-              sprintf(
-                "padding-left: calc(.6rem + %gem)",
-                indent_em_per_level * header_depth
-              )
-            )
-          }
+        if (first$depth > 0L && indent_em_per_level > 0) {
+          decls <- sprintf(
+            "padding-left: calc(.6rem + %gem)",
+            indent_em_per_level * first$depth
+          )
         }
         chrome_frag <- .html_chrome_inline_style(host_node)
         if (nzchar(chrome_frag)) {
@@ -1066,19 +1042,21 @@ backend_html <- function(grid, file) {
         # only path. Emit all four sides here (uniform with body cells);
         # `.html_chrome_inline_style` deliberately carries no borders.
         decls <- c(decls, sub(";$", "", .html_cell_border_decls(host_node)))
+        halign <- .surface_halign(host_node)
+        if (!is.na(halign)) {
+          decls <- c(decls, paste("text-align:", halign))
+        }
         header_style <- if (length(decls) > 0L) {
           sprintf(" style=\"%s\"", paste(decls, collapse = "; "))
         } else {
           ""
         }
-        inner <- if (is_bold) {
-          paste0(
-            "<strong>",
-            .html_escape_cell(host_text, preserve = ws_preserve),
-            "</strong>"
-          )
-        } else {
-          .html_escape_cell(host_text, preserve = ws_preserve)
+        inner <- .html_highlight(
+          if (is.na(first$col)) "" else markup[[i, first$col]],
+          host_node
+        )
+        if (is_bold) {
+          inner <- paste0("<strong>", inner, "</strong>")
         }
         return(sprintf(
           "<tr class=\"tabular-group-header\"><td colspan=\"%d\"%s>%s</td></tr>",
@@ -1088,64 +1066,47 @@ backend_html <- function(grid, file) {
         ))
       }
       cells <- vapply(
-        seq_along(col_names_visible),
-        function(j) {
-          raw <- cells_text[i, j]
-          spec <- col_specs[[j]]
-          # Read per-cell depth from the engine sidecar. Browsers
-          # collapse runs of whitespace inside `<td>`, so re-express
-          # the engine-baked indent as CSS `padding-left` and strip
-          # the leading spaces from the cell text.
-          depth <- cells_indent[i, j]
-          indent_decl <- NULL
-          stripped <- FALSE
-          if (
-            isTRUE(depth > 0L) &&
-              indent_unit > 0L &&
-              !is.na(raw)
-          ) {
-            n_leading <- indent_unit * depth
-            # Strip the engine's leading-space prefix iff present.
-            # `startsWith()` ignores attributes (matrix `[i, j]` access
-            # carries the column dimname onto the scalar, which would
-            # spuriously break `identical()`).
-            if (
-              nchar(raw) >= n_leading &&
-                startsWith(raw, strrep(" ", n_leading))
-            ) {
-              raw <- substr(raw, n_leading + 1L, nchar(raw))
-              stripped <- TRUE
-            }
-            # ADDITIVE over the baseline `.tabular-table td
-            # { padding: .18rem .6rem }` left slot via CSS `calc()`
-            # -- a bare `padding-left: Xem` would REPLACE the .6rem
-            # baseline. `calc(.6rem + Xem)` puts the indent ON TOP.
-            # `%g` trims trailing zeros (1.2 stays 1.2). Caveat: the
-            # .6rem literal mirrors the value in `.html_inline_style()`;
-            # keep in sync.
-            indent_decl <- sprintf(
+        Filter(\(cell) cell$down > 0L, row$cells),
+        function(cell) {
+          # Browsers collapse runs of whitespace inside `<td>`, so the
+          # indent is CSS `padding-left`, ADDITIVE over the baseline
+          # `.tabular-table td { padding: .18rem .6rem }` left slot via
+          # `calc()`: a bare `padding-left: Xem` would REPLACE the .6rem
+          # baseline. `%g` trims trailing zeros. Caveat: the .6rem literal
+          # mirrors the value in `.html_inline_style()`; keep in sync.
+          indent_decl <- if (cell$depth > 0L) {
+            sprintf(
               "padding-left: calc(.6rem + %gem);",
-              indent_em_per_level * depth
+              indent_em_per_level * cell$depth
             )
           }
-          text <- if (stripped) {
-            .html_escape_cell(raw, preserve = ws_preserve)
-          } else {
-            esc_cells[[i, j]]
-          }
-          sn <- .cell_style_at(cells_style, i, col_names_visible[[j]])
-          halign <- .effective_body_halign(sn, spec)
-          valign <- .effective_body_valign(sn, spec)
-          class_attr <- .html_cell_class_attr(halign, valign)
+          class_attr <- .html_cell_class_attr(cell$halign, cell$valign)
           style_attr <- .html_cell_inline_style_attr(
-            sn,
+            cell$node,
             extra_decls = indent_decl
           )
-          paste0("<td", class_attr, style_attr, ">", text, "</td>")
+          paste0(
+            "<td",
+            if (cell$down > 1L) sprintf(" rowspan=\"%d\"", cell$down),
+            if (cell$span > 1L) sprintf(" colspan=\"%d\"", cell$span),
+            class_attr,
+            style_attr,
+            ">",
+            .html_turn(
+              .html_highlight(markup[[i, cell$col]], cell$node),
+              cell$node
+            ),
+            "</td>"
+          )
         },
         character(1L)
       )
-      paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+      open <- if (isTRUE(page$is_blank_row[i])) {
+        "<tr class=\"tabular-blank-row\">"
+      } else {
+        "<tr>"
+      }
+      paste0(open, paste(cells, collapse = ""), "</tr>")
     },
     character(1L)
   )
@@ -1240,14 +1201,10 @@ backend_html <- function(grid, file) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
     return(character())
   }
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_style <- .html_chrome_inline_style(surface_node)
-  depths <- sort(unique(headers$depth))
   vapply(
-    depths,
-    function(d) {
-      labels <- .band_labels_for_depth(headers, d, col_names_visible)
-      runs <- .group_contiguous_runs(labels)
+    seq_along(unique(headers$depth)),
+    function(k) {
+      runs <- .header_runs(headers, k, col_names_visible, cs)
       n_cols <- length(col_names_visible)
       pos <- 0L
       cells <- vapply(
@@ -1255,6 +1212,7 @@ backend_html <- function(grid, file) {
         function(run) {
           lbl <- run$value
           span <- run$length
+          surface_style <- .html_header_style_attr(run$node)
           start_col <- pos + 1L
           end_col <- pos + span
           pos <<- end_col
@@ -1278,12 +1236,14 @@ backend_html <- function(grid, file) {
             } else {
               ""
             }
+            align <- .html_align_class(run$node@halign)
             sprintf(
-              "<th colspan=\"%d\" class=\"tabular-band%s\"%s>%s</th>",
+              "<th colspan=\"%d\" class=\"tabular-band%s%s\"%s>%s</th>",
               span,
               modifier,
+              if (nzchar(align)) paste0(" ", align) else "",
               surface_style,
-              .html_escape(lbl)
+              .html_highlight(.html_escape(lbl), run$node)
             )
           }
         },
@@ -1307,8 +1267,6 @@ backend_html <- function(grid, file) {
   preset = NULL,
   cs = NULL
 ) {
-  surface_node <- .chrome_surface_at(cs, "header")
-  surface_style <- .html_chrome_inline_style(surface_node)
   ws_preserve <- .preset_ws_preserve(preset)
   cells <- vapply(
     col_names_visible,
@@ -1320,45 +1278,44 @@ backend_html <- function(grid, file) {
         .render_html_inline(ast, preserve = ws_preserve)
       }
       col <- cols[[nm]]
-      # col_spec wins over chrome surface for header halign (per-
-      # column override); fall back to chrome surface, then preset.
-      # `decimal` is the ONE carve-out: engine_decimal pads every body
-      # cell to a uniform column width with NBSP that aligns decimal
-      # points across rows, so BOTH the body block and its header centre
-      # in the column (rather than hugging the right edge) -- the dominant
-      # clinical-TFL convention, and parity with LaTeX / RTF / DOCX. Other
-      # body alignments (left / center / right) map straight through to the
-      # same value on the header.
-      halign <- if (
-        is_col_spec(col) &&
-          length(col@align) == 1L &&
-          !is.na(col@align)
-      ) {
-        if (col@align == "decimal") "center" else col@align
-      } else if (
-        is_style_node(surface_node) &&
-          length(surface_node@halign) == 1L &&
-          !is.na(surface_node@halign)
-      ) {
-        surface_node@halign
-      } else {
-        .effective_header_halign(col)
-      }
-      valign <- if (
-        is_col_spec(col) &&
-          length(col@valign) == 1L &&
-          !is.na(col@valign)
-      ) {
-        col@valign
-      } else {
-        .effective_header_valign(col)
-      }
-      attr <- .html_cell_class_attr(halign, valign)
-      paste0("<th", attr, surface_style, ">", label, "</th>")
+      node <- .header_node(cs, nm)
+      attr <- .html_cell_class_attr(
+        .header_label_align(cs, nm, col, "halign", NA_character_),
+        .header_label_align(cs, nm, col, "valign", NA_character_)
+      )
+      paste0(
+        "<th",
+        attr,
+        .html_header_style_attr(node),
+        ">",
+        .html_turn(.html_highlight(label, node), node),
+        "</th>"
+      )
     },
     character(1L)
   )
   paste0("<tr>", paste(cells, collapse = ""), "</tr>")
+}
+
+# Text turned on its side. CSS writes downwards; half a turn makes it
+# read upwards.
+.html_turn <- function(html, node) {
+  if (!.is_turned(node)) {
+    return(html)
+  }
+  sprintf(
+    "<span style=\"display: inline-block; white-space: nowrap; writing-mode: vertical-rl;%s\">%s</span>",
+    if (node@rotate == 90) " transform: rotate(180deg);" else "",
+    html
+  )
+}
+
+# ` style="..."` of one header cell: text, fill, padding and its borders.
+.html_header_style_attr <- function(node) {
+  .html_merge_style_attr(
+    .html_chrome_inline_style(node),
+    .html_cell_border_decls(node)
+  )
 }
 
 # Look up the style_node for cell (row_idx, col_name) on a
@@ -1402,8 +1359,11 @@ backend_html <- function(grid, file) {
   ) {
     return(character())
   }
-  inner <- .render_html_inline(subgroup_line_ast)
   surface_node <- .chrome_surface_at(cs, "subgroup")
+  inner <- .html_highlight(
+    .render_html_inline(subgroup_line_ast),
+    surface_node
+  )
   surface_style <- .html_chrome_inline_style(surface_node)
   # `style(border_*, .at = cells_subgroup_labels())` lowers to the chrome
   # subgroup_top / subgroup_bottom regions (RTF reads these); fold their
@@ -1662,7 +1622,8 @@ backend_html <- function(grid, file) {
   sprintf(
     "border-%s: %gpt %s %s;",
     side,
-    brd$width,
+    # `width` is that of each line; CSS counts both lines and the gap.
+    brd$width * if (css_style == "double") 3 else 1,
     css_style,
     .resolve_rule_color(brd$color)
   )
@@ -1723,21 +1684,27 @@ backend_html <- function(grid, file) {
     return(NULL)
   }
   colour <- .resolve_rule_color(triple$color)
+  double <- identical(triple$style, "double")
   common <- sprintf(
-    "background-repeat: no-repeat; background-position: left bottom; background-size: 100%% %gpt;",
+    "background-repeat: no-repeat; background-position: left bottom%s; background-size: 100%% %gpt;",
+    if (double) sprintf(", left bottom %gpt", 2 * triple$width) else "",
     triple$width
   )
   grad <- function(left, right) {
     # Stops as (start, end) of the painted segment. left/right are the
     # insets (a CSS length or "0"); the rule is `colour` between them.
-    sprintf(
-      "background-image: linear-gradient(to right, transparent %s, %s %s, %s calc(100%% - %s), transparent calc(100%% - %s));",
+    line <- sprintf(
+      "linear-gradient(to right, transparent %s, %s %s, %s calc(100%% - %s), transparent calc(100%% - %s))",
       left,
       colour,
       left,
       colour,
       right,
       right
+    )
+    sprintf(
+      "background-image: %s;",
+      paste(rep(line, 1L + double), collapse = ", ")
     )
   }
   # Default: inset both ends (interior spanners). The `flush-*` modifiers
@@ -1913,8 +1880,8 @@ backend_html <- function(grid, file) {
   if (isTRUE(cell_style@italic)) {
     decls <- c(decls, "font-style: italic;")
   }
-  if (isTRUE(cell_style@underline)) {
-    decls <- c(decls, "text-decoration: underline;")
+  if (length(.html_text_decoration(cell_style)) > 0L) {
+    decls <- c(decls, paste0(.html_text_decoration(cell_style), ";"))
   }
   col <- cell_style@color
   if (length(col) == 1L && !is.na(col) && nzchar(col)) {
@@ -1926,6 +1893,19 @@ backend_html <- function(grid, file) {
   }
   # Per-side padding overrides. Emit only the sides explicitly set;
   # unset sides inherit the table-level `.tabular-table td` baseline.
+  if (cell_style@halign %in% "justify") {
+    decls <- c(decls, "text-align: justify;")
+  }
+  if (isFALSE(cell_style@wrap)) {
+    decls <- c(decls, "white-space: nowrap;")
+  }
+  if (!is.na(cell_style@line_height)) {
+    decls <- c(decls, sprintf("line-height: %g;", cell_style@line_height))
+  }
+  if (!is.na(cell_style@row_height)) {
+    # A table cell grows past its `height`, so this is a least height.
+    decls <- c(decls, sprintf("height: %gpt;", cell_style@row_height))
+  }
   for (side in c("top", "right", "bottom", "left")) {
     pad <- S7::prop(cell_style, paste0("padding_", side))
     if (length(pad) == 1L && !is.na(pad)) {
@@ -2051,8 +2031,13 @@ backend_html <- function(grid, file) {
     ),
     link = .render_html_link(run, preserve, lead, trail),
     span = paste0(
-      "<span>",
-      .render_html_children(run$children, preserve, lead, trail),
+      "<span",
+      .html_chrome_inline_style(run$node),
+      ">",
+      .html_highlight(
+        .render_html_children(run$children, preserve, lead, trail),
+        run$node
+      ),
       "</span>"
     ),
     newline = "<br/>",

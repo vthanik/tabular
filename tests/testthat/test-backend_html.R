@@ -846,7 +846,7 @@ test_that("LaTeX / RTF / DOCX widths agree byte-for-byte; HTML is responsive (no
   # Paper-backend parity (LaTeX float vs RTF/DOCX twips).
   tex_in <- as.numeric(regmatches(
     tex_txt,
-    gregexpr("(?<=wd=)[0-9.]+(?=in)", tex_txt, perl = TRUE)
+    gregexpr("(?<=wd=)[0-9.]+(?=in\\])", tex_txt, perl = TRUE)
   )[[1L]])
   rtf_cellx <- as.integer(regmatches(
     rtf_txt,
@@ -1257,11 +1257,11 @@ test_that(".render_html_run falls through to (escaped) text for unknown types", 
   )
 })
 
-test_that(".render_html_run handles span (wraps children in <span>)", {
+test_that(".render_html_run renders a span with its styles", {
   ast <- .parse_inline(html("<span style='color:red'>red</span>"))
   expect_identical(
     tabular:::.render_html_inline(ast),
-    "<span>red</span>"
+    "<span style=\"color: #FF0000\">red</span>"
   )
 })
 

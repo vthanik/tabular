@@ -267,20 +267,17 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
 
   none <- tabular:::.resolve_col_widths(spec, cells_text, labels)
 
-  pad20 <- matrix(
-    list(
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20),
-      tabular:::style_node(padding_left = 20, padding_right = 20)
-    ),
-    nrow = 2
+  padded <- style(
+    spec,
+    padding_left = 20,
+    padding_right = 20,
+    .at = cells_body()
   )
   widened <- tabular:::.resolve_col_widths(
     spec,
     cells_text,
     labels,
-    cells_style = pad20
+    cells_style = tabular:::engine_style(padded)
   )
 
   # 20pt/side vs 5.4pt default -> each auto col gains 2 * (20 - 5.4) / 72 in.
@@ -289,6 +286,20 @@ test_that(".resolve_col_widths measures with body padding override (padding SSOT
     2 * (20 - 5.4) / 72,
     tolerance = 1e-9
   )
+})
+
+test_that("one padded cell widens its column only when its text needs it", {
+  spec <- tabular(data.frame(a = c("a long value", "x"), b = c("y", "z")))
+  widths <- function(spec) {
+    cols <- as_grid(spec)@metadata$cols
+    vapply(cols, \(col) col@width, numeric(1L))
+  }
+  plain <- widths(spec)
+  pad <- function(i) {
+    widths(style(spec, padding_left = 25.4, .at = cells_body(i = i, j = "a")))
+  }
+  expect_identical(pad(2), plain)
+  expect_equal(pad(1) - plain, c(a = 20 / 72, b = 0), tolerance = 1e-9)
 })
 
 test_that(".distribute_widths is no-op when sum of pinned fits", {
@@ -405,4 +416,65 @@ test_that("preset_spec validates cell_padding length + sign (padding SSOT)", {
   expect_error(preset_spec(cell_padding = c(1, 2, 3)), "cell_padding")
   expect_error(preset_spec(cell_padding = -1), "cell_padding")
   expect_error(preset_spec(cell_padding = c(1, NA)), "cell_padding")
+})
+
+test_that("a header cell with its own margin widens its column only", {
+  width_of <- function(spec) {
+    vapply(as_grid(spec)@metadata$cols, \(x) x@width, numeric(1L))
+  }
+  spec <- tabular(data.frame(aa = "1", bb = "2")) |>
+    cols(
+      aa = col_spec(label = "Heading"),
+      bb = col_spec(label = "Heading")
+    )
+  padded <- style(spec, padding_left = 20, .at = cells_headers(j = "aa"))
+  gain <- width_of(padded) - width_of(spec)
+  expect_equal(gain[["aa"]], (20 - 5.4) / 72, tolerance = 1e-6)
+  expect_equal(gain[["bb"]], 0)
+})
+
+test_that("a column is measured in the font its cells and header are set in", {
+  width <- function(...) {
+    spec <- tabular(data.frame(a = c("wide text here", "x"))) |>
+      cols(a = col_spec(label = "A")) |>
+      style(...)
+    as_grid(spec)@metadata$cols$a@width - 10.8 / 72
+  }
+  plain <- width(italic = TRUE, .at = cells_body())
+  expect_equal(
+    width(font_size = 20, .at = cells_body(i = 1)),
+    2 * plain,
+    tolerance = 1e-6
+  )
+  # Only the wide cell counts: the short one may be large.
+  expect_equal(width(font_size = 20, .at = cells_body(i = 2)), plain)
+  # A proportional font needs less room than the fixed-pitch default.
+  expect_lt(width(font_family = "Times", .at = cells_body()), plain)
+  # The header is bold Courier, one character of 0.6 em.
+  expect_equal(
+    width(font_size = 200, .at = cells_headers()),
+    0.6 * 200 / 72,
+    tolerance = 1e-6
+  )
+})
+
+test_that("the columns under a spanner hold its longest word", {
+  data <- data.frame(a = "1", b = "2", c = "3")
+  widths <- function(spec) {
+    vapply(as_grid(spec)@metadata$cols, \(x) x@width, 1)[c("a", "b", "c")]
+  }
+  plain <- widths(tabular(data))
+  spec <- tabular(data) |>
+    headers("Treatments given" = c("a", "b"), "Total" = "c")
+  # 10 and 5 characters of Courier at 10pt, and the cell padding.
+  got <- widths(spec)
+  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  expect_equal(got[["a"]], got[["b"]])
+  expect_equal(got[["c"]], (5 * 6 + 10.8) / 72, tolerance = 1e-6)
+  # A width that was asked for stays.
+  got <- widths(spec |> cols(a = col_spec(width = 0.3)))
+  expect_equal(got[["a"]], 0.3)
+  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  # A spanner that fits changes nothing.
+  expect_equal(widths(tabular(data) |> headers("x" = c("a", "b"))), plain)
 })

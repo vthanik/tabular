@@ -195,3 +195,14 @@ test_that("zero-row data under a subgroup yields one runtime-less group", {
   expect_true(isTRUE(g@pages[[1L]]$is_empty_page))
   expect_null(g@pages[[1L]]$subgroup_line_ast)
 })
+
+test_that("big_n reaches a spanner that sits under another spanner", {
+  df <- data.frame(g = c("A", "B"), x = 1:2, y = 3:4)
+  n <- data.frame(g = c("A", "B"), Low = c(10, 20))
+  spec <- tabular(df) |>
+    headers("Drug" = list("Low" = c("x", "y"))) |>
+    subgroup("g", big_n = n)
+  labels <- lapply(as_grid(spec)@pages, \(p) unlist(p$headers))
+  expect_match(paste(labels[[1L]], collapse = " "), "10", fixed = TRUE)
+  expect_match(paste(labels[[2L]], collapse = " "), "20", fixed = TRUE)
+})

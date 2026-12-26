@@ -202,7 +202,7 @@ test_that("resolve_stripe single fill stripes even rows only", {
 
 test_that("resolve_stripe named vector keeps both fills", {
   s <- tabular:::resolve_stripe(c(odd = "#fff", even = "#f6f6f6"))
-  expect_identical(unname(s[["odd"]]), "#fff")
+  expect_identical(unname(s[["odd"]]), "#FFFFFF")
   expect_identical(unname(s[["even"]]), "#f6f6f6")
 })
 

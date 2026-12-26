@@ -139,22 +139,10 @@
   )
 }
 
-# Return the effective preset_spec for `spec` using the documented
-# cascade:
-#   1. spec@preset (attached via `preset()`),
-#   2. .tabular_session$preset (attached via `set_preset()`),
-#   3. fresh `preset_spec()` defaults.
-# The first non-NULL layer wins; layers are not field-merged across
-# the cascade. Used by every engine phase that needs paper / font
-# geometry.
+# The preset a spec renders with: the one attached to it, else the factory
+# defaults. `tabular()` and `figure()` attach the session preset when the
+# spec is built, so nothing here reads session state and a later
+# `set_preset()` cannot change a finished table.
 .effective_preset <- function(spec) {
-  p <- spec@preset
-  if (is_preset_spec(p)) {
-    return(p)
-  }
-  s <- .tabular_session$preset
-  if (is_preset_spec(s)) {
-    return(s)
-  }
-  preset_spec()
+  if (is_preset_spec(spec@preset)) spec@preset else preset_spec()
 }

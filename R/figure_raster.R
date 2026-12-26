@@ -71,23 +71,23 @@
       reason = "to render ggplot figures.",
       call = call
     )
+  }
+  if (identical(kind, "ggplot") && !vector_target) {
     args <- list(
       filename = path,
       plot = plot,
       width = width_in,
       height = height_in,
       units = "in",
-      device = if (vector_target) "pdf" else "png"
+      device = "png",
+      dpi = dpi
     )
-    if (!vector_target) {
-      args$dpi <- dpi
-    }
     .figure_try_draw(function() do.call(ggplot2::ggsave, args), index, call)
     return(invisible(path))
   }
 
   if (vector_target) {
-    grDevices::pdf(path, width = width_in, height = height_in)
+    .open_vector_device(path, width_in, height_in)
   } else {
     # ragg resolves system font families and antialiases text better than
     # the base device; it is optional, so fall back when absent. (The
@@ -108,7 +108,9 @@
   }
   on.exit(grDevices::dev.off(), add = TRUE)
 
-  if (identical(kind, "recordedplot")) {
+  if (identical(kind, "ggplot")) {
+    .figure_try_draw(function() print(plot), index, call)
+  } else if (identical(kind, "recordedplot")) {
     .figure_try_draw(function() grDevices::replayPlot(plot), index, call)
   } else {
     # Zero-arg drawing function: `plot` is the user's closure, not base
@@ -116,6 +118,59 @@
     .figure_try_draw(function() plot(), index, call)
   }
   invisible(path)
+}
+
+# Open a PDF device. The first two embed the plot's fonts, which a
+# submission needs; `pdf()` does not, so it comes last. `capabilities()`
+# cannot tell whether cairo works (on a Mac without XQuartz it does not),
+# so a device counts only when it is open afterwards.
+.open_vector_device <- function(
+  path,
+  width_in,
+  height_in,
+  devices = list(
+    if (isTRUE(capabilities("aqua"))) {
+      \(path, w, h) {
+        grDevices::quartz(type = "pdf", file = path, width = w, height = h)
+      }
+    },
+    \(path, w, h) grDevices::cairo_pdf(path, width = w, height = h),
+    \(path, w, h) grDevices::pdf(path, width = w, height = h)
+  )
+) {
+  before <- grDevices::dev.list()
+  for (open in Filter(Negate(is.null), devices)) {
+    try(suppressWarnings(open(path, width_in, height_in)), silent = TRUE)
+    if (length(grDevices::dev.list()) > length(before)) {
+      return(invisible(path))
+    }
+  }
+}
+
+# The format to draw a figure's plots for. Typst can hold a PDF from 0.14
+# on, so a plot stays vector there; an older or missing compiler gets a
+# picture, and the user is told.
+.figure_vector_format <- function(format, version = .typst_version()) {
+  if (!format %in% c("typst", "typst_pdf")) {
+    return(format)
+  }
+  if (!is.na(version) && version >= "0.14.0") {
+    return("pdf")
+  }
+  found <- if (is.na(version)) {
+    "No Typst compiler was found."
+  } else {
+    "Typst {version} is installed."
+  }
+  cli::cli_inform(
+    c(
+      "Plots are added as pictures, not as vector graphics.",
+      "i" = "Vector plots need Typst 0.14 or later.",
+      "i" = found
+    ),
+    class = "tabular_message_backend"
+  )
+  format
 }
 
 # Run one figure draw, converting any error into a typed, page-named abort.

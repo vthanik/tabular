@@ -4,7 +4,8 @@
 # before engine_decimal (which space-pads decimal-aligned columns).
 # The output is the canonical hand-off to the backend layer:
 #
-#   cells_text       : character matrix, one cell per (row, col).
+#   cells_text       : character matrix, one cell per (row, col), as
+#                      the plain text a reader sees (no markup).
 #                      NA values substituted with the column's
 #                      `na_text`; non-NA values run through
 #                      `col_spec@format` (sprintf string, unary
@@ -89,6 +90,14 @@ engine_format <- function(spec) {
 
   cells_text <- .format_cells(data, cols, preset_na = preset_na, call = call)
   cells_ast <- .parse_cells_ast(cells_text, call = call)
+  # From here on `cells_text` is what a reader sees, so widths, decimals
+  # and the QC file never count markup.
+  marked <- which(.strip_inline_marker(cells_text) != cells_text)
+  cells_text[marked] <- vapply(
+    cells_ast[marked],
+    .ast_flatten_text,
+    character(1L)
+  )
 
   titles_ast <- .parse_string_vec(spec@titles, call = call)
   footnotes_ast <- .parse_string_vec(spec@footnotes, call = call)

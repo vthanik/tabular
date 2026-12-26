@@ -46,5 +46,5 @@ engine_sort <- function(spec) {
     }
   }
   ord <- do.call(order, c(keys, list(na.last = TRUE)))
-  S7::set_props(spec, data = data[ord, , drop = FALSE])
+  .spec_take_rows(spec, ord, data[ord, , drop = FALSE])
 }

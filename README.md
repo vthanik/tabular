@@ -37,19 +37,20 @@ R dependencies install automatically. The backends differ in what *else* they ne
 |----|:---|
 | RTF, DOCX, HTML, Markdown | none — pure R, no Java, no `pandoc`, no Office |
 | LaTeX (`.tex` source), Typst (`.typ` source) | none — `tabular` writes the source |
-| PDF | one of two engines: a TeX install (xelatex), **or** a typst binary — Quarto ≥ 1.4 bundles one, so most machines already qualify |
+| PDF | one of two engines: a typst binary (Quarto ≥ 1.4 bundles one, so most machines already qualify) **or** a TeX install (xelatex) |
 
 PDF is the only backend that shells out, and it has **two engines**:
 
-- **LaTeX** — `emit(spec, "out.pdf")` compiles via `xelatex` when a usable TeX is found. `tabularray` + `ninecolors` ship with `tabular`, so no `tlmgr_install()` step is needed even on locked-down servers (Domino, Posit Workbench) where `tlmgr install` is impossible.
-- **Typst** — with no usable TeX, `emit()` falls back to the `typst` compiler (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). No TeX installation at all, and compiles in well under a second.
+- **Typst**: `emit(spec, "out.pdf")` uses the `typst` compiler when it finds one (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). It needs no TeX installation and compiles in well under a second.
+- **LaTeX**: with no usable typst, `emit()` compiles via `xelatex`. `tabularray` + `ninecolors` ship with `tabular`, so no `tlmgr_install()` step is needed even on locked-down servers (Domino, Posit Workbench) where `tlmgr install` is impossible.
 
-Pass `format = "latex"` or `format = "typst"` to pick an engine explicitly; with neither engine present, install one:
+Every PDF save prints which engine it used. The two can break pages at slightly different rows, so pass `format = "typst"` or `format = "latex"` when a file must come out the same on another computer. With neither engine present, install one:
 
 ``` r
+# install Quarto (https://quarto.org): it bundles the typst engine
+# or set up TeX once:
 install.packages("tinytex")
-tinytex::install_tinytex(bundle = "TinyTeX") # one-time TeX setup
-# or: install Quarto (https://quarto.org) — it bundles the typst engine
+tinytex::install_tinytex(bundle = "TinyTeX")
 ```
 
 `check_latex()` reports which LaTeX packages resolve (probed through `kpsewhich`, the same resolver `xelatex` uses) and prints the remedy for anything genuinely missing; `check_typst()` does the same for the typst engine (binary, version floor, and the font chain PDFs render in); `check_fonts(spec)` audits the fonts a spec asks for, per backend.
@@ -121,7 +122,7 @@ The same `tab` emits to every backend from the one spec. The table below is tabu
 
 ## Why tabular?
 
-- **Every native backend, one spec.** `emit()` dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, `tabularray` LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through LaTeX when a TeX is installed, or through the typst engine (bundled with Quarto) on TeX-less machines. No JVM, no Office round-trip.
+- **Every native backend, one spec.** `emit()` dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, `tabularray` LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through the typst engine (bundled with Quarto), or through LaTeX on machines without it. No JVM, no Office round-trip.
 - **Decimal alignment that survives the page.** Numbers align on the decimal using the backend’s real font metrics, not guessed padding — so columns stay aligned in print, not just on screen.
 - **Submission chrome built in.** Multi-line titles, up to eleven footnote lines, page header/footer slots, and the four-section page layout regulatory reviewers expect.
 - **Auto-numbered footnotes.** `footnote()` anchors a marker to any cell, header, or title; the engine assigns the glyph once, in reading order, deduped by `id`, and byte-identical across every backend and page.

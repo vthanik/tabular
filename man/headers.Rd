@@ -27,11 +27,10 @@ declares a passthrough leaf (see the Passthrough section below).
 \code{.spec@data}. A column may appear under at most one leaf.
 Names must be unique within one \code{headers()} call.
 \strong{Tip:} Pass \code{headers()} with no arguments to clear the tree.
-\strong{Interaction:} Band labels support glue-style \code{{expr}}
-interpolation, evaluated as R code in the calling environment at
-build time (double a brace for a literal one). The non-blank and
-uniqueness checks apply to the raw author-typed name, before
-interpolation.}
+\strong{Interaction:} In a band label \code{{name}} and
+\code{{name['key']}} are replaced by the value of that variable, never
+run as code (double a brace for a literal one). The non-blank and
+uniqueness checks apply to the name as typed, before that.}
 }
 \value{
 \emph{The updated \code{tabular_spec}.} Continue chaining with

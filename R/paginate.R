@@ -145,7 +145,7 @@
 #'
 #'   **Backend support is uneven** — verify against your render target:
 #'
-#'   *   **PDF / LaTeX** — full: the marker prints on every
+#'   *   **PDF, LaTeX, Typst** — full: the marker prints on every
 #'       continuation page (both vertical page overflow and horizontal
 #'       panels).
 #'   *   **RTF** — horizontal continuation *panels* only

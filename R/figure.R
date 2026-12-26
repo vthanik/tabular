@@ -29,8 +29,11 @@
 #' `halign` still applies but `valign` is a no-op there.
 #'
 #' **Format-aware rasterisation.** Plot inputs render to vector PDF for
-#' `.pdf` / `.tex` targets and to PNG at `dpi` for every other backend;
-#' file inputs pass through byte-for-byte. No raster work happens until
+#' `.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
+#' backend; file inputs pass through byte-for-byte. Vector plots in Typst
+#' need Typst 0.14 or later; with an older one the plot is a PNG and a
+#' message says so. The plot's fonts are embedded on macOS and wherever
+#' R's cairo device works. No raster work happens until
 #' [`emit()`].
 #'
 #' **Styling the chrome.** A figure carries the same chrome surfaces as a
@@ -52,12 +55,12 @@
 #'   and a PNG path can share one multi-page figure.
 #'
 #' @param titles *Title lines above the figure.* `<character> | NULL`.
-#'   One element per line, up to four; same `{glue}` interpolation and
+#'   One element per line, up to four; same `{name}` placeholders and
 #'   [`md()`] / [`html()`] inline formatting as [`tabular()`]. `NULL`
 #'   draws no titles.
 #'
 #' @param footnotes *Footnote lines below the figure.* `<character> |
-#'   NULL`. One element per line; same interpolation and inline
+#'   NULL`. One element per line; same placeholders and inline
 #'   formatting as `titles`. `NULL` draws no footnotes.
 #'
 #' @param width *Drawn image width in inches.* `<numeric(1)> | NULL`.
@@ -210,7 +213,8 @@ figure <- function(
     height = height,
     halign = halign,
     valign = valign,
-    dpi = dpi
+    dpi = dpi,
+    preset = get_preset()
   )
 }
 
@@ -440,6 +444,12 @@ figure <- function(
 
   plots <- spec@plots
   n_pages <- length(plots)
+  is_file <- vapply(
+    plots,
+    \(p) identical(.figure_single_kind(p), "file"),
+    logical(1L)
+  )
+  plot_format <- if (all(is_file)) format else .figure_vector_format(format)
 
   pages <- lapply(seq_len(n_pages), function(i) {
     page_ast <- if (has_meta) {
@@ -491,7 +501,7 @@ figure <- function(
     }
     img <- .resolve_figure_page(
       plot = plots[[i]],
-      format = format,
+      format = plot_format,
       geom = page_geom,
       w_user = spec@width,
       h_user = spec@height,
@@ -541,8 +551,7 @@ figure <- function(
       box = geom,
       spacing = resolve_spacing(eff_preset@spacing),
       gaps = gap_counts(eff_preset@spacing),
-      # Lower the four-tier style cascade (session preset -> spec preset
-      # -> spec styles) into the chrome_style sidecar so style() and the
+      # Lower the style cascade (preset -> spec styles) into the chrome_style sidecar so style() and the
       # preset cosmetic knobs reach a figure's title / footnote / page
       # chrome. Backends already read meta$chrome_style; without this
       # wire they fall back to a no-op default and styling never lands.
@@ -553,11 +562,10 @@ figure <- function(
 
 # Interpolate one multi-page figure's raw titles / footnotes against a
 # single meta row, then parse to inline ASTs. The row's columns become
-# {token} values via an environment whose parent is baseenv() (so base
-# functions resolve inside an expression but no caller-scope variable
-# leaks in). Mirrors galley's per-page token map.
+# {token} values through an environment with no parent, so nothing outside
+# the row is found. Mirrors galley's per-page token map.
 .figure_page_chrome_ast <- function(titles, footnotes, meta_row, call) {
-  row_env <- list2env(as.list(meta_row), parent = baseenv())
+  row_env <- list2env(as.list(meta_row), parent = emptyenv())
   list(
     titles_ast = .parse_string_vec(
       .interpolate_vec(titles, env = row_env, call = call),

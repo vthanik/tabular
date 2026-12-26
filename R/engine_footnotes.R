@@ -198,7 +198,7 @@
   if (identical(surface, "body")) {
     for (gi in seq_along(groups)) {
       rows <- tryCatch(
-        .resolve_layer_rows(loc, groups[[gi]]$spec@data, col_names, call),
+        .resolve_layer_rows(loc, .spec_source(groups[[gi]]$spec), call),
         error = function(e) integer(0L)
       )
       if (length(rows) > 0L) {
@@ -432,7 +432,7 @@
 .engine_footnotes_mark_body <- function(
   cells_text,
   registry,
-  data,
+  source,
   col_names,
   call = rlang::caller_env()
 ) {
@@ -444,7 +444,7 @@
     if (!identical(e$location$surface, "body")) {
       next
     }
-    rows <- .resolve_layer_rows(e$location, data, col_names, call)
+    rows <- .resolve_layer_rows(e$location, source, call)
     cols <- .resolve_layer_cols(e$location, col_names, call)
     for (r in rows) {
       for (cc in cols) {

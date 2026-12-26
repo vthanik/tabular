@@ -1,14 +1,14 @@
 # engine_borders.R — stamp `cells_table()` border layers onto the
-# resolved cells_style matrix. Runs AFTER `engine_style()` in the
-# resolve pipeline so per-cell predicate borders survive intact
-# alongside the table-region layers.
+# cells_style matrix. `engine_style()` applies them in cascade order with
+# the cell styles, so the later layer wins: the rules of a preset never
+# replace a border that `style()` put on a cell.
 #
 # After the Task 4/5 slot cut, every theme-level border specification
 # enters through `preset(borders = list(...))` or `set_preset(borders
 # = list(...))`, gets lowered to `style_layer` records targeting
 # `cells_*()` locations by `.preset_args_to_layers()`, and lands on
 # `preset@style`. The body-region half (locations whose
-# `loc$surface == "table"`) is the engine_borders responsibility; the
+# `loc$surface == "table"`) belongs to `.apply_table_layer()`; the
 # chrome half (header / subgroup / footer / pagehead / pagefoot) is
 # the engine_chrome_borders responsibility.
 #
@@ -32,53 +32,9 @@
 #
 # Visibility-aware: only `col_spec@visible` columns participate in
 # `cols` and `outer_left` / `outer_right`. The cells_style matrix
-# carries entries for every data column; engine_borders stamps
+# carries entries for every data column; the stamps put
 # borders on hidden columns harmlessly (backends iterate by visible
 # names and ignore the rest).
-
-#' Stamp `cells_table()` border layers onto the cells_style matrix
-#'
-#' Pure function. Called by the resolve engine after `engine_style()`
-#' so per-cell predicate borders survive intact alongside the
-#' table-region layers (predicates land first, table layers stamp
-#' over them — layer order is precedence within the cascade).
-#' Walks the session preset → spec preset → per-spec layer cascade
-#' and applies every layer whose location is a `cells_table`.
-#'
-#' @param spec A `tabular_spec`.
-#' @param cells_style The output of `engine_style(spec)` -- an
-#'   nrow x ncol list-matrix of `style_node` objects.
-#' @return The updated cells_style matrix (same shape, same column
-#'   names). Cells outside any region come through unchanged.
-#' @keywords internal
-#' @noRd
-engine_borders <- function(
-  spec,
-  cells_style,
-  layers = .collect_table_layers(spec)
-) {
-  if (!is.matrix(cells_style)) {
-    return(cells_style)
-  }
-  nrow_data <- nrow(cells_style)
-  ncol_data <- ncol(cells_style)
-  if (nrow_data == 0L || ncol_data == 0L) {
-    return(cells_style)
-  }
-  col_names <- colnames(cells_style)
-  visible_idx <- .visible_col_indices(spec, col_names)
-  if (length(visible_idx) == 0L) {
-    return(cells_style)
-  }
-  for (layer in layers) {
-    cells_style <- .apply_table_layer(
-      layer = layer,
-      cells_style = cells_style,
-      visible_idx = visible_idx
-    )
-  }
-  cells_style
-}
 
 #' Resolve body-region border triples for backend manifest emission
 #'
@@ -153,16 +109,16 @@ engine_borders <- function(
 
 # Collect every layer in the style cascade that satisfies `keep`, a
 # predicate function(layer) -> logical(1). Layers come back in cascade
-# order — `defaults` first (lowest precedence), then session preset,
-# spec preset, per-spec layers — so last-write wins per attribute at
+# order — `defaults` first (lowest precedence), then the preset, then
+# per-spec layers — so last-write wins per attribute at
 # stamp time. Shared engine for the table / chrome / group-header
 # surface collectors below and in R/as_grid.R.
-.collect_cascade_layers <- function(spec, keep, defaults = list()) {
+.collect_cascade_layers <- function(
+  spec,
+  keep = \(layer) TRUE,
+  defaults = list()
+) {
   sources <- defaults
-  session <- get_preset()
-  if (is_preset_spec(session)) {
-    sources <- c(sources, session@style)
-  }
   if (is_preset_spec(spec@preset)) {
     sources <- c(sources, spec@preset@style)
   }
@@ -173,9 +129,9 @@ engine_borders <- function(
   sources[matches]
 }
 
-# Collect every layer in the four-tier cascade whose location is a
+# Collect every layer in the cascade whose location is a
 # `cells_table` (border-only surface). Returns layers in cascade
-# order — session preset first, per-spec layers last — so the
+# order — preset first, per-spec layers last — so the
 # last-write wins per side at stamp time. The booktabs baseline is
 # injected first (lowest precedence) so a table with no `rules` knob
 # still gets the clinical default rules.
@@ -197,10 +153,7 @@ engine_borders <- function(
 #
 # Every cells_table layer force-writes — layer order IS precedence
 # within the cascade, so users compose layers expecting later writes
-# to win per attribute. Per-cell predicate borders on cells_style
-# survive UNTIL a later table-region layer in the cascade overlays
-# them; if you want a predicate border to win, declare the predicate
-# layer AFTER the table-region layer in the chain.
+# to win per attribute.
 .apply_table_layer <- function(layer, cells_style, visible_idx) {
   side <- layer@location$side
   node <- layer@style
@@ -290,18 +243,15 @@ engine_borders <- function(
   prop_style <- paste0("border_", side, "_style")
   prop_width <- paste0("border_", side, "_width")
   prop_color <- paste0("border_", side, "_color")
-  for (r in rows) {
-    for (c in cols) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
-        prop_style = prop_style,
-        prop_width = prop_width,
-        prop_color = prop_color,
-        triple = triple
-      )
-    }
-  }
-  cells_style
+  .restyle(cells_style, rows, cols, function(node) {
+    .force_border_triple(
+      node,
+      prop_style = prop_style,
+      prop_width = prop_width,
+      prop_color = prop_color,
+      triple = triple
+    )
+  })
 }
 
 .stamp_body_rows_force <- function(cells_style, visible_idx, triple) {
@@ -309,117 +259,42 @@ engine_borders <- function(
   if (nrow_data < 2L) {
     return(cells_style)
   }
-  for (r in seq(2L, nrow_data)) {
-    for (c in visible_idx) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
-        prop_style = "border_top_style",
-        prop_width = "border_top_width",
-        prop_color = "border_top_color",
-        triple = triple
-      )
-    }
-  }
-  cells_style
+  .restyle(cells_style, seq(2L, nrow_data), visible_idx, function(node) {
+    .force_border_triple(
+      node,
+      prop_style = "border_top_style",
+      prop_width = "border_top_width",
+      prop_color = "border_top_color",
+      triple = triple
+    )
+  })
 }
 
-.stamp_body_cols_force <- function(cells_style, visible_idx, triple) {
-  ncol_visible <- length(visible_idx)
-  if (ncol_visible < 2L) {
-    return(cells_style)
-  }
-  nrow_data <- nrow(cells_style)
-  for (r in seq_len(nrow_data)) {
-    for (c in visible_idx[-1L]) {
-      cells_style[[r, c]] <- .force_border_triple(
-        cells_style[[r, c]],
+# A border triple, or NULL when it draws nothing.
+.drawn <- function(triple) {
+  if (!identical(triple$style, "none")) triple
+}
+
+.stamp_body_cols_force <- function(
+  cells_style,
+  visible_idx,
+  triple,
+  rows = seq_len(nrow(cells_style))
+) {
+  .restyle(
+    cells_style,
+    rows,
+    visible_idx[-1L],
+    function(node) {
+      .force_border_triple(
+        node,
         prop_style = "border_left_style",
         prop_width = "border_left_width",
         prop_color = "border_left_color",
         triple = triple
       )
     }
-  }
-  cells_style
-}
-
-# Read the first cell carrying any non-NA per-side padding from a
-# cells_style matrix; returns a named c(top, right, bottom, left)
-# (NA where unset), or all-NA when no override exists anywhere. The
-# lowered `preset(padding = list(body = ...))` knob stamps the same
-# per-side values on every body cell, so the first non-default cell is
-# canonical; the scan skips synthetic group-header / blank rows whose
-# injected style_nodes carry default NA padding.
-.first_cell_padding_sides <- function(cells_style) {
-  out <- c(
-    top = NA_real_,
-    right = NA_real_,
-    bottom = NA_real_,
-    left = NA_real_
   )
-  if (!is.matrix(cells_style) || length(cells_style) == 0L) {
-    return(out)
-  }
-  for (i in seq_len(nrow(cells_style))) {
-    for (j in seq_len(ncol(cells_style))) {
-      node <- cells_style[[i, j]]
-      if (!is_style_node(node)) {
-        next
-      }
-      sides <- vapply(
-        c("top", "right", "bottom", "left"),
-        function(s) {
-          v <- S7::prop(node, paste0("padding_", s))
-          if (length(v) == 1L) as.numeric(v) else NA_real_
-        },
-        numeric(1L)
-      )
-      if (!all(is.na(sides))) {
-        return(sides)
-      }
-    }
-  }
-  out
-}
-
-# Scalar table-wide padding shim used by backends that take a single
-# representative value (RTF `\trgaph`, DOCX `<w:tcMar>` horizontal,
-# LaTeX `tabcolsep`). Returns the first cell's horizontal (left)
-# padding override, NA when none is set.
-.first_cell_padding <- function(cells_style) {
-  unname(.first_cell_padding_sides(cells_style)[["left"]])
-}
-
-# Read the table-wide body text colour from a cells_style matrix, for
-# backends that emit it as one token (e.g. RTF's `\cf<idx>` body token).
-# Returns the colour SHARED by more than one cell (the uniform colour
-# stamped by the lowered `preset(colors = list(body = ...))` knob), or
-# NA when no such shared colour exists. A lone per-cell `style(color =)`
-# override must NOT become the table-wide default: it is rendered
-# per-cell by `.rtf_cell_text_props()`, so promoting it would wrongly
-# recolour every other (uncoloured) cell.
-.first_cell_color <- function(cells_style) {
-  if (!is.matrix(cells_style) || length(cells_style) == 0L) {
-    return(NA_character_)
-  }
-  seen <- character(0L)
-  for (i in seq_len(nrow(cells_style))) {
-    for (j in seq_len(ncol(cells_style))) {
-      node <- cells_style[[i, j]]
-      if (!is_style_node(node)) {
-        next
-      }
-      col <- node@color
-      if (length(col) == 1L && !is.na(col) && nzchar(col)) {
-        seen <- c(seen, as.character(col))
-      }
-    }
-  }
-  if (length(seen) == 0L) {
-    return(NA_character_)
-  }
-  counts <- table(seen)
-  if (max(counts) > 1L) names(counts)[which.max(counts)] else NA_character_
 }
 
 # Set a style_node's per-side border scalars unconditionally. Used
@@ -486,7 +361,7 @@ engine_borders <- function(
 engine_chrome_borders <- function(spec) {
   cs <- chrome_style()
 
-  # Walk session preset -> spec preset -> per-spec layers. For each
+  # Walk preset -> per-spec layers. For each
   # layer whose location targets a chrome surface, write its text
   # properties onto chrome_style$surfaces[<surface>] (merge with
   # later layers winning per attribute) and its border triple onto
@@ -497,15 +372,23 @@ engine_chrome_borders <- function(spec) {
   # through this cascade via `.preset_args_to_layers()` in
   # `R/preset.R` — the lowering happens at `preset()` /
   # `set_preset()` call time so `preset@style` carries the layers.
-  for (layer in .collect_chrome_layers(spec)) {
+  layers <- .collect_chrome_layers(spec)
+  for (layer in layers) {
     cs <- .apply_chrome_layer(layer = layer, cs = cs)
+  }
+  if (is_tabular_spec(spec)) {
+    cs$header <- .header_style_grid(
+      spec,
+      layers,
+      col_rule = .drawn(.body_border_manifest(spec)$cols)
+    )
   }
   cs
 }
 
-# Collect every layer in the four-tier cascade whose location is a
+# Collect every layer in the cascade whose location is a
 # chrome surface (anything mapping to a chrome_style surface key).
-# Order: session preset -> spec preset -> per-spec layers.
+# Order: preset -> per-spec layers.
 .collect_chrome_layers <- function(spec) {
   # Inject the booktabs baseline first (lowest precedence) for the
   # chrome rules (toprule / midrule / spanrule / footnoterule); later
@@ -545,6 +428,11 @@ engine_chrome_borders <- function(spec) {
     if (!is.null(triple)) {
       cs$borders[[loc$chrome_region]] <- triple
     }
+    return(cs)
+  }
+
+  # Part of the header only: `.header_style_grid()` handles it.
+  if (identical(loc$surface, "headers") && .header_is_filtered(loc)) {
     return(cs)
   }
 
@@ -620,7 +508,7 @@ engine_chrome_borders <- function(spec) {
   cols <- .finalize_col_specs(spec@cols)
   # section grouping keys are pulled OUT of the body into synthesised
   # section-header rows by engine_group_display(), and "none" keys are
-  # break-only; since engine_borders runs BEFORE that drop, their
+  # break-only; since engine_style runs BEFORE that drop, their
   # per-cell border stamps would land on a column that never renders.
   # Exclude them so outer_left / cols / outer_right target the
   # first/last true BODY column. (LaTeX is unaffected: it reads the

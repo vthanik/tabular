@@ -63,7 +63,7 @@ test_that("backend_typst renders cdisc_saf_demo golden pipeline end to end", {
   expect_match(txt, "Source: ADSL.", fixed = TRUE)
   # Group headers are full-span bold cells.
   expect_match(txt, "colspan: 5", fixed = TRUE)
-  expect_match(txt, "#strong[Age (years)]", fixed = TRUE)
+  expect_match(txt, "#text(weight: \"bold\")[Age (years)]", fixed = TRUE)
 })
 
 test_that("golden .typ source is stable (snapshot)", {
@@ -100,7 +100,7 @@ test_that("default prelude uses preset defaults", {
     "top-edge: 0.84em, bottom-edge: -0.36em",
     fixed = TRUE
   )
-  expect_match(txt, "#set par(leading: 0em)", fixed = TRUE)
+  expect_match(txt, "#set par(leading: 0em, spacing: 0em)", fixed = TRUE)
   expect_match(txt, "#set block(spacing: 0pt)", fixed = TRUE)
 })
 
@@ -170,8 +170,8 @@ test_that("page bands emit header/footer grids with page tokens", {
   txt <- render_typ(spec)
   expect_match(txt, "header: context [", fixed = TRUE)
   expect_match(txt, "footer: context [", fixed = TRUE)
-  expect_match(txt, "columns: (1fr, 1fr, 1fr),", fixed = TRUE)
-  expect_match(txt, "Protocol: ABC\\-123", fixed = TRUE)
+  expect_match(txt, "columns: (1fr, auto, auto),", fixed = TRUE)
+  expect_match(txt, "Protocol: #box[ABC\\-123]", fixed = TRUE)
   expect_match(txt, "#counter(page).display()", fixed = TRUE)
   expect_match(txt, "#counter(page).final().first()", fixed = TRUE)
 })
@@ -200,7 +200,11 @@ test_that(".typst_resolve_page_tokens swaps the escaped tokens", {
 test_that("titles repeat inside table.header by default", {
   txt <- render_typ(tabular(data.frame(x = 1L), titles = c("T1", "T2")))
   expect_match(txt, "repeat: true,", fixed = TRUE)
-  expect_match(txt, "#strong[T1] \\ #strong[T2]", fixed = TRUE)
+  expect_match(
+    txt,
+    "#text(weight: \"bold\")[T1] \\ #text(weight: \"bold\")[T2]",
+    fixed = TRUE
+  )
 })
 
 test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
@@ -213,7 +217,7 @@ test_that("spanner bands emit colspan cells with an inset-trimmed underline", {
     headers("Group" = c("b", "c"))
   txt <- render_typ(spec)
   expect_match(txt, "colspan: 2", fixed = TRUE)
-  expect_match(txt, "#strong[Group]", fixed = TRUE)
+  expect_match(txt, "#text(weight: \"bold\")[Group]", fixed = TRUE)
   expect_match(txt, "#line(length: 100%, stroke: ", fixed = TRUE)
 })
 
@@ -221,7 +225,11 @@ test_that("column labels honour decimal centring and bottom valign", {
   spec <- tabular(data.frame(v = 1.5)) |>
     cols(v = col_spec(label = "Value", align = "decimal"))
   txt <- render_typ(spec)
-  expect_match(txt, "align: center + bottom)[#strong[Value]]", fixed = TRUE)
+  expect_match(
+    txt,
+    "align: center + bottom)[#text(weight: \"bold\")[Value]]",
+    fixed = TRUE
+  )
 })
 
 # ---------------------------------------------------------------------
@@ -302,7 +310,11 @@ test_that("per-cell style overrides emit align / fill / text props", {
       .at = cells_body(i = 1)
     )
   txt <- render_typ(spec)
-  expect_match(txt, "#emph[#strong[", fixed = TRUE)
+  expect_match(
+    txt,
+    "#text(style: \"italic\")[#text(weight: \"bold\")[",
+    fixed = TRUE
+  )
   expect_match(txt, "fill: rgb(\"#ff0000\")", fixed = TRUE)
   expect_match(txt, "fill: rgb(\"#eeeeee\")", fixed = TRUE)
   expect_match(txt, "align: right", fixed = TRUE)
@@ -356,8 +368,8 @@ test_that(".render_typst_empty handles a zero-page grid", {
 test_that("inline AST maps every run type to typst markup", {
   ast <- tabular:::.parse_inline(md("**b** *i* `c` [l](https://x.io) plain"))
   out <- tabular:::.render_typst_inline(ast)
-  expect_match(out, "#strong[b]", fixed = TRUE)
-  expect_match(out, "#emph[i]", fixed = TRUE)
+  expect_match(out, "#text(weight: \"bold\")[b]", fixed = TRUE)
+  expect_match(out, "#text(style: \"italic\")[i]", fixed = TRUE)
   expect_match(out, "#raw(\"c\")", fixed = TRUE)
   expect_match(out, "#link(\"https://x.io\")[l]", fixed = TRUE)
 })
@@ -406,10 +418,9 @@ test_that(".typst_stroke lowers triples to stroke expressions", {
     ),
     "(thickness: 0.5pt, paint: rgb(\"#00ff00\"), dash: \"dashed\")"
   )
-  # `double` has no typst dash pattern; degrades to solid.
   expect_identical(
     tabular:::.typst_stroke(list(style = "double", width = 2, color = NULL)),
-    "2pt"
+    "tabular-double(2pt, black)"
   )
 })
 
@@ -431,7 +442,7 @@ test_that(".typst_columns emits inch widths and auto fallbacks", {
   cols$a@width <- 1.25
   expect_identical(
     tabular:::.typst_columns(c("a", "b"), cols),
-    "(1.25in, auto,)"
+    "(1.2503in, auto,)"
   )
 })
 
@@ -558,7 +569,7 @@ test_that("non-repeating titles emit once before the table", {
   txt <- render_typ(spec)
   # Title block precedes #table( and no title cell rides the header.
   expect_lt(
-    regexpr("#strong[Once]", txt, fixed = TRUE)[[1L]],
+    regexpr("#text(weight: \"bold\")[Once]", txt, fixed = TRUE)[[1L]],
     regexpr("#table(", txt, fixed = TRUE)[[1L]]
   )
 })
@@ -576,7 +587,7 @@ test_that("continuation marker appears on continuation panels", {
     ) |>
     paginate(panels = 2, repeat_cols = "a", continuation = "(cont.)")
   txt <- render_typ(spec)
-  expect_match(txt, "#emph[(cont.)]", fixed = TRUE)
+  expect_match(txt, "#text(style: \"italic\")[(cont.)]", fixed = TRUE)
 })
 
 test_that("inline sup, sub, and unknown runs render", {
@@ -674,7 +685,11 @@ test_that("header background and padding reach the column-label cells", {
       padding = list(header = c(top = 6, bottom = 6))
     )
   txt <- render_typ(spec)
-  labels_row <- grep("[#strong[V]]", strsplit(txt, "\n")[[1L]], fixed = TRUE)
+  labels_row <- grep(
+    "[#text(weight: \"bold\")[V]]",
+    strsplit(txt, "\n")[[1L]],
+    fixed = TRUE
+  )
   expect_length(labels_row, 1L)
   row <- strsplit(txt, "\n")[[1L]][labels_row]
   expect_match(row, "fill: rgb(\"#dddddd\")", fixed = TRUE)
@@ -746,11 +761,11 @@ test_that("page bands anchor to the body edges, not fixed page positions", {
   txt <- render_typ(spec)
   # RTF/DOCX/LaTeX parity (font 10, line pitch 12): the header band's
   # bottom edge sits exactly ON the top-margin line (ascent = 0) and
-  # the footer's first baseline ON the bottom-margin line (descent =
-  # -top_edge = -8.4pt), instead of typst's margin-proportional
+  # the footer's first baseline one line under the bottom-margin line
+  # (descent = 12 - 8.4 = 3.6pt), instead of typst's margin-proportional
   # default.
   expect_match(txt, "header-ascent: 0pt,", fixed = TRUE)
-  expect_match(txt, "footer-descent: -8.4pt,", fixed = TRUE)
+  expect_match(txt, "footer-descent: 3.6pt,", fixed = TRUE)
   # The header bottom-aligns in the top margin (rows grow upward from
   # the body edge); the footer top-aligns (rows grow downward).
   expect_match(txt, "#align(bottom)[", fixed = TRUE)
@@ -765,7 +780,7 @@ test_that("no page bands -> no ascent/descent overrides", {
 
 test_that("the table centres on the page like the other backends", {
   txt <- render_typ(tabular(data.frame(x = 1L)))
-  expect_match(txt, "#align(center)[#table(", fixed = TRUE)
+  expect_match(txt, "#align(center)[\n", fixed = TRUE)
 })
 
 test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt column", {
@@ -788,7 +803,7 @@ test_that("paginate(keep_together) emits unbreakable rowspans in a hidden 0pt co
 test_that("keep-free tables emit no hidden keep column", {
   txt <- render_typ(tabular(data.frame(x = 1:3)))
   expect_no_match(txt, "columns: (0pt", fixed = TRUE)
-  expect_no_match(txt, "breakable: false", fixed = TRUE)
+  expect_no_match(txt, "rowspan", fixed = TRUE)
 })
 
 test_that(".typst_keep_leads maps the keep mask to rowspan lead cells", {
@@ -885,4 +900,306 @@ test_that("decimal cells emit inset padding, never edge NBSP (#47)", {
   expect_match(txt, "table.cell(inset: (left: ", fixed = TRUE)
   # Interior decimal gap 8~( 9.3): tilde between digits, not raw bytes.
   expect_match(txt, "8~(~9.3)", fixed = TRUE)
+})
+
+test_that("a Typst column is never narrower than its measured width", {
+  spec <- tabular(data.frame(a = "0.004")) |>
+    cols(a = col_spec(label = "p-value", align = "center"))
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  # 7 characters of 0.6001em (Courier New) at 10pt, and 10.8pt of padding.
+  line <- grep("columns:", readLines(f), value = TRUE)
+  width <- as.numeric(sub(".*\\(([0-9.]+)in.*", "\\1", line))
+  expect_gt(width * 72, 7 * 10 * 1229 / 2048 + 10.8)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, pdf, format = "typst")
+  expect_true("p-value" %in% pdftools::pdf_data(pdf)[[1L]]$text)
+})
+
+test_that("a Typst spanner keeps its bottom padding above its rule", {
+  spec <- tabular(data.frame(s = "x", a = "1", b = "2")) |>
+    headers(Active = c("a", "b"))
+  expect_match(render_typ(spec), "[Active]] #v(2pt) #line(", fixed = TRUE)
+  own <- style(
+    spec,
+    padding_bottom = 7,
+    .at = cells_headers(labels = "Active")
+  )
+  expect_match(render_typ(own), "[Active]] #v(7pt) #line(", fixed = TRUE)
+})
+
+test_that("Typst marks every continued page, and only those", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  text <- function(spec) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = "typst")
+    pdftools::pdf_text(f)
+  }
+  d <- data.frame(g = rep(c("A", "B"), each = 50), a = as.character(1:100))
+  spec <- tabular(d, titles = "Listing") |>
+    subgroup(by = "g") |>
+    paginate(continuation = "(cont'd)")
+  pages <- text(spec)
+  first <- grepl("\\b(1|51)\\b", pages)
+  expect_identical(sum(first), 2L)
+  expect_gt(length(pages), 3L)
+  expect_identical(grepl("(cont'd)", pages, fixed = TRUE), !first)
+  # The marker takes no room: the rows break where they did without it.
+  bare <- text(subgroup(tabular(d, titles = "Listing"), by = "g"))
+  expect_identical(length(bare), length(pages))
+  # Without a title it still prints.
+  expect_match(
+    text(tabular(d) |> paginate(continuation = "(cont'd)"))[[2L]],
+    "(cont'd)",
+    fixed = TRUE
+  )
+})
+
+test_that("a long page footer uses the free middle of the line", {
+  spec <- tabular(data.frame(a = "1"))
+  path <- "/a/long/program/path/that/needs/more/than/a/third/of/the/line.R"
+  typ <- render_typ(preset(spec, pagefoot = list(left = path, right = "x")))
+  expect_match(typ, "columns: (1fr, auto, auto),", fixed = TRUE)
+  # A filled middle slot stays centred on the page.
+  typ <- render_typ(preset(spec, pagefoot = list(left = "a", center = "b")))
+  expect_match(typ, "columns: (1fr, 1fr, 1fr),", fixed = TRUE)
+})
+
+test_that("a word kept whole sits on the same line as its neighbours in Typst", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  spec <- tabular(
+    data.frame(a = "aged 65-80 years", b = "1"),
+    titles = "Table 14-2.01",
+    footnotes = "Uses a one-way model."
+  ) |>
+    preset(
+      pagehead = list(left = "Protocol ABC-123"),
+      pagefoot = list(left = "Program t-14.R")
+    )
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "typst")
+  words <- pdftools::pdf_data(f)[[1L]]
+  y <- function(w) {
+    expect_equal(sum(words$text == w), 1L)
+    words$y[words$text == w]
+  }
+  expect_identical(y("14-2.01"), y("Table"))
+  expect_identical(y("65-80"), y("aged"))
+  expect_identical(y("one-way"), y("Uses"))
+  expect_identical(y("ABC-123"), y("Protocol"))
+  expect_identical(y("t-14.R"), y("Program"))
+})
+
+test_that("the two PDF engines put every line at the same height", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  # The third row is empty in the data itself.
+  spec <- tabular(
+    data.frame(a = c("one", "two", "", "four"), b = c("1", "2", "", "4")),
+    titles = c("Heading", "Second"),
+    footnotes = "Note"
+  )
+  heights <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    words <- pdftools::pdf_data(f)[[1L]]
+    stats::setNames(words$y, words$text)[
+      c("Heading", "Second", "one", "two", "four", "Note")
+    ]
+  }
+  tex <- heights("latex")
+  typ <- heights("typst")
+  expect_false(anyNA(tex))
+  expect_lte(max(abs(tex - typ)), 1)
+})
+
+test_that("the two PDF engines break a long subgroup table at the same rows", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  spec <- tabular(
+    data.frame(
+      g = rep(c("one", "two"), each = 60),
+      a = sprintf("r%03d", 1:120),
+      b = "1"
+    ),
+    titles = "Heading"
+  ) |>
+    cols(g = col_spec(visible = FALSE)) |>
+    subgroup("g") |>
+    paginate(continuation = "(continued)")
+  layout <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    lapply(pdftools::pdf_data(f), \(w) {
+      w <- w[grepl("^r[0-9]{3}$|^Heading$|continued", w$text), ]
+      w <- w[order(w$y), ]
+      # XeTeX labels the brackets with look-alike characters.
+      stats::setNames(w$y, gsub("[^A-Za-z0-9]", "", w$text))
+    })
+  }
+  tex <- layout("latex")
+  typ <- layout("typst")
+  expect_gt(length(tex), 2L)
+  expect_identical(lapply(tex, names), lapply(typ, names))
+  expect_lte(max(abs(unlist(tex) - unlist(typ))), 1)
+})
+
+test_that("a spanner's own vertical alignment moves its text, not its rule", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("One" = c("a", "b"), "Two\nlines" = "c") |>
+    style(valign = "top", .at = cells_headers(level = 1))
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  one <- grep("[One]", readLines(f), value = TRUE, fixed = TRUE)
+  expect_match(one, "align: center + top", fixed = TRUE)
+  expect_match(one, "#place(bottom + left, line(", fixed = TRUE)
+})
+
+test_that("the two PDF engines agree on header, footer, panels and spaces", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  spec <- tabular(
+    data.frame(
+      id = c("one", "two"),
+      a = c("11 (2.5%)", "7       "),
+      b = c("33", "44")
+    ),
+    titles = "Heading"
+  ) |>
+    cols(
+      a = col_spec(label = "Wide\nlabel", align = "right"),
+      b = col_spec(label = "Other")
+    ) |>
+    paginate(panels = 2, repeat_cols = "id", continuation = "(continued)") |>
+    preset(pagefoot = list(left = c("Program", "Second")))
+  words <- function(engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    emit(spec, f, format = engine)
+    pages <- pdftools::pdf_data(f)
+    expect_length(pages, 2L)
+    out <- do.call(rbind, Map(cbind, page = seq_along(pages), pages))
+    out$text <- gsub("[^A-Za-z0-9.%]", "", out$text)
+    out[order(out$page, out$text), c("page", "text", "x", "y")]
+  }
+  tex <- words("latex")
+  typ <- words("typst")
+  expect_identical(tex$text, typ$text)
+  expect_lte(max(abs(tex$y - typ$y)), 1)
+  expect_lte(max(abs(tex$x - typ$x)), 1)
+  # The footer starts where the body ends, 1in above the page's edge.
+  expect_gte(typ$y[typ$text == "Program"][[1L]], 612 - 72)
+})
+
+test_that("row heights and header alignment match in both PDF engines", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  y <- function(spec, engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(spec, f, format = engine))
+    p <- pdftools::pdf_data(f)[[1L]]
+    p <- p[order(p$text, p$y), ]
+    stats::setNames(p$y, p$text)
+  }
+  same <- function(spec) {
+    tex <- y(spec, "latex")
+    typ <- y(spec, "typst")
+    expect_identical(names(tex), names(typ))
+    expect_lte(max(abs(tex - typ)), 1)
+    invisible(typ)
+  }
+  df <- data.frame(g = c("A", "A", "B"), x = c("one", "two", "three"))
+
+  # Larger text makes its rows taller.
+  same(
+    tabular(df, footnotes = "Note") |>
+      style(font_size = 18, .at = cells_body())
+  )
+  # A label set to the top of its row starts beside the first line.
+  top <- same(
+    tabular(df) |>
+      cols(
+        g = col_spec(label = "Group", valign = "top"),
+        x = col_spec(label = "First\nsecond")
+      )
+  )
+  expect_equal(top[["Group"]], top[["First"]])
+  # In the body, a value set to the bottom sits beside the last line.
+  low <- same(
+    tabular(data.frame(a = "top", b = "low", x = "First\nsecond")) |>
+      style(valign = "bottom", .at = cells_body(j = "b"))
+  )
+  expect_equal(low[["low"]], low[["second"]])
+  # A gap before the last row is not repeated under it.
+  gap <- same(
+    tabular(df, footnotes = "Note") |>
+      group_rows("g", display = "collapse", skip = "g")
+  )
+  expect_lt(gap[["Note"]] - gap[["three"]], 20)
+})
+
+test_that("a row stays on one page unless it is taller than a page", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  pages <- function(tall, before) {
+    lines <- paste0("w", seq_len(tall), "w")
+    df <- data.frame(a = c(rep("x", before), paste(lines, collapse = "\n")))
+    f <- withr::local_tempfile(fileext = ".pdf")
+    suppressMessages(emit(tabular(df), f, format = "typst"))
+    list(lines = lines, text = pdftools::pdf_text(f))
+  }
+  short <- pages(tall = 6, before = 25)
+  expect_length(short$text, 2L)
+  expect_no_match(short$text[[1L]], "w1w")
+  expect_match(short$text[[2L]], "w1w")
+  # No line is lost when the row cannot fit on any page.
+  long <- pages(tall = 90, before = 3)
+  text <- paste(long$text, collapse = " ")
+  expect_true(all(vapply(long$lines, grepl, NA, text, fixed = TRUE)))
+})
+
+test_that("Typst draws the first row's own top border and full subgroup rules", {
+  spec <- tabular(data.frame(p = "Pulse", a = c("one", "two"), b = 1:2)) |>
+    subgroup(by = "p") |>
+    style(
+      border_bottom = brdr("thin", "solid", "#CC0000"),
+      .at = cells_subgroup_labels()
+    ) |>
+    style(
+      border_top = brdr("thin", "solid", "#0000CC"),
+      .at = cells_body(i = 1, j = "b")
+    )
+  f <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, f)
+  typ <- readLines(f)
+  # After the header's own rule, which would hide it.
+  own <- grep(
+    "table.hline(start: 1, end: 2, stroke: 0.5pt + rgb(\"#0000CC\"))",
+    typ,
+    fixed = TRUE
+  )
+  expect_length(own, 1)
+  expect_match(typ[[own - 1L]], "table.hline(stroke:", fixed = TRUE)
+  # The rule under the banner runs through the cell margins.
+  expect_match(
+    paste(typ, collapse = "\n"),
+    "outset: (left: 5.4pt, right: 5.4pt)",
+    fixed = TRUE
+  )
 })

@@ -61,10 +61,10 @@ test_that("per-spec style() overrides preset@style per attribute", {
   grid <- tabular:::engine_style(spec)
   # Row 1: bold + blue (preset only)
   expect_identical(grid[[1L, 1L]]@bold, TRUE)
-  expect_identical(grid[[1L, 1L]]@color, "blue")
+  expect_identical(grid[[1L, 1L]]@color, "#0000FF")
   # Row 2: bold (preset) + red (per-spec overrides)
   expect_identical(grid[[2L, 1L]]@bold, TRUE)
-  expect_identical(grid[[2L, 1L]]@color, "red")
+  expect_identical(grid[[2L, 1L]]@color, "#FF0000")
 })
 
 # ---------------------------------------------------------------------
@@ -97,7 +97,7 @@ test_that("session preset + spec preset + per-spec layers compose", {
   grid <- tabular:::engine_style(spec)
   expect_identical(grid[[1L, 1L]]@bold, TRUE) # session preset
   expect_identical(grid[[1L, 1L]]@italic, TRUE) # spec preset
-  expect_identical(grid[[1L, 1L]]@color, "red") # per-spec
+  expect_identical(grid[[1L, 1L]]@color, "#FF0000") # per-spec
 })
 
 # ---------------------------------------------------------------------

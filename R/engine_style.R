@@ -1,15 +1,16 @@
 # engine_style.R — resolve-engine phase that materialises the
-# style cascade on spec into a per-cell style matrix.
-#
-# Output: a list-matrix with nrow(spec@data) rows and ncol(spec@data)
-# columns, each cell holding one style_node. Cells with no matched
-# layer carry the default (all-NA) style_node. Backends index this
-# matrix by (row, col) when rendering body cells.
+# style cascade on spec into a style grid (see style_grid.R) with
+# nrow(spec@data) rows and ncol(spec@data) columns. Cells with no
+# matched layer carry the default (all-NA) style_node. Backends index
+# the grid by (row, col) when rendering body cells.
 #
 # Cascade ordering (low -> high priority):
-#   1. Session preset's @style layers   — set via `set_preset(style = ...)`
-#   2. Spec preset's @style layers      — set via `preset(spec, style = ...)`
-#   3. Per-spec @styles@layers          — set via `spec |> style(...)`
+#   1. The preset's @style layers: the session preset as it stood when
+#      the table was built, then those added via `preset(spec, ...)`
+#   2. Per-spec @styles@layers: set via `spec |> style(...)`
+# The default table rules come before both. `cells_table()` borders join
+# the same pass (see engine_borders.R), so a border on a cell outranks the
+# rules of a preset.
 #
 # Layers are applied in source-order within each tier; within one
 # style_node merge a non-NA field on the incoming style overrides
@@ -19,12 +20,12 @@
 #' Resolve the style cascade to a per-cell style matrix
 #'
 #' Pure function. Called by the resolve engine after `engine_sort()`
-#' so predicates see the final row order. Returns a list-matrix
+#' so predicates see the final row order. Returns a style grid
 #' aligned with `spec@data`: `[i, j]` holds the resolved
 #' `style_node` for the cell at row `i`, column `j`.
 #'
 #' @param spec A `tabular_spec`.
-#' @return A list-matrix of `style_node` objects with `nrow(spec@data)`
+#' @return A style grid of `style_node`s with `nrow(spec@data)`
 #'   rows and `ncol(spec@data)` columns. Column names are preserved.
 #'   Empty cells carry the default `style_node()`.
 #' @keywords internal
@@ -35,46 +36,24 @@ engine_style <- function(spec) {
   ncol_data <- ncol(data)
   col_names <- names(data)
 
-  grid <- .empty_style_grid(nrow_data, ncol_data, col_names)
+  grid <- .style_grid(nrow_data, ncol_data, col_names)
 
   call <- rlang::caller_env()
 
-  session_preset <- get_preset()
-  if (is_preset_spec(session_preset) && length(session_preset@style) > 0L) {
-    for (layer in session_preset@style) {
-      grid <- .apply_style_layer(
-        layer = layer,
-        grid = grid,
-        data = data,
-        col_names = col_names,
-        call = call
-      )
+  attr(grid, "default") <- .body_default_style(spec)
+
+  source <- .spec_source(spec)
+  visible_idx <- .visible_col_indices(spec, col_names)
+  layers <- .collect_cascade_layers(spec, defaults = .default_rule_layers())
+  for (layer in layers) {
+    if (identical(layer@location$surface, "table")) {
+      grid <- .apply_table_layer(layer, grid, visible_idx)
+      next
     }
-  }
-
-  spec_preset <- spec@preset
-  if (is_preset_spec(spec_preset) && length(spec_preset@style) > 0L) {
-    for (layer in spec_preset@style) {
-      grid <- .apply_style_layer(
-        layer = layer,
-        grid = grid,
-        data = data,
-        col_names = col_names,
-        call = call
-      )
-    }
-  }
-
-  styles <- spec@styles
-  if (!is_style_spec(styles)) {
-    return(grid)
-  }
-
-  for (layer in styles@layers) {
     grid <- .apply_style_layer(
       layer = layer,
       grid = grid,
-      data = data,
+      source = source,
       col_names = col_names,
       call = call
     )
@@ -86,120 +65,112 @@ engine_style <- function(spec) {
 # Internal helpers
 # ---------------------------------------------------------------------
 
-# Build the empty nrow x ncol list-matrix of default style_nodes.
-.empty_style_grid <- function(nrow_data, ncol_data, col_names) {
-  default <- style_node()
-  cells <- rep(list(default), nrow_data * ncol_data)
-  dim(cells) <- c(nrow_data, ncol_data)
-  colnames(cells) <- col_names
-  cells
+# The look of the body as a whole: its layers without any filter, merged.
+.body_default_style <- function(spec) {
+  whole_body <- function(layer) {
+    loc <- layer@location
+    identical(loc$surface, "body") &&
+      is.null(loc$i) &&
+      is.null(loc$j) &&
+      is.null(loc$where)
+  }
+  layers <- .collect_cascade_layers(spec, keep = whole_body)
+  Reduce(.merge_style_node, lapply(layers, \(l) l@style), style_node())
 }
 
 # Apply one style_layer to the grid. Only body-surface layers
 # affect the per-cell style matrix; layers with any other surface
 # (headers, footnotes, table-edges, etc.) are routed by other
 # engines and are silently ignored here.
-.apply_style_layer <- function(layer, grid, data, col_names, call) {
+.apply_style_layer <- function(layer, grid, source, col_names, call) {
   loc <- layer@location
   if (!identical(loc$surface, "body")) {
     return(grid)
   }
-  target_rows <- .resolve_layer_rows(loc, data, col_names, call = call)
+  target_rows <- .resolve_layer_rows(loc, source, call = call)
   if (length(target_rows) == 0L) {
     return(grid)
   }
   target_cols <- .resolve_layer_cols(loc, col_names, call = call)
-  # The layer's override list is identical for every stamped cell, so
-  # extract it ONCE and re-apply, instead of re-walking the incoming
-  # node's fields per cell (.merge_style_node would redo that O(rows
-  # x cols) times). Merged results repeat too (most cells still hold
-  # the shared default node), so memoise by existing-node identity.
   overrides <- .style_node_overrides(layer@style)
-  merged_default <- NULL
-  for (r in target_rows) {
-    for (c in target_cols) {
-      existing <- grid[[r, c]]
-      grid[[r, c]] <- if (.style_node_is_default(existing)) {
-        merged_default <- merged_default %||%
-          do.call(S7::set_props, c(list(existing), overrides))
-        merged_default
-      } else {
-        do.call(S7::set_props, c(list(existing), overrides))
-      }
-    }
-  }
-  grid
+  .restyle(grid, target_rows, target_cols, function(node) {
+    do.call(S7::set_props, c(list(node), overrides))
+  })
 }
 
-# Resolve a location's row filters (`i` and/or `where`) to a set of
-# row indices into `data`. Returns `seq_len(nrow(data))` when no
-# filter is set.
-.resolve_layer_rows <- function(loc, data, col_names, call) {
+# Resolve a location's row filters (`i` and/or `where`) to positions in
+# the current rows. Both are read against the input table, so a row keeps
+# its number after sorting and inside a subgroup. `source` comes from
+# `.spec_source()`. Every row matches when no filter is set.
+.resolve_layer_rows <- function(loc, source, call) {
+  n <- nrow(source$data)
   if (!is.null(loc$where)) {
-    result <- .eval_style_where(loc$where, data, call = call)
-    if (!is.logical(result)) {
-      cli::cli_abort(
-        c(
-          "{.fn cells_body} {.arg where} must evaluate to a logical vector.",
-          "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
-        ),
-        class = "tabular_error_input",
-        call = call
-      )
-    }
-    if (length(result) == 1L && nrow(data) > 1L) {
-      result <- rep(result, nrow(data))
-    }
-    if (length(result) != nrow(data)) {
-      cli::cli_abort(
-        c(
-          "{.fn cells_body} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
-          "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
-        ),
-        class = "tabular_error_input",
-        call = call
-      )
-    }
-    return(which(result & !is.na(result)))
+    mask <- .eval_row_mask(loc$where, source$data, "cells_body", call = call)
+    return(which(mask[source$rows]))
   }
   i <- loc$i
-  if (is.null(i)) {
-    return(seq_len(nrow(data)))
-  }
   if (is.logical(i)) {
-    if (length(i) == 1L) {
-      i <- rep(i, nrow(data))
-    }
-    if (length(i) != nrow(data)) {
+    if (length(i) != 1L && length(i) != n) {
       cli::cli_abort(
-        "Logical {.arg i} must be length 1 or {.code nrow(data)} ({nrow(data)}).",
+        "Logical {.arg i} must be length 1 or {.code nrow(data)} ({n}).",
         class = "tabular_error_input",
         call = call
       )
     }
-    return(which(i))
-  }
-  if (is.numeric(i)) {
-    if (any(i > nrow(data))) {
+    i <- which(rep_len(i, n))
+  } else if (is.numeric(i)) {
+    if (any(i > n)) {
       cli::cli_abort(
         c(
           "{.arg i} out of bounds.",
-          "x" = "Row {.val {as.integer(i[i > nrow(data)])}} exceeds nrow(data) = {nrow(data)}."
+          "x" = "Row {.val {as.integer(i[i > n])}} exceeds nrow(data) = {n}."
         ),
         class = "tabular_error_input",
         call = call
       )
     }
-    return(as.integer(i))
+    i <- seq_len(n)[i]
+  } else {
+    if (!is.null(i)) {
+      cli::cli_warn(
+        "Character row indices on {.fn cells_body} are not yet supported; applying to every row.",
+        class = "tabular_warning_input",
+        call = call
+      )
+    }
+    return(seq_along(source$rows))
   }
-  # Character — match against row names if any (uncommon for clinical
-  # tables) or warn and fall back to every row. For now, every row.
-  cli::cli_warn(
-    "Character row indices on {.fn cells_body} are not yet supported; applying to every row.",
-    class = "tabular_warning_input",
-    call = call
-  )
-  seq_len(nrow(data))
+  which(source$rows %in% i)
+}
+
+# Evaluate a `where` condition to one TRUE / FALSE per row of `data`. A
+# single value covers every row; a missing result counts as FALSE.
+.eval_row_mask <- function(quo, data, verb, call) {
+  result <- .eval_style_where(quo, data, call = call)
+  if (!is.logical(result)) {
+    cli::cli_abort(
+      c(
+        "{.fn {verb}} {.arg where} must evaluate to a logical vector.",
+        "x" = "Got {.obj_type_friendly {result}} of length {length(result)}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  if (length(result) == 1L) {
+    result <- rep(result, nrow(data))
+  }
+  if (length(result) != nrow(data)) {
+    cli::cli_abort(
+      c(
+        "{.fn {verb}} {.arg where} returned length {length(result)}, expected {nrow(data)}.",
+        "i" = "The expression must evaluate to a length-{.code nrow} logical vector (or length 1)."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  result & !is.na(result)
 }
 
 # Resolve a location's column filter (`j`) to column indices. Returns
@@ -284,7 +255,7 @@ engine_style <- function(spec) {
 # of the per-cell path) and .merge_style_node.
 .style_node_overrides <- function(incoming) {
   overrides <- list()
-  for (f in .style_node_fields) {
+  for (f in c(.style_node_fields, "merge", "decimal")) {
     v <- S7::prop(incoming, f)
     if (.style_field_is_default(v)) {
       next
@@ -292,12 +263,6 @@ engine_style <- function(spec) {
     overrides[[f]] <- v
   }
   overrides
-}
-
-# TRUE when every field of the node is still at its default (the
-# shared .empty_style_grid node, before any layer touched it).
-.style_node_is_default <- function(node) {
-  length(.style_node_overrides(node)) == 0L
 }
 
 # Detect "no override" state on a style_node field. Defaults across

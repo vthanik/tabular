@@ -109,6 +109,8 @@
 #             SSOT; defaults to `sum(.cell_padding_lr(preset))`.
 #             Callers pass the resolved body override (see
 #             `.resolve_col_widths`).
+#   font, head_font  what `.node_fonts()` gives for the cells and the
+#             header; the preset's font unless they set their own.
 #
 # Returns numeric(1) inches. Floor at `.min_auto_width_in` so
 # the column doesn't collapse.
@@ -116,12 +118,10 @@
   cells,
   header,
   preset,
-  pad_h_pt = sum(.cell_padding_lr(preset))
+  pad_h_pt = sum(.cell_padding_lr(preset)),
+  font = .node_fonts(list(NULL), preset)[[1L]],
+  head_font = .node_fonts(list(NULL), preset, bold = TRUE)[[1L]]
 ) {
-  body_afm <- .resolve_afm_name(preset@font_family, bold = FALSE)
-  head_afm <- .resolve_afm_name(preset@font_family, bold = TRUE)
-  font_size <- preset@font_size
-
   # Footnote sentinels in body cells measure as their bare marker
   # glyph(s), so the column reserves room for the rendered superscript.
   cells <- .fn_width_text(cells)
@@ -134,7 +134,7 @@
     if (length(body_lines) == 0L) {
       0L
     } else {
-      max(.text_width_em(body_lines, body_afm))
+      max(.text_width_em(body_lines, font$afm))
     }
   }
 
@@ -164,13 +164,13 @@
     if (length(head_units) == 0L) {
       0L
     } else {
-      max(.text_width_em(head_units, head_afm))
+      max(.text_width_em(head_units, head_font$afm))
     }
   }
 
-  max_em <- max(body_em, head_em)
-  # em -> pt -> inches; add the total (left + right) cell padding.
-  width_in <- (max_em / 1000) * font_size / 72 + pad_h_pt / 72
+  text_pt <- max(body_em * font$pt, head_em * head_font$pt) / 1000
+  # pt -> inches, with the total (left + right) cell padding.
+  width_in <- (text_pt + pad_h_pt) / 72
   max(width_in, .min_auto_width_in)
 }
 
@@ -199,13 +199,20 @@
   unname(c(s[["left"]], s[["right"]]))
 }
 
-# Render-time horizontal padding c(left, right) in pt: a per-side body
-# `padding_left` / `padding_right` override (from the resolved
-# `cells_style`) wins on its side; otherwise the configured
-# `cell_padding` horizontal pair. Backends call this so the rendered
-# margin matches the measured column width.
+# A style's own padding, c(top, right, bottom, left) in pt, NA where unset.
+.node_padding <- function(node) {
+  vapply(
+    c(top = "top", right = "right", bottom = "bottom", left = "left"),
+    \(s) as.numeric(S7::prop(node, paste0("padding_", s))),
+    numeric(1L)
+  )
+}
+
+# Table-wide horizontal padding c(left, right) in pt: what the style of
+# the whole body sets, else the preset's `cell_padding` pair. Backends call
+# this so the rendered margin matches the measured column width.
 .resolve_cell_padding_lr <- function(cells_style, preset) {
-  s <- .first_cell_padding_sides(cells_style)
+  s <- .node_padding(.grid_default(cells_style))
   base <- .cell_padding_lr(preset)
   l <- if (is.na(s[["left"]])) base[[1L]] else s[["left"]]
   r <- if (is.na(s[["right"]])) base[[2L]] else s[["right"]]
@@ -216,44 +223,13 @@
 # .ast_flatten_text — inline_ast -> plain text
 # ---------------------------------------------------------------------
 
-# Walk an `inline_ast` and concatenate all text content, dropping
-# markup. Recursive over `children` for nested runs (bold inside
-# italic, link inside span, etc.). Newlines become "\n" so the
-# downstream max-line splitter sees them.
+# The text of an `inline_ast` without its markup. Newlines become "\n" so
+# the max-line splitter sees them.
 .ast_flatten_text <- function(ast) {
   if (!is_inline_ast(ast)) {
     return("")
   }
-  parts <- vapply(
-    ast@runs,
-    .run_text,
-    character(1L)
-  )
-  paste0(parts, collapse = "")
-}
-
-# One run -> string. Dispatch on `type`; recursive for runs with
-# children.
-.run_text <- function(run) {
-  if (!is.list(run) || is.null(run$type)) {
-    return("")
-  }
-  switch(
-    run$type,
-    plain = as.character(run$text %||% ""),
-    code = as.character(run$text %||% ""),
-    newline = "\n",
-    {
-      kids <- run$children %||% list()
-      if (length(kids) == 0L) {
-        return("")
-      }
-      paste0(
-        vapply(kids, .run_text, character(1L)),
-        collapse = ""
-      )
-    }
-  )
+  paste(.leaf_text(ast@runs), collapse = "")
 }
 
 # ---------------------------------------------------------------------
@@ -277,12 +253,18 @@
 #               measurement.
 #   col_labels_ast  named list of `inline_ast` per data column;
 #                   header text is the AST flattened.
+#   chrome      header, title and note styles; a header cell's own margin
+#               counts towards its column.
+#   headers     spanner rows from `engine_headers()`; the columns under a
+#               spanner share what its longest word needs beyond them.
 .resolve_col_widths <- function(
   spec,
   cells_text,
   col_labels_ast,
   cols_override = NULL,
-  cells_style = NULL
+  cells_style = NULL,
+  chrome = NULL,
+  headers = NULL
 ) {
   col_names <- names(spec@data)
   full_cols <- if (!is.null(cols_override)) {
@@ -301,11 +283,12 @@
   # drives measurement so auto widths track the rendered cell margin;
   # else the preset default. This is the SAME pair
   # `.resolve_cell_padding_lr()` returns to the backends at render time.
-  pad_h <- if (is.null(cells_style)) {
-    sum(.cell_padding_lr(preset))
+  base_pad <- if (is.null(cells_style)) {
+    .cell_padding_lr(preset)
   } else {
-    sum(.resolve_cell_padding_lr(cells_style, preset))
+    .resolve_cell_padding_lr(cells_style, preset)
   }
+  pad_h <- sum(base_pad)
 
   visible <- vapply(
     full_cols,
@@ -319,16 +302,114 @@
 
   widths <- vector("list", length(vis_names))
   names(widths) <- vis_names
-  for (nm in vis_names) {
-    w <- full_cols[[nm]]@width
-    widths[[nm]] <- .classify_width(
-      w,
-      cells_text,
-      col_labels_ast,
-      nm,
+  # Cells that look alike are measured together, each look in its own font
+  # and with its own margin.
+  styled <- .is_style_grid(cells_style)
+  nodes <- if (styled) attr(cells_style, "nodes") else list(style_node())
+  fonts <- .node_fonts(nodes, preset)
+  pads <- vapply(
+    nodes,
+    function(node) {
+      own <- .node_padding(node)[c("left", "right")]
+      sum(ifelse(is.na(own), base_pad, own))
+    },
+    numeric(1L)
+  )
+  look <- paste(
+    vapply(fonts, \(f) paste(f$afm, f$pt), character(1L)),
+    pmax(pads, pad_h)
+  )
+  look <- paste(look, vapply(nodes, .is_turned, NA))
+  # A turned cell is as wide as its lines are high.
+  turned_width <- function(text, font, pad) {
+    lines <- lengths(strsplit(text, "\n", fixed = TRUE))
+    high <- max(1L, lines) * font$pt * .tabular_baseline_ratio
+    max((high + pad) / 72, .min_auto_width_in)
+  }
+  # Text over several columns asks nothing of one column.
+  if (styled) {
+    cells_text[.over_columns(cells_style, full_cols)] <- ""
+  }
+  auto_width <- function(nm) {
+    label <- col_labels_ast[[nm]]
+    head <- .header_node(chrome, nm)
+    head_pad <- .node_padding(head)[c("left", "right")]
+    width <- .compute_col_width(
+      character(0L),
+      .ast_flatten_text(label),
       preset,
-      pad_h
+      max(pad_h, sum(ifelse(is.na(head_pad), base_pad, head_pad))),
+      head_font = .node_fonts(list(head), preset, bold = TRUE)[[1L]]
     )
+    if (.is_turned(head)) {
+      width <- turned_width(
+        .ast_flatten_text(label),
+        .node_fonts(list(head), preset, bold = TRUE)[[1L]],
+        max(pad_h, sum(ifelse(is.na(head_pad), base_pad, head_pad)))
+      )
+    }
+    if (!nm %in% colnames(cells_text)) {
+      return(width)
+    }
+    ids <- if (styled) {
+      unclass(cells_style)[, nm]
+    } else {
+      rep(1L, nrow(cells_text))
+    }
+    for (one in unique(look[ids])) {
+      k <- match(one, look)
+      if (.is_turned(nodes[[k]])) {
+        text <- cells_text[look[ids] == one, nm]
+        width <- max(
+          width,
+          turned_width(text, fonts[[k]], max(pads[[k]], pad_h))
+        )
+        next
+      }
+      width <- max(
+        width,
+        .compute_col_width(
+          cells_text[look[ids] == one, nm],
+          "",
+          preset,
+          max(pads[[k]], pad_h),
+          font = fonts[[k]]
+        )
+      )
+    }
+    width
+  }
+  for (nm in vis_names) {
+    widths[[nm]] <- .classify_width(full_cols[[nm]]@width, auto_width(nm))
+  }
+
+  for (k in rev(seq_along(unique(headers$depth)))) {
+    end <- 0L
+    for (run in .header_runs(headers, k, vis_names, chrome)) {
+      under <- vis_names[end + seq_len(run$length)]
+      end <- end + run$length
+      auto <- under[vapply(widths[under], \(w) w$kind == "auto", logical(1L))]
+      if (is.na(run$value) || length(auto) == 0L) {
+        next
+      }
+      pad <- .node_padding(run$node)[c("left", "right")]
+      need <- .compute_col_width(
+        character(0L),
+        run$value,
+        preset,
+        max(pad_h, sum(ifelse(is.na(pad), base_pad, pad))),
+        head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]
+      )
+      have <- vapply(
+        widths[under],
+        \(w) if (w$kind == "pct") w$value / 100 * available else w$value,
+        numeric(1L)
+      )
+      more <- max(0, need - sum(have)) / length(auto)
+      for (nm in auto) {
+        widths[[nm]]$value <- widths[[nm]]$value + more
+      }
+    }
   }
 
   resolved <- .distribute_widths(widths, available, mode = preset@width_mode)
@@ -342,29 +423,53 @@
   full_cols
 }
 
-# Classify a raw col_spec@width value into the (kind, value)
-# record `.distribute_widths()` consumes. Auto values are
-# resolved to numeric inches via `.compute_col_width()` here so
-# the distributor sees a numeric for every entry.
-.classify_width <- function(
-  w,
-  cells_text,
-  col_labels_ast,
-  col_name,
-  preset,
-  pad_h_pt = sum(.cell_padding_lr(preset))
-) {
+# Look-up of the padding a single cell sets for itself: `f(i, col_name)`
+# gives c(top, right, bottom, left) in pt, NA on a side that follows the
+# table. A side equal to the table-wide value counts as following it.
+.own_padding <- function(cells_style, preset) {
+  none <- .node_padding(style_node())
+  if (!.is_style_grid(cells_style) || !is_preset_spec(preset)) {
+    return(function(i, col_name) none)
+  }
+  table <- .node_padding(.grid_default(cells_style))
+  table[c("left", "right")] <- .resolve_cell_padding_lr(cells_style, preset)
+  own <- lapply(attr(cells_style, "nodes"), function(node) {
+    sides <- .node_padding(node)
+    sides[!is.na(table) & sides == table] <- NA
+    sides
+  })
+  ids <- unclass(cells_style)
+  function(i, col_name) {
+    if (col_name %in% colnames(ids)) own[[ids[[i, col_name]]]] else none
+  }
+}
+
+# Look-up of the font a cell is set in: `f(i, col_name)` gives
+# list(afm = , pt = , pad = ), `pad` being the width of U+00A0 in pt.
+.own_font <- function(cells_style, preset) {
+  if (!is_preset_spec(preset)) {
+    return(function(i, col_name) {
+      list(afm = NULL, pt = NA_real_, pad = NA_real_)
+    })
+  }
+  styled <- .is_style_grid(cells_style)
+  nodes <- if (styled) attr(cells_style, "nodes") else list(NULL)
+  fonts <- lapply(.node_fonts(c(list(NULL), nodes), preset), function(f) {
+    c(f, pad = .text_width_em(.nbsp, f$afm) / 1000 * f$pt)
+  })
+  ids <- if (styled) unclass(cells_style)
+  function(i, col_name) {
+    k <- if (col_name %in% colnames(ids)) ids[[i, col_name]] + 1L else 1L
+    fonts[[k]]
+  }
+}
+
+# Classify a raw col_spec@width value into the (kind, value) record
+# `.distribute_widths()` consumes. `auto` is the width in inches that fits
+# the column's text; it is only worked out when `w` asks for it.
+.classify_width <- function(w, auto) {
   if (.is_auto_width(w)) {
-    cells <- if (col_name %in% colnames(cells_text)) {
-      cells_text[, col_name]
-    } else {
-      character(0L)
-    }
-    header <- .ast_flatten_text(col_labels_ast[[col_name]])
-    list(
-      kind = "auto",
-      value = .compute_col_width(cells, header, preset, pad_h_pt)
-    )
+    list(kind = "auto", value = auto)
   } else if (is.numeric(w)) {
     list(kind = "pin", value = as.numeric(w))
   } else {

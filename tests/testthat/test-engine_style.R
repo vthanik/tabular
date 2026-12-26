@@ -47,7 +47,7 @@ test_that("engine_style() honours `j = <col>` to scope to a column", {
       .at = cells_body(where = pvalue < 0.05, j = "pvalue")
     )
   grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 2L]]@color, "red")
+  expect_identical(grid[[1L, 2L]]@color, "#FF0000")
   expect_true(is.na(grid[[1L, 3L]]@color))
   expect_true(is.na(grid[[1L, 1L]]@color))
   expect_true(is.na(grid[[2L, 2L]]@color))
@@ -71,8 +71,8 @@ test_that("engine_style() later predicate overrides earlier for overlapping cell
     style(color = "blue", .at = cells_body(where = TRUE)) |>
     style(color = "red", .at = cells_body(where = n > 1))
   grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 1L]]@color, "blue") # only first predicate matches
-  expect_identical(grid[[2L, 1L]]@color, "red") # second predicate wins
+  expect_identical(grid[[1L, 1L]]@color, "#0000FF") # only first predicate matches
+  expect_identical(grid[[2L, 1L]]@color, "#FF0000") # second predicate wins
 })
 
 test_that("engine_style() merge preserves non-overlapping fields", {
@@ -236,4 +236,98 @@ test_that(".resolve_layer_cols aborts on numeric j out of bounds", {
     tabular:::engine_style(spec),
     class = "tabular_error_input"
   )
+})
+
+# Row numbers and conditions refer to the input table -------------------
+
+rownum_spec <- function() {
+  tabular(data.frame(
+    sex = rep(c("F", "M"), each = 3),
+    lab = letters[1:6],
+    n = c(3, 1, 2, 6, 4, 5)
+  ))
+}
+
+# Which `lab` values carry bold, across every page.
+bold_labs <- function(spec) {
+  pages <- as_grid(spec)@pages
+  unlist(
+    lapply(pages, function(p) {
+      j <- match("lab", colnames(p$cells_text))
+      on <- vapply(
+        seq_len(nrow(p$cells_text)),
+        function(r) isTRUE(p$cells_style[[r, j]]@bold),
+        logical(1L)
+      )
+      trimws(p$cells_text[on, j])
+    }),
+    use.names = FALSE
+  )
+}
+
+test_that("row numbers follow the input rows through sort_rows()", {
+  s <- rownum_spec() |> sort_rows(by = "n", descending = TRUE)
+  expect_identical(
+    bold_labs(style(s, bold = TRUE, .at = cells_body(i = 2))),
+    "b"
+  )
+  expect_identical(
+    bold_labs(style(
+      s,
+      bold = TRUE,
+      .at = cells_body(i = c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
+    )),
+    "a"
+  )
+})
+
+test_that("row numbers and conditions see the whole table under subgroup()", {
+  s <- rownum_spec() |>
+    subgroup(by = "sex") |>
+    sort_rows(by = "n")
+  # Row 5 is past the end of either three-row subgroup.
+  expect_identical(
+    bold_labs(style(s, bold = TRUE, .at = cells_body(i = 5))),
+    "e"
+  )
+  # One maximum for the table, not one for each subgroup.
+  expect_identical(
+    bold_labs(style(s, bold = TRUE, .at = cells_body(where = n == max(n)))),
+    "d"
+  )
+  expect_error(
+    as_grid(style(s, bold = TRUE, .at = cells_body(i = 7))),
+    class = "tabular_error_input"
+  )
+})
+
+test_that("a footnote on a row number marks that input row only", {
+  s <- rownum_spec() |>
+    subgroup(by = "sex") |>
+    sort_rows(by = "n") |>
+    footnote("Late.", .at = cells_body(i = 5, j = "lab"))
+  f <- withr::local_tempfile(fileext = ".md")
+  emit(s, f)
+  marked <- grep("^a^", readLines(f), value = TRUE, fixed = TRUE)
+  expect_length(marked, 1L)
+  expect_match(marked, "| e", fixed = TRUE)
+})
+
+test_that("cells_group_headers(where = ) sees the whole table", {
+  s <- rownum_spec() |>
+    cols(sex = col_spec(visible = TRUE)) |>
+    group_rows(by = "sex") |>
+    sort_rows(by = c("sex", "n"), descending = c(TRUE, FALSE)) |>
+    style(italic = TRUE, .at = cells_group_headers(where = n == min(n)))
+  p <- as_grid(s)@pages[[1L]]
+  hdr <- which(p$is_header_row)
+  expect_length(hdr, 2L)
+  # The first row of the F group after sorting is input row 2, n = 1.
+  j <- match("lab", colnames(p$cells_text))
+  on <- vapply(
+    hdr,
+    function(r) isTRUE(p$cells_style[[r, j]]@italic),
+    logical(1L)
+  )
+  expect_identical(on, c(FALSE, TRUE))
 })

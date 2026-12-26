@@ -45,7 +45,7 @@ check_tabular_spec <- function(
 #'
 #' Gate at the top of the terminal verbs ([`emit()`], [`as_grid()`])
 #' that accept either a table or a figure. The build verbs keep
-#' [`check_tabular_spec()`], which rejects a figure.
+#' `check_tabular_spec()`, which rejects a figure.
 #'
 #' @inheritParams check_tabular_spec
 #' @return `x` invisibly on success; otherwise aborts.

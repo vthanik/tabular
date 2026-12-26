@@ -98,7 +98,7 @@ submission style guide expects (e.g. \code{"(continued)"},
 
 \strong{Backend support is uneven} — verify against your render target:
 \itemize{
-\item \strong{PDF / LaTeX} — full: the marker prints on every
+\item \strong{PDF, LaTeX, Typst} — full: the marker prints on every
 continuation page (both vertical page overflow and horizontal
 panels).
 \item \strong{RTF} — horizontal continuation \emph{panels} only

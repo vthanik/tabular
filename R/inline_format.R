@@ -52,7 +52,13 @@
   "sub",
   "code",
   "a",
-  "span"
+  "span",
+  "u",
+  "ins",
+  "s",
+  "del",
+  "strike",
+  "mark"
 )
 
 # Inline-format encoding markers. `md()` and `html()` prepend these
@@ -489,7 +495,13 @@ html <- function(text) {
 # `~`.
 .preprocess_supsub <- function(text) {
   text <- gsub("\\^([^\\^\\s]+)\\^", "<sup>\\1</sup>", text, perl = TRUE)
-  text <- gsub("~([^~\\s]+)~", "<sub>\\1</sub>", text, perl = TRUE)
+  # Two tildes are strikethrough, not a subscript.
+  text <- gsub(
+    "(?<!~)~([^~\\s]+)~(?!~)",
+    "<sub>\\1</sub>",
+    text,
+    perl = TRUE
+  )
   text
 }
 
@@ -548,33 +560,59 @@ html <- function(text) {
     "sup" = list(list(type = "sup", children = children)),
     "sub" = list(list(type = "sub", children = children)),
     "code" = list(list(type = "code", children = children)),
-    "a" = list(.build_link_run(node, children)),
+    "a" = .build_link_run(node, children),
     "span" = list(.build_span_run(node, children)),
+    "u" = ,
+    "ins" = list(.span_run(c("text-decoration" = "underline"), children)),
+    "s" = ,
+    "del" = ,
+    "strike" = list(
+      .span_run(c("text-decoration" = "line-through"), children)
+    ),
+    "mark" = list(.span_run(c("background-color" = "yellow"), children)),
     # Unknown tag: drop the wrapper, keep the text content. Avoids
     # arbitrary HTML attack surface while preserving readable text.
     children
   )
 }
 
-# Construct a link run from an <a> node.
+# Construct a link run from an <a> node, as a list of runs. A link that
+# could run code or open a local file is reduced to its text.
 .build_link_run <- function(node, children) {
   href <- xml2::xml_attr(node, "href")
   title <- xml2::xml_attr(node, "title")
-  list(
+  if (is.na(href) || !.safe_href(href)) {
+    if (!is.na(href) && nzchar(href)) {
+      cli::cli_warn(
+        c(
+          "Dropped a link to {.val {href}}; its text is kept.",
+          "i" = "Links may start with {.val https://}, {.val http://}, {.val mailto:} or {.val #}."
+        ),
+        class = "tabular_warning_input"
+      )
+    }
+    return(children)
+  }
+  list(list(
     type = "link",
-    href = if (is.na(href)) "" else href,
+    href = href,
     title = title,
     children = children
-  )
+  ))
 }
 
 # Construct a span run from a <span> node. Parses the `style`
 # attribute into a named character vector of CSS declarations.
 .build_span_run <- function(node, children) {
-  style <- xml2::xml_attr(node, "style")
+  .span_run(.parse_css_inline(xml2::xml_attr(node, "style")), children)
+}
+
+# `style` keeps the CSS as written; `node` is what writers render.
+.span_run <- function(css, children) {
   list(
     type = "span",
-    style = .parse_css_inline(style),
+    style = css,
+    node = .css_to_node(css, call = NULL),
     children = children
   )
 }

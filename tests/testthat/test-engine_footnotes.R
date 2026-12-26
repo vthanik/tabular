@@ -559,7 +559,7 @@ test_that(".engine_footnotes_mark_body fills an NA target cell before stamping",
   out <- tabular:::.engine_footnotes_mark_body(
     cells,
     reg,
-    spec@data,
+    tabular:::.spec_source(spec),
     names(spec@data)
   )
   label_col <- match("label", names(spec@data))

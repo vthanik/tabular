@@ -554,6 +554,22 @@ subgroup_spec <- S7::new_class(
 # style_node — the flat attribute record applied to cells/rows/cols
 # ---------------------------------------------------------------------
 
+# A colour property. Its setter stores "#RRGGBB" whatever was given.
+.color_property <- function(name) {
+  force(name)
+  S7::new_property(
+    S7::class_character,
+    default = NA_character_,
+    setter = function(self, value) {
+      if (is.character(value)) {
+        value <- .as_hex(value, call = NULL)
+      }
+      S7::prop(self, name) <- value
+      self
+    }
+  )
+}
+
 #' @rdname tabular_classes
 #' @format NULL
 #' @usage NULL
@@ -564,11 +580,11 @@ style_node <- S7::new_class(
     bold = S7::new_property(S7::class_logical, default = NA),
     italic = S7::new_property(S7::class_logical, default = NA),
     underline = S7::new_property(S7::class_logical, default = NA),
-    color = S7::new_property(S7::class_character, default = NA_character_),
-    background = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    strike = S7::new_property(S7::class_logical, default = NA),
+    color = .color_property("color"),
+    background = .color_property("background"),
+    # Fill behind the text only; `background` fills the whole cell.
+    highlight = .color_property("highlight"),
     font_family = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -587,6 +603,20 @@ style_node <- S7::new_class(
     posttext = S7::new_property(S7::class_character, default = NA_character_),
     halign = S7::new_property(S7::class_character, default = NA_character_),
     valign = S7::new_property(S7::class_character, default = NA_character_),
+    # `line_height` multiplies the height of a line; `row_height` is the
+    # least height of the row in points; `wrap = FALSE` keeps one line.
+    wrap = S7::new_property(S7::class_logical, default = NA),
+    line_height = S7::new_property(S7::class_numeric, default = NA_real_),
+    row_height = S7::new_property(S7::class_numeric, default = NA_real_),
+    # Degrees counter-clockwise: 90 reads upwards, 270 downwards.
+    rotate = S7::new_property(S7::class_numeric, default = NA_real_),
+    # Neighbouring body cells with the same number print as one cell. It
+    # travels with the style so that sorting, hiding and paging move it too.
+    merge = S7::new_property(S7::class_integer, default = NA_integer_),
+    # TRUE lines a body cell up on the decimal mark with the others of its
+    # column, FALSE leaves it out, and NA follows the column. `halign`
+    # places the lined-up block in the column.
+    decimal = S7::new_property(S7::class_logical, default = NA),
     # Per-side line style / width / color for the four cell borders.
     # Default NA on every scalar. Per-side triples are the SOLE border
     # representation (no Boolean knobs). Width is numeric points
@@ -600,10 +630,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_top_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_top_color = .color_property("border_top_color"),
     border_bottom_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -612,10 +639,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_bottom_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_bottom_color = .color_property("border_bottom_color"),
     border_left_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -624,10 +648,7 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_left_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    ),
+    border_left_color = .color_property("border_left_color"),
     border_right_style = S7::new_property(
       S7::class_character,
       default = NA_character_
@@ -636,20 +657,17 @@ style_node <- S7::new_class(
       S7::class_numeric,
       default = NA_real_
     ),
-    border_right_color = S7::new_property(
-      S7::class_character,
-      default = NA_character_
-    )
+    border_right_color = .color_property("border_right_color")
   ),
   validator = function(self) {
     if (
       length(self@halign) == 1L &&
         !is.na(self@halign) &&
-        !(self@halign %in% .align_anchor_values)
+        !(self@halign %in% c(.align_anchor_values, "justify"))
     ) {
       return(paste0(
         "@halign must be one of ",
-        paste(.sh_quote(.align_anchor_values), collapse = ", "),
+        paste(.sh_quote(c(.align_anchor_values, "justify")), collapse = ", "),
         "; got ",
         .sh_quote(self@halign)
       ))
@@ -690,6 +708,15 @@ style_node <- S7::new_class(
           "_width must be non-negative; got ",
           wid
         ))
+      }
+    }
+    if (length(self@rotate) == 1L && !(self@rotate %in% c(NA, 0, 90, 270))) {
+      return(paste0("@rotate must be 0, 90 or 270; got ", self@rotate))
+    }
+    for (nm in c("line_height", "row_height")) {
+      v <- S7::prop(self, nm)
+      if (length(v) == 1L && !is.na(v) && v <= 0) {
+        return(paste0("@", nm, " must be greater than 0; got ", v))
       }
     }
     for (side in c("top", "right", "bottom", "left")) {
@@ -1114,9 +1141,27 @@ tabular_spec <- S7::new_class(
     empty_text = S7::new_property(
       S7::class_character,
       default = NA_character_
-    )
+    ),
+    # source: NULL until the engine sorts or splits the rows, then
+    # list(data, rows): the table as the user passed it, and which of its
+    # rows each current row is. Row numbers and `where` conditions always
+    # refer to that input table; read it through `.spec_source()`.
+    source = S7::class_any
   )
 )
+
+# Input table behind a spec, whatever the engine has done to its rows.
+.spec_source <- function(spec) {
+  spec@source %||%
+    list(data = spec@data, rows = seq_len(nrow(spec@data)))
+}
+
+# Keep `rows` (positions in the current data) and remember their origin.
+.spec_take_rows <- function(spec, rows, data) {
+  src <- .spec_source(spec)
+  src$rows <- src$rows[rows]
+  S7::set_props(spec, data = data, source = src)
+}
 
 # Built-in fallback wording for the zero-row empty-state message, used
 # when neither the spec arg (`tabular(empty_text = ...)`) nor the preset
@@ -1238,7 +1283,8 @@ figure_spec <- S7::new_class(
 #   list(type = "sub",      children = <list of runs>)
 #   list(type = "code",     children = <list of runs>)
 #   list(type = "link",     href = ..., title = ..., children = ...)
-#   list(type = "span",     style = <named char>, children = <list of runs>)
+#   list(type = "span",     style = <named char>, node = <style_node>,
+#        children = <list of runs>)
 #   list(type = "newline")
 
 #' @rdname tabular_classes

@@ -75,11 +75,10 @@
 #'   `.spec@data`. A column may appear under at most one leaf.
 #'   Names must be unique within one `headers()` call.
 #'   **Tip:** Pass `headers()` with no arguments to clear the tree.
-#'   **Interaction:** Band labels support glue-style `{expr}`
-#'   interpolation, evaluated as R code in the calling environment at
-#'   build time (double a brace for a literal one). The non-blank and
-#'   uniqueness checks apply to the raw author-typed name, before
-#'   interpolation.
+#'   **Interaction:** In a band label `{name}` and
+#'   `{name['key']}` are replaced by the value of that variable, never
+#'   run as code (double a brace for a literal one). The non-blank and
+#'   uniqueness checks apply to the name as typed, before that.
 #'
 #' @return *The updated `tabular_spec`.* Continue chaining with
 #'   [`sort_rows()`], [`style()`].

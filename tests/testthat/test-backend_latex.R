@@ -74,7 +74,7 @@ test_that("default preamble uses preset defaults", {
     fixed = TRUE
   )
   expect_match(txt, "\\usepackage{tabularray}", fixed = TRUE)
-  expect_match(txt, "\\usepackage{hyperref}", fixed = TRUE)
+  expect_match(txt, "\\usepackage[hidelinks]{hyperref}", fixed = TRUE)
   expect_match(txt, "\\UseTblrLibrary{siunitx}", fixed = TRUE)
 })
 
@@ -275,7 +275,7 @@ test_that("titles render as bold centred paragraphs preserving order", {
   expect_no_match(txt, "\\begin{center}", fixed = TRUE)
 })
 
-test_that("footnotes render in small font with \\par separators", {
+test_that("footnotes render below the body font size with \\par separators", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c("Foot A", "Foot B")
@@ -283,7 +283,11 @@ test_that("footnotes render in small font with \\par separators", {
   txt <- render_tex(spec)
   expect_match(txt, "Foot A\\par", fixed = TRUE)
   expect_match(txt, "Foot B\\par", fixed = TRUE)
-  expect_match(txt, "\\noindent\\small", fixed = TRUE)
+  expect_match(
+    txt,
+    "\\noindent\\fontsize{9}{10.8}\\selectfont",
+    fixed = TRUE
+  )
 })
 
 test_that(".latex_table_width_in is the rendered table width (no sep double-count)", {
@@ -314,17 +318,17 @@ test_that("footnote minipage matches the resolved table width", {
 })
 
 test_that(".latex_table_width_in sums footprints, not raw widths, for narrow pins (#fig-blank)", {
-  # A pinned column narrower than sep + .min_auto_width_in hits the wd floor
-  # in .latex_col_token, so its footprint (.min + sep) EXCEEDS its width.
-  # The table width must reflect that or the footnote rule renders narrower
-  # than the table (the inverse of the double-count bug above).
-  widths <- c(a = 0.4, b = 0.4)
+  # A column narrower than its own padding still takes the padding, so its
+  # footprint EXCEEDS its width. The table width must reflect that or the
+  # footnote rule renders narrower than the table (the inverse of the
+  # double-count bug above).
+  widths <- c(a = 0.1, b = 0.4)
   cols <- lapply(widths, function(w) col_spec(width = w))
   spec <- tabular(data.frame(a = "x", b = "y"))
   preset <- tabular:::.effective_preset(spec)
   sep <- tabular:::.latex_colsep_in(NULL, preset)
   tw <- tabular:::.latex_table_width_in(names(widths), cols, NULL, preset)
-  expected <- sum(pmax(widths - sep, tabular:::.min_auto_width_in) + sep)
+  expected <- sum(pmax(widths - sep, tabular:::.latex_min_wd_in) + sep)
   expect_equal(tw, expected)
   expect_gt(tw, sum(widths)) # floored columns make the table wider than raw sum
 })
@@ -348,11 +352,11 @@ test_that("LaTeX colspec width correction honours per-cell body padding (#fig-bl
   expect_lt(wd_of(padded), wd_of(base))
 })
 
-test_that("no titles -> no \\begin{center}; no footnotes -> no \\small", {
+test_that("no titles -> no \\begin{center}; no footnotes -> no footnote block", {
   spec <- tabular(data.frame(x = 1L))
   txt <- render_tex(spec)
   expect_false(grepl("\\begin{center}", txt, fixed = TRUE))
-  expect_false(grepl("\\noindent\\small", txt, fixed = TRUE))
+  expect_false(grepl("\\noindent", txt, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------
@@ -499,10 +503,10 @@ test_that("col_spec width character with unit -> resolved inches", {
   txt <- render_tex(spec)
   # wd = resolved width minus the 0.14944in column separation (see above):
   # 0.787402 - 0.14944 = 0.637962; 2.362205 - 0.14944 = 2.212765;
-  # 0.416667 - 0.14944 floors at the 0.3in minimum sliver.
+  # 0.416667 - 0.14944 = 0.267227.
   expect_match(txt, "Q[l,wd=0.637962in]", fixed = TRUE)
   expect_match(txt, "Q[l,wd=2.212765in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=0.300000in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=0.267227in]", fixed = TRUE)
 })
 
 test_that("col_spec width percent -> resolved against available content width", {
@@ -524,7 +528,7 @@ test_that("col_spec valign surfaces as a tabularray valign token (end-to-end)", 
   spec <- tabular(data.frame(a = c("x", "y"))) |>
     cols(a = col_spec(valign = "top"))
   txt <- render_tex(spec)
-  expect_match(txt, "valign=t", fixed = TRUE)
+  expect_match(txt, "valign=h", fixed = TRUE)
 })
 
 test_that("col_spec width respects align letter", {
@@ -614,7 +618,10 @@ test_that("header bands emit as \\SetCell[c=N]{c}", {
   ) |>
     headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
   txt <- render_tex(spec)
-  expect_match(txt, "\\SetCell[c=3]{c} \\textbf{Treatment Arm}", fixed = TRUE)
+  expect_match(
+    txt,
+    "\\\\SetCell\\[c=3\\]\\{c,valign=f,wd=[0-9.]+in\\} \\\\textbf\\{Treatment Arm\\}"
+  )
 })
 
 test_that(".group_contiguous_runs preserves order and handles NA", {
@@ -688,7 +695,7 @@ test_that("continuation marker renders as italic noindent on pages 2+", {
     paginate(keep_together = "grp", continuation = "(continued)") |>
     preset(font_size = 24L)
   txt <- render_tex(spec)
-  expect_match(txt, "\\noindent\\textit{(continued)}", fixed = TRUE)
+  expect_match(txt, "\\noindent\\strut\\textit{(continued)}", fixed = TRUE)
 })
 
 # ---------------------------------------------------------------------
@@ -720,14 +727,13 @@ test_that("zero-row spec renders the message as a centred longtblr body row", {
   # Header band still renders above the message.
   expect_match(
     txt,
-    "\\SetCell{valign=b} \\textbf{x} & \\SetCell{valign=b} \\textbf{y} \\\\",
+    "\\SetCell{valign=f} \\textbf{x} & \\SetCell{valign=f} \\textbf{y} \\\\",
     fixed = TRUE
   )
   # The message is a full-span centred body row inside the table.
   expect_match(
     txt,
-    "\\SetCell[c=2]{c} No data available to report",
-    fixed = TRUE
+    "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} No data available to report"
   )
   expect_no_match(txt, "\\vfill", fixed = TRUE)
 })
@@ -738,7 +744,7 @@ test_that("LaTeX empty message honours empty_text", {
     empty_text = "None."
   )
   txt <- render_tex(spec)
-  expect_match(txt, "\\SetCell[c=2]{c} None.", fixed = TRUE)
+  expect_match(txt, "\\\\SetCell\\[c=2\\]\\{c,wd=[0-9.]+in\\} None\\.")
 })
 
 # ---------------------------------------------------------------------
@@ -757,9 +763,12 @@ test_that(".render_latex_run falls through to (escaped) text for unknown types",
   )
 })
 
-test_that(".render_latex_run handles span (drops wrapper, keeps children)", {
+test_that(".render_latex_run renders a span with its styles", {
   ast <- .parse_inline(html("<span style='color:red'>red</span>"))
-  expect_identical(tabular:::.render_latex_inline(ast), "red")
+  expect_identical(
+    tabular:::.render_latex_inline(ast),
+    "\\textcolor[HTML]{FF0000}{red}"
+  )
 })
 
 test_that(".render_latex_children returns '' on empty children list", {
@@ -774,11 +783,11 @@ test_that(".render_latex_col_labels_row falls back to column name on missing AST
   )
   expect_identical(
     out,
-    "\\SetCell{valign=b} \\textbf{x} & \\SetCell{valign=b} \\textbf{y} \\\\"
+    "\\SetCell{valign=f} \\textbf{x} & \\SetCell{valign=f} \\textbf{y} \\\\"
   )
 })
 
-test_that("decimal column header gets \\SetCell{halign=c,valign=b}; non-decimal gets valign only", {
+test_that("decimal column header gets \\SetCell{halign=c,valign=f}; non-decimal gets valign only", {
   out <- tabular:::.render_latex_col_labels_row(
     col_labels_ast = list(),
     col_names_visible = c("grp", "n"),
@@ -790,9 +799,9 @@ test_that("decimal column header gets \\SetCell{halign=c,valign=b}; non-decimal 
   # Decimal header centres + bottom; non-decimal omits halign (inherits
   # the Q[...] colspec) but still gets the bottom valign default. Labels are
   # bold by default (header-bold parity).
-  expect_match(out, "\\SetCell{halign=c,valign=b} \\textbf{n}", fixed = TRUE)
-  expect_match(out, "\\SetCell{valign=b} \\textbf{grp}", fixed = TRUE)
-  expect_false(grepl("halign=c,valign=b} \\textbf{grp}", out, fixed = TRUE))
+  expect_match(out, "\\SetCell{halign=c,valign=f} \\textbf{n}", fixed = TRUE)
+  expect_match(out, "\\SetCell{valign=f} \\textbf{grp}", fixed = TRUE)
+  expect_false(grepl("halign=c,valign=f} \\textbf{grp}", out, fixed = TRUE))
 })
 
 test_that("column headers render bold by default on LaTeX (header-bold parity)", {
@@ -1059,7 +1068,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # Data row PT cells carry a `\leftskip` indent group around the label.
   expect_match(
     tex,
-    "\\{\\\\leftskip=[0-9.]+pt\\\\relax [^&]*Atrial",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax [^&]*Atrial",
     perl = TRUE
   )
   # The invalid column key `leftsep+=` never appears (it broke the PDF).
@@ -1067,7 +1076,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # The depth-0 CARDIAC band header gets no indent group.
   expect_no_match(
     tex,
-    "\\{\\\\leftskip=[0-9.]+pt\\\\relax \\\\textbf\\{CARDIAC\\}",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{CARDIAC\\}",
     perl = TRUE
   )
 })
@@ -1104,12 +1113,12 @@ test_that("LaTeX emits \\SetCell[c=N]{l} \\textbf{...} for synthesised header ro
   # trailing `&` placeholders for tabularray column-count balance.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=3\\]\\{l\\} \\\\textbf\\{Best Overall Response\\} & & \\\\\\\\",
+    "\\\\SetCell\\[c=3\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Best Overall Response\\} & & \\\\\\\\",
     perl = TRUE
   )
   expect_match(
     tex,
-    "\\\\SetCell\\[c=3\\]\\{l\\} \\\\textbf\\{Objective Response Rate\\} & &",
+    "\\\\SetCell\\[c=3\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Objective Response Rate\\} & &",
     perl = TRUE
   )
 })
@@ -1140,13 +1149,13 @@ test_that("LaTeX nested bands: band-1 header bare {l}, band-2 header gets leftse
   # Band 1 ("Safety", depth 0) -> `\SetCell[c=2]{l} \textbf{Safety}`.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{l\\} \\\\textbf\\{Safety\\}",
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\\\textbf\\{Safety\\}",
     perl = TRUE
   )
-  # Band 2 ("AE", depth 1) -> `\SetCell[c=2]{l} {\leftskip=Xpt\relax \textbf{AE}}`.
+  # Band 2 ("AE", depth 1) -> `\SetCell[c=2]{l} {\advance\leftskip by Xpt\relax \textbf{AE}}`.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{l\\} \\{\\\\leftskip=[0-9.]+pt\\\\relax \\\\textbf\\{AE\\}\\}",
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{AE\\}\\}",
     perl = TRUE
   )
 })
@@ -1158,7 +1167,7 @@ test_that("LaTeX scenario G: band emits an outer hline under the two drug arms",
   # SetCell colspan over visible columns 4-5 (drug_50 + drug_100).
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{c\\} \\\\textbf\\{Active Treatment\\}",
+    "\\\\SetCell\\[c=2\\]\\{c,valign=f,wd=[0-9.]+in\\} \\\\textbf\\{Active Treatment\\}",
     perl = TRUE
   )
   # Trimmed band underline under the same two columns, emitted as a
@@ -1254,7 +1263,7 @@ test_that("LaTeX multi-page banded table compiles cleanly (regression: cmidrule 
   emit(mk_multipage_band_spec(), out)
   # On main this aborts with `! Undefined control sequence \cmidrule`
   # at \end{longtblr} once the body overflows onto a second page.
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf))
   info <- suppressWarnings(
@@ -1673,7 +1682,7 @@ test_that("subgroup + panel spec compiles to PDF with template lines", {
     "\\DefTblrTemplate{firstfoot, middlefoot, lastfoot}{default}",
     fixed = TRUE
   )
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
 })
@@ -1691,7 +1700,7 @@ test_that("pagefoot band + user footnotes coexist (chrome/template no overlap)",
     )
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
-  pdf <- tinytex::xelatex(out)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
 })
@@ -1708,7 +1717,7 @@ test_that("~400-row table compiles (tabularray whole-table cost benchmark)", {
   out <- withr::local_tempfile(fileext = ".tex")
   suppressWarnings(emit(spec, out))
   elapsed <- system.time({
-    pdf <- tinytex::xelatex(out)
+    pdf <- withr::with_dir(tempdir(), tinytex::xelatex(out))
   })[["elapsed"]]
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf) && file.size(pdf) > 0L)
@@ -1776,7 +1785,7 @@ test_that("multi-line header with bracket footnote marker compiles to PDF (#late
     group_rows(by = "g", display = "collapse")
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
-  pdf <- tinytex::xelatex(f)
+  pdf <- withr::with_dir(tempdir(), tinytex::xelatex(f))
   withr::defer(unlink(pdf))
   expect_true(file.exists(pdf))
 })
@@ -1899,13 +1908,9 @@ test_that("LaTeX body font size is set after begin{document}, not in preamble (#
     fixed = FALSE
   )
   expect_length(begin_at, 1L)
-  expect_length(size_at, 1L)
-  expect_gt(size_at, begin_at)
-  # And it does NOT also linger in the preamble (exactly one occurrence).
-  expect_identical(
-    sum(grepl("\\\\selectfont", lines) & grepl("fontsize\\{8\\}", lines)),
-    1L
-  )
+  # Right after it, once more behind the notes, and never in the preamble.
+  expect_identical(size_at[1L], begin_at + 1L)
+  expect_length(size_at, 2L)
 
   # Same for a table.
   tspec <- tabular(data.frame(x = 1:2), titles = "T") |> preset(font_size = 8)
@@ -2021,5 +2026,160 @@ test_that("ruled tables keep real blank separator rows", {
   txt <- render_tex(spec)
   expect_false(grepl("solid, white", txt, fixed = TRUE))
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
-  expect_true(any(grepl("^\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
+  expect_true(any(grepl("^\u00a0\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
+})
+
+test_that("a value on two lines stays in its cell", {
+  d <- data.frame(row = c("one", "two\nlines"), v = c("1.0", "2.0\n(0.5)"))
+  spec <- tabular(d) |> cols(v = col_spec(align = "center"))
+  f <- withr::local_tempfile(fileext = ".tex")
+  emit(spec, f)
+  row <- grep("2.0", readLines(f), value = TRUE, fixed = TRUE)
+  # Outside braces, `\\` would end the table row.
+  expect_match(row, "{two \\\\{} lines} & {2.0 \\\\{} (0.5)}", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, pdf, format = "latex")
+  words <- pdftools::pdf_data(pdf)[[1L]]
+  at <- function(w) words[words$text == w, ]
+  # The second line sits under the first one, in the same column.
+  expect_lt(abs(at("(0.5)")$x - at("2.0")$x), 12)
+  expect_gt(at("(0.5)")$y, at("2.0")$y)
+  expect_identical(at("(0.5)")$y, at("lines")$y)
+})
+
+test_that("LaTeX notes follow the font size of the table", {
+  spec <- tabular(data.frame(a = "1"), footnotes = "Note") |>
+    preset(font_size = 6)
+  f <- withr::local_tempfile(fileext = ".tex")
+  emit(spec, f)
+  tex <- readLines(f)
+  expect_false(any(grepl("\\small", tex, fixed = TRUE)))
+  expect_true(any(grepl(
+    "\\fontsize{5.4}{6.48}\\selectfont",
+    tex,
+    fixed = TRUE
+  )))
+  # No wider gap after a full stop than between words.
+  expect_true(any(grepl("\\frenchspacing", tex, fixed = TRUE)))
+})
+
+test_that("an indented cell keeps its alignment in both PDF engines", {
+  spec <- tabular(data.frame(g = "Age", a = c("Mean", "Median"), v = "1")) |>
+    cols(a = col_spec(label = "Stat", width = 3)) |>
+    group_rows(by = "g")
+  tex <- render_tex(style(spec, halign = "center", .at = cells_body(j = "a")))
+  # A plain `\leftskip=` would drop the stretch that centres the text.
+  expect_match(tex, "{\\advance\\leftskip by 12pt\\relax Mean}", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
+  x <- function(halign, engine) {
+    f <- withr::local_tempfile(fileext = ".pdf")
+    style(spec, halign = halign, .at = cells_body(j = "a")) |>
+      emit(f, format = engine)
+    words <- pdftools::pdf_data(f)[[1L]]
+    words$x[words$text == "Mean"] - words$x[words$text == "Stat"]
+  }
+  for (halign in c("left", "center", "right")) {
+    expect_lt(abs(x(halign, "latex") - x(halign, "typst")), 2, label = halign)
+  }
+  expect_gt(x("center", "latex"), 60)
+  expect_gt(x("right", "latex"), 120)
+})
+
+test_that("a cell over several columns is as wide as those columns", {
+  spec <- tabular(
+    data.frame(
+      p = "Pulse",
+      w = "Week 8",
+      s = c("n", "Mean"),
+      a = "1",
+      b = "2"
+    )
+  ) |>
+    cols(
+      s = col_spec(label = "Stat", width = 1),
+      a = col_spec(width = 1),
+      b = col_spec(width = 1)
+    ) |>
+    headers("Number of patients with at least one event" = c("a", "b")) |>
+    group_rows(by = c("p", "w"))
+  tex <- render_tex(spec)
+  # Without a width tabularray sizes the cell by its text, which cuts an
+  # indented heading short and lets a long spanner widen its columns.
+  expect_match(tex, "\\SetCell[c=3]{l,wd=2.850560in} {", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=2]{c,valign=f,wd=1.850560in} ", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "latex")
+  words <- pdftools::pdf_data(f)[[1L]]
+  at <- function(w) words[words$text == w, ][1L, ]
+  expect_identical(at("Week")$y, at("8")$y)
+  expect_lt(at("Number")$y, at("event")$y)
+  # One inch from column to column, whatever the spanner says.
+  expect_lt(abs(at("2")$x - at("1")$x - 72), 2)
+})
+
+test_that("a plain group heading on two lines stays in its cell", {
+  spec <- tabular(data.frame(
+    g = "Age\n(years)",
+    s = c("n", "Mean"),
+    v = "1"
+  )) |>
+    group_rows(by = "g") |>
+    style(bold = FALSE, .at = cells_group_headers())
+  expect_match(render_tex(spec), "{Age \\\\{} (years)}", fixed = TRUE)
+})
+
+test_that("a narrow LaTeX column keeps the width the engine gave it", {
+  tex <- render_tex(tabular(data.frame(a = "1", b = "2")))
+  # 0.3 inch in total, 10.8pt of it padding.
+  expect_match(tex, "Q[l,wd=0.150560in] Q[l,wd=0.150560in]", fixed = TRUE)
+})
+
+test_that("a dash-dot rule is not drawn solid in LaTeX", {
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    preset(rules = list(toprule = brdr("medium", "dashdot")))
+  tex <- render_tex(spec)
+  expect_match(tex, "1pt, dashdotted", fixed = TRUE)
+  # tabularray draws a style it does not know as a solid line.
+  expect_match(tex, "\\NewTblrDashStyle{dashdotted}{on 3pt off", fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  emit(spec, f, format = "latex")
+  page <- pdftools::pdf_render_page(f, dpi = 144)
+  ink <- strtoi(page[1L, , ], 16L) < 128L
+  ink <- matrix(ink, dim(page)[[2L]])
+  # Pieces of ink along the first ruled line from the top.
+  top <- which(colSums(ink) > 5L)[[1L]]
+  expect_gt(sum(diff(ink[, top]) == 1L), 3L)
+})
+
+test_that("spanners sit at the bottom of their row unless styled", {
+  spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
+    headers("One" = c("a", "b"), "Two\nlines" = "c")
+  band <- function(spec) {
+    grep(
+      "textbf{One}",
+      strsplit(render_tex(spec), "\n")[[1L]],
+      value = TRUE,
+      fixed = TRUE
+    )
+  }
+  expect_match(band(spec), "\\SetCell[c=2]{c,valign=f", fixed = TRUE)
+  expect_match(band(spec), "& \\SetCell{halign=c,valign=f", fixed = TRUE)
+  top <- spec |> style(valign = "top", .at = cells_headers(level = 1))
+  expect_match(band(top), "\\SetCell[c=2]{c,valign=h", fixed = TRUE)
 })

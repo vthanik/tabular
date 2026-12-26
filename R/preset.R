@@ -3,9 +3,8 @@
 # `tabular()` chain. The preset carries page geometry: paper size,
 # orientation, margins, body font_size + family, header / footer rows,
 # the rules / spacing / stripe styling knobs, decimal-alignment metric,
-# and a handful of typography defaults. The render-engine geometry helpers consult the
-# per-spec preset first, then the session default, then `preset_spec`
-# defaults.
+# and a handful of typography defaults. `tabular()` and `figure()` copy
+# the session preset onto the spec, and rendering reads only the spec.
 #
 # `preset()` is per-spec and chains on the pipe (ggplot2 `theme()`
 # analogue). `set_preset()` is session-scoped (ggplot2 `theme_set()`
@@ -14,9 +13,7 @@
 # unloads — there is no on-disk persistence.
 
 # Package-internal env holding the session default. NULL means "no
-# session default attached"; engine_paginate / .effective_preset
-# falls through to `preset_spec()` defaults when both the spec and
-# this env are empty.
+# session default attached".
 .tabular_session <- new.env(parent = emptyenv())
 .tabular_session$preset <- NULL
 
@@ -95,8 +92,8 @@
 #' attribute wins over an earlier one at the cell. Pass `.reset = TRUE`
 #' to discard the existing knobs and start from `preset_spec()`
 #' defaults. `preset(.spec, .reset = TRUE)` with no knobs clears the
-#' per-spec override entirely (the spec then falls through to
-#' [`set_preset()`] or `preset_spec()` defaults at render time).
+#' table's preset entirely, including what it took from
+#' [`set_preset()`], and leaves the `preset_spec()` defaults.
 #'
 #' **Direct `preset_spec()` calls bypass lowering.** The five
 #' named-list knobs are no longer slots on the `preset_spec` S7
@@ -106,11 +103,10 @@
 #' calls in `tabular(...) |> preset(...)` so the lowering helper
 #' fires and the layers land on `@style`.
 #'
-#' **Cascade with `set_preset()`.** The engine resolves the active
-#' preset in this order: (1) the spec's per-call preset (this verb),
-#' (2) the session default attached via [`set_preset()`],
-#' (3) `preset_spec()` factory defaults. The first non-NULL layer
-#' wins; layers are not field-merged across the cascade.
+#' **Cascade with `set_preset()`.** [`tabular()`] and [`figure()`] copy
+#' the session preset when the table is built. This verb then changes
+#' only the knobs you name, so the rest of your session preset stays.
+#' A later [`set_preset()`] does not change a table already built.
 #'
 #' @param .spec *The spec to attach the preset to.*
 #'   `<tabular_spec | figure_spec>: required`. Dot-prefixed so R's
@@ -358,7 +354,7 @@
 #'       built-in default: a per-table `tabular(empty_text = ...)` wins,
 #'       else this preset knob (set once via [`set_preset()`] for a whole
 #'       house style), else the built-in `"No data available to report"`.
-#'       Glue `{}` and [`md()`] / [`html()`] inline formatting are
+#'       `{name}` placeholders and [`md()`] / [`html()`] inline formatting are
 #'       honoured, exactly like a title line.
 #'
 #'   *   **`whitespace`** — how significant ASCII spaces in labels and
@@ -665,7 +661,7 @@ preset <- function(
 #'
 #' Stash a `preset_spec` in the package-internal session environment.
 #' Every subsequent `tabular()` chain that does not attach its own
-#' [`preset()`] inherits these knobs at render time. Mirrors ggplot2's
+#' [`preset()`] takes a copy of these knobs. Mirrors ggplot2's
 #' \link[ggplot2:theme_set]{\code{ggplot2::theme_set()}}: one call up front, many tables downstream.
 #'
 #' @details
@@ -695,14 +691,12 @@ preset <- function(
 #' set_preset(old)        # restore
 #' ```
 #'
-#' When the prior was `NULL` (no session preset ever attached), the
-#' restore is `set_preset(.reset = TRUE)` instead — `set_preset(NULL)`
-#' is the same shape as `set_preset()` and falls through to factory
-#' defaults rather than clearing the session.
+#' This works when there was no session preset before, too: `old` is
+#' then `NULL`, and `set_preset(NULL)` clears the session preset.
 #'
-#' **Cascade with `preset()`.** A per-spec [`preset()`] always wins
-#' over the session default. The session default fills in only when
-#' the spec carries no preset of its own.
+#' **When it applies.** [`tabular()`] and [`figure()`] copy the session
+#' preset when the table is built. Changing it later leaves tables you
+#' already built alone. A per-table [`preset()`] wins knob by knob.
 #'
 #' @param new *A `preset_spec` to install wholesale.*
 #'   `<preset_spec | NULL>: default NULL`. When non-`NULL`, replaces
@@ -832,11 +826,7 @@ preset <- function(
 #' # Restore. The wholesale-install path of `set_preset(new)`
 #' # accepts any `preset_spec` returned by `get_preset()` /
 #' # `set_preset()`.
-#' if (is.null(snapshot)) {
-#'   set_preset(.reset = TRUE)
-#' } else {
-#'   set_preset(snapshot)
-#' }
+#' set_preset(snapshot)
 #' get_preset()@font_size    # 9 — restored
 #'
 #' # Reset for subsequent examples / R sessions.
@@ -861,14 +851,17 @@ set_preset <- function(
 ) {
   call <- rlang::caller_env()
   old <- .tabular_session$preset
+  # `set_preset(old)` must undo `old <- set_preset(...)` even when no
+  # preset was set before, so an explicit NULL clears the session.
+  restore_none <- !missing(new) && is.null(new)
 
   # ---- Wholesale-install path ----------------------------------
   # `set_preset(some_preset_spec)` swaps the session preset for a
   # prebuilt object in one call. This is the ggplot2 set_theme(new)
   # primitive that makes `set_preset(old)` the natural restore for
   # an `old <- set_preset(...)` save.
-  if (!is.null(new)) {
-    if (!is_preset_spec(new)) {
+  if (!is.null(new) || restore_none) {
+    if (!restore_none && !is_preset_spec(new)) {
       cli::cli_abort(
         c(
           "{.arg new} must be a {.cls preset_spec} or {.code NULL}.",
@@ -997,9 +990,9 @@ set_preset <- function(
 #' Get the active session-default preset
 #'
 #' Return the `preset_spec` last attached via [`set_preset()`], or
-#' `NULL` when no session default has been set. The cascade resolver
-#' calls this internally; users call it for diagnostics ("what is my
-#' session inheriting?") or to copy the active default into a
+#' `NULL` when no session default has been set. [`tabular()`]
+#' calls this internally; users call it for diagnostics ("what will my
+#' next table inherit?") or to copy the active default into a
 #' per-spec override via [`preset()`].
 #'
 #' @return *A `preset_spec`*, or `NULL` when no session default is
@@ -1283,7 +1276,7 @@ get_preset <- function() {
 # .preset_args_to_layers — lower the five named-list `preset()` /
 # `set_preset()` args (`alignment`, `borders`, `fonts`, `colors`,
 # `padding`) to a list of `style_layer` records that flow through the
-# unified `engine_style` / `engine_borders` / `engine_chrome_borders`
+# unified `engine_style` / `engine_chrome_borders`
 # cascade. Used by `preset()` / `set_preset()` to compose theme-level
 # defaults into the same layer surface as `style(at = cells_*())`
 # without parallel storage on `preset_spec`.
@@ -1553,7 +1546,7 @@ get_preset <- function() {
 # Build one `cells_table(side = ...)` layer carrying a per-side
 # border triple. The location surface uses the per-side `side` key
 # (`outer_top` / `outer_bottom` / `outer_left` / `outer_right` /
-# `rows` / `cols`) so engine_borders' `.apply_table_layer()` knows
+# `rows` / `cols`) so `.apply_table_layer()` knows
 # which edge / separator family to stamp. The style_node carries
 # the matching `border_<scalar-side>_*` triple — the scalar side is
 # `top` / `bottom` / `left` / `right` (rows/cols decay to top/left).

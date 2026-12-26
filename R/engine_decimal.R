@@ -58,10 +58,6 @@
 #
 #   6. RENDER — for each cell, one of:
 #        OPAQUE          -> raw text (will be right-padded later).
-#        ZERO-SUPPRESS   -> when n=0 in an n_pct-style shape, render
-#                           only the n portion and blank-pad the
-#                           parenthesised tail. Galley + aligngen
-#                           both do this.
 #        DOMINANT        -> full slot-by-slot assembly.
 #        PRIMARY-ONLY    -> non-dominant signature; align slot 1,
 #                           concatenate raw remainder.
@@ -169,9 +165,6 @@
 #'   components and at the column-wide right-pad. Defaults to U+00A0
 #'   non-breaking space so the spacing survives proportional-font
 #'   rendering. Pass `" "` for terminal-friendly ASCII output.
-#' @param zero_suppress When `TRUE` (default), cells whose primary
-#'   float parses to integer 0 in an n_pct-style shape render only
-#'   the n portion blank-padded to the dominant width.
 #' @param edge_trim When `TRUE` (default), strip column-wide leading
 #'   or trailing pad characters that every cell shares, until at
 #'   least one cell has a non-pad edge.
@@ -196,32 +189,57 @@ engine_decimal <- function(
   sections = NULL,
   not_considered = character(),
   pad = .nbsp,
-  zero_suppress = TRUE,
   edge_trim = TRUE,
   metrics = "chars",
-  afm_name = NA_character_
+  afm_name = NA_character_,
+  cells = .decimal_cells(cells_text, cols)
 ) {
   col_names <- colnames(cells_text)
-  measure <- .build_measure(metrics, afm_name, pad)
+  # `afm_name` is one font for all columns, or one per column by name.
+  measure <- .build_measure(metrics, afm_name[[1L]], pad)
   for (nm in col_names) {
-    cs <- cols[[nm]]
-    if (!is_col_spec(cs)) {
+    on <- cells[, nm]
+    if (!any(on)) {
       next
     }
-    if (!isTRUE(cs@align == "decimal")) {
-      next
+    if (nm %in% names(afm_name)) {
+      measure <- .build_measure(metrics, afm_name[[nm]], pad)
     }
-    cells_text[, nm] <- .align_decimal_column(
-      cells_text[, nm],
-      sections = sections,
+    cells_text[on, nm] <- .align_decimal_column(
+      cells_text[on, nm],
+      sections = sections[on],
       not_considered = not_considered,
       pad = pad,
-      zero_suppress = zero_suppress,
       edge_trim = edge_trim,
       measure = measure
     )
   }
   cells_text
+}
+
+# Which body cells line up on the decimal mark: those of a decimal column
+# and those whose style says so, but no text over several columns.
+.decimal_cells <- function(cells_text, cols, cells_style = NULL) {
+  names <- colnames(cells_text)
+  on <- vapply(
+    names,
+    \(nm) is_col_spec(cols[[nm]]) && isTRUE(cols[[nm]]@align == "decimal"),
+    NA
+  )
+  out <- matrix(
+    rep(on, each = nrow(cells_text)),
+    nrow(cells_text),
+    length(names),
+    dimnames = list(NULL, names)
+  )
+  if (is.null(cells_style)) {
+    return(out)
+  }
+  grid <- .as_style_grid(cells_style)
+  own <- vapply(attr(grid, "nodes"), \(x) x@decimal, NA)[unclass(grid)]
+  out[!is.na(own)] <- own[!is.na(own)]
+  out[.over_columns(grid, cols)] <- FALSE
+  out
 }
 
 # Build the measurement function used throughout the alignment
@@ -324,12 +342,26 @@ engine_decimal <- function(
   gsub("([([]) ", "\\1", x)
 }
 
+# TRUE when a column writes decimals with a comma: some number has a comma
+# that cannot separate thousands (`1,5`, `22,25`), and none has a point
+# that cannot (`1.5`). `1,234` alone stays a thousands separator.
+.is_decimal_comma <- function(x) {
+  # A mark followed by anything but a group of exactly three digits.
+  decimal <- function(mark) {
+    any(grepl(
+      sprintf("[0-9]%s(?![0-9]{3}(?![0-9]))[0-9]", mark),
+      x,
+      perl = TRUE
+    ))
+  }
+  decimal(",") && !decimal("\\.")
+}
+
 .align_decimal_column <- function(
   values,
   sections = NULL,
   not_considered = character(),
   pad = " ",
-  zero_suppress = TRUE,
   edge_trim = TRUE,
   measure = NULL
 ) {
@@ -339,6 +371,27 @@ engine_decimal <- function(
   n <- length(values)
   if (n == 0L) {
     return(values)
+  }
+
+  # Every line of a cell is a value of its own: align them all as one
+  # longer column, then join each cell's lines again.
+  if (any(grepl("\n", values, fixed = TRUE))) {
+    # The added newline keeps an empty last line, which strsplit() drops.
+    lines <- strsplit(gsub("\r\n", "\n", paste0(values, "\n")), "\n", TRUE)
+    lines[is.na(values)] <- NA_character_
+    row <- rep(seq_len(n), lengths(lines))
+    out <- .align_decimal_column(
+      unlist(lines),
+      sections = sections[row],
+      not_considered = not_considered,
+      pad = pad,
+      edge_trim = edge_trim,
+      measure = measure
+    )
+    out <- vapply(split(out, row), paste, character(1L), collapse = "\n")
+    out <- unname(out)
+    out[is.na(values)] <- NA_character_
+    return(out)
   }
 
   # Preserve NA positions; they round-trip unchanged.
@@ -351,6 +404,13 @@ engine_decimal <- function(
   v <- character(n)
   v[!na_mask] <- .normalize_decimal_input(values[!na_mask])
   v[!na_mask] <- trimws(v[!na_mask], which = "both")
+
+  # Everything below reads "." as the decimal mark, so a comma column is
+  # swapped here and swapped back on the way out.
+  comma <- .is_decimal_comma(v[!na_mask])
+  swap <- function(x) if (comma) chartr(".,", ",.", x) else x
+  v <- swap(v)
+  not_considered <- swap(not_considered)
 
   # Identify opaque cells — those whose trimmed value matches any
   # token in `not_considered`. Opaque cells bypass alignment and do
@@ -408,7 +468,6 @@ engine_decimal <- function(
       opaque_mask = opaque_mask,
       column_floor = NULL,
       pad = pad,
-      zero_suppress = zero_suppress,
       measure = measure,
       tokens = all_tokens
     )
@@ -426,7 +485,6 @@ engine_decimal <- function(
         opaque_mask = opaque_mask[keep],
         column_floor = column_floor,
         pad = pad,
-        zero_suppress = zero_suppress,
         measure = measure,
         tokens = all_tokens[keep]
       )
@@ -456,7 +514,7 @@ engine_decimal <- function(
     out <- .trim_symmetric(out, pad = pad)
   }
 
-  out
+  swap(out)
 }
 
 # Render one section: tokenise, pick dominant, compute slot widths,
@@ -474,7 +532,6 @@ engine_decimal <- function(
   opaque_mask,
   column_floor,
   pad,
-  zero_suppress,
   measure = function(s) nchar(s, type = "chars"),
   tokens = NULL
 ) {
@@ -524,7 +581,6 @@ engine_decimal <- function(
       dominant = dominant,
       widths = widths,
       pad = pad,
-      zero_suppress = zero_suppress,
       measure = measure
     )
   }
@@ -812,7 +868,6 @@ engine_decimal <- function(
 
 # Render one cell. Branches:
 #   no floats             -> raw text (will be right-padded later)
-#   zero-suppressed n_pct -> n portion + blank-padded tail
 #   dominant signature    -> full structured assembly
 #   else (>=1 float)      -> primary-only with raw remainder
 .render_cell <- function(
@@ -821,7 +876,6 @@ engine_decimal <- function(
   dominant,
   widths,
   pad,
-  zero_suppress,
   measure = function(s) nchar(s, type = "chars")
 ) {
   k_row <- length(tok$floats)
@@ -832,48 +886,11 @@ engine_decimal <- function(
 
   is_dominant <- identical(sig_key, dominant$key)
 
-  if (
-    zero_suppress &&
-      is_dominant &&
-      .is_n_pct_shape(dominant) &&
-      .is_zero_n(tok$parsed[[1L]])
-  ) {
-    return(.render_cell_zero_suppress(tok, dominant, widths, pad, measure))
-  }
-
   if (is_dominant) {
     return(.render_cell_dominant(tok, dominant, widths, pad, measure))
   }
 
   .render_cell_primary_only(tok, dominant, widths, pad, measure)
-}
-
-# Detect "n (pct)" / "n (pct, lo, hi)" / "n/N (pct)" family shapes:
-# the dominant signature has at least 2 floats, literals[[2]]
-# contains "(" (possibly with whitespace or "/" prefix), and
-# literals[[K+1]] contains ")". This is the family galley +
-# aligngen zero-suppress.
-.is_n_pct_shape <- function(dominant) {
-  k <- dominant$k
-  if (k < 2L) {
-    return(FALSE)
-  }
-  open_lit <- dominant$literals[[2L]]
-  close_lit <- dominant$literals[[k + 1L]]
-  grepl("(", open_lit, fixed = TRUE) &&
-    grepl(")", close_lit, fixed = TRUE)
-}
-
-# Detect "this float represents an integer zero": sign is empty, int
-# is "0" (or repeated zeros), dec is empty or all zeros. Matches
-# galley / aligngen zero-suppression semantics.
-.is_zero_n <- function(parsed) {
-  if (nzchar(parsed$prefix) || nzchar(parsed$sign)) {
-    return(FALSE)
-  }
-  int_is_zero <- nzchar(parsed$int) && !grepl("[^0]", parsed$int)
-  dec_is_zero <- !nzchar(parsed$dec) || !grepl("[^0]", parsed$dec)
-  int_is_zero && dec_is_zero
 }
 
 # Full structured render — cell matches the dominant signature.
@@ -903,48 +920,6 @@ engine_decimal <- function(
     parts[[2L * j + 1L]] <- dominant$literals[[j + 1L]]
   }
   paste0(parts, collapse = "")
-}
-
-# Zero-suppress render: emit the n slot, then blank-pad the rest of
-# the line to the dominant width using `pad`. Result has the same
-# nchar as a full dominant render, so column-width invariants hold.
-.render_cell_zero_suppress <- function(
-  tok,
-  dominant,
-  widths,
-  pad,
-  measure = function(s) nchar(s, type = "chars")
-) {
-  k <- dominant$k
-  p <- tok$parsed[[1L]]
-  n_slot <- .render_slot(
-    prefix = p$prefix,
-    sign = p$sign,
-    int = p$int,
-    dec = p$dec,
-    int_w = widths$int_w[[1L]],
-    has_dec = widths$has_dec[[1L]],
-    dec_w = widths$dec_w[[1L]],
-    pad = pad,
-    measure = measure
-  )
-  # Width of the dominant render's post-slot-1 portion:
-  # literals[2..k+1] + slots[2..k]. Literals are measured via
-  # `measure()` so the unit (chars vs em-equivalent NBSPs) matches
-  # the rest of the slot widths.
-  remaining_w <- 0L
-  for (j in seq.int(2L, k)) {
-    remaining_w <- remaining_w +
-      measure(dominant$literals[[j]]) +
-      widths$int_w[[j]] +
-      (if (widths$has_dec[[j]]) 1L + widths$dec_w[[j]] else 0L)
-  }
-  remaining_w <- remaining_w + measure(dominant$literals[[k + 1L]])
-  paste0(
-    dominant$literals[[1L]],
-    n_slot,
-    strrep(pad, max(0L, remaining_w))
-  )
 }
 
 # Slot-1-only render — cell has at least one float but does not

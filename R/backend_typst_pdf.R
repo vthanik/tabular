@@ -3,7 +3,7 @@
 # binary (standalone `typst`, or the copy bundled inside Quarto >= 1.4
 # as `quarto typst`).
 #
-# Why typst as a second PDF engine (beside LaTeX):
+# Why typst is the default PDF engine:
 #
 # * **Zero-install on Quarto machines.** Quarto bundles the typst
 #   compiler, and Quarto ships with RStudio / Posit Workbench and most
@@ -16,9 +16,8 @@
 # * **Fast compiles.** A typical TFL compiles in well under a second,
 #   versus multi-second (cold-cache: much longer) xelatex runs.
 #
-# The LaTeX engine remains the default for `.pdf` when a working TeX
-# is found (`emit()` probes TeX first), so existing output is
-# byte-stable; typst is the fallback that rescues TeX-less machines.
+# The LaTeX engine (`backend_pdf()`) is the backup for machines without
+# a usable typst (`.pdf_default_format()`).
 
 # Minimum typst release. Every construct the backend emits
 # (`table.header(repeat:)`, `table.footer`, `table.hline(start:, end:)`,

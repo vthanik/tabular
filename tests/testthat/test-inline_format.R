@@ -233,7 +233,7 @@ test_that("html(<span style=...>) parses to a span run with CSS", {
 })
 
 test_that("html() unknown tags drop wrapper, keep text content", {
-  ast <- .parse_inline(html("<u>x</u>"))
+  ast <- .parse_inline(html("<blink>x</blink>"))
   expect_identical(ast@runs[[1L]]$type, "plain")
   expect_identical(ast@runs[[1L]]$text, "x")
 })
@@ -263,9 +263,12 @@ test_that("CSS parser handles missing style attribute", {
 })
 
 test_that("CSS parser handles value with embedded colon (e.g. URL)", {
-  ast <- .parse_inline(html(
-    '<span style="background: url(https://x.com/i.png)">x</span>'
-  ))
+  expect_warning(
+    ast <- .parse_inline(html(
+      '<span style="background: url(https://x.com/i.png)">x</span>'
+    )),
+    class = "tabular_warning_input"
+  )
   style <- ast@runs[[1L]]$style
   expect_identical(style[["background"]], "url(https://x.com/i.png)")
 })
@@ -337,7 +340,7 @@ test_that(".parse_inline snapshot suite (25 strings)", {
     html_a = html('<a href="https://x.com">x</a>'),
     html_span = html('<span style="color: red">x</span>'),
     html_br = html("a<br/>b"),
-    html_unknown = html("<u>x</u>"),
+    html_unknown = html("<blink>x</blink>"),
     html_empty = html("")
   )
 
@@ -430,4 +433,23 @@ test_that("inline-format snapshot errors", {
   expect_snapshot(error = TRUE, md(NA_character_))
   expect_snapshot(error = TRUE, html(c("a", "b")))
   expect_snapshot(error = TRUE, .parse_inline(c("a", "b")))
+})
+
+test_that("<mark> and a slant or weight set by <span> reach every format", {
+  df <- data.frame(a = "x")
+  df$a <- list(html(paste0(
+    "<mark>m</mark>",
+    "<span style='font-style:italic;font-weight:bold'>on</span>",
+    "<span style='font-style:normal'>off</span>"
+  )))
+  spec <- tabular(df) |> style(italic = TRUE)
+  out <- function(ext) {
+    f <- withr::local_tempfile(fileext = ext)
+    suppressWarnings(emit(spec, f))
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  expect_match(out(".md"), "***on***", fixed = TRUE)
+  expect_match(out(".rtf"), "\\i0 off", fixed = TRUE)
+  expect_match(out(".tex"), "\\textup{off}", fixed = TRUE)
+  expect_match(out(".html"), "background-color: #FFFF00", ignore.case = TRUE)
 })

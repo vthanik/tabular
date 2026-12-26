@@ -14,7 +14,7 @@ test_that("cells_headers() text props land on chrome_style$surfaces$header", {
   cs <- tabular:::engine_chrome_borders(spec)
   node <- cs$surfaces$header
   expect_identical(node@bold, TRUE)
-  expect_identical(node@color, "navy")
+  expect_identical(node@color, "#000080")
 })
 
 test_that("cells_title() text props land on chrome_style$surfaces$title", {
@@ -71,7 +71,7 @@ test_that("cells_subgroup_labels() text props land on chrome_style$surfaces$subg
   spec <- tabular(cdisc_saf_demo) |>
     style(background = "#eef", .at = cells_subgroup_labels())
   cs <- tabular:::engine_chrome_borders(spec)
-  expect_identical(cs$surfaces$subgroup@background, "#eef")
+  expect_identical(cs$surfaces$subgroup@background, "#EEEEFF")
 })
 
 # ---------------------------------------------------------------------
@@ -131,7 +131,7 @@ test_that("multiple layers on the same surface compose (later wins per attr)", {
     style(color = "blue", .at = cells_headers())
   cs <- tabular:::engine_chrome_borders(spec)
   expect_identical(cs$surfaces$header@bold, TRUE)
-  expect_identical(cs$surfaces$header@color, "blue")
+  expect_identical(cs$surfaces$header@color, "#0000FF")
 })
 
 test_that("session preset style template flows into chrome_style", {
