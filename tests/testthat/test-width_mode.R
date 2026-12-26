@@ -266,3 +266,20 @@ test_that("a finished table fits the page as in a browser", {
   # Words too long for the page: say what helps with such a table.
   expect_warning(widths(matrix(rep(solid, 4L), 1L)), "paginate")
 })
+
+test_that("a set width of a finished table never cuts a word", {
+  widths <- function(body, width) {
+    grid <- as_grid(new_tabular(body, width = width))
+    unname(vapply(grid@metadata$cols, \(col) col@width, 0))
+  }
+  word <- strrep("w", 20)
+  one <- widths(matrix(word), NULL)
+  expect_gt(one, 1.5)
+  # The narrow column grows to its word; the others keep their width.
+  body <- matrix(c(word, "a b c", "d"), 1L)
+  expect_equal(widths(body, c(0.75, 2, 0.75)), c(one, 2, 0.75))
+  expect_equal(widths(body, c(3, 0.75, 0.75)), c(3, 0.75, 0.75))
+  # On a full page the wide columns make room.
+  expect_equal(widths(body, c(0.75, 4.25, 4)) |> sum(), 9)
+  expect_equal(widths(body, c(0.75, 4.25, 4))[[1L]], one)
+})

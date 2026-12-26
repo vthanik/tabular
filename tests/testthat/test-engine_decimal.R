@@ -1599,8 +1599,8 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
     define_cols(v, align = "decimal") |>
     emit(f, format = "typst")
   text <- pdftools::pdf_text(f)
-  expect_match(text, "( 0.5)", fixed = TRUE)
-  expect_match(text, "[n=1", fixed = TRUE)
+  expect_match(text, "(0.5)", fixed = TRUE)
+  expect_match(text, "[n=1]", fixed = TRUE)
 })
 
 test_that("decimal padding is measured in the font of the column's cells", {
@@ -1715,4 +1715,19 @@ test_that("a true minus sign belongs to its number, like a hyphen", {
     gsub("\u00a0| ", "", out),
     gsub(" ", "", minus)
   )
+})
+
+test_that("brackets hug a single number in a decimal column", {
+  align <- \(x) tabular:::.align_decimal_column(x, pad = " ")
+  expect_equal(
+    align(c("37.285 ***", "(1.878)", "-5.344 ***", "(12)")),
+    c(
+      " 37.285 ***",
+      " (1.878)   ",
+      " -5.344 ***",
+      "(12)       "
+    )
+  )
+  # Two numbers in brackets are an interval, whose brackets stand in line.
+  expect_equal(align(c("(61, 88)", "(5, 100)")), c("(61,  88)", "( 5, 100)"))
 })

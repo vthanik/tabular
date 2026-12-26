@@ -94,6 +94,8 @@
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
+* Decimal alignment keeps a single number and its brackets together: `(1.878)` below `37.285` no longer prints as `( 1.878)`, and the decimal marks stand in line.
+
 * DOCX files no longer underline a link whose style says `underline = FALSE` or `text-decoration: none`.
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.

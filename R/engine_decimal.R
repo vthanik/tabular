@@ -705,6 +705,14 @@ engine_decimal <- function(
 
   parsed <- lapply(floats, .parse_float_token)
 
+  # The bracket of a single number belongs to it, "(1.88)" below "37.29":
+  # the padding goes before the bracket. An interval keeps its brackets in
+  # line, "( 5, 100)".
+  if (k == 1L && literals[[1L]] %in% c("(", "[")) {
+    parsed[[1L]]$prefix <- paste0(literals[[1L]], parsed[[1L]]$prefix)
+    literals[[1L]] <- ""
+  }
+
   list(
     floats = floats,
     literals = literals,
@@ -891,11 +899,24 @@ engine_decimal <- function(
 
   is_dominant <- identical(sig_key, dominant$key)
 
-  if (is_dominant) {
-    return(.render_cell_dominant(tok, dominant, widths, pad, measure))
+  # A bracket that closes right after a single number hugs it: "(5)   ".
+  close <- ""
+  if (k_row == 1L && grepl("^[])]", tok$literals[[2L]])) {
+    close <- tok$literals[[2L]]
+    tok$literals[[2L]] <- ""
+    is_dominant <- FALSE
   }
 
-  .render_cell_primary_only(tok, dominant, widths, pad, measure)
+  out <- if (is_dominant) {
+    .render_cell_dominant(tok, dominant, widths, pad, measure)
+  } else {
+    .render_cell_primary_only(tok, dominant, widths, pad, measure)
+  }
+  if (nzchar(close)) {
+    number <- sub(paste0(pad, "+$"), "", out)
+    out <- paste0(number, close, substring(out, nchar(number) + 1L))
+  }
+  out
 }
 
 # Full structured render — cell matches the dominant signature.

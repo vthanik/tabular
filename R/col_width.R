@@ -325,7 +325,12 @@
   resolved <- withCallingHandlers(
     lapply(unique(panels %||% list(vis_names)), \(on) {
       on <- intersect(on, vis_names)
-      .distribute_widths(widths[on], available, preset@width_mode, least[on])
+      wanted <- if (finished) {
+        .widen_pins(widths[on], least[on], available)
+      } else {
+        widths[on]
+      }
+      .distribute_widths(wanted, available, preset@width_mode, least[on])
     }),
     tabular_warning_layout = \(w) {
       if (warned) {
@@ -345,6 +350,26 @@
     )
   }
   full_cols
+}
+
+# A set width grows to the longest word of its column, as in a browser: a
+# word cannot be cut. If that no longer fits the page, the columns with room
+# to spare give it up.
+.widen_pins <- function(widths, least, available) {
+  pin <- vapply(widths, \(w) w$kind == "pin", NA)
+  if (!any(pin)) {
+    return(widths)
+  }
+  set <- vapply(widths[pin], \(w) w$value, 0)
+  low <- vapply(least[pin], \(w) w$value, 0)
+  wide <- pmax(set, low)
+  spare <- wide - low
+  over <- sum(wide) - max(available, sum(set))
+  if (over > 0 && sum(spare) > 0) {
+    wide <- wide - spare * min(1, over / sum(spare))
+  }
+  widths[pin] <- lapply(unname(wide), \(w) list(kind = "pin", value = w))
+  widths
 }
 
 # How wide each visible column wants to be, as the records that
@@ -491,7 +516,9 @@
     max(width, image_need(nm))
   }
   for (nm in vis_names) {
-    widths[[nm]] <- .classify_width(full_cols[[nm]]@width, auto_width(nm))
+    # With the text wrapped, the question is what the column needs at least.
+    set <- if (wrap_cells) "auto" else full_cols[[nm]]@width
+    widths[[nm]] <- .classify_width(set, auto_width(nm))
   }
 
   spanners <- lapply(
