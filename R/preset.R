@@ -983,7 +983,8 @@ set_preset <- function(
     rules = .preset_rules_shape_error,
     fonts = .preset_fonts_shape_error,
     colors = .preset_colors_shape_error,
-    padding = .preset_padding_shape_error
+    padding = .preset_padding_shape_error,
+    font_family = .preset_family_error
   )
   for (knob in intersect(names(knobs), names(validators))) {
     v <- knobs[[knob]]

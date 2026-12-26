@@ -107,6 +107,7 @@ backend_latex <- function(grid, file) {
   c(
     preamble,
     .latex_dash_definitions(body),
+    .latex_cell_font_definitions(c(preamble, body)),
     # The body font size is set right after \begin{document} (never in the
     # preamble, where \begin{document}'s implicit \normalsize discards it).
     "\\begin{document}",
@@ -214,6 +215,68 @@ backend_latex <- function(grid, file) {
   if (any(grepl("dashdotted", body, fixed = TRUE))) {
     "\\NewTblrDashStyle{dashdotted}{on 3pt off 2pt on 0.6pt off 2pt}"
   }
+}
+
+# `\tabularfont{<name>}` switches to a font of a cell. It is defined for the
+# fonts in use: the first of the stack that the computer has. pdfLaTeX cannot
+# load a font by name, so there the class of the font decides.
+.latex_cell_font_definitions <- function(body) {
+  used <- regmatches(
+    body,
+    gregexpr("(?<=\\\\tabularfont\\{)[^}]+", body, perl = TRUE)
+  )
+  used <- unique(unlist(used))
+  if (length(used) == 0L) {
+    return()
+  }
+  define <- function(name, switch) {
+    sprintf(
+      "  \\expandafter\\def\\csname tabularfont@%s\\endcsname{%s}",
+      name,
+      switch
+    )
+  }
+  old <- vapply(
+    used,
+    \(name) {
+      switch(
+        .font_generic_class(name),
+        mono = "\\ttfamily",
+        sans = "\\sffamily",
+        serif = "\\rmfamily",
+        ""
+      )
+    },
+    ""
+  )
+  new <- vapply(
+    used,
+    \(name) {
+      chain <- .resolve_font_stack(name, "latex")
+      Reduce(
+        \(font, rest) {
+          sprintf(
+            "\\IfFontExistsTF{%s}{%s}{%s}",
+            font,
+            sprintf("\\fontspec{%s}", font),
+            rest
+          )
+        },
+        chain,
+        "",
+        right = TRUE
+      )
+    },
+    ""
+  )
+  c(
+    "\\ifPDFTeX",
+    define(used, old),
+    "\\else",
+    define(used, new),
+    "\\fi",
+    "\\newcommand{\\tabularfont}[1]{\\csname tabularfont@#1\\endcsname}"
+  )
 }
 
 # ---------------------------------------------------------------------
@@ -2186,7 +2249,7 @@ backend_latex <- function(grid, file) {
 #   underline   \underline{...}
 #   color       \textcolor[HTML]{RRGGBB}{...}
 #   background  \colorbox[HTML]{RRGGBB}{...}            (xcolor)
-#   font_family {\fontfamily{ff}\selectfont ...}        (group-scoped)
+#   font_family {\tabularfont{ff}...}                   (group-scoped)
 #   font_size   {\fontsize{pt}{1.2pt}\selectfont ...}   (group-scoped)
 .latex_wrap_text_props <- function(text, style, bold_default = FALSE) {
   if (!is.character(text) || length(text) != 1L) {
@@ -2240,7 +2303,7 @@ backend_latex <- function(grid, file) {
   }
   ff <- style@font_family
   if (length(ff) == 1L && !is.na(ff) && nzchar(ff)) {
-    out <- sprintf("{\\fontfamily{%s}\\selectfont %s}", ff, out)
+    out <- sprintf("{\\tabularfont{%s}%s}", ff, out)
   }
   col <- style@color
   if (length(col) == 1L && !is.na(col) && nzchar(col)) {

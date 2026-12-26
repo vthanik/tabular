@@ -168,6 +168,16 @@
 # fonts knob
 # ---------------------------------------------------------------------
 
+.preset_family_error <- function(v) {
+  if (!is.character(v)) {
+    return("must be font names")
+  }
+  bad <- v[!is.na(v) & !.is_font_name(v)]
+  if (length(bad) > 0L) {
+    paste("has a character that no font name has:", .sh_quote(bad[[1L]]))
+  }
+}
+
 .preset_fonts_shape_error <- function(fn) {
   if (length(fn) == 0L) {
     return(NULL)
@@ -235,6 +245,12 @@
         .sh_quote(k),
         " family must be a non-NA character"
       ))
+    }
+    if ("family" %in% spec_nms) {
+      err <- .preset_family_error(v[["family"]])
+      if (!is.null(err)) {
+        return(paste("key", .sh_quote(k), "family", err))
+      }
     }
     if ("size" %in% spec_nms) {
       sz <- suppressWarnings(as.numeric(v[["size"]]))

@@ -88,6 +88,8 @@
 
 ## Bug fixes
 
+* A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
+
 * RTF titles, headers and page bands with a style of their own no longer start with an extra space.
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
@@ -143,6 +145,8 @@
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style(font_family = )` now reaches LaTeX files, which printed every such cell in the default font, and generic names such as `"mono"` now give a real font in DOCX and HTML. It takes one name.
 
 * `style(font_family = )` and `style(font_size = )` now count when column widths and decimal padding are measured, so larger text no longer runs out of its column.
 

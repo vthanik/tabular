@@ -318,3 +318,59 @@ test_that("an unrecognised named font carries no Word class (backend default app
   expect_identical(tabular:::.rtf_family_class("IBM Plex Mono"), "froman")
   expect_identical(tabular:::.docx_font_class("IBM Plex Mono"), "swiss")
 })
+
+test_that("a font name cannot carry commands into a file", {
+  spec <- tabular(data.frame(a = "1"))
+  for (bad in c("x}\\input{y}", "a\"b", "a<b", "a;b", "a\nb", "50%", "a#1")) {
+    expect_error(
+      style(spec, rows = 1, cols = a, font_family = bad),
+      class = "tabular_error_input"
+    )
+    expect_error(
+      preset(spec, font_family = bad),
+      class = "tabular_error_input"
+    )
+    expect_error(
+      preset(spec, fonts = list(body = c(family = bad))),
+      class = "tabular_error_input"
+    )
+    expect_error(
+      new_tabular(matrix("1"), font_family = bad),
+      class = "tabular_error_input"
+    )
+    expect_error(
+      new_tabular(matrix("1"), styles = data.frame(font_family = bad)),
+      class = "tabular_error_input"
+    )
+  }
+  expect_error(
+    style(spec, rows = 1, cols = a, font_family = c("Arial", "sans")),
+    class = "tabular_error_input"
+  )
+  expect_no_error(style(
+    spec,
+    rows = 1,
+    cols = a,
+    font_family = "O'Neil 2.0-B"
+  ))
+})
+
+test_that("a cell names a real font for a generic or old name", {
+  spec <- tabular(data.frame(a = "1")) |>
+    style(rows = 1, cols = a, font_family = "mono")
+  text <- function(ext) {
+    f <- withr::local_tempfile(fileext = ext)
+    emit(spec, f)
+    if (ext == ".docx") {
+      d <- withr::local_tempdir()
+      utils::unzip(f, exdir = d)
+      f <- file.path(d, "word", "document.xml")
+    }
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  expect_match(text(".docx"), "w:ascii=\"Courier New\"", fixed = TRUE)
+  expect_no_match(text(".docx"), "\"mono\"", fixed = TRUE)
+  html <- text(".html")
+  expect_match(html, "font-family: 'Courier New', Courier", fixed = TRUE)
+  expect_no_match(html, "font-family: mono;", fixed = TRUE)
+})

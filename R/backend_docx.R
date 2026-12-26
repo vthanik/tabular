@@ -3625,7 +3625,9 @@ backend_docx <- function(grid, file) {
   }
   parts <- character()
   if (!is.na(style@font_family) && nzchar(style@font_family)) {
-    family <- .docx_escape_attr(style@font_family)
+    family <- .docx_escape_attr(.docx_primary_font(
+      .resolve_font_stack(style@font_family, "docx")
+    ))
     parts <- c(
       parts,
       sprintf(
