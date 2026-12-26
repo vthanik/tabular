@@ -54,3 +54,13 @@
       ! `style()` needs at least one property.
       i For example `bold = TRUE` or `color = "red"`.
 
+# style() takes several parts in one call (#74)
+
+    Code
+      style(spec, part = c("body", "title"), rows = 1, bold = TRUE)
+    Condition
+      Error:
+      ! `rows` needs one `part`.
+      x You supplied "body" and "title", and each counts its own rows.
+      i Call `style()` once for each part.
+

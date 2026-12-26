@@ -98,6 +98,10 @@ base |>
   style(cols = Total, background = "#F2F2F2") # shade the Total column
 ```
 
+`part = "header"` is the whole column header, with the labels of `spanners()`.
+Name several parts to give them the same look, such as
+`style(part = c("title", "footnote"), color = "navy")`.
+
 `rows` takes a condition on the data, hidden columns included, or row numbers of
 the data you passed to `tabular()`. `cols` takes column names, as in `define_cols()`.
 
