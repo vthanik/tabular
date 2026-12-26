@@ -1739,3 +1739,11 @@ test_that("a comma stays with its number in a pair without decimals", {
   )
   expect_identical(out, c("69.2, 81.8", "52,   89  "))
 })
+
+test_that("a comma stays with its number beside another pattern", {
+  out <- tabular:::.align_decimal_column(
+    c("141.1 (16.9)", "139.2 (18.2)", "100, 184"),
+    pad = " "
+  )
+  expect_identical(trimws(out[[3L]]), "100,   184")
+})
