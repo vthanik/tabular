@@ -23,7 +23,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.3.0)
 Imports:
-    S7,
+    S7 (>= 1.0.1),
     cli,
     commonmark,
     rlang,

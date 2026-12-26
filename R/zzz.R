@@ -10,31 +10,11 @@
 .onLoad <- function(libname, pkgname) {
   # Activate S7 methods. `print` for a tabular_spec is an S7 method on
   # the base::print generic (R/print.R). Methods on a generic owned by
-  # another package only register at install time when the defining
-  # package calls this in its load hook; without it, `print(spec)`
-  # falls back to S7's default struct dump after install (devtools'
-  # load_all registers S7 methods itself, which masks the omission).
-  S7::methods_register()
+  # another package only register when the defining package calls this
+  # in its load hook; without it, `print(spec)` falls back to S7's
+  # default struct dump after install.
+  S7::S7_on_load()
 
-  # `S7::method(print, tabular_spec) <- ...` in R/print.R imports
-  # `print` into tabular's namespace as a local binding. NAMESPACE's
-  # `S3method(print, <class>)` then registers against that local
-  # binding rather than `base::print`, so dispatch from user code
-  # (which resolves `print` to `base::print`) misses the methods.
-  # Re-register against `baseenv()` so `print(brdr(...))` etc. find
-  # the per-class S3 method.
-  for (cls in c(
-    "tabular_brdr",
-    "tabular_location",
-    "tabular_style_template"
-  )) {
-    registerS3method(
-      "print",
-      cls,
-      get(paste0("print.", cls), envir = asNamespace(pkgname)),
-      envir = baseenv()
-    )
-  }
   # S7 stamps class strings with the namespace prefix
   # ("tabular::tabular_spec") so S3 dispatch on the bare name
   # ("tabular_spec") would miss. Register against both so
@@ -96,3 +76,13 @@
   }
   invisible()
 }
+
+.onUnload <- function(libpath) {
+  S7::S7_on_unload()
+}
+
+# Must stay the last top-level call of the package: `S7::method(print,
+# <class>) <- ...` (R/print.R) leaves a local copy of `print` in the
+# namespace, and NAMESPACE's `S3method(print, ...)` would then register
+# against that copy instead of `base::print`. This removes the copy.
+S7::S7_on_build()
