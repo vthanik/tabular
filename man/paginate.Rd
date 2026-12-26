@@ -162,7 +162,8 @@ enough for the two edges to meet ride as one block.
 \strong{\code{panels} and the stub.} With \code{panels > 1}, the engine splits
 the non-stub columns into approximately equal slices and repeats
 the stub — \code{repeat_cols} when set, otherwise the visible
-\code{\link[=row_groups]{row_groups()}} keys — on every panel for row context.
+\code{\link[=row_groups]{row_groups()}} keys — on every panel for row context. A table made
+with \code{\link[=new_tabular]{new_tabular()}} has no keys, so its first column repeats.
 }
 \examples{
 # ---- Example 1: AE table paginated by SOC ----

@@ -40,7 +40,7 @@
 
 ## Improvements
 
-* The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article.
+* The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
@@ -90,7 +90,25 @@
 
 ## Bug fixes
 
-* `cdisc_saf_vital` and `cdisc_saf_subgroup` count subjects. They held three or four readings of each subject per visit, so `n` was up to four times too large and the means mixed lying and standing values.
+* `brdr(style = "double")` on the cells of a table ends at the edge of the table in PDFs made with Typst. The two lines ran on past it (#64).
+
+* `paginate(panels = )` marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. "Panel 1" looked like a heading of the table (#64).
+
+* `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
+
+* HTML output and the preview put the heading of a column without an `align` on the left, as RTF, DOCX and PDF do. It was centred (#64).
+
+* A border that a row sets for itself with `style(border_top = )` is no longer hidden by the line between rows, such as that of `preset(rules = "grid")`, in PDFs made with Typst (#64).
+
+* The column header has 3 points of room above and below its labels in every format, and page breaks allow for it. `preset(padding = list(header = c(top = 0, bottom = 0)))` takes it away (#64).
+
+* Table rows are single-spaced in every format. PDF rows were a quarter higher than RTF and DOCX rows and than the page breaks allowed for, and HTML added space around rows, group headings and title lines. `preset(padding = list(body = c(top = 2, bottom = 2)))` gives the earlier PDF spacing (#64).
+
+* HTML output and the preview keep a decimal-aligned value such as `45 (52.3)` on one line (#64).
+
+* Tables shown in a Quarto document keep their own column widths. Quarto made all columns equally wide and added stripes (#64).
+
+* `cdisc_saf_vital` and `cdisc_saf_subgroup` count subjects. They held three or four readings of each subject per visit, so `n` was up to four times too large and the means mixed lying and standing values (#61).
 
 * A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
 
@@ -98,7 +116,7 @@
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
 
-* Decimal alignment keeps a comma at its number: `52, 89` below `69.2, 81.8` no longer prints as `52  , 89`.
+* Decimal alignment keeps a comma at its number: `52, 89` below `69.2, 81.8` no longer prints as `52  , 89` (#60).
 
 * Decimal alignment keeps a single number and its brackets together: `(1.878)` below `37.285` no longer prints as `( 1.878)`, and the decimal marks stand in line.
 
@@ -150,7 +168,7 @@
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
 
-* `preset(font_family =)`: a general family at the end of a list of fonts, as in `c("Inter", "sans")`, now stands for fonts that exist. PDF files made with Typst looked for a font called "sans" and could fall back to one with serifs.
+* `preset(font_family =)`: a general family at the end of a list of fonts, as in `c("Inter", "sans")`, now stands for fonts that exist. PDF files made with Typst looked for a font called "sans" and could fall back to one with serifs (#63).
 
 * `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
 

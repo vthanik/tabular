@@ -323,8 +323,8 @@ test_that("body cells take justified text, no-wrap, line and row height", {
     "line-height: 1.5;",
     "height: 30pt;"
   )
-  has(".typ", "justify: true", "top-edge: 1.26em", "#v(26pt)")
-  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=26pt")
+  has(".typ", "justify: true", "top-edge: 1.26em", "#v(29pt)")
+  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=29pt")
 })
 
 test_that("line and row height and wrap reject values that make no sense", {

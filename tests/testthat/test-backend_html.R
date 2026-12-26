@@ -198,7 +198,7 @@ test_that("title block is a semantic <figcaption> with engine-driven pad spacers
   # The caption itself contributes no fixed gap (no hardcoded margin).
   expect_match(
     txt,
-    ".tabular-caption { margin: 0; padding: 0; }",
+    ".tabular-caption { margin: 0; padding: 0; color: inherit; }",
     fixed = TRUE
   )
 })
@@ -387,7 +387,7 @@ test_that("body alignment classes carry a specificity-bumped td override (effect
   )
   # The decimal value cell carries the centre class that the override
   # now makes effective.
-  expect_match(txt, "<td class=\"text-center\"[^>]*>")
+  expect_match(txt, "<td class=\"text-center tabular-value\"[^>]*>")
 })
 
 # ---------------------------------------------------------------------
@@ -644,12 +644,12 @@ test_that(".tabular-title + .tabular-footnote also render at preset@font_size", 
   txt <- paste(readLines(out), collapse = "\n")
   expect_match(
     txt,
-    ".tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }",
+    ".tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }",
     fixed = TRUE
   )
   expect_match(
     txt,
-    ".tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }",
+    ".tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }",
     fixed = TRUE
   )
 })
@@ -662,12 +662,12 @@ test_that("preset(font_size = N) cascades to title + footnote rules too", {
   txt <- paste(readLines(out), collapse = "\n")
   expect_match(
     txt,
-    ".tabular-title { font-size: 12pt; font-weight: 600; text-align: center; margin: .2rem 0; }",
+    ".tabular-title { font-size: 12pt; font-weight: 600; text-align: center; margin: 0; }",
     fixed = TRUE
   )
   expect_match(
     txt,
-    ".tabular-footnote { font-size: 12pt; color: #495057; margin: .25rem 0; }",
+    ".tabular-footnote { font-size: 12pt; color: #495057; margin: 0; }",
     fixed = TRUE
   )
 })
@@ -908,12 +908,11 @@ test_that("header band labels emit as <th colspan=\"N\"> above the column-labels
   # it carries the flush-right edge modifier (its underline runs to the
   # table edge rather than being inset there).
   expect_true(grepl(
-    "<th colspan=\"3\" class=\"tabular-band tabular-band-flush-right\">Treatment Arm</th>",
-    txt,
-    fixed = TRUE
+    "<th colspan=\"3\" class=\"tabular-band tabular-band-flush-right\"[^>]*>Treatment Arm</th>",
+    txt
   ))
   # The leftmost unbanded column emits an empty <th colspan="1">.
-  expect_true(grepl("<th colspan=\"1\"></th>", txt, fixed = TRUE))
+  expect_true(grepl("<th colspan=\"1\"[^>]*></th>", txt))
   # Band row must come before the column-labels row (look for `grp`
   # column label coming after the band line).
   band_pos <- regexpr("Treatment Arm", txt, fixed = TRUE)
@@ -1031,6 +1030,28 @@ test_that("horizontal panels collapse to one <table> with a panel-spanner note (
   expect_match(txt, "Panel 2")
   # The stub (group) column shows once, not repeated per panel.
   expect_identical(length(grep(">grp</th>", lines, fixed = TRUE)), 1L)
+})
+
+test_that("the panel note does not look like a column header", {
+  spec <- tabular(data.frame(c1 = 1, c2 = 2, c3 = 3, c4 = 4)) |>
+    style(part = "header", background = "#ff0000") |>
+    paginate(panels = 2L)
+  out <- withr::local_tempfile(fileext = ".html")
+  emit(spec, out)
+  lines <- readLines(out)
+  note <- grep(">Panel 1<", lines, value = TRUE, fixed = TRUE)
+  expect_length(note, 1L)
+  # Neither the class nor the fill of a spanner.
+  expect_no_match(note, "tabular-band")
+  expect_no_match(note, "ff0000")
+  # The top rule of the table is drawn under the note, not above it.
+  css <- grep("tabular-panel-row", lines, value = TRUE, fixed = TRUE)
+  expect_match(css, "tabular-panel-row th \\{ border-top: none", all = FALSE)
+  expect_match(
+    css,
+    "tabular-panel-row \\+ tr th \\{ border-top: ",
+    all = FALSE
+  )
 })
 
 test_that("panel note spans the chunks when there is no stub column", {
@@ -1698,7 +1719,7 @@ test_that("HTML indent cells emit padding-left and strip engine prefix", {
   # value is AFM-derived from the default body font (Liberation Mono
   # / Courier): "  " is 1200/1000-em -> 1.2em per depth level. The
   # CSS `calc(.6rem + 1.2em)` is ADDITIVE over the baseline
-  # `.tabular-table td { padding: .18rem .6rem }` left slot so the
+  # `.tabular-table td { padding: 0 .6rem }` left slot so the
   # PT cell sits a full 1.2em beyond the SOC cell (not just
   # 1.2em - .6rem). `%g` format trims trailing zeros.
   expect_true(grepl(
@@ -1744,14 +1765,6 @@ test_that(".tabular-table-wrap top + bottom margins are symmetric (variant α)",
   expect_match(
     html,
     "\\.tabular-table-wrap \\{ overflow-x: auto; margin: \\.2rem 0; \\}",
-    perl = TRUE
-  )
-
-  # Wrap top margin equals title bottom margin -> gap above and below
-  # the title-pad is identical.
-  expect_match(
-    html,
-    "\\.tabular-title \\{[^}]*margin:\\s*\\.2rem 0",
     perl = TRUE
   )
 
@@ -1892,7 +1905,7 @@ test_that("define_cols(align) routes through to <th> per the convention rule", {
 # pad, and emits with `%g`-trimmed format (no trailing zeros).
 #
 # Bug: `padding-left: 1.2000em` REPLACED the `.tabular-table td
-# { padding: .18rem .6rem }` left slot, so a PT cell visually sat
+# { padding: 0 .6rem }` left slot, so a PT cell visually sat
 # only `1.2em - .6rem` (~4.8px in 12px Courier) further right than
 # its parent SOC cell -- sub-character, basically invisible. Fix:
 # emit `padding-left: calc(.6rem + Xem)` so the AFM-derived indent
@@ -2436,8 +2449,8 @@ test_that("HTML scenario G: band underline scopes to .tabular-band cells only", 
   )
   # Run-grouping collapses contiguous NA runs: three blanks on the
   # left (label, soc_n, placebo), one on the right (Total).
-  expect_match(html, "<th colspan=\"3\"></th>")
-  expect_match(html, "<th colspan=\"1\"></th>")
+  expect_match(html, "<th colspan=\"3\"[^>]*></th>")
+  expect_match(html, "<th colspan=\"1\"[^>]*></th>")
   # CSS: old blanket rule gone, new band-scoped rule present. The band
   # underline is trimmed at both ends (booktabs cmidrule(lr) parity), so
   # it is painted as an inset background gradient, not a full-width
@@ -2605,7 +2618,7 @@ test_that("HTML bold follows the user option: bold = FALSE renders normal, not t
 
   # bold = FALSE on the header surface -> th cells carry inline normal.
   hdr <- emit_str(base |> style(part = "header", bold = FALSE))
-  expect_match(hdr, "<th style=\"font-weight: normal\"", fixed = TRUE)
+  expect_match(hdr, "<th style=\"font-weight: normal[;\"]")
 
   # bold = FALSE on the title surface -> the <p> carries inline normal.
   ttl <- emit_str(base |> style(part = "title", bold = FALSE))
@@ -2836,7 +2849,7 @@ test_that("default cell_padding keeps the responsive rem padding in HTML (#html-
   f <- withr::local_tempfile(fileext = ".html")
   emit(spec, f)
   html <- paste(readLines(f, warn = FALSE), collapse = "\n")
-  expect_true(grepl("padding: .18rem .6rem;", html, fixed = TRUE))
+  expect_true(grepl("padding: 0 .6rem;", html, fixed = TRUE))
 })
 
 test_that("HTML names a font verbatim and never embeds @font-face", {
@@ -2893,4 +2906,58 @@ test_that("HTML keeps the group spacer when a transition falls on a page boundar
     gregexpr("<tr class=\"tabular-blank-row\">", html, fixed = TRUE)
   )[[1L]]
   expect_identical(length(blanks), n_params - 1L)
+})
+
+test_that("a heading without an alignment is left, as in RTF, DOCX and PDF", {
+  spec <- tabular(data.frame(
+    term = "Any event",
+    placebo = "1",
+    active = "2"
+  )) |>
+    define_cols(c(placebo, active), align = "center") |>
+    headers("Treatment" = c("placebo", "active"))
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  rule <- function(selector) {
+    found <- grep(paste0(selector, " {"), lines, fixed = TRUE, value = TRUE)
+    sub(".*text-align: ([a-z]+);.*", "\\1", found)
+  }
+  expect_match(lines, "<th[^>]*>term</th>", all = FALSE)
+  expect_no_match(lines, "<th[^>]*text-(center|right)[^>]*>term</th>")
+  expect_identical(rule(".tabular-table thead th"), "left")
+  expect_identical(rule(".tabular-table thead th.tabular-band"), "center")
+})
+
+test_that("group headings and title lines get no space of their own", {
+  spec <- tabular(cdisc_saf_demo, titles = c("Table 1", "Demographics")) |>
+    row_groups("variable", display = "section")
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  heading <- grep(
+    ".tabular-group-header td {",
+    lines,
+    fixed = TRUE,
+    value = TRUE
+  )
+  title <- grep(".tabular-title {", lines, fixed = TRUE, value = TRUE)
+  expect_length(heading, 1L)
+  expect_no_match(heading, "padding", fixed = TRUE)
+  expect_length(title, 1L)
+  expect_match(title, "margin: 0;", fixed = TRUE)
+})
+
+test_that("a decimal-aligned value stays on one line, as in the other formats", {
+  spec <- tabular(data.frame(term = "Any event", placebo = "45 (52.3)")) |>
+    define_cols(placebo, align = "decimal")
+  html <- withr::local_tempfile(fileext = ".html")
+  emit(spec, html)
+  lines <- readLines(html, warn = FALSE)
+  value <- grep("52.3", lines, fixed = TRUE, value = TRUE)
+  expect_length(value, 1L)
+  expect_match(value, 'class="text-center tabular-value"', fixed = TRUE)
+  expect_no_match(value, "tabular-value[^>]*>Any event")
+  rule <- grep(".tabular-value {", lines, fixed = TRUE, value = TRUE)
+  expect_match(rule, "white-space: nowrap;", fixed = TRUE)
 })

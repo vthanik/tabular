@@ -497,6 +497,14 @@ knit_print.figure_spec <- function(x, ..., inline = FALSE) {
   # writer instead of collapsing to a `[TABLE]` placeholder. (Same
   # mechanism as knit_print.tinytable.)
   html <- as.character(htmltools::as.tags(x, ...))
+  # Quarto re-reads HTML tables: it makes the columns equally wide and adds
+  # its own stripes, unless the table asks to be left alone.
+  html <- gsub(
+    "<table class=\"tabular-table\"",
+    "<table class=\"tabular-table\" data-quarto-disable-processing=\"true\"",
+    html,
+    fixed = TRUE
+  )
   knitr::asis_output(paste0("\n\n```{=html}\n", html, "\n```\n\n"))
 }
 

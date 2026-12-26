@@ -1968,8 +1968,8 @@ test_that("plain blank separators become discardable white hline bands", {
     ) |>
     row_groups(by = "variable")
   txt <- render_tex(spec)
-  # Default 10pt body + 2pt/2pt rowsep -> a 16pt white band.
-  expect_match(txt, "={16pt, solid, white}", fixed = TRUE)
+  # A single-spaced 10pt row -> a 13pt white band.
+  expect_match(txt, "={13pt, solid, white}", fixed = TRUE)
   # No all-empty body row survives (" & & ... & \\").
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
   expect_false(any(grepl("^\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))

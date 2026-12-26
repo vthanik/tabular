@@ -276,6 +276,21 @@ chrome_style <- function() {
   depths <- sort(unique(headers$depth))
   n_rows <- length(depths) + 1L
   grid <- .style_grid(n_rows, length(col_names), col_names)
+  # Room above and below a label: at least this, or the cell padding of the
+  # preset. Every layer below wins. A finished table has its own look.
+  if (!.is_imported(spec)) {
+    pad <- pmax(
+      .cell_padding_sides(.effective_preset(spec)),
+      .tabular_header_pad_pt
+    )
+    grid <- .restyle(grid, seq_len(n_rows), seq_along(col_names), \(old) {
+      S7::set_props(
+        old,
+        padding_top = pad[["top"]],
+        padding_bottom = pad[["bottom"]]
+      )
+    })
+  }
   shown <- col_names[.visible_col_indices(spec, col_names)]
   # The rules between columns run up through the header. They stop at a
   # spanner, which has one rule on its left; the layers below win.

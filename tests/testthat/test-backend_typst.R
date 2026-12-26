@@ -229,7 +229,7 @@ test_that("column labels honour decimal centring and bottom valign", {
   txt <- render_typ(spec)
   expect_match(
     txt,
-    "align: center + bottom)[#text(weight: \"bold\")[Value]]",
+    "align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: \"bold\")[Value]]",
     fixed = TRUE
   )
 })
@@ -275,8 +275,8 @@ test_that("plain blank separators become discardable row-gutter entries", {
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "row-gutter: (", fixed = TRUE)
-  # Default 10pt body + 2pt/2pt inset -> a 16pt gap entry.
-  expect_match(txt, "16pt")
+  # A single-spaced 10pt row -> a 13pt gap entry.
+  expect_match(txt, "13pt")
   expect_false(grepl("#hide[X]", txt, fixed = TRUE))
 })
 
@@ -721,15 +721,16 @@ test_that("preset(whitespace = 'collapse') folds 2+ space runs in body cells", {
   expect_no_match(txt, "a~~spaced~~cell", fixed = TRUE)
 })
 
-test_that("body rows-between rules interleave hlines", {
+test_that("the rule between body rows is on every row but the first", {
   spec <- tabular(data.frame(v = c("a", "b", "c"))) |>
     define_cols(v, label = "V") |>
     preset(rules = list(rowrule = brdr("thin")))
   txt <- render_typ(spec)
-  expect_gte(
-    length(gregexpr("table.hline", txt, fixed = TRUE)[[1L]]),
-    4L
-  )
+  # Each cell carries it, so no line of the whole table is needed.
+  row <- "table.cell(stroke: (top: 0.5pt + rgb(\"#212529\")"
+  expect_no_match(txt, paste0(row, "))[a]"), fixed = TRUE)
+  expect_match(txt, paste0(row, "))[b]"), fixed = TRUE)
+  expect_match(txt, paste0(row, ", bottom: "), fixed = TRUE)
 })
 
 test_that("outer frame edges emit table-level vlines", {
@@ -923,7 +924,7 @@ test_that("a Typst column is never narrower than its measured width", {
 test_that("a Typst spanner keeps its bottom padding above its rule", {
   spec <- tabular(data.frame(s = "x", a = "1", b = "2")) |>
     headers(Active = c("a", "b"))
-  expect_match(render_typ(spec), "[Active]] #v(2pt) #line(", fixed = TRUE)
+  expect_match(render_typ(spec), "[Active]] #v(3pt) #line(", fixed = TRUE)
   own <- style(
     spec,
     rows = "Active",
@@ -1161,7 +1162,7 @@ test_that("a row stays on one page unless it is taller than a page", {
     suppressMessages(emit(tabular(df), f, format = "typst"))
     list(lines = lines, text = pdftools::pdf_text(f))
   }
-  short <- pages(tall = 6, before = 25)
+  short <- pages(tall = 6, before = 30)
   expect_length(short$text, 2L)
   expect_no_match(short$text[[1L]], "w1w")
   expect_match(short$text[[2L]], "w1w")
@@ -1196,4 +1197,47 @@ test_that("Typst draws the first row's own top border and full subgroup rules", 
     "outset: (left: 5.4pt, right: 5.4pt)",
     fixed = TRUE
   )
+})
+
+test_that("a double border of a cell ends at the edge of the cell", {
+  # Typst runs a table line on past its ends by half its width.
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    style(cols = b, border_left = brdr("medium", "double", "navy")) |>
+    style(cols = b, padding = c(left = 9))
+  out <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, out)
+  lines <- readLines(out)
+  row <- grep("inside: tabular-inset", lines, value = TRUE, fixed = TRUE)
+  expect_length(row, 1L)
+  # Drawn in the cell, across the cell's own padding.
+  expect_match(
+    row,
+    paste0(
+      "[#tabular-double-edge(\"left\", 1pt, rgb(\"#000080\"), ",
+      "tabular-inset, (left: 9pt));2]"
+    ),
+    fixed = TRUE
+  )
+  expect_match(lines, "^#let tabular-inset = \\(left: ", all = FALSE)
+})
+
+test_that("a double border of a row that may break stays a table line", {
+  local_mocked_bindings(.typst_rows_fit_page = function(...) FALSE)
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    style(cols = b, border_left = brdr("medium", "double"))
+  out <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, out)
+  expect_true("#let tabular-inset = none" %in% readLines(out))
+})
+
+test_that("a row's own top border is not hidden by the rule between rows", {
+  spec <- tabular(data.frame(a = c("x", "y", "z"))) |>
+    preset(rules = "grid") |>
+    style(rows = 3, border_top = brdr("thick", "solid", "red"))
+  out <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, out)
+  lines <- readLines(out)
+  third <- grep("[z]", lines, fixed = TRUE)
+  expect_match(lines[[third]], "#FF0000", fixed = TRUE)
+  expect_no_match(lines[[third - 1L]], "table.hline", fixed = TRUE)
 })

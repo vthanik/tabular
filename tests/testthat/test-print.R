@@ -321,6 +321,17 @@ test_that("knit_print wraps the table in a pandoc raw {=html} block by default (
   expect_match(txt, "<table", fixed = TRUE)
 })
 
+test_that("knit_print keeps Quarto from re-reading the table and its widths", {
+  skip_if_not_installed("knitr")
+  local_mocked_bindings(pandoc_to = function(...) "html", .package = "knitr")
+  txt <- as.character(knit_print.tabular_spec(tabular(cdisc_saf_demo)))
+  expect_match(
+    txt,
+    '<table class="tabular-table" data-quarto-disable-processing="true">',
+    fixed = TRUE
+  )
+})
+
 test_that("knit_print returns the raw {=html} block under a gfm target (#table-md)", {
   skip_if_not_installed("knitr")
   testthat::local_mocked_bindings(

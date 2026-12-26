@@ -681,11 +681,8 @@ backend_typst <- function(grid, file) {
   # layout's centred data block — RTF/LaTeX/DOCX parity). `#align`
   # does not affect breakability: the table still paginates natively
   # with its repeating header. A full-window table centres as a no-op.
-  c(
-    "#align(center)[",
-    if (.typst_rows_fit_page(src, col_names_vis, cols, meta$preset)) {
-      "#set table.cell(breakable: false)"
-    },
+  whole_rows <- .typst_rows_fit_page(src, col_names_vis, cols, meta$preset)
+  table <- c(
     "#table(",
     args,
     header_block$lines,
@@ -694,6 +691,19 @@ backend_typst <- function(grid, file) {
     bottom_rule,
     footer_block,
     ")]"
+  )
+  c(
+    "#align(center)[",
+    if (whole_rows) "#set table.cell(breakable: false)",
+    # What `tabular-double-edge()` reaches across to get to the cell's edge.
+    # A row that may break has no height to draw in: `none`.
+    if (any(grepl("inside: tabular-inset", table, fixed = TRUE))) {
+      sprintf(
+        "#let tabular-inset = %s",
+        if (whole_rows && length(inset_arg) > 0L) inset_arg else "none"
+      )
+    },
+    table
   )
 }
 
@@ -1120,7 +1130,7 @@ backend_typst <- function(grid, file) {
         content <- sprintf(
           "%s #v(%spt) #%s",
           content,
-          .typst_num(if (is.na(gap)) .typst_row_pad_pt else gap),
+          .typst_num(max(gap, 0, na.rm = TRUE)),
           rule
         )
         inset <- .typst_cell_inset(S7::set_props(
@@ -1377,7 +1387,14 @@ backend_typst <- function(grid, file) {
   # index, NULLs dropped by the final unlist (no O(n^2) c() growth).
   lines <- vector("list", 2L * nrow_data)
   for (i in seq_len(nrow_data)) {
-    if (i > 1L && !is.null(rows_stroke)) {
+    # The cells carry this rule too. It is drawn only where one does not, or
+    # it would hide a border that a cell sets for itself.
+    tops <- vapply(
+      body$rows[[i]]$cells,
+      \(cell) is.null(.effective_border("top", cell$node)),
+      logical(1L)
+    )
+    if (i > 1L && !is.null(rows_stroke) && any(tops)) {
       lines[[2L * i - 1L]] <- sprintf(
         "  table.hline(stroke: %s),",
         rows_stroke
@@ -1711,6 +1728,15 @@ backend_typst <- function(grid, file) {
     if (!is.null(stroke)) sprintf("stroke: %s", stroke),
     if (!is.null(inset)) sprintf("inset: %s", inset)
   )
+  double <- attr(stroke, "double")
+  if (length(double) > 0L) {
+    edges <- sprintf(
+      "#tabular-double-edge(%s, tabular-inset, %s);",
+      double,
+      inset %||% "(:)"
+    )
+    content <- paste0(paste(edges, collapse = ""), content)
+  }
   if (length(args) == 0L) {
     return(sprintf("[%s]", content))
   }
@@ -1777,19 +1803,31 @@ backend_typst <- function(grid, file) {
 
 # Per-cell stroke dict from a style_node's per-side border scalars.
 # Typst draws these natively (`table.cell(stroke: (top: ...))`).
-# NULL when no side is set.
+# NULL when no side is set. Typst runs every table line on past its ends by
+# half its width, which shows under a double one, so `.typst_cell()` draws
+# those inside the cell, from the attribute "double".
 .typst_cell_stroke <- function(style) {
   if (!is_style_node(style)) {
     return(NULL)
   }
   sides <- c("top", "right", "bottom", "left")
   parts <- character()
+  double <- character()
   for (s in sides) {
     triple <- .effective_border(s, style)
     if (is.null(triple)) {
       next
     }
     stroke <- .typst_stroke(triple, down = s %in% c("left", "right"))
+    if (identical(triple$style, "double")) {
+      paint <- sub(
+        "^tabular-double\\((.*?)(, down: true)?\\)$",
+        "\\1",
+        stroke
+      )
+      double <- c(double, sprintf("\"%s\", %s", s, paint))
+      stroke <- sub("\\)$", ", inside: tabular-inset)", stroke)
+    }
     parts <- c(
       parts,
       sprintf("%s: %s", s, if (is.null(stroke)) "none" else stroke)
@@ -1798,7 +1836,7 @@ backend_typst <- function(grid, file) {
   if (length(parts) == 0L) {
     return(NULL)
   }
-  sprintf("(%s)", paste(parts, collapse = ", "))
+  structure(sprintf("(%s)", paste(parts, collapse = ", ")), double = double)
 }
 
 # Wrap one cell's escaped text with typst markup for the text
@@ -1906,8 +1944,7 @@ backend_typst <- function(grid, file) {
 
 # Space above plus below the text of a row, in points.
 .typst_row_gap_pt <- function(cells_style) {
-  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
-  sum(ifelse(is.na(sides), .typst_row_pad_pt, sides))
+  sum(.row_padding(cells_style))
 }
 
 # Compose the `columns:` tuple. One entry per visible column: the
@@ -1994,27 +2031,21 @@ backend_typst <- function(grid, file) {
 # Table-level `inset:` dict from the horizontal cell-padding SSOT
 # (`.resolve_cell_padding_lr`, so the rendered per-side margin matches
 # the measured column width) and the vertical padding override
-# (`.typst_row_pad_pt`, tabularray's default, fills in, keeping the row
-# pitch at LaTeX parity). Returns character(0) without a preset so
+# (`.tabular_row_pad_pt` fills in, keeping rows as high as in the other
+# formats). Returns character(0) without a preset so
 # headless callers keep typst's own default inset.
-.typst_row_pad_pt <- 2
-
 .typst_table_inset <- function(cells_style = NULL, preset = NULL) {
   if (!is_preset_spec(preset)) {
     return(character())
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
-  sides <- .node_padding(.grid_default(cells_style))
-  top <- sides[["top"]]
-  bottom <- sides[["bottom"]]
-  top <- if (is.na(top)) .typst_row_pad_pt else top
-  bottom <- if (is.na(bottom)) .typst_row_pad_pt else bottom
+  sides <- .row_padding(cells_style)
   sprintf(
     "(left: %spt, right: %spt, top: %spt, bottom: %spt)",
     .typst_num(lr[[1L]]),
     .typst_num(lr[[2L]]),
-    .typst_num(top),
-    .typst_num(bottom)
+    .typst_num(sides[["top"]]),
+    .typst_num(sides[["bottom"]])
   )
 }
 
@@ -2072,12 +2103,19 @@ backend_typst <- function(grid, file) {
 # the width, painted with a tile that leaves the middle third open. A tile
 # starts on the centre of the line, hence the shift by half a width. Typst
 # before 0.13 calls it `pattern`. NULL when no rule is double.
+#
+# `tabular-double-edge()` draws the two lines on one side of a cell, from edge
+# to edge. The cell's own line is then unseen, but still there: without it the
+# neighbour's line would show between the two.
+# ponytail: the frame of a table and its full-width rules are table lines, so
+# a double one still runs on by 1.5 times the width of one line.
 .typst_double_definition <- function(lines) {
   if (!any(grepl("tabular-double(", lines, fixed = TRUE))) {
     return(NULL)
   }
   c(
-    "#let tabular-double(width, paint, down: false) = {",
+    "#let tabular-double(width, paint, down: false, inside: none) = {",
+    "  if inside != none { return 0.1pt + rgb(0, 0, 0, 0) }",
     "  let tile = if sys.version < version(0, 13, 0) { pattern } else { tiling }",
     "  let long = 3000pt",
     "  let line = if down { (2 * width, long) } else { (long, 2 * width) }",
@@ -2087,6 +2125,21 @@ backend_typst <- function(grid, file) {
     "    dx: shift.at(0), dy: shift.at(1),",
     "    rect(width: line.at(0), height: line.at(1), fill: paint, stroke: none),",
     "  ))",
+    "}",
+    "#let tabular-double-edge(side, width, paint, inset, own) = {",
+    "  if inset == none { return }",
+    "  let pad = inset + own",
+    "  let half = 1.5 * width",
+    "  let (x, y) = (-pad.left, -pad.top)",
+    "  let (wide, high) = (100% + pad.left + pad.right, 100% + pad.top + pad.bottom)",
+    "  let line(gap) = if side in (\"left\", \"right\") {",
+    "    let dx = if side == \"left\" { x } else { 100% + pad.right }",
+    "    place(top + left, dx: dx - half + gap, dy: y, rect(width: width, height: high, fill: paint, stroke: none))",
+    "  } else {",
+    "    let dy = if side == \"top\" { y } else { 100% + pad.bottom }",
+    "    place(top + left, dx: x, dy: dy - half + gap, rect(width: wide, height: width, fill: paint, stroke: none))",
+    "  }",
+    "  line(0pt) + line(2 * width)",
     "}"
   )
 }

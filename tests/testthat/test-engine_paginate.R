@@ -686,3 +686,14 @@ test_that(".blank_rows flags all-empty visible rows only", {
     c(FALSE, FALSE, TRUE, TRUE)
   )
 })
+
+test_that("the padding of the column header counts towards the page height", {
+  spec <- tabular(data.frame(a = "1", b = "2")) |> headers(Both = c("a", "b"))
+  height <- function(top) {
+    style(spec, part = "header", padding = c(top = top, bottom = 0)) |>
+      .content_box() |>
+      _$height_twips
+  }
+  # Two header rows, 10pt more on each.
+  expect_equal(height(0) - height(10), 2 * 10 * 20)
+})

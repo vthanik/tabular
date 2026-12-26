@@ -344,7 +344,7 @@ test_that("preset(alignment = header_align = ...) surfaces in HTML <th>", {
   out <- withr::local_tempfile(fileext = ".html")
   emit(spec, out)
   txt <- paste(readLines(out), collapse = "\n")
-  expect_true(grepl("<th class=\"text-right\">x</th>", txt, fixed = TRUE))
+  expect_true(grepl("<th class=\"text-right\"[^>]*>x</th>", txt))
 })
 
 test_that("preset(alignment = header_valign = ...) surfaces in HTML <th>", {

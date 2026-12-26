@@ -10,7 +10,7 @@
 # medium with no page width, so a `paginate(panels = N)` request
 # never splits: the engine collapses it to ONE pipe table (all
 # columns, original order, stub once), carrying an optional
-# `**Panel i**` note row (`.render_md_panel_note_row`) + header-band
+# `*Panel i*` note row (`.render_md_panel_note_row`) + header-band
 # block + col-labels row + alignment row, then every vertical page's
 # body rows concatenated underneath — no inter-page separator, no
 # continuation marker. Footnotes emit once below the table. Optional
@@ -612,7 +612,7 @@ backend_md <- function(grid, file) {
 # Render the panel-spanner note row for a collapsed continuous table.
 # `panel_spans` (from the engine) lists each would-be panel's non-stub
 # columns; GFM has no real colspan, so we mirror the band workaround:
-# repeat `**Panel i**` across every column of panel i, blank over the
+# repeat `*Panel i*` across every column of panel i, blank over the
 # stub. Returns character(0) when `panel_spans` is NULL/empty so
 # single-panel / non-continuous output is byte-identical to today.
 .render_md_panel_note_row <- function(panel_spans, col_names_visible) {
@@ -625,11 +625,8 @@ backend_md <- function(grid, file) {
     pos <- pos[!is.na(pos)]
     labels[pos] <- span$label
   }
-  cells <- vapply(
-    labels,
-    function(l) if (is.na(l)) "" else paste0("**", .md_escape_cell(l), "**"),
-    character(1L)
-  )
+  cells <- paste0("*", vapply(labels, .md_escape_cell, ""), "*")
+  cells[is.na(labels)] <- ""
   .md_pipe_row(cells)
 }
 

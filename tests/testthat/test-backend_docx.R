@@ -1963,7 +1963,8 @@ test_that("DOCX scenario G: band cell tcPr carries w:tcBorders w:bottom; blanks 
     fixed = TRUE
   )
   for (i in blank_idx) {
-    expect_no_match(tcs[i], "<w:bottom", fixed = TRUE)
+    # The bottom border, not the bottom padding of the cell.
+    expect_no_match(tcs[i], "<w:bottom w:space", fixed = TRUE)
   }
 })
 
@@ -2203,7 +2204,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
   expect_match(header_cell, "<w:tcMar><w:left w:w=\"108\"", fixed = FALSE)
   # Column-label band cell too.
   band_cell <- grep(">Statistic<", grid_cells, value = TRUE)[[1L]]
-  expect_match(band_cell, "<w:tcMar><w:left w:w=\"108\"", fixed = FALSE)
+  expect_match(band_cell, "<w:tcMar><w:top [^>]*><w:left w:w=\"108\"")
   # Subgroup banner cell too.
   banner_cell <- grep("param: ", grid_cells, value = TRUE)[[1L]]
   expect_match(banner_cell, "<w:tcMar><w:left w:w=\"108\"", fixed = FALSE)

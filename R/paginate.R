@@ -61,7 +61,8 @@
 #' **`panels` and the stub.** With `panels > 1`, the engine splits
 #' the non-stub columns into approximately equal slices and repeats
 #' the stub — `repeat_cols` when set, otherwise the visible
-#' [`row_groups()`] keys — on every panel for row context.
+#' [`row_groups()`] keys — on every panel for row context. A table made
+#' with [`new_tabular()`] has no keys, so its first column repeats.
 #'
 #' @param .spec *The `tabular_spec` to attach pagination to.*
 #'   `<tabular_spec>: required`.
@@ -485,6 +486,10 @@ paginate <- function(
   pag <- spec@pagination
   if (is_pagination_spec(pag) && !is.null(pag@repeat_cols)) {
     return(pag@repeat_cols)
+  }
+  if (!is.null(spec@imported)) {
+    # No row_groups() to go by: the first column names the rows.
+    return(names(spec@data)[1L])
   }
   .row_group_stub_keys(spec@row_groups, spec@cols)
 }
