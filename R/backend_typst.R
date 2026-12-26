@@ -1761,6 +1761,16 @@ backend_typst <- function(grid, file) {
 # Columns, alignment array, inset
 # ---------------------------------------------------------------------
 
+# Before Typst 0.15 a box rests its bottom edge on the line of text around it,
+# so it is lowered by that edge to keep a boxed word level with its neighbours.
+# From 0.15 on, a box sits on the line of its own text.
+.typst_box_line <- function(edge) {
+  sprintf(
+    "#set box(baseline: %sem) if sys.version < version(0, 15, 0)",
+    .typst_num(edge)
+  )
+}
+
 # Justified text and a line height of its own, for one cell. The line
 # height splits 0.7 above and 0.3 below the baseline, as in the prelude.
 .typst_paragraph <- function(text, style) {
@@ -1769,10 +1779,10 @@ backend_typst <- function(grid, file) {
     if (style@halign %in% "justify") "#set par(justify: true)",
     if (!is.na(h)) {
       sprintf(
-        "#set text(top-edge: %sem, bottom-edge: -%sem)\n#set box(baseline: %sem)",
+        "#set text(top-edge: %sem, bottom-edge: -%sem)\n%s",
         .typst_num(0.7 * h),
         .typst_num(0.3 * h),
-        .typst_num(0.3 * h)
+        .typst_box_line(0.3 * h)
       )
     }
   )
@@ -2412,9 +2422,7 @@ backend_typst <- function(grid, file) {
       .typst_num(top_edge),
       .typst_num(bottom_edge)
     ),
-    # A box rests its bottom edge on the line of text around it, so lower
-    # it by that edge to keep a boxed word level with its neighbours.
-    sprintf("#set box(baseline: %sem)", .typst_num(bottom_edge)),
+    .typst_box_line(bottom_edge),
     "#set par(leading: 0em, spacing: 0em)",
     # Zero inter-block spacing is the `\parskip=0pt` parity line: title /
     # footnote lines and the explicit `#v()` pads stack at the normal
