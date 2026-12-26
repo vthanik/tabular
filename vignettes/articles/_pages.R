@@ -15,7 +15,10 @@ show_pages <- function(x, pages = 1L, dpi = 200) {
       reach <- \(used, size) {
         seq(max(1, min(used) - dpi / 10), min(size, max(used) + dpi / 10))
       }
-      columns <- reach(which(rowSums(ink) > 0), nrow(ink))
+      # The same cut on both sides, so that the table stays in the middle also
+      # when a page number stands at the right margin.
+      across <- which(rowSums(ink) > 0)
+      columns <- reach(c(across, nrow(ink) + 1 - across), nrow(ink))
       rows <- reach(which(colSums(ink) > 0), ncol(ink))
       file <- knitr::fig_path("png", number = page)
       dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
