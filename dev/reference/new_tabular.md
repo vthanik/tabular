@@ -174,24 +174,27 @@ new_tabular(
 #tabular-48086fa1b7 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-48086fa1b7 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
 #tabular-48086fa1b7 p { line-height: inherit; }
-#tabular-48086fa1b7 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-48086fa1b7 .tabular-caption { margin: 0; padding: 0; }
+#tabular-48086fa1b7 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-48086fa1b7 .tabular-caption { margin: 0; padding: 0; color: inherit; }
 #tabular-48086fa1b7 .tabular-pad { margin: 0; line-height: 1; }
 #tabular-48086fa1b7 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
 #tabular-48086fa1b7 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
 #tabular-48086fa1b7 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
 #tabular-48086fa1b7 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-48086fa1b7 .tabular-table th, #tabular-48086fa1b7 .tabular-table td { padding: .18rem .6rem; }
+#tabular-48086fa1b7 .tabular-table th, #tabular-48086fa1b7 .tabular-table td { padding: 0 .6rem; }
 #tabular-48086fa1b7 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-48086fa1b7 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-48086fa1b7 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-48086fa1b7 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
 #tabular-48086fa1b7 .tabular-table tbody tr td { border-top: none; }
-#tabular-48086fa1b7 .tabular-band { text-align: center; }
+#tabular-48086fa1b7 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-48086fa1b7 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
 #tabular-48086fa1b7 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
 #tabular-48086fa1b7 .tabular-subgroup-label { font-weight: 600; }
 #tabular-48086fa1b7 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
 #tabular-48086fa1b7 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-48086fa1b7 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-48086fa1b7 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-48086fa1b7 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-48086fa1b7 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-48086fa1b7 .tabular-value { white-space: nowrap; }
 #tabular-48086fa1b7 .text-left { text-align: left; }
 #tabular-48086fa1b7 .text-center { text-align: center; }
 #tabular-48086fa1b7 .text-right { text-align: right; }
@@ -204,7 +207,7 @@ new_tabular(
 #tabular-48086fa1b7 .valign-top, #tabular-48086fa1b7 .tabular-table td.valign-top, #tabular-48086fa1b7 .tabular-table thead th.valign-top { vertical-align: top; }
 #tabular-48086fa1b7 .valign-middle, #tabular-48086fa1b7 .tabular-table td.valign-middle, #tabular-48086fa1b7 .tabular-table thead th.valign-middle { vertical-align: middle; }
 #tabular-48086fa1b7 .valign-bottom, #tabular-48086fa1b7 .tabular-table td.valign-bottom, #tabular-48086fa1b7 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-48086fa1b7 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
+#tabular-48086fa1b7 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
 #tabular-48086fa1b7 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-48086fa1b7 .tabular-page-break-row { display: none; }
 #tabular-48086fa1b7 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }

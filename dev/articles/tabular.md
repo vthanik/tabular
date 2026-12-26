@@ -183,9 +183,9 @@ you are doing:
   ([`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md),
   [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)).
-- **[Recipes](https://vthanik.github.io/tabular/articles/recipes.html)**
-  — the canonical CDISC-pilot safety and efficacy tables built end to
-  end, each rendered live.
+- **[Examples](https://vthanik.github.io/tabular/articles/index.html)**
+  — 35 kinds of tables, listings and figures from a study report, each
+  with its code and a picture of the printed page.
 - **[Output &
   qualification](https://vthanik.github.io/tabular/articles/output.html)**
   — the backends, their system requirements, and the CDISC-pilot
