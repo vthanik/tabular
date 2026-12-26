@@ -1,14 +1,15 @@
-# headers.R — variadic multi-level column-header DSL. Each top-level
+# spanners.R — variadic multi-level column-header DSL. Each top-level
 # named argument is a header band; the value is either a character
 # vector of data-column names (leaf band) or a named list of nested
 # bands (inner band, arbitrary depth). A repeat call REPLACES the
 # prior tree — header structure is a single spec, not a stackable
-# list, matching tinytable's headers() / gt's tab_spanner cascades.
+# list.
 
-#' Attach multi-level column headers
+#' Add spanning headers (spanners) above the column labels
 #'
-#' Build the column-header band(s) above the rendered table. Each
-#' named argument is one band; the value is either a character
+#' A spanner is a label over several columns, a spanning header in SAS
+#' terms. The column labels themselves come from [`define_cols()`]. Each
+#' named argument is one spanner, also called a band; the value is either a character
 #' vector of column names (leaf band) or a named list of further
 #' bands (inner band). Nesting depth is arbitrary — the engine
 #' renders one band row per depth level, with each cell spanning the
@@ -16,7 +17,7 @@
 #'
 #' @details
 #'
-#' **Replace, not stack.** A second `headers()` call REPLACES the
+#' **Replace, not stack.** A second `spanners()` call REPLACES the
 #' prior tree — header structure is a single spec, not a stackable
 #' list. Call with no arguments to clear the tree.
 #'
@@ -34,6 +35,11 @@
 #'
 #' **Multi-line band labels.** Embed `\n` in a band label for a
 #' two-line band cell (arm name on row 1, BigN on row 2).
+#'
+#' **Styling and notes.** `style(part = "spanner")` and
+#' `footnote(part = "spanner")` reach one spanner by its label, a level by
+#' its number (1 is just above the column labels), or the spanners over the
+#' columns in `cols`.
 #'
 #' **Spanner underline trim (backend limitation).** Each spanner's
 #' underline is trimmed at both ends, booktabs `\cmidrule(lr)` style,
@@ -73,8 +79,8 @@
 #'
 #'   **Restriction:** Every column referenced must exist in
 #'   `.spec@data`. A column may appear under at most one leaf.
-#'   Names must be unique within one `headers()` call.
-#'   **Tip:** Pass `headers()` with no arguments to clear the tree.
+#'   Names must be unique within one `spanners()` call.
+#'   **Tip:** Pass `spanners()` with no arguments to clear the tree.
 #'   **Tip:** For a label held in a variable, write
 #'   `!!my_label := c("a", "b")`.
 #'
@@ -111,7 +117,7 @@
 #'   define_cols(term, indent = "indent_level") |>
 #'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   define_cols(placebo:Total, big_n = n) |>
-#'   headers(
+#'   spanners(
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
 #'   ) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
@@ -159,7 +165,7 @@
 #'   ) |>
 #'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
 #'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
-#'   headers(
+#'   spanners(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
 #'       "Active" = c("drug_50", "drug_100")
@@ -188,7 +194,7 @@
 #'   ) |>
 #'   define_cols(paramcd, visible = FALSE) |>
 #'   define_cols(placebo:drug_100, align = "decimal") |>
-#'   headers(
+#'   spanners(
 #'     "Variable" = c("param", "paramcd", "visit", "stat_label"),
 #'     "Treatment Group" = c("placebo", "drug_50", "drug_100")
 #'   )
@@ -213,7 +219,7 @@
 #'     )
 #'   ) |>
 #'   define_cols(placebo:Total, big_n = n, align = "decimal") |>
-#'   headers(
+#'   spanners(
 #'     "Treatment Group" = list(
 #'       "Control" = "placebo",
 #'       "Active" = list(
@@ -238,10 +244,10 @@
 #' **Inline label formatting:** [`text_md()`], [`text_html()`].
 #'
 #' @export
-headers <- function(.spec, ...) {
+spanners <- function(.spec, ...) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
-  .check_not_imported(.spec, "headers", call)
+  .check_not_imported(.spec, "spanners", call)
 
   args <- rlang::list2(...)
   if (length(args) == 0L) {
@@ -254,7 +260,7 @@ headers <- function(.spec, ...) {
   ) {
     cli::cli_abort(
       c(
-        "Every argument to {.fn headers} must have a non-blank band label.",
+        "Every argument to {.fn spanners} must have a non-blank band label.",
         "x" = "Empty, NA, and whitespace-only labels are not allowed.",
         "i" = "Each name renders above its columns; a band with no text would be a silent layout artefact."
       ),
@@ -268,7 +274,7 @@ headers <- function(.spec, ...) {
     dups <- unique(arg_names[dup_idx])
     cli::cli_abort(
       c(
-        "{length(dups)} duplicate band label{?s} in a single {.fn headers} call.",
+        "{length(dups)} duplicate band label{?s} in a single {.fn spanners} call.",
         "x" = "Repeated: {.val {dups}}.",
         "i" = "Each band label must be unique within one call."
       ),
@@ -310,7 +316,7 @@ headers <- function(.spec, ...) {
     if (anyNA(value)) {
       cli::cli_abort(
         c(
-          "{.fn headers} band {.val {path}} has NA in its column list.",
+          "{.fn spanners} band {.val {path}} has NA in its column list.",
           "i" = "Each leaf band must be a character vector of data column names."
         ),
         class = "tabular_error_input",
@@ -325,7 +331,7 @@ headers <- function(.spec, ...) {
   }
   cli::cli_abort(
     c(
-      "{.fn headers} band {.val {path}} must be a character vector or a named list.",
+      "{.fn spanners} band {.val {path}} must be a character vector or a named list.",
       "x" = "You supplied {.obj_type_friendly {value}}."
     ),
     class = "tabular_error_input",
@@ -346,7 +352,7 @@ headers <- function(.spec, ...) {
   if (length(missing) > 0L) {
     cli::cli_abort(
       c(
-        "{.fn headers} references {length(missing)} column{?s} not in {.arg data}.",
+        "{.fn spanners} references {length(missing)} column{?s} not in {.arg data}.",
         "x" = "Missing: {.val {missing}}.",
         "i" = "Available: {.val {data_cols}}."
       ),
@@ -359,7 +365,7 @@ headers <- function(.spec, ...) {
     dups <- unique(all_spans[dup_idx])
     cli::cli_abort(
       c(
-        "{.fn headers} places {length(dups)} column{?s} under more than one band.",
+        "{.fn spanners} places {length(dups)} column{?s} under more than one band.",
         "x" = "Conflicting: {.val {dups}}.",
         "i" = "Each column may appear under at most one leaf band."
       ),
@@ -415,7 +421,7 @@ headers <- function(.spec, ...) {
   if (any(is_blank_explicit)) {
     cli::cli_abort(
       c(
-        "{.fn headers} band {.val {path}} has children with blank or NA labels.",
+        "{.fn spanners} band {.val {path}} has children with blank or NA labels.",
         "x" = "Whitespace-only and NA labels are not accepted as declared band labels.",
         "i" = "Use a non-blank label, or leave the entry unnamed (no {.code name =}) for a passthrough leaf."
       ),
@@ -429,7 +435,7 @@ headers <- function(.spec, ...) {
   if (any(dup)) {
     cli::cli_abort(
       c(
-        "{.fn headers} band {.val {path}} has duplicate child labels.",
+        "{.fn spanners} band {.val {path}} has duplicate child labels.",
         "x" = "Repeated: {.val {unique(declared_names[dup])}}."
       ),
       class = "tabular_error_input",
@@ -444,7 +450,7 @@ headers <- function(.spec, ...) {
       if (!is.character(val)) {
         cli::cli_abort(
           c(
-            "{.fn headers} band {.val {path}} has an unnamed entry that is not a character vector.",
+            "{.fn spanners} band {.val {path}} has an unnamed entry that is not a character vector.",
             "x" = "Unnamed entries declare passthrough leaves and must be data-column names.",
             "i" = "To label this band, add a name: {.code 'Label Name' = ...}."
           ),
@@ -455,7 +461,7 @@ headers <- function(.spec, ...) {
       if (anyNA(val)) {
         cli::cli_abort(
           c(
-            "{.fn headers} band {.val {path}} has NA in a passthrough leaf's column list.",
+            "{.fn spanners} band {.val {path}} has NA in a passthrough leaf's column list.",
             "i" = "Each passthrough leaf is a character vector of data column names."
           ),
           class = "tabular_error_input",

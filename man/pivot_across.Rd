@@ -141,7 +141,7 @@ resolve inside each band, so bands may carry different (even
 different-length) stat lists; ragged bands pad with \code{NA}.
 
 \strong{Tip:} you reference the emitted column names verbatim in a
-manual \code{\link[=headers]{headers()}} call to build the band spanners; pivot_across
+manual \code{\link[=spanners]{spanners()}} call to build the band spanners; pivot_across
 does not build spanners itself.}
 
 \item{row_group}{\emph{Second, non-column grouping dimension.}
@@ -234,7 +234,7 @@ formats that use \code{{n}}.}
 statistic (difference, hazard ratio, p-value, ...) computed in its
 own ARD and bound on as a trailing column, aligned 1:1 on the
 \code{row_group} key. The entry name is the column name; reference it in
-a manual \code{\link[=headers]{headers()}} call. Each entry is a list:
+a manual \code{\link[=spanners]{spanners()}} call. Each entry is a list:
 \itemize{
 \item \code{ard} — the auxiliary ARD (required), one row per \code{row_group}.
 \item \code{statistic} — its format string (e.g.
@@ -485,7 +485,7 @@ pivot_across(
 # its own band of arm columns (the "value and change side by side"
 # shape), with statistics stacked as rows. Per-variable `statistic` /
 # `decimals` resolve inside each band. Emitted columns are named
-# "<variable>..<arm>"; reference them verbatim in a manual `headers()`
+# "<variable>..<arm>"; reference them verbatim in a manual `spanners()`
 # call to draw the band spanners (pivot_across never builds spanners).
 vitals <- cdisc_saf_demo_ard[
   cdisc_saf_demo_ard$variable \%in\% c("AGE", "WEIGHT"),
@@ -521,7 +521,7 @@ vitals |>
       `WEIGHT..Xanomeline High Dose` = "Drug 100"
     )
   ) |>
-  headers(
+  spanners(
     Age = c(
       "AGE..Placebo",
       "AGE..Xanomeline Low Dose",
@@ -606,7 +606,7 @@ vital_ard |>
 frame this helper returns.
 
 \strong{Downstream spec-build verbs:} \code{\link[=define_cols]{define_cols()}},
-\code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
+\code{\link[=spanners]{spanners()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
 \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Terminal verbs:} \code{\link[=emit]{emit()}}, \code{\link[=as_grid]{as_grid()}}.

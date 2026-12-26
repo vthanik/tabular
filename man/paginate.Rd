@@ -197,7 +197,7 @@ tabular(
   define_cols(term, indent = "indent_level") |>
   define_cols(placebo:Total, big_n = n) |>
   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
     keep_together = "soc",
@@ -323,7 +323,7 @@ tabular(
 the per-page row budget this verb depends on.
 
 \strong{Sibling build verbs:} \code{\link[=define_cols]{define_cols()}},
-\code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
+\code{\link[=spanners]{spanners()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

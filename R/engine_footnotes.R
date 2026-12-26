@@ -195,14 +195,14 @@
     loc$i <- loc$i %||% length(spec@titles)
     return(if (all(loc$i > 0L)) found(1L, 0L, min(loc$i), 0L) else list())
   }
-  if (identical(loc$surface, "headers")) {
-    if (is.null(loc$level) && is.null(loc$labels)) {
+  if (loc$surface %in% c("headers", "spanners")) {
+    if (loc$surface == "headers") {
       loc$level <- 1L
     }
     headers <- engine_headers(spec)
     target <- .header_targets(loc, spec, headers, call)
     n_rows <- length(target$cols)
-    .check_header_target(target, style_node(), n_rows, call)
+    .check_header_target(target, call)
     if (.is_imported(spec)) {
       target <- .whole_header_cells(target, headers, spec@imported$header)
     }
@@ -343,7 +343,7 @@
 # The markers of the notes on one surface that `keep` accepts.
 #' @noRd
 .fn_refs <- function(registry, surface) {
-  Filter(\(e) identical(e$location$surface, surface), registry$refs)
+  Filter(\(e) e$location$surface %in% surface, registry$refs)
 }
 
 # Compose one marked-footnote line: the label (with `{m}` replaced by
@@ -431,7 +431,7 @@
 #' @noRd
 .engine_footnotes_mark_bands <- function(headers, registry) {
   marks <- list()
-  for (e in .fn_refs(registry, "headers")) {
+  for (e in .fn_refs(registry, c("headers", "spanners"))) {
     for (k in as.character(e$location$bands)) {
       marks[[k]] <- c(marks[[k]], e$marker)
     }
@@ -472,7 +472,7 @@
   if (is.null(registry)) {
     return(list(col_labels_ast = col_labels_ast, titles_ast = titles_ast))
   }
-  for (e in .fn_refs(registry, "headers")) {
+  for (e in .fn_refs(registry, c("headers", "spanners"))) {
     for (nm in e$location$j) {
       col_labels_ast[[nm]] <- .fn_append_sup(col_labels_ast[[nm]], e$marker)
     }

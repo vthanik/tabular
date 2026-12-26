@@ -270,6 +270,8 @@ test_that("footnote() refuses a target it cannot mark (#cr2, #cr3)", {
   bad("Nope.", part = "pagehead")
   bad("Nope.", part = "body")
   bad("Nope.", part = "header")
+  bad("Nope.", part = "spanner")
+  bad("Nope.", part = "header", rows = "Active")
   bad("Nope.", cols = nope)
   bad("Nope.", symbol = "*")
 })
@@ -386,7 +388,7 @@ test_that(".engine_footnotes_mark_body fills an NA target cell before stamping",
 
 test_that("a line break in a spanner label breaks the line in every format", {
   spec <- tabular(data.frame(a = "1", b = "2")) |>
-    headers("Two\nlines" = c("a", "b"))
+    spanners("Two\nlines" = c("a", "b"))
   shown <- c(
     html = "Two<br/>lines",
     md = "Two<br/>lines",

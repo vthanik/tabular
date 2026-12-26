@@ -48,7 +48,7 @@ tbl <- tabular(
     )
   ) |>
   define_cols(p_low:d_high, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo (N=86)" = c("p_low", "p_norm", "p_high"),
     "Drug 100 (N=72)" = c("d_low", "d_norm", "d_high")
   ) |>

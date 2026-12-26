@@ -37,8 +37,8 @@
 #'
 #' @param rows *Which rows to mark.* `<condition | integer>`. A condition
 #'   on the data or row numbers of the input data, as in [`style()`]. With
-#'   `part = "header"`, the label of a spanner or a header row number
-#'   counted from the column labels up. With `part = "title"`, line
+#'   `part = "spanner"`, the label of a spanner or its level, where 1 is
+#'   just above the column labels. With `part = "title"`, line
 #'   numbers; the last line by default.
 #'
 #' @param cols *Which columns to mark.* `<tidy selection>`. Bare names,
@@ -46,7 +46,7 @@
 #'
 #' @param part *What to mark when it is not a cell or a column header.*
 #'   `<character(1)> | NULL: default NULL`. One of `"body"`, `"header"`,
-#'   `"group"`, `"subgroup"`, `"title"`.
+#'   `"spanner"`, `"group"`, `"subgroup"`, `"title"`.
 #'
 #' @param symbol *A marker of your own.* `<character(1)> | NULL`. The
 #'   automatic markers skip it.
@@ -80,14 +80,14 @@
 #' # ---- Example 2: Notes on rows and on a spanner ----
 #' #
 #' # The condition marks the first visible column of every frequent term.
-#' # `part = "header"` with a label reaches the spanner.
+#' # `part = "spanner"` with a label reaches the spanner.
 #' ae |>
-#'   headers("Xanomeline" = c("drug_50", "drug_100")) |>
+#'   spanners("Xanomeline" = c("drug_50", "drug_100")) |>
 #'   footnote(
 #'     text_md("Events of *any* severity."),
 #'     rows = row_type == "pt" & n_total >= 30
 #'   ) |>
-#'   footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
+#'   footnote("Transdermal patch.", rows = "Xanomeline", part = "spanner")
 #'
 #' @seealso
 #' **Plain lines for the whole table:** the `footnotes` argument of
@@ -134,9 +134,13 @@ footnote <- function(
   part <- if (is.null(part)) {
     if (given[[1L]]) "body" else "header"
   } else {
-    .check_part(part, c("body", "header", "group", "subgroup", "title"), call)
+    .check_part(
+      part,
+      c("body", "header", "spanner", "group", "subgroup", "title"),
+      call
+    )
   }
-  if (part %in% c("body", "header") && !any(given)) {
+  if (part %in% c("body", "header", "spanner") && !any(given)) {
     cli::cli_abort(
       "Say which {part} cells to mark with {.arg rows} or {.arg cols}.",
       class = "tabular_error_input",

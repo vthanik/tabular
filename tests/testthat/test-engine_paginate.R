@@ -406,7 +406,7 @@ test_that("engine_paginate() row budget accounts for spanner header depth", {
   df <- data.frame(a = 1:3, b = 4:6, c = 7:9)
   spec_flat <- tabular(df)
   spec_spanned <- tabular(df) |>
-    headers("Top" = list("Mid" = c("a", "b")))
+    spanners("Top" = list("Mid" = c("a", "b")))
   plan_flat <- tabular:::engine_paginate(spec_flat)
   plan_spanned <- tabular:::engine_paginate(spec_spanned)
   expect_gt(plan_flat$rows_per_page, plan_spanned$rows_per_page)
@@ -688,7 +688,8 @@ test_that(".blank_rows flags all-empty visible rows only", {
 })
 
 test_that("the padding of the column header counts towards the page height", {
-  spec <- tabular(data.frame(a = "1", b = "2")) |> headers(Both = c("a", "b"))
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    spanners(Both = c("a", "b"))
   height <- function(top) {
     style(spec, part = "header", padding = c(top = top, bottom = 0)) |>
       .content_box() |>

@@ -9,7 +9,7 @@ as_grid(.spec)
 \arguments{
 \item{.spec}{\emph{The \code{tabular_spec} to resolve.}
 \verb{<tabular_spec>: required}. Built by the verb chain (\code{\link[=tabular]{tabular()}}
--> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
+-> \code{\link[=define_cols]{define_cols()}} -> \code{\link[=spanners]{spanners()}} -> \code{\link[=sort_rows]{sort_rows()}} -> \code{\link[=style]{style()}}
 -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}}).}
 }
 \value{
@@ -214,7 +214,7 @@ via a registered backend; \code{as_grid()} is the no-I/O entry into
 the same pipeline.
 
 \strong{Build verbs the pipeline feeds from:} \code{\link[=tabular]{tabular()}},
-\code{\link[=define_cols]{define_cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+\code{\link[=define_cols]{define_cols()}}, \code{\link[=spanners]{spanners()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Inline formatting helpers:} \code{\link[=text_md]{text_md()}}, \code{\link[=text_html]{text_html()}}.

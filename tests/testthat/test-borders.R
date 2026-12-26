@@ -325,7 +325,7 @@ mk_thick_outer_spec <- function() {
     define_cols(c(grp, stat), align = "left") |>
     define_cols(c(a, b), align = "right") |>
     row_groups(by = "grp", display = "collapse", skip = "grp") |>
-    headers("Grp" = c("a", "b")) |>
+    spanners("Grp" = c("a", "b")) |>
     style(part = "table", border = brdr(width = "thick"))
 }
 
@@ -475,7 +475,7 @@ test_that("a double rule is two lines of the given width in every format", {
   blue <- brdr(1.5, "double", "#0000CC")
   spec <- data.frame(a = c("x", "y", "z"), b = c("1", "2", "3")) |>
     tabular(footnotes = "Note.") |>
-    headers(Both = c("a", "b")) |>
+    spanners(Both = c("a", "b")) |>
     style(rows = 1, border_bottom = blue) |>
     style(rows = 3, cols = b, border_left = blue) |>
     preset(rules = list(spanrule = blue, footnoterule = blue))

@@ -192,7 +192,7 @@ header_spec <- function() {
   ) |>
     tabular() |>
     define_cols(stat, label = "Stat") |>
-    headers("Active" = c("a", "b"))
+    spanners("Active" = c("a", "b"))
 }
 emit_text <- function(spec, ext) {
   f <- withr::local_tempfile(fileext = paste0(".", ext))
@@ -236,22 +236,14 @@ test_that("a header style reaches the cells it names and no others", {
     list(bands = c("a", "b"), labels = c("a", "b"))
   )
   expect_identical(
-    filled(rows = 2),
-    list(bands = c("stat", "a", "b", "c"), labels = character())
-  )
-  expect_identical(
     filled(rows = 1),
     list(bands = character(), labels = c("stat", "a", "b", "c"))
   )
+  # The cells beside the spanners belong to the header, not to a spanner.
   expect_identical(
-    filled(rows = "Active"),
-    list(bands = c("a", "b"), labels = character())
+    filled(),
+    list(bands = c("stat", "a", "b", "c"), labels = c("stat", "a", "b", "c"))
   )
-  expect_identical(
-    filled(rows = "Stat"),
-    list(bands = character(), labels = "stat")
-  )
-  expect_error(filled(rows = 9), "row 9", class = "tabular_error_input")
 })
 
 test_that("a style for one header does not become the header's own style", {
@@ -260,8 +252,7 @@ test_that("a style for one header does not become the header's own style", {
     as_grid(spec)@metadata$chrome_style$surfaces$header@color
   }
   expect_identical(surface(cols = "c"), NA_character_)
-  expect_identical(surface(rows = 2), NA_character_)
-  expect_identical(surface(rows = "Active"), NA_character_)
+  expect_identical(surface(rows = 1), NA_character_)
   expect_identical(surface(), fill)
 })
 
@@ -342,7 +333,7 @@ test_that("a styled header survives the (N = x) labels of a subgroup", {
   )
   spec <- tabular(df) |>
     subgroup("sex", big_n = n) |>
-    style(rows = "a", part = "header", background = fill)
+    style(rows = 1, cols = a, part = "header", background = fill)
   out <- emit_text(spec, "rtf")
   hits <- gregexpr("\\clcbpat1", out, fixed = TRUE)[[1L]]
   expect_identical(sum(hits > 0L), 2L)
@@ -406,7 +397,7 @@ test_that("LaTeX draws the borders of a single cell", {
   own <- brdr(width = 1.5, color = "#ABCDEF")
   spec <- header_spec() |>
     style(rows = 1, cols = c, part = "header", border_left = own) |>
-    style(rows = "Active", part = "header", border_bottom = own) |>
+    style(rows = "Active", part = "spanner", border_bottom = own) |>
     style(rows = 2, cols = c(a, b), border_top = own, border_right = own)
   tex <- emit_text(spec, "tex")
   rule <- "{1.5pt, solid, fg=tabularruleABCDEF"
@@ -501,7 +492,7 @@ test_that("RTF rules keep the colour and the setting they were given", {
 all_parts <- list(
   body = list(rows = 1, cols = "a"),
   header = list(part = "header", rows = 1, cols = "b"),
-  spanner = list(part = "header", rows = 2),
+  spanner = list(part = "spanner"),
   group = list(part = "group"),
   subgroup = list(part = "subgroup"),
   title = list(part = "title"),
@@ -518,7 +509,7 @@ style_all <- function(property, values = rep(list(TRUE), length(all_parts))) {
     "F"  , "G1" , "Mean" , "3" , "4"
   ) |>
     tabular(titles = "Title", footnotes = "Note") |>
-    headers("Span" = c("a", "b")) |>
+    spanners("Span" = c("a", "b")) |>
     row_groups(by = "grp") |>
     subgroup("sex") |>
     preset(pagehead = list(left = "Head"), pagefoot = list(left = "Foot"))
@@ -703,7 +694,7 @@ test_that("column rules run through header and blank rows in every format", {
     b = "2",
     c = "3"
   )) |>
-    headers(Active = c("a", "b")) |>
+    spanners(Active = c("a", "b")) |>
     row_groups(by = "g") |>
     preset(rules = list(colrule = brdr("hairline")))
   # Cells with a left rule, row by row: band, labels, A, n, blank, B, n.
@@ -736,17 +727,87 @@ test_that("column rules run through header and blank rows in every format", {
 
 test_that("a spanner style that cannot work says why", {
   spec <- tabular(data.frame(a = "1", b = "2", g = c("x", "y"))) |>
-    headers("Both" = c("a", "b"))
-  render <- function(spec) as_grid(spec)
+    spanners("Both" = c("a", "b"))
+  bad <- function(pattern, ..., of = spec) {
+    expect_error(
+      as_grid(style(of, part = "spanner", bold = TRUE, ...)),
+      pattern,
+      class = "tabular_error_input"
+    )
+  }
+  bad("rotate", rotate = 90)
+  bad("Neither", rows = "Neither")
+  # A column label is not a spanner.
+  bad("\"a\"", rows = "a")
+  bad("level 2", rows = 2)
+  bad("Both", cols = a)
+  bad("no spanner", cols = g)
+  bad("no spanner", rows = "Both", of = tabular(data.frame(a = "1")))
   expect_error(
-    render(style(spec, rows = "Both", part = "header", rotate = 90)),
-    "Only the column labels can be rotated",
+    style(spec, part = "spanner", rows = 0, bold = TRUE),
     class = "tabular_error_input"
   )
-  expect_error(
-    render(style(spec, rows = "Neither", part = "header", bold = TRUE)),
-    "Neither",
-    class = "tabular_error_input"
+  expect_snapshot(error = TRUE, {
+    as_grid(style(spec, part = "spanner", rows = "Neither", bold = TRUE))
+    as_grid(style(spec, part = "spanner", rows = 2, bold = TRUE))
+    as_grid(style(spec, part = "spanner", cols = g, bold = TRUE))
+  })
+})
+
+test_that("each spanner can be reached by label, level or columns", {
+  arms <- c("placebo", "drug_50", "drug_100", "Total")
+  spec <- tabular(cdisc_saf_demo) |>
+    spanners(
+      "Study 1" = list("Active" = "placebo", "Control" = "drug_50"),
+      "Study 2" = list("Active" = "drug_100", "Control" = "Total")
+    )
+  # The styled columns of the upper level, the lower level and the labels.
+  hit <- function(..., of = spec) {
+    x <- header_fills(style(of, part = "spanner", background = fill, ...))
+    lapply(seq_len(nrow(x)), \(r) colnames(x)[!is.na(x[r, ])])
+  }
+  none <- character()
+  expect_identical(hit(), list(arms, arms, none))
+  expect_identical(hit(rows = "Study 1"), list(arms[1:2], none, none))
+  expect_identical(
+    hit(rows = c("Study 1", "Study 2")),
+    list(arms, none, none)
+  )
+  # Level 1 is just above the column labels.
+  expect_identical(hit(rows = 1), list(none, arms, none))
+  expect_identical(hit(rows = 2), list(arms, none, none))
+  # Two spanners share the label; `cols` picks one.
+  expect_identical(hit(rows = "Active"), list(none, arms[c(1, 3)], none))
+  expect_identical(
+    hit(rows = "Active", cols = drug_100),
+    list(none, arms[[3]], none)
+  )
+  expect_identical(hit(rows = 1, cols = Total), list(none, arms[[4]], none))
+  expect_identical(
+    hit(rows = 2, cols = c(drug_100, Total)),
+    list(arms[3:4], none, none)
+  )
+  # A table without spanners has nothing to style, and that is no error.
+  expect_identical(hit(of = tabular(cdisc_saf_demo)), list(none))
+  # preset() has the same part.
+  expect_identical(
+    lapply(1:3, \(r) {
+      x <- header_fills(preset(
+        spec,
+        colors = list(spanner = c(background = fill))
+      ))
+      colnames(x)[!is.na(x[r, ])]
+    }),
+    list(arms, arms, none)
+  )
+  # It is not the style of the header as a whole.
+  expect_identical(
+    as_grid(style(
+      spec,
+      part = "spanner",
+      color = "red"
+    ))@metadata$chrome_style$surfaces$header@color,
+    NA_character_
   )
 })
 
@@ -767,7 +828,7 @@ test_that("the column header has room above and below in every format", {
     data.frame(stat = "n", placebo = "86", drug_50 = "96"),
     footnotes = "Note."
   ) |>
-    headers(Treatment = c("placebo", "drug_50"))
+    spanners(Treatment = c("placebo", "drug_50"))
   written <- function(spec, ext) {
     out <- withr::local_tempfile(fileext = paste0(".", ext))
     emit(spec, out)
@@ -813,7 +874,7 @@ test_that("a finished table keeps the header padding of its source", {
 
 test_that("neighbouring spanners with the same label stay apart (#70)", {
   spec <- tabular(cdisc_saf_demo) |>
-    headers(
+    spanners(
       "Study 1" = list("Active" = c("placebo", "drug_50")),
       "Study 2" = list("Active" = c("drug_100", "Total"))
     )

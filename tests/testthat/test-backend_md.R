@@ -214,7 +214,7 @@ test_that("header band labels appear on their own table row above the column-lab
       active_high = "3"
     )
   ) |>
-    headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
+    spanners("Treatment Arm" = c("placebo", "active_low", "active_high"))
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   lines <- readLines(out)

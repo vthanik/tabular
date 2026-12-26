@@ -156,13 +156,13 @@ reference:
   - figure
 
 - title: Spec building
-  desc: Configure per-column display, row grouping, header bands, sort
+  desc: Configure per-column display, row grouping, spanners, sort
         order, and subgrouping. Each verb attaches one slot onto the
         spec and returns the updated spec for chaining.
   contents:
   - define_cols
   - row_groups
-  - headers
+  - spanners
   - sort_rows
   - subgroup
 
@@ -188,7 +188,7 @@ reference:
   - text_html
 
 - title: Footnotes
-  desc: Add a note and mark the cells, headers, headings or title it is
+  desc: Add a note and mark the cells, headers, spanners, headings or title it is
         about. Markers are assigned in reading order and are the same in
         every format and on every page.
   contents:

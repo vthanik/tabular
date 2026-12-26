@@ -81,7 +81,7 @@
 #'
 #' @param .spec *The `tabular_spec` to resolve.*
 #'   `<tabular_spec>: required`. Built by the verb chain ([`tabular()`]
-#'   -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
+#'   -> [`define_cols()`] -> [`spanners()`] -> [`sort_rows()`] -> [`style()`]
 #'   -> [`paginate()`] -> [`preset()`]).
 #'
 #' @return *A `tabular_grid` S7 object.* Two slots:
@@ -239,7 +239,7 @@
 #' the same pipeline.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`define_cols()`], [`headers()`], [`sort_rows()`],
+#' [`define_cols()`], [`spanners()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Inline formatting helpers:** [`text_md()`], [`text_html()`].
@@ -365,7 +365,7 @@ as_grid <- function(.spec) {
   }
 
   # One look for the header in every subgroup, resolved before `(N = x)`
-  # joins the labels that `style(rows = , part = "header")` matches.
+  # joins the labels that `style(rows = , part = "spanner")` matches.
   chrome <- engine_chrome_borders(spec, call = call)
   sub_grids <- lapply(groups, function(g) {
     .resolve_single_to_grid(

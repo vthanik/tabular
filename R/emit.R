@@ -175,7 +175,7 @@
 #'
 #' @param .spec *The table or figure to save, or a list of them.*
 #'   `<tabular_spec | figure_spec | list>: required`. The full verb chain ([`tabular()`]
-#'   -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
+#'   -> [`define_cols()`] -> [`spanners()`] -> [`sort_rows()`] -> [`style()`]
 #'   -> [`paginate()`] -> [`preset()`]) feeds into `emit()`'s first
 #'   argument by pipe.
 #'
@@ -400,7 +400,7 @@
 #' `emit()` would hand a backend.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`define_cols()`], [`headers()`], [`sort_rows()`],
+#' [`define_cols()`], [`spanners()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Inline formatting helpers:** [`text_md()`], [`text_html()`] (titles,

@@ -148,9 +148,9 @@ API, \code{source()} frame, Rscript / R CMD BATCH commandArgs
 fallback \code{"<interactive>"}.
 \item \strong{\code{fonts}}, \strong{\code{colors}}, \strong{\code{padding}}, \strong{\code{alignment}} — the
 look of one part of the table. The parts are those of
-\code{\link[=style]{style()}}: \code{body}, \code{header}, \code{group}, \code{subgroup}, \code{title},
-\code{footnote}, \code{pagehead} and \code{pagefoot}. Padding exists for the
-first four, \code{valign} for \code{body} and \code{header}.
+\code{\link[=style]{style()}}: \code{body}, \code{header}, \code{spanner}, \code{group}, \code{subgroup},
+\code{title}, \code{footnote}, \code{pagehead} and \code{pagefoot}. Padding exists
+for the first five, \code{valign} for the first three.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{preset(
   fonts     = list(title = c(size = 12, weight = "bold")),
@@ -363,7 +363,7 @@ renders around the body grid.
 \details{
 \strong{Per-spec, chained.} \code{preset()} is the per-spec override — a
 verb that returns a modified spec, composable on the pipe alongside
-\code{\link[=define_cols]{define_cols()}} / \code{\link[=headers]{headers()}} / \code{\link[=paginate]{paginate()}}. Use it when a single
+\code{\link[=define_cols]{define_cols()}} / \code{\link[=spanners]{spanners()}} / \code{\link[=paginate]{paginate()}}. Use it when a single
 table needs a one-off geometry (e.g. landscape A4 for one wide
 efficacy summary inside a portfolio of portrait letter tables).
 
@@ -479,7 +479,7 @@ tabular(
   define_cols(term, indent = "indent_level") |>
   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
   define_cols(placebo:Total, big_n = n) |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   preset(
     orientation = "landscape",
@@ -507,7 +507,7 @@ row budget from the active preset's paper, orientation, margins,
 and font size.
 
 \strong{Sibling build verbs:} \code{\link[=define_cols]{define_cols()}},
-\code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
+\code{\link[=spanners]{spanners()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

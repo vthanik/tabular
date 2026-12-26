@@ -23,7 +23,7 @@ Two things to internalise up front:
    row); tabular lays it out and renders it. (Producing that frame from a cards
    ARD is the [*Data in*](https://vthanik.github.io/tabular/articles/data-in.html) article.)
 2. **One immutable spec, built with verbs.** You pipe a `tabular()` object
-   through verbs (`define_cols()`, `headers()`, `paginate()`, `preset()`, …) and finish
+   through verbs (`define_cols()`, `spanners()`, `paginate()`, `preset()`, …) and finish
    with `emit()`. Each verb returns a new spec; nothing renders until `emit()`.
 
 ## Your first table
@@ -89,7 +89,7 @@ onto a piece of this picture:
 - **Title lines** — the table number and up to four centred titles, passed to
   `tabular(titles =)`.
 - **Data section** — an optional `subgroup()` banner, the column-header band built
-  by `define_cols()` and `headers()`, then the decimal-aligned data.
+  by `define_cols()` and `spanners()`, then the decimal-aligned data.
 - **Footnote lines** — your static `footnotes =` plus any auto-numbered
   `footnote()` markers, then the program path, name, and timestamp.
 
@@ -104,7 +104,7 @@ doing:
 - **[Data in](https://vthanik.github.io/tabular/articles/data-in.html)** — turn a cards/cardx ARD (or any long ARD) into
   the wide frame, with `pivot_across()`.
 - **[Structure](https://vthanik.github.io/tabular/articles/structure.html)** — columns, headers, BigN, and splitting wide
-  or long tables across pages (`define_cols()`, `headers()`, `paginate()`,
+  or long tables across pages (`define_cols()`, `spanners()`, `paginate()`,
   `subgroup()`).
 - **[Presentation](https://vthanik.github.io/tabular/articles/presentation.html)** — titles, footnotes, running headers,
   and cell styling (`footnote()`, `preset()`, `style()`).

@@ -46,7 +46,7 @@ any qualifier that is constant within group — e.g.
 denominator each arm's header should show on each subgroup page.
 Each arm is named as it appears in the header — either a data
 column (the N rides that column's leaf label) \strong{or} a
-\code{\link[=headers]{headers()}} band label (the N rides that spanner band). Ns are
+\code{\link[=spanners]{spanners()}} band label (the N rides that spanner band). Ns are
 non-negative whole numbers; provide one per \code{by} combination
 present in the data. Accepts \strong{either} shape:
 \itemize{
@@ -76,7 +76,7 @@ long <- tibble::tribble(
 spec |> subgroup(by = "sex", big_n = long)
 }\if{html}{\out{</div>}}
 
-\strong{Requirement:} band keying needs \code{\link[=headers]{headers()}} \strong{before}
+\strong{Requirement:} band keying needs \code{\link[=spanners]{spanners()}} \strong{before}
 \code{subgroup()} in the pipeline; each arm name must resolve to
 exactly one leaf XOR one band. Every missing per-page N is a
 call-time error, never a silently wrong denominator.

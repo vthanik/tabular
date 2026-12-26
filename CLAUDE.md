@@ -13,7 +13,7 @@ Markdown from one immutable verb pipeline. It is **display-only**: the
 input is a pre-summarised wide data frame (one row in = one display row);
 the package never aggregates or computes statistics. The user interface is
 built around a few core verbs: `tabular()`, `define_cols()`, `row_groups()`,
-`headers()`, `sort_rows()`, `subgroup()`, `paginate()`, `style()`,
+`spanners()`, `sort_rows()`, `subgroup()`, `paginate()`, `style()`,
 `preset()`, `footnote()`, `figure()`, and `emit()`.
 
 ## Architecture
@@ -23,7 +23,7 @@ built around a few core verbs: `tabular()`, `define_cols()`, `row_groups()`,
 ```
 3  Emit       backend_<fmt>(grid, file) -> file    per backend (rtf/latex/typst/html/docx/md/pdf)
 2  Resolve    engine_finalize(spec) -> grid        decimal align / BigN / tokens / pagination
-1  Build      tabular_spec (S7)                    tabular() |> define_cols() |> headers() |> ...
+1  Build      tabular_spec (S7)                    tabular() |> define_cols() |> spanners() |> ...
 0  Input      pre-summarised wide data.frame       one row per display row
 ```
 

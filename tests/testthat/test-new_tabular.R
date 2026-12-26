@@ -146,7 +146,7 @@ test_that("verbs that work on data refuse finished cells", {
   col <- names(x@data)[[1L]]
   calls <- list(
     \() define_cols(x, dplyr_like, label = "x"),
-    \() headers(x, "A" = col),
+    \() spanners(x, "A" = col),
     \() row_groups(x, col),
     \() sort_rows(x, col),
     \() style(x, bold = TRUE),

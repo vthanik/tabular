@@ -10,7 +10,7 @@
 # the page height, font_size changes the row height, and titles /
 # footnotes / multi-line column-header labels eat into the body
 # rectangle. A repeat call REPLACES the prior spec (single-slot,
-# like sort_rows() / headers()).
+# like sort_rows() / spanners()).
 
 #' Configure pagination
 #'
@@ -193,7 +193,7 @@
 #'   define_cols(term, indent = "indent_level") |>
 #'   define_cols(placebo:Total, big_n = n) |>
 #'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+#'   spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   paginate(
 #'     keep_together = "soc",
@@ -318,7 +318,7 @@
 #' the per-page row budget this verb depends on.
 #'
 #' **Sibling build verbs:** [`define_cols()`],
-#' [`headers()`], [`sort_rows()`], [`style()`].
+#' [`spanners()`], [`sort_rows()`], [`style()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].

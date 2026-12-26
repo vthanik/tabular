@@ -472,7 +472,7 @@ engine_chrome_borders <- function(spec, call = rlang::caller_env()) {
   }
 
   # Part of the header only: `.header_style_grid()` handles it.
-  if (identical(loc$surface, "headers") && .header_is_filtered(loc)) {
+  if (loc$surface %in% c("headers", "spanners") && .header_is_filtered(loc)) {
     return(cs)
   }
 

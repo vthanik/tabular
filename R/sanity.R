@@ -12,7 +12,7 @@
 #' Check that `x` is a `tabular_spec`
 #'
 #' Gate at the top of every verb that takes a spec as its first
-#' argument (`cols`, `headers`, `sort_rows`, `pivot_across`,
+#' argument (`define_cols`, `spanners`, `sort_rows`, `pivot_across`,
 #' `style`, `paginate`, `preset`, `emit`, `as_grid`).
 #' Aborts with friendly cli error and points back to `tabular()`.
 #'

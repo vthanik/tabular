@@ -93,7 +93,7 @@
 #'   denominator each arm's header should show on each subgroup page.
 #'   Each arm is named as it appears in the header — either a data
 #'   column (the N rides that column's leaf label) **or** a
-#'   [`headers()`] band label (the N rides that spanner band). Ns are
+#'   [`spanners()`] band label (the N rides that spanner band). Ns are
 #'   non-negative whole numbers; provide one per `by` combination
 #'   present in the data. Accepts **either** shape:
 #'
@@ -123,7 +123,7 @@
 #'   spec |> subgroup(by = "sex", big_n = long)
 #'   ```
 #'
-#'   **Requirement:** band keying needs [`headers()`] **before**
+#'   **Requirement:** band keying needs [`spanners()`] **before**
 #'   `subgroup()` in the pipeline; each arm name must resolve to
 #'   exactly one leaf XOR one band. Every missing per-page N is a
 #'   call-time error, never a silently wrong denominator.
@@ -482,7 +482,7 @@ subgroup <- function(
 # Collect every non-NA header band label from a `header_node` tree,
 # WITH multiplicity (so duplicate band labels are detectable). The
 # walk needs only the tree; do NOT call engine_headers() here, which
-# would run the contiguity check and surface an unrelated headers()
+# would run the contiguity check and surface an unrelated spanners()
 # error on the subgroup() call.
 .subgroup_header_labels <- function(headers) {
   out <- character()
@@ -593,7 +593,7 @@ subgroup <- function(
     cli::cli_abort(
       c(
         "{.arg big_n} arm name{?s} clash with a {.arg by} column: {.val {arm_by_clash}}.",
-        "i" = "Rename the arm, or key it to a different display column or {.fn headers} band."
+        "i" = "Rename the arm, or key it to a different display column or {.fn spanners} band."
       ),
       class = "tabular_error_input",
       call = call
@@ -707,8 +707,8 @@ subgroup <- function(
     cli::cli_abort(
       c(
         "{cli::qty(none)}{.arg big_n} value column{?s} match{?es} no display column or header band: {.val {none}}.",
-        "i" = "Name each column as the arm appears, either a data column or a {.fn headers} band label.",
-        "i" = "Band keying needs {.fn headers} before {.fn subgroup} in the pipeline."
+        "i" = "Name each column as the arm appears, either a data column or a {.fn spanners} band label.",
+        "i" = "Band keying needs {.fn spanners} before {.fn subgroup} in the pipeline."
       ),
       class = "tabular_error_input",
       call = call
@@ -758,7 +758,7 @@ subgroup <- function(
         c(
           "{.arg big_n} value column {.val {nm}} targets a hidden column.",
           "x" = "Its header never renders, so the N would be invisible.",
-          "i" = "Key the N to a visible column or a {.fn headers} band label."
+          "i" = "Key the N to a visible column or a {.fn spanners} band label."
         ),
         class = "tabular_error_input",
         call = call

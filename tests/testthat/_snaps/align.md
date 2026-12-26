@@ -5,7 +5,7 @@
     Condition
       Error:
       ! Invalid `alignment` value for `preset()`.
-      x @alignment contains unknown key(s): 'weird_align'; recognised: 'body_align', 'header_align', 'group_align', 'subgroup_align', 'title_align', 'footnote_align', 'body_valign', 'header_valign'
+      x @alignment contains unknown key(s): 'weird_align'; recognised: 'body_align', 'header_align', 'spanner_align', 'group_align', 'subgroup_align', 'title_align', 'footnote_align', 'body_valign', 'header_valign', 'spanner_valign'
 
 # alignment rejects bad halign value
 

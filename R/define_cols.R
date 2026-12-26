@@ -112,7 +112,7 @@
 #'   style(rows = row_type == "soc", bold = TRUE)
 #'
 #' @seealso
-#' **Around the columns:** [`headers()`] for spanning headers,
+#' **Around the columns:** [`spanners()`] for spanning headers,
 #' [`row_groups()`] for group headings.
 #'
 #' **Single cells:** [`style()`].

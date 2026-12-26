@@ -89,6 +89,14 @@ test_that("style() rejects rows and columns that do not exist", {
   bad(part = "title", rows = 2)
   bad(part = "title", cols = a)
   bad(part = "header", rows = 0)
+  bad(part = "spanner", rotate = 90)
+  # Spanners have a part of their own.
+  bad(part = "header", rows = 2)
+  bad(part = "header", rows = "Active")
+  expect_snapshot(
+    error = TRUE,
+    style(spec, part = "header", rows = "Active", bold = TRUE)
+  )
   bad(part = "pagehead", rows = 1)
   bad(part = "pagehead", cols = middle)
   bad(part = "table", rows = 1)
@@ -123,9 +131,9 @@ test_that("FALSE takes a property off again and unset leaves it alone", {
   expect_identical(cells[[2L, 1L]]@color, "#FF0000")
 })
 
-test_that("header rows count up from the column labels", {
+test_that("part = \"header\" is the whole header, or its column labels", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
-    headers("Top" = list("Mid" = c("a", "b"), "Else" = "c")) |>
+    spanners("Top" = list("Mid" = c("a", "b"), "Else" = "c")) |>
     define_cols(label = c(a = "A", b = "B", c = "C"))
   bold <- function(...) {
     grid <- as_grid(style(spec, part = "header", ..., italic = TRUE))
@@ -135,19 +143,27 @@ test_that("header rows count up from the column labels", {
   }
   n <- 3L
   expect_identical(bold(rows = 1), n)
-  expect_identical(bold(rows = "A"), n)
-  expect_identical(bold(rows = "Mid"), n - 1L)
   expect_identical(bold(), seq_len(n))
 })
 
 test_that("half of a spanner is not styled, and says so", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
-    headers("Span" = c("a", "b"))
-  part <- style(spec, rows = 2, cols = a, part = "header", bold = TRUE)
+    spanners("Span" = c("a", "b"))
+  part <- style(spec, cols = a, part = "spanner", bold = TRUE)
   expect_error(as_grid(part), "Span", class = "tabular_error_input")
-  # Asking for both header rows reaches the label, so it is a warning.
-  some <- style(spec, rows = 1:2, cols = a, part = "header", bold = TRUE)
-  expect_warning(as_grid(some), "Span")
+  # Another spanner is reached, so it is a warning.
+  some <- spanners(spec, "Span" = c("a", "b"), "Whole" = "c") |>
+    style(cols = c(a, c), part = "spanner", bold = TRUE)
+  seen <- capture_warnings(as_grid(some))
+  expect_length(seen, 1L)
+  expect_match(seen, "Span")
+  # In the whole header, half a spanner is left out without a word.
+  expect_no_warning(as_grid(style(
+    spec,
+    cols = a,
+    part = "header",
+    bold = TRUE
+  )))
 })
 
 test_that("a title or note line can be styled on its own", {
@@ -419,9 +435,9 @@ test_that("a spanner takes a vertical alignment in every format", {
   }
   # The labels under the spanner are at the top, so "middle" is the spanner's.
   spec <- tabular(data.frame(a = "1", b = "2")) |>
-    headers("Span" = c("a", "b")) |>
+    spanners("Span" = c("a", "b")) |>
     style(part = "header", rows = 1, valign = "top")
-  middle <- style(spec, part = "header", rows = 2, valign = "middle")
+  middle <- style(spec, part = "spanner", valign = "middle")
   expect_match(text(middle, "rtf"), "\\clvertalc", fixed = TRUE)
   expect_match(text(middle, "docx"), "<w:vAlign w:val=\"center\"/>")
   expect_match(text(middle, "html"), "tabular-band[^\"]* valign-middle\"")

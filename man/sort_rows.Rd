@@ -172,7 +172,7 @@ tabular(demo, titles = "Demographics, ranked within section") |>
 }
 \seealso{
 \strong{Sibling build verbs:} \code{\link[=define_cols]{define_cols()}},
-\code{\link[=headers]{headers()}}, \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
+\code{\link[=spanners]{spanners()}}, \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

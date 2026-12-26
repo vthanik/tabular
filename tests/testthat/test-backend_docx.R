@@ -155,7 +155,7 @@ test_that("DOCX header-band underline is the SSOT spanrule (override + 'none' ho
       )
     ) |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100"))
+    spanners("Active" = c("drug_50", "drug_100"))
   band_xml <- function(spec) {
     out <- withr::local_tempfile(
       fileext = ".docx",
@@ -949,7 +949,7 @@ test_that("toprule rides the first band row (not the label row) when bands exist
       )
     ) |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100"))
+    spanners("Active" = c("drug_50", "drug_100"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(banded, out)
   doc <- paste(
@@ -1029,7 +1029,7 @@ test_that("multi-level header bands render as <w:tr> with <w:gridSpan>", {
       active_high = "3"
     )
   ) |>
-    headers("Treatment Arm" = c("placebo", "active_low", "active_high"))
+    spanners("Treatment Arm" = c("placebo", "active_low", "active_high"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -2154,7 +2154,7 @@ test_that("DOCX emits well-formed XML for every part with markup-heavy input", {
 test_that("preset(padding=list(header=...)) emits header <w:tcMar> (#thread-C)", {
   df <- data.frame(grp = c("A", "B"), d50 = c("1", "2"), d100 = c("3", "4"))
   spec <- tabular(df) |>
-    headers("Drug" = c("d50", "d100")) |>
+    spanners("Drug" = c("d50", "d100")) |>
     preset(padding = list(header = c(top = 6, bottom = 6)))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -2239,7 +2239,7 @@ test_that("rules='frame' draws <w:left/right> on table-proper rows incl. blank/g
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100")) |>
+    spanners("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
   out <- withr::local_tempfile(fileext = ".docx")
   suppressWarnings(emit(spec, out))
@@ -2280,7 +2280,7 @@ test_that("stripe + header background reach special rows in DOCX (#thread-B)", {
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100")) |>
+    spanners("Active" = c("drug_50", "drug_100")) |>
     preset(
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
       colors = list(header = c(background = "#dddddd"))
@@ -2650,7 +2650,7 @@ test_that("every Word cell lists its properties in schema order", {
     data.frame(g = "A", s = "n", a = "1", b = "2"),
     titles = "T"
   ) |>
-    headers(Active = c("a", "b")) |>
+    spanners(Active = c("a", "b")) |>
     row_groups(by = "g") |>
     preset(rules = "grid") |>
     style(background = "#eeeeee", valign = "middle") |>

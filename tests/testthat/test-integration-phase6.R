@@ -33,7 +33,7 @@ combined_spec <- function() {
     define_cols(c(placebo, drug_50, drug_100), align = "decimal") |>
     define_cols(helper_sort, visible = FALSE) |>
     row_groups(by = c("arm", "cohort")) |>
-    headers("Arms" = c("placebo", "drug_50", "drug_100")) |>
+    spanners("Arms" = c("placebo", "drug_50", "drug_100")) |>
     sort_rows(by = c("arm", "helper_sort")) |>
     style(rows = n > 50, bold = TRUE) |>
     subgroup("cohort", label = "Cohort: {cohort}") |>
@@ -139,7 +139,7 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
     define_cols(stat_label, align = "left") |>
     define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
-    headers("Active" = c("drug_50", "drug_100")) |>
+    spanners("Active" = c("drug_50", "drug_100")) |>
     preset(
       rules = "frame",
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),

@@ -169,7 +169,7 @@
 #'
 #' @seealso
 #' **Sibling build verbs:** [`define_cols()`],
-#' [`headers()`], [`style()`], [`paginate()`], [`preset()`].
+#' [`spanners()`], [`style()`], [`paginate()`], [`preset()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].

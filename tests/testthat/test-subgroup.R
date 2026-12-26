@@ -396,7 +396,7 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
     ) |>
     define_cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
     row_groups(by = c("visit", "param")) |>
-    headers("Placebo" = c("placebo", "placebo_pct")) |>
+    spanners("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
       label = "Sex: {sex}",
@@ -422,7 +422,7 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
 
 test_that("big_n leaf keying leaves a covering spanner band untouched", {
   spec <- .bign_base() |>
-    headers(
+    spanners(
       "TREATMENT GROUP" = c("placebo", "drug_50", "drug_100", "Total")
     ) |>
     subgroup("sex", label = "Sex: {sex}", big_n = .bign_arms())
@@ -883,7 +883,7 @@ test_that("big_n ambiguous target (data col and band label collide) errors", {
     ) |>
     define_cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
     row_groups(by = c("visit", "param")) |>
-    headers("placebo" = c("placebo", "placebo_pct")) # band label == data col
+    spanners("placebo" = c("placebo", "placebo_pct")) # band label == data col
   expect_error(
     spec |>
       subgroup(
@@ -1062,7 +1062,7 @@ test_that("non-contiguous band + big_n names the ORIGINAL band label", {
     ) |>
     define_cols(c(sex, sex_n, paramcd), visible = FALSE) |>
     row_groups(by = "param") |>
-    headers("Placebo" = c("placebo", "placebo_pct")) |>
+    spanners("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
       label = "Sex: {sex}",
@@ -1156,7 +1156,7 @@ test_that("big_n band-keyed: HTML colspans the band; Markdown repeats the N", {
     Total = c(42L, 47L)
   )
   spec <- .bign_base() |>
-    headers(Active = c("drug_50", "drug_100")) |>
+    spanners(Active = c("drug_50", "drug_100")) |>
     subgroup("sex", label = "Sex: {sex}", big_n = big_n)
   fh <- withr::local_tempfile(fileext = ".html")
   emit(spec, fh)

@@ -47,7 +47,7 @@ tbl <- tabular(
   define_cols(term, indent = "level") |>
   define_cols(level, visible = FALSE) |>
   define_cols(placebo_mild:drug_100_severe, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo\nN=86" = c("placebo_mild", "placebo_moderate", "placebo_severe"),
     "Drug 50\nN=96" = c("drug_50_mild", "drug_50_moderate", "drug_50_severe"),
     "Drug 100\nN=72" = c(
