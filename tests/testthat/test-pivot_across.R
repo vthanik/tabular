@@ -136,7 +136,7 @@ test_that("list-column stat normalises to numeric", {
 test_that("Hierarchical ARD: SOC and PT columns appear in output", {
   out <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   expect_true("soc" %in% names(out))
-  expect_true("label" %in% names(out))
+  expect_true("term" %in% names(out))
   expect_true("row_type" %in% names(out))
 })
 
@@ -157,7 +157,7 @@ test_that("keyed `hierarchical` statistic interpolates {p} on the hierarchical p
   )
   bare <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   col <- grep("[Pp]lacebo", names(keyed), value = TRUE)[1L]
-  pruritus <- which(keyed$label == "PRURITUS")[1L]
+  pruritus <- which(keyed$term == "PRURITUS")[1L]
   expect_match(keyed[[col]][pruritus], "^[0-9]+ \\([0-9.]+%\\)$")
   expect_identical(keyed[[col]], bare[[col]])
 })
@@ -341,26 +341,37 @@ test_that("Custom fmt function overrides built-in", {
 })
 
 # ---------------------------------------------------------------------
-# Edge case 18: zero-suppression (n=0 renders as bare "0", always-on default)
+# Empty counts
 # ---------------------------------------------------------------------
 
-test_that("Zero suppression: n=0 renders as bare '0'", {
-  out <- pivot_across(
-    cdisc_saf_demo_ard,
-    statistic = list(
-      continuous = "{mean} ({sd})",
-      categorical = "{n} ({p}%)"
-    )
-  )
-  zero_row <- out[
-    out$variable == "RACE" &
-      grepl("AMERICAN INDIAN", out$stat_label),
-    ,
-    drop = FALSE
-  ]
-  if (nrow(zero_row) > 0L) {
-    expect_identical(zero_row$Placebo[[1L]], "0")
+test_that("an empty count prints in full unless shorten_zero = TRUE", {
+  cell <- function(statistic, ...) {
+    out <- pivot_across(cdisc_saf_demo_ard, statistic = statistic, ...)
+    out$Placebo[grepl("AMERICAN INDIAN", out$stat_label)]
   }
+  full <- list(continuous = "{mean}", categorical = "{n} ({p}%)")
+  expect_match(cell(full), "^0 \\(0")
+  expect_identical(cell(full, shorten_zero = TRUE), "0")
+  # A custom format for `n` does not switch it off.
+  dot <- list(n = function(x) sprintf("%d.", as.integer(x)))
+  expect_match(cell(full, fmt = dot), "^0\\. \\(0")
+  expect_identical(cell(full, fmt = dot, shorten_zero = TRUE), "0.")
+  # A format without `n` has nothing to shorten.
+  big <- list(continuous = "{mean}", categorical = "N={N}")
+  expect_identical(cell(big, shorten_zero = TRUE), "N=86")
+  expect_error(
+    cell(full, shorten_zero = NA),
+    class = "tabular_error_input"
+  )
+})
+
+test_that("a stat value is not read as a pattern or a format", {
+  fill <- tabular:::.interpolate_format
+  expect_identical(
+    fill("{a} {b}", c("a", "b"), list(a = "{b}\\1", b = "x")),
+    "{b}\\1 x"
+  )
+  expect_identical(fill("{{{a}}}", "a", list(a = "1")), "{1}")
 })
 
 # ---------------------------------------------------------------------
@@ -402,34 +413,10 @@ test_that("Custom fmt$p overrides the threshold default", {
 })
 
 # ---------------------------------------------------------------------
-# Documented @details opt-outs: zero-suppression + pharma threshold.
+# Documented @details opt-out: pharma threshold.
 # Tests pinned 1:1 to the runnable code blocks in the help page so
 # every documented escape hatch is exercised.
 # ---------------------------------------------------------------------
-
-test_that("@details example: custom fmt$n re-enables full n=0 formatting", {
-  out <- pivot_across(
-    cdisc_saf_demo_ard,
-    statistic = list(
-      continuous = "{mean} ({sd})",
-      categorical = "{n} ({p}%)"
-    ),
-    fmt = list(n = function(x) sprintf("%d", as.integer(x)))
-  )
-  # n=0 rows now interpolate the full categorical format because fmt$n
-  # returned a value that does not match the zero-suppression branch.
-  zero_row <- out[
-    out$variable == "RACE" &
-      grepl("AMERICAN INDIAN", out$stat_label),
-    ,
-    drop = FALSE
-  ]
-  if (nrow(zero_row) > 0L) {
-    # With custom fmt$n the cell goes through full interpolation; for
-    # n=0 the result is "0 (0%)".
-    expect_match(zero_row$Placebo[[1L]], "\\(")
-  }
-})
 
 test_that("@details example: custom fmt$p shows exact rounded percentages", {
   ard <- data.frame(
@@ -561,7 +548,7 @@ test_that("stat_label carries no leading-space indent", {
     )
   )
   # No baked-in indent: stat_label matches its trimmed form on every row.
-  # Indentation is applied downstream via group_rows() /
+  # Indentation is applied downstream via row_groups() /
   # group_display, never by pivot_across.
   expect_false(any(startsWith(out$stat_label, " "), na.rm = TRUE))
   expect_identical(out$stat_label, trimws(out$stat_label))
@@ -604,13 +591,13 @@ test_that("pivot_across() rejects fmt with non-function entries", {
 # Helper-level smoke tests
 # ---------------------------------------------------------------------
 
-test_that(".parse_glue_refs extracts {ref} names", {
+test_that(".placeholder_names() lists the names in a format", {
   expect_identical(
-    tabular:::.parse_glue_refs("{n} ({p}%)"),
+    tabular:::.placeholder_names("{n} ({p}%)"),
     c("n", "p")
   )
   expect_identical(
-    tabular:::.parse_glue_refs("plain"),
+    tabular:::.placeholder_names("plain"),
     character()
   )
 })
@@ -1357,10 +1344,10 @@ test_that("pivot_across() works on all bundled _card datasets", {
 })
 
 test_that(".hier_append_chunk fills the leaf with the current value, deeper keys NA (#cw10)", {
-  # 3-level hierarchy out_cols = c("soc", "l2", "label"). A SOC (level-1)
+  # 3-level hierarchy out_cols = c("soc", "l2", "term"). A SOC (level-1)
   # row must NOT pollute the intermediate l2 key with the SOC name; the
-  # leaf "label" column shows the row's own (deepest) value.
-  out_cols <- c("soc", "l2", "label")
+  # leaf "term" column shows the row's own (deepest) value.
+  out_cols <- c("soc", "l2", "term")
   cells <- stats::setNames("5", "armA")
 
   state <- new.env(parent = emptyenv())
@@ -1372,7 +1359,7 @@ test_that(".hier_append_chunk fills the leaf with the current value, deeper keys
   soc_row <- state$chunks[[1L]]
   expect_identical(soc_row$soc[[1L]], "Cardiac")
   expect_true(is.na(soc_row$l2[[1L]])) # intermediate key not polluted
-  expect_identical(soc_row$label[[1L]], "Cardiac") # leaf = current value
+  expect_identical(soc_row$term[[1L]], "Cardiac") # leaf = current value
 
   # level-2 HLT row under Cardiac
   tabular:::.hier_append_chunk(
@@ -1386,7 +1373,7 @@ test_that(".hier_append_chunk fills the leaf with the current value, deeper keys
   hlt_row <- state$chunks[[2L]]
   expect_identical(hlt_row$soc[[1L]], "Cardiac")
   expect_identical(hlt_row$l2[[1L]], "Arrhythmias")
-  expect_identical(hlt_row$label[[1L]], "Arrhythmias") # leaf = current value
+  expect_identical(hlt_row$term[[1L]], "Arrhythmias") # leaf = current value
 })
 
 # ---------------------------------------------------------------------
@@ -1749,11 +1736,11 @@ test_that("hierarchical overall row is relabelled, not the raw sentinel (#ard-ov
   # internal `..ard_hierarchical_overall..` sentinel into the overall row's
   # soc / label columns instead of giving it a readable label.
   wide <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
-  stub <- unlist(wide[intersect(c("variable", "soc", "label"), names(wide))])
+  stub <- unlist(wide[intersect(c("variable", "soc", "term"), names(wide))])
   expect_false(any(grepl("..", stub, fixed = TRUE)))
   ov <- wide[wide$row_type == "overall", , drop = FALSE]
   expect_equal(nrow(ov), 1L)
-  expect_equal(ov$label, "Overall")
+  expect_equal(ov$term, "Overall")
 })
 
 test_that("the `label` map overrides the overall sentinel default (#ard-overall)", {
@@ -1765,12 +1752,12 @@ test_that("the `label` map overrides the overall sentinel default (#ard-overall)
     label = c("..ard_hierarchical_overall.." = "TOTAL SUBJECTS WITH AN EVENT")
   )
   ov <- wide[wide$row_type == "overall", , drop = FALSE]
-  expect_equal(ov$label, "TOTAL SUBJECTS WITH AN EVENT")
-  expect_false(any(grepl("..", wide$label, fixed = TRUE)))
+  expect_equal(ov$term, "TOTAL SUBJECTS WITH AN EVENT")
+  expect_false(any(grepl("..", wide$term, fixed = TRUE)))
 })
 
 test_that("overall append leaves intermediate nesting columns NA at depth 3 (#ard-overall)", {
-  # Pins the length-1 append contract: at >= 3 levels the leaf (label) and soc
+  # Pins the length-1 append contract: at >= 3 levels the leaf (term) and soc
   # carry the sentinel while the intermediate `l2` stays NA, so relabelling
   # soc/label alone cannot leave a sentinel behind in `l2`.
   state <- new.env(parent = emptyenv())
@@ -1781,13 +1768,13 @@ test_that("overall append leaves intermediate nesting columns NA at depth 3 (#ar
     "..ard_hierarchical_overall..",
     "overall",
     stats::setNames(c("1", "2"), c("A", "B")),
-    out_cols = c("soc", "l2", "label"),
+    out_cols = c("soc", "l2", "term"),
     n_levels = 3L
   )
   chunk <- state$chunks[[1L]]
   expect_true(all(chunk$soc == "..ard_hierarchical_overall.."))
   expect_true(all(is.na(chunk$l2)))
-  expect_true(all(chunk$label == "..ard_hierarchical_overall.."))
+  expect_true(all(chunk$term == "..ard_hierarchical_overall.."))
 })
 
 test_that("flat ARD path is unaffected by the always-run label map (#ard-overall)", {
@@ -1808,8 +1795,8 @@ test_that("overall = NULL still relabels the hierarchical overall row (#ard-over
     overall = NULL
   )
   ov <- wide[wide$row_type == "overall", , drop = FALSE]
-  expect_equal(ov$label, "Overall")
-  expect_false(any(grepl("..", wide$label, fixed = TRUE)))
+  expect_equal(ov$term, "Overall")
+  expect_false(any(grepl("..", wide$term, fixed = TRUE)))
 })
 
 test_that("`overall` colliding with a real arm warns (collision guard) (#ard-overall)", {

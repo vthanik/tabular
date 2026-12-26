@@ -22,7 +22,7 @@ paginate(
 \item{keep_together}{\emph{Columns whose runs of identical values
 must not be split across a page break.}
 \verb{<character>: default character()}. Every entry must be a column
-of \code{data} — typically a \code{\link[=group_rows]{group_rows()}} key, or a hidden
+of \code{data} — typically a \code{\link[=row_groups]{row_groups()}} key, or a hidden
 block-key column (\code{.hide} in \code{\link[=cols]{cols()}}) when the block
 structure lives in the row text rather than a grouping key (the
 AE SOC/PT idiom).
@@ -42,8 +42,8 @@ columns into \code{N} chunks and repeats the stub on every panel.}
 
 \item{repeat_cols}{\emph{Stub columns repeated on every horizontal
 panel.} \verb{<character | NULL>: default NULL}. \code{NULL} derives the
-stub from the \code{\link[=group_rows]{group_rows()}} keys, excluding break-only
-\code{col_spec(visible = FALSE)} keys (hidden columns never repeat). An explicit
+stub from the \code{\link[=row_groups]{row_groups()}} keys, excluding break-only
+\code{cols(visible = FALSE)} keys (hidden columns never repeat). An explicit
 character vector REPLACES that default — name every column the
 stub should carry (e.g. the grouping key plus a per-row
 statistic label). \code{character()} repeats nothing.
@@ -162,7 +162,7 @@ enough for the two edges to meet ride as one block.
 \strong{\code{panels} and the stub.} With \code{panels > 1}, the engine splits
 the non-stub columns into approximately equal slices and repeats
 the stub — \code{repeat_cols} when set, otherwise the visible
-\code{\link[=group_rows]{group_rows()}} keys — on every panel for row context.
+\code{\link[=row_groups]{row_groups()}} keys — on every panel for row context.
 }
 \examples{
 # ---- Example 1: AE table paginated by SOC ----
@@ -185,13 +185,17 @@ tabular(
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    placebo  = "Placebo\nN={n['placebo']}",
-    drug_50  = "Drug 50\nN={n['drug_50']}",
-    drug_100 = "Drug 100\nN={n['drug_100']}",
-    Total    = "Total\nN={n['Total']}",
-    .hide    = c("soc", "row_type", "soc_n", "n_total")
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(term, indent = "indent_level") |>
+  cols(placebo:Total, big_n = n) |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
@@ -208,9 +212,17 @@ tabular(
 # pagination still applies, so on a tall table you would see panel A
 # pages 1-2, then panel B pages 1-2.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95\% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -226,12 +238,15 @@ tabular(
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
   cols(
-    stat_label = "Response",
-    placebo    = "Placebo\nN={ne['placebo']}",
-    drug_50    = "Drug 50\nN={ne['drug_50']}",
-    drug_100   = "Drug 100\nN={ne['drug_100']}",
-    .hide      = c("row_type", "groupid", "group_label")
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   paginate(
     panels = 2,
@@ -252,20 +267,23 @@ tabular(
   titles = c("Table 14.4.1", "Vital Signs Summary at Each Visit")
 ) |>
   cols(
-    param      = "Parameter",
-    visit      = "Visit",
-    stat_label = "Statistic",
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    .hide      = "paramcd"
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
-  group_rows(by = c("param", "visit")) |>
+  cols(placebo:drug_100, align = "decimal") |>
+  cols(paramcd, visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
   paginate(
     keep_together = "param",
-    orphan_floor  = 4L,
-    widow_floor   = 2L,
-    continuation  = "(continued)"
+    orphan_floor = 4L,
+    widow_floor = 2L,
+    continuation = "(continued)"
   )
 
 # ---- Example 4: Many-arm horizontal pagination via column-fit ----
@@ -280,17 +298,20 @@ tabular(
   titles = c("Table 14.3.1", "AEs by SOC and PT (wide-page split)")
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level",
-                        width = "2.5in"),
-    .hide    = c("soc", "soc_n", "n_total", "row_type"),
-    placebo  = col_spec(label = "Placebo",  align = "decimal",
-                        width = "2.0in"),
-    drug_50  = col_spec(label = "Drug 50",  align = "decimal",
-                        width = "2.0in"),
-    drug_100 = col_spec(label = "Drug 100", align = "decimal",
-                        width = "2.0in"),
-    Total    = col_spec(label = "Total",    align = "decimal",
-                        width = "2.0in")
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  cols(term, width = "2.5in", indent = "indent_level") |>
+  cols(c(soc, soc_n, n_total, row_type), visible = FALSE) |>
+  cols(
+    placebo:Total,
+    width = "2.0in",
+    align = "decimal"
   ) |>
   paginate(keep_together = "soc")
 
@@ -300,7 +321,7 @@ tabular(
 — the preset's paper, orientation, margins, and font size feed
 the per-page row budget this verb depends on.
 
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

@@ -134,8 +134,7 @@ kernel. With neither, \code{emit()} stops before it starts and names both
 remedies. Every PDF save prints a message that names the engine,
 because the two can break pages at slightly different rows. Name the
 engine in \code{format} when a file must come out the same on another
-computer. Audit the toolchains with \code{\link[=check_typst]{check_typst()}} and
-\code{\link[=check_latex]{check_latex()}}.
+computer. \code{\link[=check_setup]{check_setup()}} shows which engines you have.
 
 \strong{Typst capability notes.} The Typst output matches the LaTeX
 layout contract, including the engine's keep-with-next mask
@@ -203,14 +202,17 @@ demo <- tabular(
   footnotes = "Source: ADSL."
 ) |>
   cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  group_rows(by = "variable") |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
 demo_md <- tempfile(fileext = ".md")
@@ -235,16 +237,17 @@ ae_spec <- tabular(
   footnotes = "Subjects counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(term, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 ae_md <- tempfile(fileext = ".md")
@@ -252,7 +255,7 @@ emit(
   ae_spec,
   ae_md,
   data_file = \(f) paste0(tools::file_path_sans_ext(f), "_qc.csv"),
-  manifest  = TRUE
+  manifest = TRUE
 )
 
 # ---- Example 3: Same spec, every text backend — one-loop fan-out ----
@@ -264,14 +267,15 @@ emit(
 # CSR appendix).
 eff_spec <- tabular(cdisc_eff_resp, titles = "Best Overall Response") |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo     = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50     = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100    = col_spec(label = "Drug 100", align = "decimal")
-  )
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
+  ) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal")
 
 out_dir <- tempfile()
 dir.create(out_dir)
@@ -286,7 +290,7 @@ list.files(out_dir)
 # data frame alongside the rendered table. The sponsor's QC
 # programmer picks up the side-car .csv (or .rds) and validates
 # cell values without parsing the rendered RTF.
-rtf_out  <- tempfile(fileext = ".rtf")
+rtf_out <- tempfile(fileext = ".rtf")
 data_out <- tempfile(fileext = ".csv")
 emit(eff_spec, rtf_out, data_file = data_out)
 file.exists(rtf_out)
@@ -308,7 +312,7 @@ without writing a file — use during development to inspect what
 \code{emit()} would hand a backend.
 
 \strong{Build verbs the pipeline feeds from:} \code{\link[=tabular]{tabular()}},
-\code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+\code{\link[=cols]{cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Inline formatting helpers:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}} (titles,

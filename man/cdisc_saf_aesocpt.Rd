@@ -8,18 +8,18 @@
 A data frame with 61 rows and 10 columns:
 \describe{
 \item{\code{soc}}{System Organ Class label. Repeats across the SOC's
-PT rows; hide via \code{col_spec(visible = FALSE)} once \code{label}
+PT rows; hide via \code{cols(visible = FALSE)} once \code{term}
 carries the same SOC text on SOC rows.}
-\item{\code{label}}{The row's display label. Equal to \code{soc} on the
+\item{\code{term}}{The row's display text. Equal to \code{soc} on the
 overall and SOC-summary rows; equal to the preferred-term name
 on PT detail rows. Promoted to the primary display column —
 pair with \code{indent = "indent_level"} to drive the SOC -> PT
 indent.}
 \item{\code{row_type}}{One of \code{"overall"}, \code{"soc"}, \code{"pt"}. Partition
-marker; hide via \code{col_spec(visible = FALSE)}.}
+marker; hide via \code{cols(visible = FALSE)}.}
 \item{\code{indent_level}}{Integer depth (0 on overall and SOC rows,
-1 on PT rows). Consumed by \code{col_spec(indent = "indent_level")}
-on the \code{label} column; the engine auto-hides this column at
+1 on PT rows). Consumed by \code{cols(indent = "indent_level")}
+on the \code{term} column; the engine auto-hides this column at
 resolve time.}
 \item{\code{n_total}}{Integer. The row's own subject count — overall
 TEAE count on the overall row, the SOC's count on each SOC row,
@@ -54,13 +54,13 @@ followed by its preferred-term detail rows. Top 10 SOCs and top
 5 PTs per SOC are kept; \code{row_type} marks the role of each row and
 \code{indent_level} carries the canonical depth (0 for overall and SOC,
 1 for PT) so the downstream pipeline drives the SOC -> PT indent
-via \code{col_spec(indent = "indent_level")} without reconstructing
+via \code{cols(indent = "indent_level")} without reconstructing
 it in every script. The richer SOC × PT slice exercises
 \code{\link[=paginate]{paginate()}} and the engine's horizontal-panel splitter end-to-end
 on a realistic submission shell.
 }
 \examples{
-# 95\% safety pattern: SOC/PT table where `label` carries SOC text
+# 95\% safety pattern: SOC/PT table where `term` carries SOC text
 # on SOC rows and PT text on PT rows, indented by `indent_level`.
 # `soc` / `row_type` / `n_total` / `soc_n` ride along as hidden
 # partition + sort keys. `sort_rows(soc_n, n_total)` clusters PTs
@@ -76,32 +76,17 @@ tabular(
   )
 ) |>
   cols(
-    label    = col_spec(
-      label = "SOC / PT",
-      indent = "indent_level",
-      align = "left"
-    ),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    placebo  = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50  = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total    = col_spec(
-      label = "Total\nN={n['Total']}",
-      align = "decimal"
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
     )
   ) |>
+  cols(term, align = "left", indent = "indent_level") |>
+  cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(
     by = c("soc_n", "n_total"),
     descending = c(TRUE, TRUE)

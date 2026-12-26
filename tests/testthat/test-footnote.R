@@ -2,62 +2,137 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(term = "PT", Total = "Total")) |>
+    row_groups(by = "soc")
 }
 
 test_that("footnote() appends a record to @footnote_refs", {
   spec <- mk_fn_spec() |>
-    footnote("Safety population.", .at = cells_headers(j = "Total"))
+    footnote("Safety population.", cols = Total)
   expect_length(spec@footnote_refs, 1L)
   rec <- spec@footnote_refs[[1L]]
   expect_equal(rec$text, "Safety population.")
-  expect_true(is_tabular_location(rec$location))
-  expect_null(rec$id)
+  expect_identical(rec$location$surface, "headers")
+  expect_identical(rec$location$j, "Total")
   expect_null(rec$symbol)
 })
 
-test_that("footnote() accumulates and carries id / symbol", {
+test_that("footnote() accumulates and carries the symbol", {
   spec <- mk_fn_spec() |>
-    footnote("a", .at = cells_body(j = "label"), id = "x") |>
-    footnote("b", .at = cells_headers(j = "Total"), symbol = "*")
+    footnote("a", cols = term, part = "body") |>
+    footnote("b", cols = Total, symbol = "*")
   expect_length(spec@footnote_refs, 2L)
-  expect_equal(spec@footnote_refs[[1L]]$id, "x")
   expect_equal(spec@footnote_refs[[2L]]$symbol, "*")
 })
 
 test_that("footnote() accepts md() / html() text", {
   spec <- mk_fn_spec() |>
-    footnote(md("*italic* note"), .at = cells_body(j = "label"))
+    footnote(md("*italic* note"), cols = term, part = "body")
   expect_s3_class(spec@footnote_refs[[1L]]$text, "from_markdown")
 })
 
-test_that("footnote() rejects a non-location .at", {
-  expect_snapshot(
-    error = TRUE,
-    footnote(mk_fn_spec(), "x", .at = "Total")
+test_that("footnote() rejects bad text and symbols", {
+  bad <- function(...) {
+    expect_error(footnote(mk_fn_spec(), ...), class = "tabular_error_input")
+  }
+  bad(c("a", "b"))
+  bad(1)
+  bad("x", cols = Total, symbol = NA_character_)
+  bad("x", cols = Total, symbol = "")
+  expect_snapshot(error = TRUE, footnote(mk_fn_spec(), "x", symbol = "*"))
+})
+
+# ---------------------------------------------------------------------
+# What gets the mark
+# ---------------------------------------------------------------------
+
+# Two arms under a spanner, two groups of rows, one page per sex.
+mk_anchor_spec <- function() {
+  tibble::tribble(
+    ~sex , ~soc  , ~term  , ~a  , ~b  , ~n ,
+    "F"  , "GI"  , "Pain" , "1" , "2" ,  9 ,
+    "F"  , "GI"  , "Gas"  , "3" , "4" ,  1 ,
+    "M"  , "Eye" , "Itch" , "5" , "6" ,  1 ,
+    "M"  , "Eye" , "Sore" , "7" , "8" ,  1
+  ) |>
+    tabular(titles = c("Table 1", "Adverse events")) |>
+    cols(label = c(term = "Term", a = "Low", b = "High")) |>
+    cols(n, visible = FALSE) |>
+    headers("Active" = c("a", "b"))
+}
+# The text in front of every marker, by marker, from the HTML output.
+marked <- function(spec) {
+  f <- withr::local_tempfile(fileext = ".html")
+  emit(spec, f)
+  html <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  hit <- regmatches(html, gregexpr("[^<>\n]*<sup>[^<]*</sup>", html))[[1L]]
+  sub("</sup>", "", sub("<sup>", "^", hit))
+}
+
+test_that("rows and cols decide what a note marks", {
+  spec <- mk_anchor_spec()
+  # `cols` alone is the header here, and the body in `style()`.
+  expect_identical(marked(footnote(spec, "N", cols = b)), "High^a")
+  expect_identical(
+    style(spec, cols = b, bold = TRUE)@styles@layers[[
+      1L
+    ]]@location$surface,
+    "body"
   )
-  expect_error(
-    footnote(mk_fn_spec(), "x", .at = "Total"),
-    class = "tabular_error_input"
+  # `rows` alone is the first visible column.
+  spec <- cols(spec, c(sex, soc), visible = FALSE)
+  expect_identical(marked(footnote(spec, "N", rows = n > 5)), "Pain^a")
+  expect_identical(marked(footnote(spec, "N", rows = 2, cols = b)), "4^a")
+  expect_identical(
+    marked(footnote(spec, "N", cols = a, part = "body")),
+    c("1^a", "3^a", "5^a", "7^a")
   )
 })
 
-test_that("footnote() rejects bad text / id / symbol", {
+test_that("a note without a target is a plain line", {
+  spec <- footnote(mk_anchor_spec(), "Plain line.")
+  expect_identical(spec@footnotes, "Plain line.")
+  expect_length(spec@footnote_refs, 0L)
+  expect_length(marked(spec), 0L)
+})
+
+test_that("spanners, group headings, banners and titles take a mark", {
+  spec <- mk_anchor_spec()
+  part <- function(..., spec = mk_anchor_spec()) {
+    marked(footnote(spec, "N", ...))
+  }
+  expect_identical(part(part = "header", rows = "Active"), "Active^a")
+  expect_identical(part(part = "header", rows = 1, cols = a), "Low^a")
+  expect_identical(part(part = "title"), "Adverse events^a")
+  expect_identical(part(part = "title", rows = 1), "Table 1^a")
+  grouped <- row_groups(spec, by = "soc")
+  expect_identical(part(part = "group", spec = grouped), c("GI^a", "Eye^a"))
+  expect_identical(
+    part(part = "group", rows = soc == "Eye", spec = grouped),
+    "Eye^a"
+  )
+  paged <- subgroup(spec, "sex")
+  expect_match(part(part = "subgroup", spec = paged), "[FM]\\^a$")
+  expect_length(part(part = "subgroup", rows = sex == "M", spec = paged), 1L)
+})
+
+test_that("the same text shares one mark, and order follows the page", {
+  spec <- mk_anchor_spec() |>
+    cols(c(sex, soc), visible = FALSE) |>
+    footnote("Cell.", rows = 1, cols = a) |>
+    footnote("Head.", cols = b) |>
+    footnote("Cell.", rows = 4, cols = b)
+  expect_identical(marked(spec), c("High^a", "1^b", "8^b"))
+})
+
+test_that("a clash between text and symbol is an error", {
+  spec <- footnote(mk_anchor_spec(), "One.", cols = a, symbol = "*")
   expect_error(
-    footnote(mk_fn_spec(), c("a", "b")),
+    footnote(spec, "Two.", cols = b, symbol = "*"),
     class = "tabular_error_input"
   )
   expect_error(
-    footnote(mk_fn_spec(), "x", id = c("a", "b")),
-    class = "tabular_error_input"
-  )
-  expect_error(
-    footnote(mk_fn_spec(), "x", symbol = NA_character_),
+    footnote(spec, "One.", cols = b, symbol = "+"),
     class = "tabular_error_input"
   )
 })
@@ -84,15 +159,9 @@ test_that("a marker and preserved leading whitespace coexist in one cell", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      label = col_spec(label = "PT"),
-      n = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total")
-    ) |>
-    footnote(
-      "High frequency.",
-      .at = cells_body(where = n >= 50, j = "label")
-    )
+    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(n, visible = FALSE) |>
+    footnote("High frequency.", rows = n >= 50, cols = label)
 
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))

@@ -140,7 +140,7 @@
       function(r) .strip_inline_marker(as.character(r$text)),
       character(1L)
     )
-    fn_texts <- c(fn_texts, ref_texts)
+    fn_texts <- c(fn_texts, unique(ref_texts))
   }
   footnote_section <- .display_section_footnote(fn_texts)
   if (!is.null(footnote_section)) {
@@ -314,7 +314,7 @@
       function(r) .strip_inline_marker(as.character(r$text)),
       character(1L)
     )
-    fn_texts <- c(fn_texts, ref_texts)
+    fn_texts <- c(fn_texts, unique(ref_texts))
   }
   footnote_section <- .display_section_footnote(fn_texts)
   if (!is.null(footnote_section)) {
@@ -464,59 +464,24 @@
   )
 }
 
-# One declared style layer -> manifest entry. Captures the
-# location's surface + filters (i / j / where deparsed) plus the
-# style attributes that were set.
+# One declared style layer -> manifest entry: where it applies and the
+# properties it set.
 .x_tabular_one_layer <- function(layer) {
   loc <- layer@location
-  where_text <- NA_character_
-  if (!is.null(loc$where)) {
-    where_text <- tryCatch(
-      paste(deparse(rlang::quo_get_expr(loc$where)), collapse = " "),
-      error = function(e) NA_character_
-    )
-  }
   list(
     surface = loc$surface,
-    i = if (is.null(loc$i)) NA else loc$i,
-    j = if (is.null(loc$j)) NA_character_ else loc$j,
-    where = where_text,
-    side = if (is.null(loc$side)) NA_character_ else loc$side,
-    level = if (is.null(loc$level)) NA_integer_ else loc$level,
+    i = loc$i %||% NA,
+    j = loc$j %||% NA_character_,
+    labels = loc$labels %||% NA_character_,
+    side = loc$side %||% NA_character_,
+    level = loc$level %||% NA_integer_,
     style = .style_node_to_list(layer@style)
   )
 }
 
-# Flatten a style_node into a manifest-friendly list, dropping NA
-# fields so the YAML stays compact. The field set mirrors the S7
-# class declaration in aaa_class.R; only fields that were actually
-# set on the predicate survive into the manifest.
+# The properties a style_node sets, by name.
 .style_node_to_list <- function(node) {
-  if (!is_style_node(node)) {
-    return(list())
-  }
-  fields <- list(
-    bold = node@bold,
-    italic = node@italic,
-    underline = node@underline,
-    color = node@color,
-    background = node@background,
-    font_family = node@font_family,
-    font_size = node@font_size,
-    padding_top = node@padding_top,
-    padding_right = node@padding_right,
-    padding_bottom = node@padding_bottom,
-    padding_left = node@padding_left,
-    border_top_style = node@border_top_style,
-    border_bottom_style = node@border_bottom_style,
-    border_left_style = node@border_left_style,
-    border_right_style = node@border_right_style,
-    blank_above = node@blank_above,
-    blank_below = node@blank_below,
-    pretext = node@pretext,
-    posttext = node@posttext
-  )
-  Filter(function(v) length(v) > 0L && !all(is.na(v)), fields)
+  if (is_style_node(node)) .style_node_overrides(node) else list()
 }
 
 # Input provenance: shape of the resolved data frame (post-sort).

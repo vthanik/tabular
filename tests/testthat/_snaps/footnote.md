@@ -1,9 +1,9 @@
-# footnote() rejects a non-location .at
+# footnote() rejects bad text and symbols
 
     Code
-      footnote(mk_fn_spec(), "x", .at = "Total")
+      footnote(mk_fn_spec(), "x", symbol = "*")
     Condition
       Error:
-      ! `.at` must be a `cells_*()` location.
-      i e.g. `cells_body(where = grade == "3")` or `cells_headers(j = "Total")`.
+      ! A note with a `symbol` needs something to mark.
+      i Add `rows`, `cols` or `part`.
 

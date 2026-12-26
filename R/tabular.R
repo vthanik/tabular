@@ -47,15 +47,13 @@
 #'
 #'   **Restriction:** No NAs.
 #'
-#'   `{name}` is replaced by the value of that variable, and
-#'   `{name['key']}` by one element of it, e.g. `"N = {n['Total']}"`.
-#'   Braces hold names only and are never run as code. Double a brace
-#'   (`{{` or `}}`) for a literal one. An `md()` / `html()` element is
-#'   left as it is.
+#'   Text is used as typed: build a title that holds a value with
+#'   `paste0("N = ", n)`. A single brace is an error, so a title written
+#'   for a template cannot be printed by mistake; double it (`{{` or
+#'   `}}`) to print one. The same holds for every note and label.
 #'
 #'   ```r
-#'   # Canonical 3-line title block with BigN-qualified population.
-#'   n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+#'   # Canonical 3-line title block.
 #'   titles = c(
 #'     "Table 14.3.1",
 #'     "Adverse Events by System Organ Class and Preferred Term",
@@ -69,8 +67,6 @@
 #'   timestamp band below them at render time.
 #'
 #'   **Restriction:** No NAs.
-#'
-#'   `{name}` placeholders work as in `titles`.
 #'
 #'   ```r
 #'   # Canonical 3-line footnote block.
@@ -90,9 +86,8 @@
 #'   `preset(empty_text = ...)` when set, falling back to the built-in
 #'   `"No data available to report"`. Pass any sponsor or study wording (a
 #'   localized string, "No subjects met the criteria for this table.", a
-#'   protocol-qualified line) to override per table; `{name}`
-#'   placeholders and `md()` / `html()` are honoured, exactly like a title
-#'   line.
+#'   protocol-qualified line) to override per table; `md()` / `html()`
+#'   are honoured, exactly like a title line.
 #'
 #'   The message renders as a single horizontally centred row in the table
 #'   body, where the first data row would otherwise sit.
@@ -134,16 +129,17 @@
 #'   )
 #' ) |>
 #'   cols(
-#'     label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-#'     drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-#'     drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-#'     Total    = col_spec(label = "Total\nN={n['Total']}")
+#'     label = c(
+#'       term = "SOC / PT",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(term, indent = "indent_level") |>
+#'   cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 #'
 #' # ---- Example 2: Best overall response with CDISC factor ordering ----
@@ -155,9 +151,17 @@
 #' # `stat_label` factor orders the response block; `sort_rows()` does
 #' # both in one pass. `groupid` / `group_label` ride along hidden.
 #' bor_levels <- c(
-#'   "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-#'   "ORR (CR + PR)", "CBR (CR + PR + SD)",
-#'   "DCR (CR + PR + SD + NON-CR/NON-PD)", "95% CI (Clopper-Pearson)"
+#'   "CR",
+#'   "PR",
+#'   "SD",
+#'   "NON-CR/NON-PD",
+#'   "PD",
+#'   "NE",
+#'   "MISSING",
+#'   "ORR (CR + PR)",
+#'   "CBR (CR + PR + SD)",
+#'   "DCR (CR + PR + SD + NON-CR/NON-PD)",
+#'   "95% CI (Clopper-Pearson)"
 #' )
 #' eff <- cdisc_eff_resp
 #' eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -173,21 +177,22 @@
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
 #'   cols(
-#'     stat_label  = col_spec(label = "Response"),
-#'     row_type    = col_spec(visible = FALSE),
-#'     groupid     = col_spec(visible = FALSE),
-#'     group_label = col_spec(visible = FALSE),
-#'     placebo     = col_spec(label = "Placebo\nN={ne['placebo']}"),
-#'     drug_50     = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-#'     drug_100    = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+#'     label = c(
+#'       stat_label = "Response",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
+#'     )
 #'   ) |>
+#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
 #'   sort_rows(by = c("groupid", "stat_label"))
 #'
 #' # ---- Example 3: Minimal three-line BigN table from cdisc_saf_n ----
 #' #
 #' # The smallest viable `tabular()` call: the bundled `cdisc_saf_n` 4-row
 #' # BigN table, a single-line title, no footnotes. The default
-#' # `col_spec` per column kicks in, giving sensible labels (the
+#' # setting per column kicks in, giving sensible labels (the
 #' # data frame's column names) and left-aligned text. Useful when
 #' # teaching the core API shape without the clinical-context
 #' # surface noise.
@@ -200,7 +205,7 @@
 #' # columns are grouping keys (`param` then `visit`), so the
 #' # engine renders two levels of nested section headers above the
 #' # `stat_label` stub. The CDISC `paramcd` rides along as the natural
-#' # sort key but hides at render via `col_spec(visible = FALSE)`.
+#' # sort key but hides at render via `cols(visible = FALSE)`.
 #' # Sliced to the two blood-pressure parameters for a compact preview;
 #' # the full 4-parameter frame nests the same way.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -215,24 +220,18 @@
 #'   footnotes = "Statistics computed on observed cases."
 #' ) |>
 #'   cols(
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(
-#'       label = "Placebo\nN={n['placebo']}",
-#'       align = "decimal"
-#'     ),
-#'     drug_50    = col_spec(
-#'       label = "Drug 50\nN={n['drug_50']}",
-#'       align = "decimal"
-#'     ),
-#'     drug_100   = col_spec(
-#'       label = "Drug 100\nN={n['drug_100']}",
-#'       align = "decimal"
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   group_rows(by = c("param", "visit"))
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
+#'   row_groups(by = c("param", "visit"))
 #'
 #' # ---- Example 5: Empty-data placeholder with a custom message ----
 #' #
@@ -248,16 +247,18 @@
 #'   empty_text = "No subjects met the inclusion criteria for this subgroup."
 #' ) |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo"),
-#'     drug_50    = col_spec(label = "Drug 50"),
-#'     drug_100   = col_spec(label = "Drug 100"),
-#'     Total      = col_spec(label = "Total")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   )
 #'
 #' @seealso
-#' **Downstream build verbs:** [`cols()`] / [`col_spec()`],
+#' **Downstream build verbs:** [`cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`],
 #' [`paginate()`], [`preset()`].
 #'
@@ -288,26 +289,22 @@ tabular <- function(
     call = call
   )
 
-  titles_val <- .interpolate_vec(titles_val, env = call, call = call)
-  footnotes_val <- .interpolate_vec(footnotes_val, env = call, call = call)
+  titles_val <- .fill_text(titles_val, call = call)
+  footnotes_val <- .fill_text(footnotes_val, call = call)
 
   spec <- tabular_spec(
     data = data,
     titles = titles_val,
     footnotes = footnotes_val,
-    preset = get_preset()
+    preset = .tabular_session$preset
   )
 
   # empty_text NULL = inherit the slot default ("No data available to
   # report"), keeping a single source of truth. Supplied = validate,
-  # interpolate like a title line, override the slot.
+  # read its braces like a title line, override the slot.
   if (!is.null(empty_text)) {
     empty_text_val <- .check_empty_text(empty_text, call = call)
-    empty_text_val <- .interpolate_vec(
-      empty_text_val,
-      env = call,
-      call = call
-    )
+    empty_text_val <- .fill_text(empty_text_val, call = call)
     spec <- S7::set_props(spec, empty_text = empty_text_val)
   }
 

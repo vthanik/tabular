@@ -30,7 +30,7 @@ and the column-label ASTs for the visible columns
 render: \code{format} (the resolved backend tag, \code{NA_character_}
 for \code{as_grid()} calls), \code{rows_per_page}, \code{total_pages},
 \code{total_panels}, \code{nrow_data}, \code{ncol_data}, \code{col_names}, \code{cols}
-(the original \code{\link[=col_spec]{col_spec()}} entries keyed by column name),
+(the settings from \code{\link[=cols]{cols()}}, keyed by column name),
 \code{headers} (the flattened header band grid), \code{titles},
 \code{footnotes}, \code{titles_ast}, \code{footnotes_ast}, \code{col_labels_ast},
 \code{pagehead_ast} / \code{pagefoot_ast} (resolved page-band content —
@@ -63,7 +63,7 @@ post-sort data grid. A predicate may reference any column in
 \code{na_text}, and parse every cell / title / footnote / label
 through \code{.parse_inline()} to its \code{inline_ast}.
 \item \code{engine_decimal()} — column-wide decimal alignment for any
-column flagged \code{col_spec(align = "decimal")}. Operates on the
+column flagged \code{cols(align = "decimal")}. Operates on the
 formatted text; output is the same character matrix with NBSP
 padding inserted so the decimal marks line up.
 \item \code{engine_paginate()} — split into pages (vertical row chunks +
@@ -102,14 +102,17 @@ demo <- tabular(
   footnotes = "Source: ADSL."
 ) |>
   cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  group_rows(by = "variable") |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
 demo_grid <- as_grid(demo)
@@ -136,13 +139,17 @@ ae_spec <- tabular(
   footnotes = "Subjects counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    .hide    = c("soc", "row_type", "soc_n", "n_total"),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(term, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(keep_together = "soc")
 
@@ -157,16 +164,13 @@ length(ae_grid@pages)
 # `@pages[[i]]$subgroup_index` and `@pages[[i]]$subgroup_line_ast`
 # to confirm each page knows its group identity and banner text.
 # `sex` auto-hides as the partition `by` column; no explicit
-# `col_spec(visible = FALSE)` needed.
+# `cols(visible = FALSE)` needed.
 sg_spec <- tabular(cdisc_saf_subgroup) |>
   cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic")
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  group_rows(by = c("param", "visit")) |>
+  cols(c(sex_n, paramcd), visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
   subgroup("sex")
 
 sg_grid <- as_grid(sg_spec)
@@ -189,25 +193,16 @@ demog_spec <- tabular(
   titles = "Demographics"
 ) |>
   cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total      = col_spec(
-      label = "Total\nN={n['Total']}",
-      align = "decimal"
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
     )
-  )
+  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n)
 grid <- as_grid(demog_spec)
 length(grid@pages)
 dim(grid@pages[[1]]$cells_text)
@@ -219,7 +214,7 @@ via a registered backend; \code{as_grid()} is the no-I/O entry into
 the same pipeline.
 
 \strong{Build verbs the pipeline feeds from:} \code{\link[=tabular]{tabular()}},
-\code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+\code{\link[=cols]{cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 
 \strong{Inline formatting helpers:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.

@@ -197,7 +197,7 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
     c(
       "Typst could not find {length(fams)} font famil{?y/ies}: {.val {fams}}.",
       "i" = "The PDF fell back to the next family in the chain (or typst's default face), so the layout may not match other backends.",
-      "i" = "Run {.run tabular::check_typst()} to audit the typst toolchain and font chain."
+      "i" = "Run {.run tabular::check_setup()} to audit the typst toolchain and font chain."
     ),
     class = "tabular_warning_backend"
   )
@@ -264,7 +264,7 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
     c(
       "PDF compilation via Typst failed.",
       hints,
-      "i" = "Run {.run tabular::check_typst()} to audit the typst toolchain.",
+      "i" = "Run {.run tabular::check_setup()} to audit the typst toolchain.",
       "i" = "With a TeX installation present you can compile via LaTeX instead: {.code emit(spec, \"out.pdf\", format = \"latex\")}.",
       "i" = "Fallback: render to HTML or RTF instead via {.code emit(spec, \"out.html\")} or {.code emit(spec, \"out.rtf\")}."
     ),
@@ -274,87 +274,12 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
 }
 
 # ---------------------------------------------------------------------
-# check_typst() — local-availability diagnostic for Typst PDF output
+# The Typst part of check_setup()
 # ---------------------------------------------------------------------
 
-#' Check Typst availability for PDF output
-#'
-#' Reports whether a typst compiler is available (the standalone
-#' `typst` binary, or the copy bundled inside Quarto), whether its
-#' version meets tabular's floor, and which families of the default
-#' font chain the compiler can actually see. Run this before
-#' `emit(spec, "out.pdf", format = "typst")` on a fresh machine, and
-#' whenever a Typst-compiled PDF renders in an unexpected face.
-#'
-#' @details
-#' **Binary discovery.** A standalone `typst` on the `PATH` wins;
-#' otherwise the check falls back to `quarto typst` (Quarto >= 1.4
-#' bundles the typst compiler — so most machines with RStudio / Posit
-#' Workbench already have one). The Typst PDF path needs no TeX
-#' installation and no package downloads at all.
-#'
-#' **Fonts are the silent failure mode.** Where a missing LaTeX
-#' package stops a compile with an error, typst substitutes a missing
-#' font family silently and only notes it on the compiler's stderr.
-#' The check therefore lists every family in the resolved default
-#' chain with its availability. The chain is a *fallback* chain:
-#' typst renders in the first family it can see, so a missing later
-#' member is normal cross-OS variance, not a defect — the check
-#' reports ready as soon as any family resolves, and names the face
-#' PDFs will render in. `emit()` additionally warns after a Typst
-#' compile when a family the user explicitly named cannot be found
-#' (missing members of the built-in fallback chains stay silent,
-#' matching the other backends' silent font-substitution behaviour).
-#'
-#' **Status markers:**
-#'
-#' * `v` — found (binary; version at or above the floor; font family
-#'   visible to typst).
-#' * `x` — missing (no binary; version below the floor; font family
-#'   not visible).
-#' * `?` — could not be determined (e.g. the font list could not be
-#'   read); treated as missing for remediation.
-#'
-#' @param quiet *Suppress the printed cli report.*
-#'   `<logical(1)>: default FALSE`. When `TRUE`, runs the checks and
-#'   returns the result invisibly without printing. Use in scripts
-#'   that branch on the return value.
-#'
-#' @return *Invisibly returns a data frame* with one row per family
-#'   in the resolved default font chain and columns `font`
-#'   (`<character>`) and `available` (`<logical>`, `NA` when the font
-#'   list could not be read), plus attributes `typst_version`
-#'   (`<numeric_version | NA>`) and `typst_command` (`<character(1) |
-#'   NA_character_>`, the discovered compiler invocation). Side
-#'   effect: prints a cli report with a status marker per check and,
-#'   when anything is missing, the remedy.
-#'
-#' @examples
-#' # ---- Example 1: Audit the Typst toolchain before emitting ----
-#' #
-#' # Run check_typst() on a fresh machine to confirm a typst compiler
-#' # is present and to see which families of the default font chain it
-#' # resolves. Where no binary is found every row reports `?` and the
-#' # remedy lines print; the call never errors.
-#' check_typst()
-#'
-#' @seealso
-#' **Companion diagnostics:** [`check_latex()`], [`check_fonts()`].
-#'
-#' **Consumes the result:** [`emit()`].
-#'
-#' @export
-check_typst <- function(quiet = FALSE) {
-  if (!is.logical(quiet) || length(quiet) != 1L || anyNA(quiet)) {
-    cli::cli_abort(
-      c(
-        "{.arg quiet} must be a single {.cls logical}.",
-        "x" = "You supplied {.obj_type_friendly {quiet}}."
-      ),
-      class = "tabular_error_input",
-      call = rlang::caller_env()
-    )
-  }
+# Whether there is a typst compiler, its version, and which fonts of
+# `preset` it can see. Typst replaces a missing font without an error.
+.check_typst <- function(preset, quiet = FALSE) {
   bin <- .typst_bin()
   version <- .typst_version(bin)
   command <- if (is.null(bin)) {
@@ -364,7 +289,7 @@ check_typst <- function(quiet = FALSE) {
   }
   fonts <- .typst_fonts(bin)
   chain <- .resolve_font_stack(
-    .effective_font_family(get_preset()),
+    .effective_font_family(preset),
     "typst"
   )
   available <- if (is.null(fonts)) {
@@ -387,7 +312,7 @@ check_typst <- function(quiet = FALSE) {
   invisible(out)
 }
 
-# Print the cli report for a check_typst() result data frame.
+# Print the cli report for a .check_typst() result data frame.
 .check_typst_report <- function(out, version = NA, command = NA_character_) {
   min_version <- .tabular_min_typst_version
   too_old <- !identical(version, NA) &&

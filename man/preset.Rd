@@ -4,7 +4,7 @@
 \alias{preset}
 \title{Override the render preset on a spec}
 \usage{
-preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
+preset(.spec, ..., .reset = FALSE)
 }
 \arguments{
 \item{.spec}{\emph{The spec to attach the preset to.}
@@ -17,11 +17,10 @@ partial argument matching cannot accidentally bind a knob name in
 \code{pagehead}, \code{pagefoot}, ...) plus the cosmetic surface knobs
 (\code{alignment} / \code{fonts} / \code{colors} / \code{padding}) that target its chrome
 surfaces, the titles and footnotes, e.g.
-\code{fonts = list(titles = c(size = 14))}. A cosmetic knob that targets a
-table-only surface (\code{body} / \code{header} / \code{subgroup}), a \code{rules} knob
-(the rules sit on the header band a figure lacks), and the
-\code{.template} / \code{.style} style templates are rejected, since a figure
-has no such surfaces.}
+\code{fonts = list(title = c(size = 14))}. A cosmetic knob that targets a
+table-only surface (\code{body} / \code{header} / \code{subgroup}) and a \code{rules} knob
+(the rules sit on the header band a figure lacks) are rejected,
+since a figure has no such surfaces.}
 
 \item{...}{\emph{Named preset knobs.} Any subset of the preset knobs the
 \code{preset_spec} class carries. Knob values are validated against
@@ -146,6 +145,19 @@ program tokens walk a 5-mode detection chain — RStudio
 API, \code{source()} frame, Rscript / R CMD BATCH commandArgs
 (covers Domino + Linux batch + CI), knitr current_input,
 fallback \code{"<interactive>"}.
+\item \strong{\code{fonts}}, \strong{\code{colors}}, \strong{\code{padding}}, \strong{\code{alignment}} — the
+look of one part of the table. The parts are those of
+\code{\link[=style]{style()}}: \code{body}, \code{header}, \code{group}, \code{subgroup}, \code{title},
+\code{footnote}, \code{pagehead} and \code{pagefoot}. Padding exists for the
+first four, \code{valign} for \code{body} and \code{header}.
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{preset(
+  fonts     = list(title = c(size = 12, weight = "bold")),
+  colors    = list(header = c(text = "white", background = "navy")),
+  padding   = list(body = c(top = 2, bottom = 2), header = 4),
+  alignment = list(title_align = "left", header_valign = "middle")
+)
+}\if{html}{\out{</div>}}
 \item \strong{\code{rules}} — the single border vocabulary (replaces the old
 \code{borders} knob). String sugar \code{"booktabs"} (default, the
 clinical baseline), \code{"grid"}, \code{"frame"}, \code{"none"}; a single
@@ -157,19 +169,13 @@ their default, and the bare string \code{"none"} drops one.
 \code{rules = list(rowrule = brdr())} reproduces the old
 \code{hlines = "all"}.
 
-\strong{\code{bottomrule} vs \code{footnoterule}.} These are mutually
-exclusive: exactly one rule sits at the data -> footnote
-boundary. The default is \code{bottomrule} (the table's bottom
-edge); \code{footnoterule} (a table-width rule opening the
-footnote section) is OFF by default. As a distinct
-footnote-section rule, \code{footnoterule} is drawn only by the
-paginated backends — \strong{RTF, LaTeX / PDF, and DOCX}. The
-\strong{HTML} backend is continuous (non-paginated) and has no
-separate footnote section, so it folds both into one rule:
-whichever of \code{bottomrule} / \code{footnoterule} is active becomes
-the table's bottom edge (\code{bottomrule} wins when both are
-set). Setting \code{footnoterule} therefore still draws a closing
-rule on HTML — rendered as the \code{bottomrule}.
+\strong{\code{bottomrule} vs \code{footnoterule}.} One rule is enough
+between the data and the footnotes, so set the other to
+\code{"none"}. The default is \code{bottomrule} (the table's bottom
+edge); \code{footnoterule} (a table-width rule above the
+footnotes) is off. HTML has no page foot, so with
+\code{bottomrule = "none"} it draws the \code{footnoterule} as the
+bottom edge of the table.
 \item \strong{\code{spacing}} — region-keyed blank-line control. A named list
 keyed by \code{title} / \code{body} / \code{subgroup} / \code{footnote}, each a
 named numeric \code{c(above = , below = )} (footnote: \code{above}
@@ -188,10 +194,6 @@ native padding-left semantics (HTML / LaTeX / RTF / DOCX /
 PDF) emit this as cell padding so wrapped continuation lines
 align with the indented baseline; Markdown carries the literal
 space-prefix.
-Block alignment for the title / footnote / header / subgroup /
-body surfaces is set via the \code{alignment} named-list knob
-(\code{alignment = list(title_halign = "left", ...)}), not a scalar
-knob; blank-line spacing is set via \code{spacing} (above).
 \item \strong{\code{na_text}} — global NA fallback. \verb{<character(1)>}.
 \item \strong{\code{decimal_metrics}} — decimal-padding metric.
 \verb{<character(1)>}. \code{"afm"} (default) measures glyphs with the
@@ -207,7 +209,7 @@ engine fall back to Times metrics with a fidelity warning.
 only. Markdown output always pads by character count, the
 correct geometry for a text medium.
 \item \strong{\code{decimal_markers}} — missing-value tokens recognised by
-\code{col_spec(align = "decimal")}. \verb{<character>}. Default
+\code{cols(align = "decimal")}. \verb{<character>}. Default
 \code{c("NR", "NE", "NC", "ND", "BLQ")}. A cell whose trimmed
 value is one of these is treated as a non-numeric \emph{marker}:
 it is shown and right-aligned in the column rather than
@@ -218,6 +220,12 @@ preserved and slot-aligned. Excludes \code{"-"}, \code{"NA"}, and
 separators, \code{"NA"} is handled by \code{na_text}, and infinities
 are real values. Set to \code{character(0)} to disable marker
 handling.
+\item \strong{\code{decimal_mark}} — what separates decimals in
+\code{cols(align = "decimal")}: \code{"."}, \code{","} or \code{"auto"} (default).
+The other mark groups thousands. \code{"auto"} reads it from each
+column, so \verb{1,5} lines up on its comma, but a column that holds
+only values such as \verb{1,234} is read as thousands: set \code{","} when
+it means 1.234. It never changes the text of a cell.
 \item \strong{\code{width_mode}} — table-level column-sizing policy. Mirrors
 Word's Table Layout menu. \verb{<character(1)>}. One of:
 \itemize{
@@ -233,7 +241,7 @@ the layout. Auto-sized columns collapse to a minimum
 sliver. Word's "Fixed Column Width".
 }
 
-\strong{Interaction:} Pair with \code{col_spec(width = ...)} pins to
+\strong{Interaction:} Pair with \code{cols(width = ...)} pins to
 drive the layout under \code{"window"} / \code{"fixed"}. Under
 \code{"content"}, pins still take priority over auto columns.
 
@@ -241,7 +249,7 @@ drive the layout under \code{"window"} / \code{"fixed"}. Under
 (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 responsive — the table always fills its parent and
 columns wrap when the viewport narrows, regardless of
-\code{width_mode}. Per-column widths (\code{col_spec(width)}) emit
+\code{width_mode}. Per-column widths (\code{cols(width)}) emit
 verbatim into the HTML colgroup per the gt convention.
 \item \strong{\code{empty_text}} — house-style \emph{wording} for the empty-state
 message shown when a spec resolves to zero data rows.
@@ -249,8 +257,8 @@ message shown when a spec resolves to zero data rows.
 built-in default: a per-table \code{tabular(empty_text = ...)} wins,
 else this preset knob (set once via \code{\link[=set_preset]{set_preset()}} for a whole
 house style), else the built-in \code{"No data available to report"}.
-\code{{name}} placeholders and \code{\link[=md]{md()}} / \code{\link[=html]{html()}} inline formatting are
-honoured, exactly like a title line.
+\code{\link[=md]{md()}} / \code{\link[=html]{html()}} inline formatting is honoured, exactly like a
+title line.
 \item \strong{\code{whitespace}} — how significant ASCII spaces in labels and
 cells render. \verb{<character(1)>}. One of:
 \itemize{
@@ -258,14 +266,14 @@ cells render. \verb{<character(1)>}. One of:
 interior runs of 2+ spaces become the backend
 non-breaking token (\verb{&nbsp;} / \code{~} / \verb{\\~}; DOCX preserves
 via \code{xml:space}), so a hand-built indent like
-\code{col_spec(label = "    Placebo")} renders verbatim across
+\code{cols(label = "    Placebo")} renders verbatim across
 every backend. A single interior space stays breakable, so
 cells still wrap.
 \item \strong{\code{"collapse"}} — leave the backend's native run-folding
 in place (HTML / md / LaTeX collapse runs to one space).
 }
 
-\strong{Note:} never affects \code{col_spec(align = "decimal")} padding,
+\strong{Note:} never affects \code{cols(align = "decimal")} padding,
 which uses U+00A0 and is preserved unconditionally.
 \item \strong{\code{chrome_onscreen}} — whether the on-screen running header /
 footer bands render in HTML output. \verb{<character(1)>}. One of:
@@ -309,7 +317,7 @@ cell margin, so measured and rendered widths agree.
 
 \strong{Interaction:} A body per-side padding override
 (\code{preset(padding = list(body = ...))} or
-\code{style(.at = cells_body(), padding = ...)}) takes precedence at
+\code{style(padding = ...)}) takes precedence at
 both measurement and render.
 
 \strong{Note:} DOCX and LaTeX render left / right exactly; RTF
@@ -325,22 +333,6 @@ preset(
   margins     = c(0.75, 0.5, 0.75, 0.5)
 )
 }\if{html}{\out{</div>}}}
-
-\item{.template}{\emph{A \code{preset_spec} to bulk-apply before \code{...}.}
-\verb{<preset_spec | NULL>: default NULL}. When supplied, every knob
-the template has set away from its factory default feeds in as
-the base layer; user-supplied \code{...} knobs then merge on top.
-List-valued knobs (\code{rules}, \code{fonts}, \code{colors}, \code{padding},
-\code{alignment}) shallow-merge per key; scalars replace. Use this
-to layer a house-style \code{preset_spec} onto a chain without
-restating its knobs.}
-
-\item{.style}{\emph{A \code{style_template()} to layer onto the cascade.}
-\verb{<style_template | NULL>: default NULL}. When supplied, every
-layer the template has accumulated via \code{\link[=style]{style()}} is replayed
-in order at engine time, after the per-spec \code{\link[=style]{style()}} layers
-on \code{.spec}. Use this to attach a sponsor's reusable house style
-to a chain without restating every per-region rule.}
 
 \item{.reset}{\emph{Discard the spec's existing preset before applying
 \code{...}.} \verb{<logical(1)>: default FALSE}. When \code{TRUE}, the spec's
@@ -403,9 +395,17 @@ A later \code{\link[=set_preset]{set_preset()}} does not change a table already 
 # 8pt for visual breathing room. `preset()` attaches the geometry;
 # `paginate()` reads it later to size the per-page row budget.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95\% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95\% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -421,19 +421,20 @@ tabular(
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   preset(
     orientation = "landscape",
-    paper_size  = "a4",
-    font_size   = 8
+    paper_size = "a4",
+    font_size = 8
   ) |>
   paginate()
 
@@ -461,26 +462,27 @@ tabular(
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    .hide    = "soc",
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(term, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, big_n = n) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   preset(
     orientation = "landscape",
     pagehead = list(
-      left  = "Protocol: ABC-123",
+      left = "Protocol: ABC-123",
       right = "Page {page} of {npages}"
     ),
     pagefoot = list(
-      left  = "{program}",
+      left = "{program}",
       right = "{datetime}"
     )
   ) |>
@@ -492,13 +494,13 @@ set_preset(.reset = TRUE)
 
 }
 \seealso{
-\strong{Session-scope partners:} \code{\link[=set_preset]{set_preset()}}, \code{\link[=get_preset]{get_preset()}}.
+\strong{For the whole session:} \code{\link[=set_preset]{set_preset()}}.
 
 \strong{Render-geometry consumer:} \code{\link[=paginate]{paginate()}} derives the per-page
 row budget from the active preset's paper, orientation, margins,
 and font size.
 
-\strong{Sibling build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Sibling build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},

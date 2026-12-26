@@ -18,6 +18,6 @@
       ! No PDF engine found.
       x PDF output compiles via Typst (the typst binary, bundled with Quarto) or LaTeX (a TeX installation), and neither was found.
       i Install Quarto (>= 1.4, which bundles typst) from <https://quarto.org>, or a TeX with `tinytex::install_tinytex(bundle = "TinyTeX")` or `quarto install tinytex`.
-      i Audit either toolchain with `tabular::check_typst()` or `tabular::check_latex()`.
+      i Run `tabular::check_setup()` to see what is missing.
       i Or render to another format: `emit(spec, "out.rtf")` / `emit(spec, "out.html")`.
 

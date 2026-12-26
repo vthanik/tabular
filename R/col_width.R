@@ -1,7 +1,7 @@
 # col_width.R — column-width auto-sizing helpers.
 #
 # Three @noRd internals used by `.resolve_spec_to_grid()` when
-# `col_spec(width = "auto")` columns need resolving:
+# `cols(width = "auto")` columns need resolving:
 #
 #   .available_content_width(preset) -> inches
 #     The page's printable area inside the margins.
@@ -279,7 +279,7 @@
   available <- .available_content_width(preset)
 
   # Horizontal cell-padding SSOT: a resolved per-side body padding
-  # override (from preset(padding=list(body=)) / style(at=cells_body()))
+  # override (from preset(padding=list(body=)) / style(part = "body"))
   # drives measurement so auto widths track the rendered cell margin;
   # else the preset default. This is the SAME pair
   # `.resolve_cell_padding_lr()` returns to the backends at render time.
@@ -395,7 +395,7 @@
       pad <- .node_padding(run$node)[c("left", "right")]
       need <- .compute_col_width(
         character(0L),
-        run$value,
+        .fn_width_text(run$value),
         preset,
         max(pad_h, sum(ifelse(is.na(pad), base_pad, pad))),
         head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]
@@ -574,7 +574,7 @@
       c(
         "Auto-sized columns exceed the available content width.",
         "i" = "Natural width {round(reserved + sum_auto, 2)} in; available {round(available, 2)} in.",
-        "i" = "Columns kept at natural width; the table will overflow. Set {.code col_spec(width = ...)} or {.code preset(width_mode = \"fixed\")} to constrain it."
+        "i" = "Columns kept at natural width; the table will overflow. Set {.code cols(width = ...)} or {.code preset(width_mode = \"fixed\")} to constrain it."
       ),
       class = "tabular_warning_layout"
     )

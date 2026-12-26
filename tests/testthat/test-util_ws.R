@@ -122,7 +122,7 @@ test_that("preset(whitespace=) rejects an unknown value", {
 
 mk_ws_spec <- function() {
   df <- data.frame(grp = "x", placebo = "1", stringsAsFactors = FALSE)
-  tabular(df) |> cols(placebo = col_spec(label = "     Placebo"))
+  tabular(df) |> cols(placebo, label = "     Placebo")
 }
 
 test_that("HTML preserves a hand-built label indent as &nbsp; and collapse reverts it", {

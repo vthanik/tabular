@@ -79,10 +79,8 @@
 #' width, style, and colour. A `brdr()` value is the stroke you hand
 #' to the [`preset()`] `rules` knob (one entry per rule name, e.g.
 #' `rules = list(midrule = brdr(width = 0.75))`) or to [`style()`]'s
-#' border arguments (`style(border_top = brdr(...), .at =
-#' cells_table(side = "rows"))`). Successive [`preset()`] calls layer
-#' cleanly, so a one-off override composes onto a house-style template
-#' without disturbing the other rules.
+#' border arguments (`style(part = "table", border = brdr())`). Successive
+#' [`preset()`] calls add up, so a one-off rule leaves the others alone.
 #'
 #' @details
 #'
@@ -91,7 +89,7 @@
 #' The shape is identical to the bare triple
 #' [`style()`]'s per-side scalars accept, so the resolver in
 #' `R/borders.R` can ingest either form transparently. Construct
-#' with [`brdr()`]; test with [`is_brdr()`].
+#' with [`brdr()`].
 #'
 #' **Width keywords.** `width` accepts either a numeric in points
 #' (typical clinical values: 0.25, 0.5, 1, 1.5) or one of the four
@@ -141,9 +139,6 @@
 #'   CSS colour name, or `"currentColor"` to inherit the surrounding
 #'   text colour.
 #'
-#' @param x *Any R object* — tested by `is_brdr()` for membership
-#'   in the `tabular_brdr` S3 class.
-#'
 #' @return *A `tabular_brdr` S3 object* — a length-3 named list
 #'   suitable for `preset(rules = list(<rule> = .))` or `style(border_*
 #'   = .)`.
@@ -166,16 +161,19 @@
 #'   footnotes = "Subjects counted once per category."
 #' ) |>
 #'   cols(
-#'     stat_label = col_spec(label = "Category"),
-#'     placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-#'     drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-#'     drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-#'     Total      = col_spec(label = "Total\nN={demo_n['Total']}")
+#'     label = c(
+#'       stat_label = "Category",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
+#'   cols(placebo:Total, big_n = demo_n) |>
 #'   preset(
 #'     rules = list(
-#'       midrule  = brdr(width = "thick"),
-#'       rowrule  = brdr(width = "hairline", style = "dotted"),
+#'       midrule = brdr(width = "thick"),
+#'       rowrule = brdr(width = "hairline", style = "dotted"),
 #'       spanrule = "none"
 #'     )
 #'   )
@@ -189,8 +187,8 @@
 #'   spec |>
 #'     preset(
 #'       rules = list(
-#'         toprule    = brdr(width = "thin", color = "#212529"),
-#'         midrule    = brdr(width = "thin", color = "#212529"),
+#'         toprule = brdr(width = "thin", color = "#212529"),
+#'         midrule = brdr(width = "thin", color = "#212529"),
 #'         bottomrule = brdr(width = "thin", color = "#212529")
 #'       )
 #'     )
@@ -203,37 +201,36 @@
 #' # ---- Example 3: Width keyword vs numeric, every style enum value ----
 #' #
 #' # Width accepts both the four named keywords and a bare numeric
-#' # in points; style accepts six enum values. Use `is_brdr()` to
-#' # confirm the constructor returned a valid `tabular_brdr` rather
-#' # than a fallback list.
+#' # in points; style accepts six enum values.
 #' for (w in c("hairline", "thin", "medium", "thick")) {
 #'   cat(w, "=", brdr(width = w)$width, "pt\n")
 #' }
-#' is_brdr(brdr(width = 0.75))
+#' brdr(width = 0.75)$width
 #'
 #' lapply(
 #'   c("solid", "dashed", "dotted", "double", "dashdot", "none"),
 #'   function(s) brdr(style = s)
 #' )
 #'
-#' # ---- Example 4: A full grid via the body-edge style() path ----
+#' # ---- Example 4: A frame and column separators ----
 #' #
-#' # The `rules` knob covers the named booktabs anatomy; for the body
-#' # outer frame and inter-column separators, hand brdr() to
-#' # `style(.at = cells_table(side = ...))`. Here a medium outer frame
-#' # plus hairline column separators on a demographics table.
+#' # `style(part = "table")` draws the four outer edges. The `rules`
+#' # knob of `preset()` draws the lines between all rows or columns.
 #' tabular(cdisc_saf_demo, titles = "Demographics with a full grid") |>
 #'   cols(
-#'     variable   = col_spec(label = "Characteristic"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       variable = "Characteristic",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = "variable") |>
-#'   style(border = brdr(width = "medium"), .at = cells_table(side = "outer")) |>
-#'   style(border_left = brdr("hairline"), .at = cells_table(side = "cols"))
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = "variable") |>
+#'   style(part = "table", border = brdr("medium")) |>
+#'   preset(rules = list(colrule = brdr("hairline")))
 #'
 #' @seealso
 #' **Where to attach:** [`preset()`]'s `rules` knob (one brdr() per
@@ -292,8 +289,6 @@ brdr <- function(
   out
 }
 
-#' @rdname brdr
-#' @export
 is_brdr <- function(x) inherits(x, "tabular_brdr")
 
 # Unwrap a `tabular_brdr` (or pass through a bare triple list) to

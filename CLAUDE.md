@@ -12,7 +12,7 @@ listings, and figures** (TFL) to RTF, LaTeX, Typst, HTML, PDF, DOCX, and
 Markdown from one immutable verb pipeline. It is **display-only**: the
 input is a pre-summarised wide data frame (one row in = one display row);
 the package never aggregates or computes statistics. The user interface is
-built around a few core verbs: `tabular()`, `cols()`, `group_rows()`,
+built around a few core verbs: `tabular()`, `cols()`, `row_groups()`,
 `headers()`, `sort_rows()`, `subgroup()`, `paginate()`, `style()`,
 `preset()`, `footnote()`, `figure()`, and `emit()`.
 

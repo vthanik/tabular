@@ -52,18 +52,21 @@ for a multi-variable partition.
 # nesting visit inside each sex page. `sex` and `sex_n` auto-hide
 # from the body: `sex` because it is the partition `by` column;
 # `sex_n` because the banner template references it. No explicit
-# `col_spec(visible = FALSE)` needed.
+# `cols(visible = FALSE)` needed.
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
   cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  cols(paramcd, visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 }
 \seealso{

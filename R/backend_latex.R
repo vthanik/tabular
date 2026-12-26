@@ -404,7 +404,7 @@ backend_latex <- function(grid, file) {
   surface_node <- .chrome_surface_at(cs, "title")
   lines <- .latex_chrome_lines(
     titles_ast,
-    surface_node,
+    \(i) .chrome_line_node(cs, "title", i),
     default_halign = "center",
     bold = TRUE,
     ws_preserve = .preset_ws_preserve(preset)
@@ -433,28 +433,31 @@ backend_latex <- function(grid, file) {
   }
   rendered <- .latex_chrome_lines(
     footnotes_ast,
-    .chrome_surface_at(cs, "footer"),
+    \(i) .chrome_line_node(cs, "footer", i),
     default_halign = "left",
     bold = FALSE,
     ws_preserve = .preset_ws_preserve(preset)
   )
   c(
+    .latex_foot_rule_line(.chrome_border_at(cs, "footer_top")),
     # The strut gives the first line its full height, so it does not
     # climb towards the rule above it.
     paste0("\\noindent", .latex_body_font_size_line(preset, 0.9), "\\strut"),
     rendered,
-    .latex_body_font_size_line(preset)
+    .latex_body_font_size_line(preset),
+    .latex_foot_rule_line(.chrome_border_at(cs, "footer_bottom"))
   )
 }
 
-# Shared title/footnote per-line renderer: each AST line resolves its
-# halign from the surface node's cascade (falling back to
+# Shared title/footnote per-line renderer: `line_node(i)` is the style of
+# line `i`. Each AST line resolves its
+# halign from it (falling back to
 # `default_halign`), optionally wraps in `{\bfseries ...}` unless the
 # surface node explicitly sets `bold = FALSE`, threads the surface
 # text props, and emits one aligned paragraph group per line.
 .latex_chrome_lines <- function(
   ast,
-  surface_node,
+  line_node,
   default_halign,
   bold,
   ws_preserve
@@ -462,6 +465,7 @@ backend_latex <- function(grid, file) {
   unlist(lapply(
     seq_along(ast),
     function(i) {
+      surface_node <- line_node(i)
       halign <- .surface_halign(surface_node, default_halign)
       inner <- .render_latex_inline(ast[[i]], preserve = ws_preserve)
       if (
@@ -547,7 +551,7 @@ backend_latex <- function(grid, file) {
   titles <- .render_latex_title_block(titles_ast, preset = preset, cs = cs)
   has_titles <- length(titles) > 0L
   # Title blank-line padding (chrome `style(blank_above/below,
-  # .at = cells_title())`, else the legacy single blank line) wraps the
+  # part = "title")`, else the legacy single blank line) wraps the
   # title block so the spacing repeats with the titles on every page.
   if (has_titles) {
     pad_top <- .chrome_blank_count(cs, "title", "above", gap_above)
@@ -617,16 +621,14 @@ backend_latex <- function(grid, file) {
     ))
   }
   width_in <- .latex_table_width_in(col_names_vis, cols, cells_style, preset)
-  foot_triple <- .chrome_border_at(cs, "footer_top")
   # Blank line(s) above the footnotes: the footer surface's
-  # `blank_above` (via `style(.at = cells_footnotes())`) wins, else the
+  # `blank_above` (via `style(part = "footnote")`) wins, else the
   # `body_to_footnote` spacing gap. `{\strut\par}` is one full-height
-  # blank line each (matching the title padding), standing in for the
-  # bottomrule when `preset_minimal()` drops it.
+  # blank line each (matching the title padding).
   pad_above <- .chrome_blank_count(cs, "footer", "above", gap_above)
   wrapped <- c(
     rep("{\\strut\\par}", pad_above),
-    .latex_minipage_wrap(fn, width_in, foot_triple)
+    .latex_minipage_wrap(fn, width_in)
   )
   if (isTRUE(rep_footnotes)) {
     .latex_def_tblr_template("firstfoot, middlefoot, lastfoot", wrapped)
@@ -638,15 +640,12 @@ backend_latex <- function(grid, file) {
   }
 }
 
-# Wrap footnote lines in a fixed-width `minipage`, optionally topped by
-# the footnote-section opening rule (`footnoterule`). `width_in` is the
+# Wrap footnote lines in a fixed-width `minipage`. `width_in` is the
 # rendered table width in inches; `NA` falls back to `\linewidth` (the
 # page text width) when column widths are unresolved (e.g. proportional
-# `X[]` columns). The rule spans `\linewidth` (the minipage width = the
-# table width), never the page width. `foot_triple` is the resolved
-# footnoterule triple (or NULL); off by default, since the body
-# `bottomrule` is the mutually-exclusive default closer.
-.latex_minipage_wrap <- function(lines, width_in, foot_triple = NULL) {
+# `X[]` columns). A rule among the lines spans `\linewidth`, here the
+# table width and not the page width.
+.latex_minipage_wrap <- function(lines, width_in) {
   width_tok <- if (is.na(width_in)) {
     "\\linewidth"
   } else {
@@ -654,13 +653,12 @@ backend_latex <- function(grid, file) {
   }
   c(
     sprintf("\\begin{minipage}{%s}", width_tok),
-    .latex_foot_rule_line(foot_triple),
     lines,
     "\\end{minipage}"
   )
 }
 
-# Build the footnote-opening rule line, sized to `\linewidth` (= table
+# Build the rule line above or below the footnotes, sized to `\linewidth` (= table
 # width). NULL / style "none" -> no rule (the default: `bottomrule`
 # closes the body and `footnoterule` is OFF). When ON, honour the
 # resolved width + colour from the SSOT (hex colours ride a preamble
@@ -676,9 +674,10 @@ backend_latex <- function(grid, file) {
     !identical(triple$color, "currentColor") &&
     !.is_default_ink(triple$color)
   rule <- if (identical(triple$style, "double")) {
-    line <- sprintf("\\hrule height %gpt", width)
+    # The box holds nothing but the lines, so they need a width of their own.
+    line <- sprintf("\\hrule width\\linewidth height %gpt", width)
     gap <- sprintf("\\kern %gpt", width)
-    sprintf("\\vbox{\\hsize=\\linewidth%s%s%s}", line, gap, line)
+    sprintf("\\vbox{%s%s%s}", line, gap, line)
   } else {
     sprintf("\\rule{\\linewidth}{%gpt}", width)
   }
@@ -786,7 +785,7 @@ backend_latex <- function(grid, file) {
   }
 
   # Column separation is derived from the BODY cells_style (per-cell
-  # `style(.at = cells_body(), padding = ...)` overrides win, else the
+  # `style(part = "body", padding = ...)` overrides win, else the
   # preset default), NOT the chrome style `cs`: the engine folds body
   # padding into each resolved column width, so `wd` must subtract the
   # SAME separation the table-width / footnote-rule calc adds back, or the
@@ -818,7 +817,7 @@ backend_latex <- function(grid, file) {
     page$subgroup_line_ast,
     n_cols = length(col_names_vis),
     preset = meta$preset,
-    cs = cs,
+    cs = .subgroup_cs(cs, page),
     wd = full_wd
   )
   banner_block <- if (length(banner_row) > 0L) {
@@ -1621,7 +1620,7 @@ backend_latex <- function(grid, file) {
       halign <- .surface_halign(run$node, "center")
 
       lbl <- .latex_wrap_text_props(
-        .latex_escape(run$value),
+        .latex_escape_cell(run$value, preserve = FALSE),
         .without_fill(run$node),
         bold_default = TRUE
       )
@@ -2590,7 +2589,7 @@ backend_latex <- function(grid, file) {
   )
 
   # Body-cell text colour is per-cell now via cells_style[r,c]@color
-  # (set by `style(at = cells_body(), color = ...)` or by the lowered
+  # (set by `style(part = "body", color = ...)` or by the lowered
   # `preset(colors = list(text = ...))` knob). The table-wide
   # `\definecolor{tabular_text}{HTML}{...} + \AtBeginDocument{\color{...}}`
   # preamble band was dropped in the Task 4/5 slot cut; the per-cell
@@ -2733,7 +2732,7 @@ backend_latex <- function(grid, file) {
     )
   }
   # Head- / footrule width: 0pt by default (the page bands are unruled,
-  # galley parity). `style(border_bottom = brdr(), .at = cells_pagehead())`
+  # galley parity). `style(border_bottom = brdr(), part = "pagehead")`
   # opts a header band into a rule by setting the `pagehead_bottom`
   # chrome region (`pagefoot_top` for the footer band) -> the rule width
   # drives `\headrulewidth` / `\footrulewidth` (Thread G).
@@ -2785,7 +2784,7 @@ backend_latex <- function(grid, file) {
     function(s) {
       txt <- .latex_band_slot_text(band[[s]], head = head)
       # Per-slot text props (bold / italic / colour / font) from
-      # cells_pagehead(slot = s) wrap the slot content (Thread G).
+      # `style(cols = s, part = "pagehead")` wrap the slot content (Thread G).
       node <- .chrome_surface_at_slot(cs, surface, slot = s)
       if (nzchar(txt) && is_style_node(node)) {
         txt <- .latex_wrap_text_props(txt, node)

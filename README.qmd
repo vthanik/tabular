@@ -92,15 +92,12 @@ install.packages("tinytex")
 tinytex::install_tinytex(bundle = "TinyTeX")
 ```
 
-`check_latex()` reports which LaTeX packages resolve (probed through
-`kpsewhich`, the same resolver `xelatex` uses) and prints the remedy
-for anything genuinely missing; `check_typst()` does the same for the
-typst engine (binary, version floor, and the font chain PDFs render
-in); `check_fonts(spec)` audits the fonts a spec asks for, per backend.
+`check_setup()` says which of the two engines this computer has, what is
+missing and how to get it, and which font the PDFs will use. Give it a table
+to check the fonts of that table.
 
 ``` r
-tabular::check_latex()   # LaTeX-PDF readiness, with the install remedy
-tabular::check_typst()   # Typst-PDF readiness (no TeX needed)
+tabular::check_setup()
 ```
 
 > **TeX Live on a managed OS.** If TeX Live came from the system package
@@ -141,23 +138,16 @@ tab <- tabular(
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
   cols(
-    variable = "Characteristic",
-    stat_label = "Statistic",
-    placebo = col_spec(
-      label = "Placebo (N={n['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50 (N={n['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100 (N={n['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total (N={n['Total']})", align = "decimal")
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
-  group_rows(by = "variable")
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable")
 
 # render to any backend by file extension (or format = "...")
 path <- emit(tab, tempfile(fileext = ".rtf")) # submission deliverable

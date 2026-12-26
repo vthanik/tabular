@@ -78,34 +78,25 @@ reference:
         spec and returns the updated spec for chaining.
   contents:
   - cols
-  - cols_apply
-  - col_spec
-  - group_rows
+  - row_groups
   - headers
   - sort_rows
   - subgroup
 
 - title: Styling
-  desc: A single `style()` verb, paired with one of the `cells_*()`
-        location helpers, drives every visual rule — body cells,
-        headers, footnotes, page chrome, table edges. Build a
-        reusable house style with `style_template()` and attach it
-        to `preset()` so every downstream table inherits the look.
+  desc: One verb for the look of cells, headers, titles, notes, page
+        bands and table edges. Choose rows, columns and a part, then
+        set properties.
   contents:
   - style
-  - cells
-  - style_template
   - brdr
 
 - title: Presets and theming
   desc: Page geometry and cosmetic defaults. `preset()` overrides per
-        spec in the pipe; `set_preset()` sets a session default;
-        `preset_minimal()` applies a stripped-down look.
+        spec in the pipe; `set_preset()` sets a session default.
   contents:
   - preset
   - set_preset
-  - get_preset
-  - preset_minimal
 
 - title: Inline markup
   desc: Mark label and cell text as Markdown or HTML.
@@ -114,9 +105,9 @@ reference:
   - html
 
 - title: Footnotes
-  desc: Attach an auto-numbered footnote to any `cells_*()` location. The
-        engine assigns the marker once, in reading order, deduped by id,
-        and byte-identical across every backend and page.
+  desc: Add a note and mark the cells, headers, headings or title it is
+        about. Markers are assigned in reading order and are the same in
+        every format and on every page.
   contents:
   - footnote
 
@@ -129,20 +120,18 @@ reference:
 
 - title: Rendering and inspection
   desc: Terminal verbs. `emit()` writes a file; `as_grid()` resolves the
-        spec without I/O; `check_fonts()`, `check_latex()`, and
-        `check_typst()` audit font and PDF-toolchain availability; the
+        spec without I/O; `check_setup()` says whether this computer can make PDFs; the
         print and `as.tags()` methods drive the live HTML preview.
   contents:
   - emit
   - as_grid
-  - check_fonts
-  - check_latex
-  - check_typst
+  - check_setup
   - print.tabular_spec
   - as.tags.tabular_spec
+  - is_tabular_spec
 
-- title: Predicates
-  desc: Class predicates for tabular's S7 objects.
+- title: Classes
+  desc: The S7 classes behind a table, for people who work on the package.
   contents:
   - has_keyword("internal")
   - -starts_with(".col_spec_class")

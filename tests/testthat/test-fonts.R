@@ -234,44 +234,6 @@ test_that("normalize_generic collapses CSS aliases", {
   expect_identical(tabular:::.normalize_generic("serif"), "serif")
 })
 
-# ---------------------------------------------------------------------
-# check_fonts() — diagnostic
-# ---------------------------------------------------------------------
-
-test_that("check_fonts requires systemfonts and accepts tabular_spec input", {
-  skip_if_not_installed("systemfonts")
-  spec <- tabular(data.frame(x = 1L))
-  msgs <- testthat::capture_messages(check_fonts(spec))
-  joined <- paste(msgs, collapse = "")
-  # Default font_family is "mono" — the chain header should show it.
-  expect_match(joined, "mono", fixed = TRUE)
-  expect_match(joined, "backend:", fixed = TRUE)
-})
-
-test_that("check_fonts accepts preset_spec input directly", {
-  skip_if_not_installed("systemfonts")
-  p <- preset_spec(font_family = "mono")
-  msgs <- testthat::capture_messages(check_fonts(p))
-  expect_match(paste(msgs, collapse = ""), "mono", fixed = TRUE)
-})
-
-test_that("check_fonts reports the default mono chain", {
-  skip_if_not_installed("systemfonts")
-  spec <- tabular(data.frame(x = 1L)) |> preset(font_family = "mono")
-  joined <- paste(
-    testthat::capture_messages(check_fonts(spec)),
-    collapse = ""
-  )
-  expect_match(joined, "Courier New", fixed = TRUE)
-  expect_match(joined, "Liberation Mono", fixed = TRUE)
-  expect_match(joined, "Latin Modern Mono", fixed = TRUE)
-})
-
-test_that("check_fonts errors on non-spec input", {
-  expect_error(check_fonts(data.frame()), class = "tabular_error_input")
-  expect_error(check_fonts("string"), class = "tabular_error_input")
-})
-
 test_that(".font_status marks generics with the always-available token", {
   generic <- tabular:::.font_status("serif")
   expect_identical(generic$marker, "o")

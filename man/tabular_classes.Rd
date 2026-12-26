@@ -19,7 +19,7 @@
 \title{tabular S7 classes}
 \description{
 S7 class definitions backing tabular's display-side IR. Users do
-not construct these directly except for \code{\link[=col_spec]{col_spec()}}; every
+not construct these directly except for \code{\link[=cols]{cols()}}; every
 other class is built and chained by the verb pipeline
 (\code{\link[=tabular]{tabular()}} -> \code{\link[=cols]{cols()}} -> \code{\link[=headers]{headers()}} -> \code{\link[=sort_rows]{sort_rows()}}
 -> \code{\link[=style]{style()}} -> \code{\link[=paginate]{paginate()}} -> \code{\link[=preset]{preset()}} -> \code{\link[=as_grid]{as_grid()}}
@@ -30,10 +30,10 @@ The class set is intentionally small (~11 concepts) so the IR
 fits in one mental model:\tabular{lll}{
    class \tab role \tab constructor \cr
    \code{tabular_spec} \tab root container; carries data + every other spec slot \tab \code{\link[=tabular]{tabular()}} \cr
-   \code{col_spec} \tab per-column DSL (label, format, align, width, ...) \tab \code{\link[=col_spec]{col_spec()}} \cr
+   \code{col_spec} \tab per-column DSL (label, format, align, width, ...) \tab \code{\link[=cols]{cols()}} \cr
    \code{header_node} \tab one node in the multi-level header tree \tab internal — built by \code{\link[=headers]{headers()}} \cr
    \code{sort_spec} \tab sort keys + per-key direction \tab internal — built by \code{\link[=sort_rows]{sort_rows()}} \cr
-   \code{row_group_spec} \tab row-grouping plan (keys + per-key display / skip) \tab internal — built by \code{\link[=group_rows]{group_rows()}} \cr
+   \code{row_group_spec} \tab row-grouping plan (keys + per-key display / skip) \tab internal — built by \code{\link[=row_groups]{row_groups()}} \cr
    \code{style_node} \tab one resolved style attribute set (per-cell) \tab internal — built by \code{\link[=style]{style()}} \cr
    \code{style_layer} \tab one \code{tabular_location} + style_node \tab internal — built by \code{\link[=style]{style()}} \cr
    \code{style_spec} \tab the cascade root (defaults + cols + headers + layers) \tab internal — built by \code{\link[=style]{style()}} \cr
@@ -48,12 +48,9 @@ Every spec slot is typed: a verb that would mutate a slot to an
 invalid value fails at construction time (the S7 validator runs
 as a last-line defense behind the cli-friendly verb-level
 validators).
-
-\strong{Class predicates.} Each class has a matching \verb{is_<name>()}
-predicate; see \code{\link{tabular_predicates}} for the full list.
 }
 \seealso{
-\strong{Class predicates:} \code{\link{tabular_predicates}}.
+\strong{Test for a table:} \code{\link[=is_tabular_spec]{is_tabular_spec()}}.
 
 \strong{Pipeline entry verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=as_grid]{as_grid()}},
 \code{\link[=emit]{emit()}}.

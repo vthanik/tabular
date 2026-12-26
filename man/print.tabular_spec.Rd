@@ -103,8 +103,8 @@ tabular(
 # debugging spec composition without paying the HTML render
 # cost.
 spec <- tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(variable = "Characteristic") |>
-  group_rows(by = "variable")
+  cols(variable, label = "Characteristic") |>
+  row_groups(by = "variable")
 
 print(spec, output = "cli")
 

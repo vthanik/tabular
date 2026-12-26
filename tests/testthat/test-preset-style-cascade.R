@@ -1,127 +1,67 @@
-# Tests for the house-style cascade: preset(.style = template) +
-# set_preset(.style = template) feed layers into spec@preset@style
-# and tabular_session$preset@style respectively, and engine_style
-# applies them in cascade order (session preset -> spec preset ->
-# per-spec layers).
+# House style, table preset and style(): the later one wins, property by
+# property.
 
-# ---------------------------------------------------------------------
-# preset(.style = template) attaches layers to the spec's preset
-# ---------------------------------------------------------------------
+body_cells <- function(spec) tabular:::engine_style(spec)
+resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
 
-test_that("preset(.style = template) writes layers to preset@style", {
-  tmpl <- style_template() |>
-    style(bold = TRUE, .at = cells_body()) |>
-    style(italic = TRUE, .at = cells_headers())
-  spec <- tabular(cdisc_saf_demo) |> preset(.style = tmpl, font_size = 10)
-  expect_length(spec@preset@style, 2L)
-  expect_identical(spec@preset@font_size, 10)
-})
-
-test_that("preset(.style = ...) rejects non-template input", {
-  expect_error(
-    tabular(cdisc_saf_demo) |> preset(.style = list(layers = list())),
-    class = "tabular_error_input"
-  )
-  expect_error(
-    tabular(cdisc_saf_demo) |> preset(.style = "bold"),
-    class = "tabular_error_input"
-  )
-})
-
-test_that("preset(.style = NULL) is a no-op", {
-  spec <- tabular(cdisc_saf_demo) |> preset(.style = NULL, font_size = 11)
-  expect_length(spec@preset@style, 0L)
-  expect_identical(spec@preset@font_size, 11)
-})
-
-test_that("preset(.style = template) layers cascade to body cells", {
-  resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  tmpl <- style_template() |>
-    style(bold = TRUE, .at = cells_body())
-  spec <- tabular(resp) |> preset(.style = tmpl)
-  grid <- tabular:::engine_style(spec)
-  for (i in 1:2) {
-    for (j in 1:2) {
-      expect_identical(grid[[i, j]]@bold, TRUE)
-    }
-  }
-})
-
-# ---------------------------------------------------------------------
-# Per-spec style() overrides preset@style per attribute
-# ---------------------------------------------------------------------
-
-test_that("per-spec style() overrides preset@style per attribute", {
-  resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  tmpl <- style_template() |>
-    style(bold = TRUE, color = "blue", .at = cells_body())
+test_that("preset() styles reach the body cells and style() overrides them", {
   spec <- tabular(resp) |>
-    preset(.style = tmpl) |>
-    style(color = "red", .at = cells_body(i = 2L))
-  grid <- tabular:::engine_style(spec)
-  # Row 1: bold + blue (preset only)
-  expect_identical(grid[[1L, 1L]]@bold, TRUE)
-  expect_identical(grid[[1L, 1L]]@color, "#0000FF")
-  # Row 2: bold (preset) + red (per-spec overrides)
-  expect_identical(grid[[2L, 1L]]@bold, TRUE)
-  expect_identical(grid[[2L, 1L]]@color, "#FF0000")
+    preset(
+      fonts = list(body = c(weight = "bold")),
+      colors = list(body = c(text = "blue"))
+    ) |>
+    style(rows = 2, color = "red")
+  cells <- body_cells(spec)
+  expect_identical(cells[[1L, 1L]]@bold, TRUE)
+  expect_identical(cells[[1L, 1L]]@color, "#0000FF")
+  expect_identical(cells[[2L, 1L]]@bold, TRUE)
+  expect_identical(cells[[2L, 1L]]@color, "#FF0000")
 })
 
-# ---------------------------------------------------------------------
-# set_preset(.style = template) flows through to every subsequent spec
-# ---------------------------------------------------------------------
-
-test_that("set_preset(.style = template) cascades to specs with no own preset", {
+test_that("session preset, table preset and style() add up", {
   withr::defer(set_preset(.reset = TRUE))
-  resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  tmpl <- style_template() |>
-    style(bold = TRUE, .at = cells_body())
-  set_preset(.style = tmpl)
-  spec <- tabular(resp)
-  grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 1L]]@bold, TRUE)
-  expect_identical(grid[[2L, 2L]]@bold, TRUE)
-})
-
-test_that("session preset + spec preset + per-spec layers compose", {
-  withr::defer(set_preset(.reset = TRUE))
-  resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
   set_preset(
-    .style = style_template() |> style(bold = TRUE, .at = cells_body())
+    fonts = list(
+      body = c(weight = "bold", size = 7),
+      header = c(family = "Inter")
+    )
   )
-  spec_tmpl <- style_template() |>
-    style(italic = TRUE, .at = cells_body())
   spec <- tabular(resp) |>
-    preset(.style = spec_tmpl) |>
-    style(color = "red", .at = cells_body())
-  grid <- tabular:::engine_style(spec)
-  expect_identical(grid[[1L, 1L]]@bold, TRUE) # session preset
-  expect_identical(grid[[1L, 1L]]@italic, TRUE) # spec preset
-  expect_identical(grid[[1L, 1L]]@color, "#FF0000") # per-spec
+    preset(fonts = list(body = c(size = 8))) |>
+    style(color = "red")
+  cell <- body_cells(spec)[[1L, 1L]]
+  expect_identical(cell@bold, TRUE)
+  expect_identical(cell@font_size, 8)
+  expect_identical(cell@color, "#FF0000")
+  header <- tabular:::engine_chrome_borders(spec)$surfaces$header
+  expect_identical(header@font_family, "Inter")
 })
 
-# ---------------------------------------------------------------------
-# set_preset(.reset = TRUE) clears style too
-# ---------------------------------------------------------------------
-
-test_that("set_preset(.reset = TRUE) clears @style", {
+test_that("set_preset(.reset = TRUE) clears the styles too", {
   withr::defer(set_preset(.reset = TRUE))
-  tmpl <- style_template() |> style(bold = TRUE, .at = cells_body())
-  set_preset(.style = tmpl, font_size = 8)
-  expect_length(get_preset()@style, 1L)
+  set_preset(fonts = list(body = c(weight = "bold")), font_size = 8)
+  expect_length(session_preset()@style, 1L)
   set_preset(.reset = TRUE)
-  expect_null(get_preset())
+  expect_null(session_preset())
+  expect_identical(body_cells(tabular(resp))[[1L, 1L]]@bold, NA)
 })
 
-# ---------------------------------------------------------------------
-# Multiple preset(.style = ) calls append layers in declaration order
-# ---------------------------------------------------------------------
-
-test_that("multiple preset(.style = ...) calls accumulate", {
-  tmpl1 <- style_template() |> style(bold = TRUE, .at = cells_body())
-  tmpl2 <- style_template() |> style(italic = TRUE, .at = cells_headers())
-  spec <- tabular(cdisc_saf_demo) |>
-    preset(.style = tmpl1) |>
-    preset(.style = tmpl2)
+test_that("several preset() calls keep each other's styles", {
+  spec <- tabular(resp) |>
+    preset(fonts = list(body = c(weight = "bold"))) |>
+    preset(fonts = list(header = c(weight = "normal")))
   expect_length(spec@preset@style, 2L)
+})
+
+test_that("spacing leaves a blank line above the notes in every format", {
+  spec <- tabular(resp, footnotes = "Note 1.")
+  spaced <- preset(spec, spacing = list(footnote = c(above = 1L)))
+  html <- function(spec) {
+    f <- withr::local_tempfile(fileext = ".html")
+    emit(spec, f)
+    paste(readLines(f, warn = FALSE), collapse = "\n")
+  }
+  pad <- "<p class=\"tabular-pad\">&nbsp;</p>\\s*<p class=\"tabular-footnote"
+  expect_match(html(spaced), pad)
+  expect_no_match(html(spec), pad)
 })

@@ -161,40 +161,43 @@ test_that(".resolve_source_path returns character or NA_character_", {
   expect_true(is.na(out) || (is.character(out) && length(out) == 1L))
 })
 
-test_that(".substitute_engine_tokens replaces all three engine tokens", {
-  out <- tabular:::.substitute_engine_tokens(
-    "Run {program} at {program_path} on {datetime}",
-    program = "t_demog.R",
-    program_path = "/proj/sap/programs/t_demog.R",
-    datetime = "24MAY2026 09:34:37"
-  )
+test_that("page band tokens are filled in, page numbers left to the writers", {
+  text <- function(x, ...) {
+    band <- tabular:::.resolve_page_band(
+      list(left = x),
+      program = "a*b*.R",
+      program_path = "/p/{program}/a.R",
+      datetime = "24MAY2026",
+      ...
+    )
+    tabular:::.ast_flatten_text(band$left[[1L]])
+  }
   expect_identical(
-    out,
-    "Run t_demog.R at /proj/sap/programs/t_demog.R on 24MAY2026 09:34:37"
+    text("Run {program} at {program_path} on {datetime}"),
+    "Run a*b*.R at /p/{program}/a.R on 24MAY2026"
+  )
+  expect_identical(text("Page {page} of {npages}"), "Page {page} of {npages}")
+  expect_identical(text(md("**By** {program}")), "By a*b*.R")
+  expect_identical(text("{{x}}"), "{x}")
+})
+
+test_that("an unknown page band token is an error at the call", {
+  spec <- tabular(data.frame(x = 1))
+  expect_error(
+    preset(spec, pagefoot = list(left = "{pages}")),
+    "\\{pages\\}.*\\{npages\\}",
+    class = "tabular_error_input"
   )
 })
 
-test_that(".substitute_engine_tokens longest-prefix wins ({program_path} not {program})", {
-  # If {program} was substituted first, the leading 7 chars of
-  # {program_path} would chew into "Tx_path}" or similar. Verify
-  # the longer token wins.
-  out <- tabular:::.substitute_engine_tokens(
-    "{program_path}",
-    program = "T",
-    program_path = "/full/path/T",
-    datetime = "y"
+test_that("a slot name in an error message is not run as code", {
+  band <- stats::setNames(list("x"), "{1 + 1}")
+  expect_error(
+    tabular:::.check_page_band(band, "pagehead", rlang::current_env()),
+    "unknown slot(s): {1 + 1}",
+    fixed = TRUE,
+    class = "tabular_error_input"
   )
-  expect_identical(out, "/full/path/T")
-})
-
-test_that(".substitute_engine_tokens leaves {page} and {npages} alone", {
-  out <- tabular:::.substitute_engine_tokens(
-    "Page {page} of {npages}",
-    program = "x",
-    program_path = "/x/x",
-    datetime = "y"
-  )
-  expect_identical(out, "Page {page} of {npages}")
 })
 
 # ---------------------------------------------------------------------
@@ -445,32 +448,6 @@ test_that(".resolve_program_path_token returns <interactive> when source path is
     .package = "tabular"
   )
   expect_identical(tabular:::.resolve_program_path_token(), "<interactive>")
-})
-
-test_that(".substitute_engine_tokens passes non-character text through unchanged", {
-  expect_identical(
-    tabular:::.substitute_engine_tokens(NA, "p", "/p", "dt"),
-    NA
-  )
-  expect_identical(
-    tabular:::.substitute_engine_tokens(
-      character(0L),
-      "p",
-      "/p",
-      "dt"
-    ),
-    character(0L)
-  )
-})
-
-test_that(".substitute_engine_tokens swaps both program and program_path", {
-  result <- tabular:::.substitute_engine_tokens(
-    "{program} at {program_path} on {datetime}",
-    program = "demo.R",
-    program_path = "/work/demo.R",
-    datetime = "27MAY2026 03:00:00"
-  )
-  expect_match(result, "demo.R at /work/demo.R on 27MAY2026", fixed = TRUE)
 })
 
 # ---- coverage: .resolve_source_path 5-mode detection chain ----------

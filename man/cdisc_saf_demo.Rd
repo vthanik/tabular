@@ -9,7 +9,7 @@ A data frame with 11 rows and 6 columns:
 \describe{
 \item{\code{variable}}{Display-block label (\code{"Age (years)"},
 \code{"Sex, n (\%)"}, \code{"Race, n (\%)"}). Driven by
-\code{\link[=group_rows]{group_rows()}} to collapse repeat values at render.}
+\code{\link[=row_groups]{row_groups()}} to collapse repeat values at render.}
 \item{\code{stat_label}}{Statistic or level label
 (\code{"n"}, \code{"Mean (SD)"}, \code{"Median"}, \code{"M"}, \code{"WHITE"}, ...).}
 \item{\code{placebo}}{Placebo arm cell text.}
@@ -55,25 +55,16 @@ tabular(
   )
 ) |>
   cols(
-    variable   = col_spec(label = "Parameter"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total      = col_spec(
-      label = "Total\nN={n['Total']}",
-      align = "decimal"
+    label = c(
+      variable = "Parameter",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
     )
-  )
+  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n)
 }
 \seealso{
 \link{cdisc_saf_demo_ard} for the long-format ARD companion;

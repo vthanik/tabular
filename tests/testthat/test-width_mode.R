@@ -2,7 +2,7 @@
 #
 # Mirrors Word's Table Layout menu (Auto-fit Contents / Auto-fit
 # Window / Fixed Column Width). Single knob per table; per-column
-# pinning happens via col_spec(width = ...) and is layered on top.
+# pinning happens via cols(width = ...) and is layered on top.
 
 # ---------------------------------------------------------------------
 # preset_spec validator
@@ -166,13 +166,14 @@ test_that("as_grid() under preset(width_mode='fixed') collapses auto cols to the
   # about variable@width going to .min_auto_width_in is moot.
   spec <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(
-        label = "Characteristic"
-      ),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo", width = 1.5)
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable", display = "collapse") |>
+    cols(placebo, width = 1.5) |>
+    row_groups(by = "variable", display = "collapse") |>
     preset(width_mode = "fixed")
   grid <- as_grid(spec)
   cols_resolved <- grid@metadata$cols
@@ -191,22 +192,22 @@ test_that("as_grid() under preset(width_mode='fixed') collapses auto cols to the
 test_that("as_grid() under default preset(width_mode='content') matches today's behavior", {
   spec_default <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(
-        label = "Characteristic"
-      ),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable", display = "collapse")
+    row_groups(by = "variable", display = "collapse")
   spec_explicit <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(
-        label = "Characteristic"
-      ),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable", display = "collapse") |>
+    row_groups(by = "variable", display = "collapse") |>
     preset(width_mode = "content")
   # suppress the incidental overflow warning (content mode, wide demo).
   g1 <- suppressWarnings(as_grid(spec_default))

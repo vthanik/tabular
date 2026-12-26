@@ -4,7 +4,7 @@
 \alias{set_preset}
 \title{Set or clear the session default preset}
 \usage{
-set_preset(new = NULL, ..., .template = NULL, .style = NULL, .reset = FALSE)
+set_preset(new = NULL, ..., .reset = FALSE)
 }
 \arguments{
 \item{new}{\emph{A \code{preset_spec} to install wholesale.}
@@ -12,10 +12,9 @@ set_preset(new = NULL, ..., .template = NULL, .style = NULL, .reset = FALSE)
 the session preset in one call without touching knobs. The
 primary use is the save/restore round-trip
 (\verb{old <- set_preset(...); set_preset(old)}) — \code{new} accepts any
-\code{preset_spec} previously returned by \code{set_preset()} or
-\code{\link[=get_preset]{get_preset()}}.
+\code{preset_spec} previously returned by \code{set_preset()}.
 
-Mutually exclusive with \code{...}, \code{.template}, \code{.style}, \code{.reset}:
+Mutually exclusive with \code{...} and \code{.reset}:
 passing any of those alongside a non-\code{NULL} \code{new} raises
 \code{tabular_error_input}.}
 
@@ -23,18 +22,6 @@ passing any of those alongside a non-\code{NULL} \code{new} raises
 that verb for the full list of recognised knobs. Unknown
 names raise \code{tabular_error_input}. Mutually exclusive with
 a non-\code{NULL} \code{new}.}
-
-\item{.template}{\emph{A \code{preset_spec} to bulk-apply before \code{...}.}
-\verb{<preset_spec | NULL>: default NULL}. Same semantics as
-\code{\link[=preset]{preset()}}'s \code{.template}: every knob set away from its factory
-default feeds in as the base layer; user-supplied \code{...} knobs
-then merge on top with shallow-merge per list-valued knob.}
-
-\item{.style}{\emph{A \code{style_template()} to layer into the session
-default.} \verb{<style_template | NULL>: default NULL}. Same
-semantics as \code{\link[=preset]{preset()}}'s \code{.style}: the template's accumulated
-layers feed in as session-default style, layered before any
-per-spec \code{\link[=style]{style()}} calls.}
 
 \item{.reset}{\emph{Discard the existing session preset before applying
 \code{...}.} \verb{<logical(1)>: default FALSE}. With no knobs, clears
@@ -94,11 +81,11 @@ already built alone. A per-table \code{\link[=preset]{preset()}} wins knob by kn
 # analysis script and every `tabular()` chain inherits it — no
 # per-table `preset()` call needed unless one table deviates.
 set_preset(
-  font_size   = 9,
+  font_size = 9,
   font_family = "Times New Roman",
   orientation = "portrait",
-  paper_size  = "letter",
-  margins     = 1
+  paper_size = "letter",
+  margins = 1
 )
 
 # Subsequent tabular() chains pick up the session preset at render.
@@ -113,12 +100,15 @@ tabular(
   footnotes = "Subjects counted once per category."
 ) |>
   cols(
-    stat_label = col_spec(label = "Category"),
-    placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-    Total      = col_spec(label = "Total\nN={demo_n['Total']}")
-  )
+    label = c(
+      stat_label = "Category",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  cols(placebo:Total, big_n = demo_n)
 
 # ---- Example 2: Reset the session default mid-script ----
 #
@@ -127,15 +117,13 @@ tabular(
 # single `set_preset(.reset = TRUE, ...)` resets the cascade before
 # the second batch starts.
 set_preset(font_size = 9, paper_size = "letter")
-get_preset()@font_size  # 9
 
 set_preset(
-  .reset      = TRUE,
-  font_size   = 10,
+  .reset = TRUE,
+  font_size = 10,
   orientation = "landscape",
-  paper_size  = "a4"
+  paper_size = "a4"
 )
-get_preset()@orientation  # "landscape"
 
 # Reset the session default so subsequent examples / R sessions
 # are not affected.
@@ -149,33 +137,12 @@ set_preset(.reset = TRUE)
 set_preset(font_size = 9, paper_size = "letter")
 
 old <- set_preset(
-  font_size   = 10,
-  paper_size  = "a4",
+  font_size = 10,
+  paper_size = "a4",
   orientation = "landscape"
 )
 # ... one renegade render ...
-if (is.null(old)) {
-  set_preset(.reset = TRUE)   # was no prior — clear
-} else {
-  set_preset(old)              # round-trip via the positional `new` arg
-}
-get_preset()@paper_size  # "letter" — restored
-
-# ---- Example 4: Snapshot current preset, mutate, restore ----
-#
-# Capture whatever the session preset is right now (may be NULL),
-# let a downstream helper mutate it, then put it back when done.
-set_preset(font_size = 9, paper_size = "letter")
-snapshot <- get_preset()
-
-# Simulate downstream code mutating session state.
-set_preset(font_size = 11, orientation = "landscape")
-
-# Restore. The wholesale-install path of `set_preset(new)`
-# accepts any `preset_spec` returned by `get_preset()` /
-# `set_preset()`.
-set_preset(snapshot)
-get_preset()@font_size    # 9 — restored
+set_preset(old) # back to portrait letter at 9pt
 
 # Reset for subsequent examples / R sessions.
 set_preset(.reset = TRUE)
@@ -184,8 +151,6 @@ set_preset(.reset = TRUE)
 \seealso{
 \strong{Per-spec partner:} \code{\link[=preset]{preset()}} — overrides the session
 default on one chain.
-
-\strong{Inspect:} \code{\link[=get_preset]{get_preset()}}.
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

@@ -2,166 +2,178 @@
 % Please edit documentation in R/style.R
 \name{style}
 \alias{style}
-\title{Attach a style layer to a \code{tabular_spec} or \code{style_template}}
+\title{Style the cells, headers and text of a table}
 \usage{
-style(.spec, ..., .at = cells_body())
+style(
+  .spec,
+  rows,
+  cols,
+  part = "body",
+  bold = NULL,
+  italic = NULL,
+  underline = NULL,
+  strike = NULL,
+  color = NULL,
+  background = NULL,
+  highlight = NULL,
+  font_family = NULL,
+  font_size = NULL,
+  align = NULL,
+  valign = NULL,
+  padding = NULL,
+  border = NULL,
+  border_top = NULL,
+  border_right = NULL,
+  border_bottom = NULL,
+  border_left = NULL,
+  rotate = NULL,
+  wrap = NULL,
+  line_height = NULL,
+  row_height = NULL,
+  blank_above = NULL,
+  blank_below = NULL
+)
 }
 \arguments{
-\item{.spec}{\emph{A \code{tabular_spec} OR a \code{tabular_style_template}.}
-\verb{<tabular_spec | tabular_style_template>: required}.
-Dot-prefixed so R's partial argument matching cannot
-accidentally bind a short attribute name in \code{...} to the spec
-slot. When piping through \code{style_template() |> style(...)}
-layers accumulate onto the template instead of a spec.}
+\item{.spec}{\emph{The table or figure to style.}
+\verb{<tabular_spec | figure_spec>: required}.}
 
-\item{...}{\emph{Named style attributes.} At least one required. See
-the \emph{Style attributes} section for the recognised names.}
+\item{rows}{\emph{Which rows.} \verb{<condition | integer>: default all}. In the
+body, a condition on the data (\code{row_type == "soc"}) or row numbers of
+the input data. The numbers and the condition stay with their rows
+after sorting and inside subgroups, and the condition can use hidden
+columns. A missing result counts as \code{FALSE}. See the table above for
+the other parts.}
 
-\item{.at}{\emph{Location object selecting which surface the layer
-targets.} \verb{<tabular_location>: default cells_body()}. Build with
-one of the \verb{cells_*()} constructors; see \code{\link[=cells_body]{cells_body()}} and
-siblings. Dot-prefixed (tidyverse convention) because it comes
-AFTER \code{...} — that way a user-passed style attribute can never
-collide with this arg's name.}
+\item{cols}{\emph{Which columns.} \verb{<tidy selection>: default all}. Bare
+names, \code{a:b}, \code{c(a, b)}, \code{-a} or a character vector.}
+
+\item{part}{\emph{Which part of the table.} \verb{<character(1)>: default "body"}.
+One of \code{"body"}, \code{"header"}, \code{"group"}, \code{"subgroup"}, \code{"title"},
+\code{"footnote"}, \code{"pagehead"}, \code{"pagefoot"}, \code{"table"}.}
+
+\item{bold, italic, underline, strike}{\emph{Weight and lines of the text.}
+\verb{<logical(1)>}. \code{FALSE} takes the property away again.}
+
+\item{color, background, highlight}{\emph{Colour of the text, of the cell, and
+behind the text only.} \verb{<character(1)>}. A hex code or a CSS name.}
+
+\item{font_family, font_size}{\emph{Font and its size in points.}
+\verb{<character>}, \verb{<numeric(1)>}.}
+
+\item{align}{\emph{Horizontal alignment.} \verb{<character(1)>}. \code{"left"},
+\code{"center"} or \code{"right"}; body cells also take \code{"justify"} and
+\code{"decimal"}.}
+
+\item{valign}{\emph{Vertical alignment.} \verb{<character(1)>}. \code{"top"},
+\code{"middle"} or \code{"bottom"}.}
+
+\item{padding}{\emph{Space inside the cell in points.} \verb{<numeric>}. One
+number for all four sides, or a named vector such as
+\code{c(top = 2, left = 6)}.}
+
+\item{border, border_top, border_right, border_bottom, border_left}{\emph{Lines
+around the cell.} \verb{<brdr | "none">}. \code{border} sets all four sides; a
+named side wins over it.}
+
+\item{rotate}{\emph{Direction of the text.} \verb{<numeric(1)>}. \code{90} reads
+upwards, \code{270} downwards, \code{0} is normal.}
+
+\item{wrap}{\emph{Whether long text may break into lines.} \verb{<logical(1)>}.}
+
+\item{line_height, row_height}{\emph{Line height as a multiple of normal, and
+the least height of the row in points.} \verb{<numeric(1)>}.}
+
+\item{blank_above, blank_below}{\emph{Blank lines around the block.}
+\verb{<integer(1)>}.}
 }
 \value{
-The updated \code{tabular_spec} (or \code{tabular_style_template},
-when called against one).
+\emph{The updated spec.} Continue with \code{\link[=footnote]{footnote()}}, \code{\link[=paginate]{paginate()}}
+or \code{\link[=emit]{emit()}}.
 }
 \description{
-One verb, one cascade. Each \code{style()} call appends a single
-\code{style_layer} (location + style attributes) to the spec or
-template. Layers accumulate in declaration order; the engine
-merges them at render time so later layers win per attribute,
-NA-valued fields leave the prior layer intact.
+Pick rows and columns, then name the properties to set. Without \code{rows}
+and \code{cols} the whole part changes. \code{part} reaches the headers, titles,
+notes and page bands in the same way.
 }
-\section{Locations}{
+\details{
+\strong{Later calls win, property by property.} \code{style(bold = TRUE)} followed
+by \code{style(rows = 2, bold = FALSE)} leaves row 2 in normal weight and
+keeps every other property of the first call.
 
-
-The \code{.at} argument selects which surface the layer targets. Every
-region of the rendered page has a \verb{cells_*()} constructor:
-\itemize{
-\item \code{cells_body()}             — body cells (default)
-\item \code{cells_headers()}          — column header band
-\item \code{cells_group_headers()}    — synthetic group-header rows
-\item \code{cells_title()}            — title block
-\item \code{cells_subgroup_labels()}  — subgroup banner row
-\item \code{cells_footnotes()}        — footnote block
-\item \code{cells_pagehead()}         — page-header band
-\item \code{cells_pagefoot()}         — page-footer band
-\item \code{cells_table()}            — table-wide regions (outer
-borders, body-row separators)
-}
-
-Body filters live on \code{cells_body()}: \code{i = 1:3} for integer-index
-rows, \code{j = "Total"} for column-name targeting, \verb{where = <expr>}
-for a quosure-captured predicate evaluated against \code{spec@data}.
-
-A \code{\link[=figure]{figure()}} spec shares the chrome surfaces, so \code{style()} accepts a
-figure at \code{cells_title()}, \code{cells_footnotes()}, \code{cells_pagehead()}, and
-\code{cells_pagefoot()} only; a figure has no body, column headers, or
-subgroup banner, so those locations raise an error.
+\strong{Parts and what they accept.} Anything else is an error, so no style
+is lost without a word.\tabular{llll}{
+   \code{part} \tab \code{rows} \tab \code{cols} \tab Properties besides text \cr
+   \code{"body"} \tab condition or row numbers \tab columns \tab all except \verb{blank_*} \cr
+   \code{"header"} \tab 1 = column labels, 2 = the spanners above them, or labels \tab columns \tab \code{align}, \code{valign}, \code{padding}, borders, \code{rotate} (labels only) \cr
+   \code{"group"} \tab condition on the first row of the group \tab the \code{row_groups()} key \tab \code{align}, \code{padding}, borders \cr
+   \code{"subgroup"} \tab condition on the first row of the subgroup \tab  \tab \code{align}, \code{padding}, \code{border_top}, \code{border_bottom} \cr
+   \code{"title"} \tab line numbers \tab  \tab \code{align}, \code{border_top}, \code{border_bottom}, \code{blank_above}, \code{blank_below} \cr
+   \code{"footnote"} \tab line numbers, marked notes included \tab  \tab \code{align}, \code{border_top}, \code{border_bottom}, \code{blank_above} \cr
+   \code{"pagehead"} \tab  \tab \code{left}, \code{center}, \code{right} \tab \code{border_bottom} \cr
+   \code{"pagefoot"} \tab  \tab \code{left}, \code{center}, \code{right} \tab \code{border_top} \cr
+   \code{"table"} \tab  \tab  \tab borders only, on the outer edges \cr
 }
 
-\section{Style attributes}{
 
+The text properties are \code{bold}, \code{italic}, \code{underline}, \code{strike},
+\code{color}, \code{background}, \code{highlight}, \code{font_family} and \code{font_size}. Every
+part but \code{"table"} takes them. Rules between all rows or all columns are
+set with \code{preset(rules = )}.
 
-Each layer carries a \code{style_node} built from \code{...}. Recognised
-attribute names:
-\itemize{
-\item Text — \code{bold}, \code{italic}, \code{underline}, \code{color}, \code{background},
-\code{font_family}, \code{font_size}
-\item Alignment — \code{halign} (\code{"left" / "center" / "right" / "justify"}),
-\code{valign} (\code{"top" / "middle" / "bottom"})
-\item Lines and rows of body cells — \code{wrap} (\code{FALSE} keeps the text on
-one line), \code{line_height} (a multiple of the normal height, such as
-\code{1.5}), \code{row_height} (the least height of the row, in points)
-\item Direction of body cells and column labels — \code{rotate} (\code{90} reads
-upwards, \code{270} downwards). The column needs only the height of the
-text, and the row grows to its length
-\item Borders — \code{border} (umbrella), \code{border_top}, \code{border_bottom},
-\code{border_left}, \code{border_right} (each takes a \code{brdr()} value
-or the literal \code{"none"}); per-side scalars
-\verb{border_<side>_\{style,width,color\}} for finer control
-\item Padding — \code{padding} (a scalar applies to all four sides; a
-named vector \code{c(top = , right = , bottom = , left = )} sets
-each side); or the per-side scalars \verb{padding_<side>} directly
-\item Spacing — \code{blank_above}, \code{blank_below} (integer blank lines
-above / below the block — for \code{cells_title()} /
-\code{cells_footnotes()} / \code{cells_subgroup_labels()})
-\item Inline — \code{pretext}, \code{posttext} (literal text prepended /
-appended around the cell value)
+\strong{Spanners.} A spanner is styled only when every column under it is
+selected. When \code{rows} names a spanner that is half selected, a warning
+lists it.
+
+\strong{Figures.} A \code{\link[=figure]{figure()}} takes the parts \code{"title"}, \code{"footnote"},
+\code{"pagehead"} and \code{"pagefoot"}.
 }
-
-Unknown attribute names emit a \code{cli::cli_warn} and drop from
-the constructed node; the engine never sees a foreign property.
-}
-
 \examples{
-# ---- AE table by SOC and PT with per-row indent + styled hierarchy ----
-# `cdisc_saf_aesocpt` ships with `indent_level` (0 on overall/SOC rows,
-# 1 on PT rows); `col_spec(indent = "indent_level")` drives the
-# PT indent on the `label` column.
-tabular(cdisc_saf_aesocpt, titles = "Adverse Events by SOC / PT",
-        footnotes = "") |>
+# ---- Example 1: Adverse events with a visible hierarchy ----
+#
+# The condition reads `row_type`, a hidden column, so the system organ
+# class rows turn bold and the overall row gets a light fill.
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "Adverse Events by System Organ Class and Preferred Term"
+) |>
   cols(
-    label    = col_spec(label = "Category", align = "left",
-                        indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-    Total    = col_spec(label = "Total",    align = "decimal")
+    label = c(
+      term = "Category",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  # SOC summary rows bolded (depth 0 — flush)
-  style(bold = TRUE,
-        .at = cells_body(where = row_type == "soc")) |>
-  # Overall row gets a light background
-  style(background = "#f0f0f0",
-        .at = cells_body(where = row_type == "overall"))
+  cols(term, indent = "indent_level") |>
+  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  cols(placebo:Total, align = "decimal") |>
+  style(rows = row_type == "soc", bold = TRUE) |>
+  style(rows = row_type == "overall", background = "#f0f0f0")
 
-# ---- Chrome styling ----
-# Each layer changes the surface VISIBLY from its default: a coloured
-# rule under the header band, a dark-blue header text, a left-aligned
-# title (default is centred), and a blank line above + below the title.
-tabular(cdisc_saf_demo, titles = "Demographic Characteristics") |>
-  style(color = "#1a5276", .at = cells_headers()) |>
-  style(border_bottom = brdr("thick", "double", "#1a5276"),
-        .at = cells_headers()) |>
-  style(halign = "left", .at = cells_title()) |>
-  style(blank_above = 1, blank_below = 1,
-        .at = cells_title())
-
-# ---- Table-wide borders ----
-tabular(cdisc_saf_demo) |>
-  style(border = brdr("medium"),
-        .at = cells_table(side = "outer")) |>
-  style(border_top = brdr("hairline", "dotted"),
-        .at = cells_table(side = "rows"))
-
-# ---- House style via style_template() ----
-house <- style_template() |>
-  style(color = "#1F3B5C", background = "#DBE4F0", .at = cells_headers()) |>
-  style(border_top = brdr("thick"), .at = cells_headers()) |>
-  style(border_bottom = brdr("thick"), .at = cells_headers()) |>
-  style(border_bottom = brdr("medium"),
-        .at = cells_table(side = "outer_bottom"))
-# Attach once via set_preset(); every tabular() chain then inherits it.
-set_preset(.style = house, font_size = 9)
-set_preset(.reset = TRUE) # restore the default for later examples
+# ---- Example 2: Header, title and table edges ----
+#
+# Header row 1 is the column labels and row 2 the spanner above them.
+# The second title line is set apart, and the table gets a frame.
+tabular(
+  cdisc_saf_demo,
+  titles = c("Table 14.1.1", "Demographic Characteristics")
+) |>
+  cols(variable, label = "Characteristic") |>
+  cols(stat_label, label = "Statistic") |>
+  headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
+  style(part = "header", color = "#1a5276") |>
+  style(rows = "Treatment", part = "header", italic = TRUE) |>
+  style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
+  style(part = "table", border = brdr("medium"))
 
 }
 \seealso{
-\strong{Companion verbs:} \code{\link[=cols]{cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=preset]{preset()}},
+\strong{Border values:} \code{\link[=brdr]{brdr()}}.
+
+\strong{The look of the whole table or session:} \code{\link[=preset]{preset()}},
 \code{\link[=set_preset]{set_preset()}}.
 
-\strong{Location constructors:} \code{\link[=cells_body]{cells_body()}}, \code{\link[=cells_headers]{cells_headers()}},
-\code{\link[=cells_group_headers]{cells_group_headers()}}, \code{\link[=cells_title]{cells_title()}},
-\code{\link[=cells_subgroup_labels]{cells_subgroup_labels()}}, \code{\link[=cells_footnotes]{cells_footnotes()}},
-\code{\link[=cells_pagehead]{cells_pagehead()}}, \code{\link[=cells_pagefoot]{cells_pagefoot()}}, \code{\link[=cells_table]{cells_table()}}.
-
-\strong{Style values:} \code{\link[=brdr]{brdr()}}, \code{\link[=style_template]{style_template()}}.
+\strong{Column properties:} \code{\link[=cols]{cols()}}.
 }

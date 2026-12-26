@@ -145,112 +145,127 @@
 # ---------------------------------------------------------------------
 
 #' @noRd
-.fn_surface_rank <- function(surface) {
-  switch(
-    surface,
-    title = 1L,
-    pagehead = 2L,
-    headers = 3L,
-    subgroup = 4L,
-    group_headers = 5L,
-    body = 6L,
-    footnotes = 7L,
-    pagefoot = 8L,
-    9L
-  )
-}
-
-#' @noRd
 .fn_keystr <- function(key) {
   sprintf("%03d|%06d|%08d|%06d", key[[1L]], key[[2L]], key[[3L]], key[[4L]])
 }
 
-# Resolve a `cells_headers()` anchor to the data-column name(s) it
-# targets (by `j` name / index, or `labels` matched against names).
+# Rows of the data that carry the text of a group: the first row under a
+# heading, and a one-row group printed on a single line. `level` is the
+# depth of the heading.
 #' @noRd
-.fn_header_cols <- function(loc, col_names) {
-  if (!is.null(loc$j)) {
-    if (is.character(loc$j)) {
-      return(intersect(loc$j, col_names))
-    }
-    if (is.numeric(loc$j)) {
-      idx <- loc$j[loc$j >= 1L & loc$j <= length(col_names)]
-      return(col_names[idx])
+.fn_group_rows <- function(loc, plan, source) {
+  take <- function(col, rows) {
+    if (is.null(loc$j) || col %in% loc$j) {
+      intersect(rows, .resolve_layer_rows(loc, source))
     }
   }
-  if (!is.null(loc$labels)) {
-    return(intersect(loc$labels, col_names))
-  }
-  character(0L)
+  heads <- lapply(plan$bands, \(b) take(b$group_col, b$transitions))
+  alone <- Filter(Negate(is.null), plan$singleton_meta)
+  list(
+    heads = heads,
+    alone = unlist(lapply(alone, \(m) take(m$group_col, m$data_idx)))
+  )
 }
 
-# Compute the reading-order key for one anchor. `matched = FALSE` when
-# the anchor resolves to no cells (the caller warns and drops it).
-# `visible_cols` is the set of column names that actually render (hidden
-# and section group columns excluded); an anchor whose every target
-# column is invisible is dropped with `hidden = TRUE` so the caller can
-# name the offending column. This prevents an orphaned block line: a
-# marker allocated for a column that is dropped before render.
+# The heading plan of one subgroup, before pages exist.
 #' @noRd
-.fn_anchor_key <- function(loc, groups, col_names, visible_cols, call) {
-  surface <- loc$surface
-  rank <- .fn_surface_rank(surface)
-  if (identical(surface, "body")) {
-    for (gi in seq_along(groups)) {
-      rows <- tryCatch(
-        .resolve_layer_rows(loc, .spec_source(groups[[gi]]$spec), call),
-        error = function(e) integer(0L)
+.fn_group_plan <- function(spec) {
+  fmt <- engine_format(spec)
+  engine_group_display(
+    cells_text = fmt$cells_text,
+    cells_ast = fmt$cells_ast,
+    cells_style = NULL,
+    cols = .cols_by_name(spec@cols, names(spec@data)),
+    row_groups = spec@row_groups,
+    data = spec@data,
+    subgroup_hide_cols = .subgroup_auto_hide_cols(spec)
+  )$header_row_plan
+}
+
+# Find what one note marks. Returns the location with everything filled in
+# that only the finished spec knows (the first visible column, the title
+# line, the spanners) and `key`, its place in reading order: the block it
+# sits in, subgroup, row, column. `key` is NULL when nothing is marked,
+# and `hidden` then names a hidden column that was asked for.
+#' @noRd
+.fn_resolve <- function(loc, spec, groups, visible_cols, call) {
+  col_names <- names(spec@data)
+  found <- function(...) list(location = loc, key = c(...))
+  if (identical(loc$surface, "title")) {
+    loc$i <- loc$i %||% length(spec@titles)
+    return(if (all(loc$i > 0L)) found(1L, 0L, min(loc$i), 0L) else list())
+  }
+  if (identical(loc$surface, "headers")) {
+    if (is.null(loc$level) && is.null(loc$labels)) {
+      loc$level <- 1L
+    }
+    headers <- engine_headers(spec)
+    target <- .header_targets(loc, spec, headers, call)
+    n_rows <- length(target$cols)
+    .check_header_target(target, style_node(), n_rows, call)
+    labels <- target$cols[[n_rows]]
+    loc$bands <- target$bands
+    loc$j <- intersect(labels, visible_cols)
+    row <- c(rep(n_rows, length(loc$j)), headers$depth[loc$bands])
+    col <- c(match(loc$j, col_names), headers$col_start[loc$bands])
+    if (length(row) == 0L) {
+      return(list(hidden = labels))
+    }
+    first <- order(row, col)[[1L]]
+    return(found(2L, 0L, row[[first]], col[[first]]))
+  }
+  if (identical(loc$surface, "body")) {
+    asked <- loc$j
+    loc$j <- intersect(asked %||% utils::head(visible_cols, 1L), visible_cols)
+    if (length(loc$j) == 0L) {
+      return(list(hidden = asked))
+    }
+  }
+  # A heading comes before the first cell of its row.
+  n_heads <- if (is.null(spec@row_groups)) 0L else length(spec@row_groups@by)
+  for (gi in seq_along(groups)) {
+    sub <- groups[[gi]]$spec
+    source <- .spec_source(sub)
+    if (identical(loc$surface, "subgroup_labels")) {
+      first <- utils::head(source$rows, 1L)
+      if (
+        !is.null(groups[[gi]]$runtime) &&
+          (is.null(loc$i) || any(first %in% loc$i))
+      ) {
+        return(found(3L, gi, 0L, 0L))
+      }
+      next
+    }
+    if (identical(loc$surface, "group_headers")) {
+      hit <- .fn_group_rows(loc, .fn_group_plan(sub), source)
+      rows <- c(unlist(hit$heads), hit$alone)
+      level <- c(
+        rep(seq_along(hit$heads), lengths(hit$heads)),
+        rep(1L, length(hit$alone))
       )
       if (length(rows) > 0L) {
-        cols <- tryCatch(
-          .resolve_layer_cols(loc, col_names, call),
-          error = function(e) 0L
-        )
-        requested <- col_names[cols[cols >= 1L]]
-        if (length(requested) == 0L) {
-          # `j` resolved to no column (unknown name / out-of-range index,
-          # or `.resolve_layer_cols` errored). The anchor targets nothing
-          # renderable, so drop it (warn upstream) rather than allocating
-          # a marker against a phantom column 0.
-          return(list(matched = FALSE))
-        }
-        vis <- intersect(requested, visible_cols)
-        if (length(vis) == 0L) {
-          return(list(matched = FALSE, hidden = TRUE, col = requested[[1L]]))
-        }
-        ci <- match(vis, col_names)
-        return(list(matched = TRUE, key = c(rank, gi, min(rows), min(ci))))
+        first <- order(rows, level)[[1L]]
+        return(found(3L, gi, rows[[first]], level[[first]]))
       }
+      next
     }
-    return(list(matched = FALSE))
-  }
-  if (identical(surface, "headers")) {
-    cols <- .fn_header_cols(loc, col_names)
-    if (length(cols) == 0L) {
-      return(list(matched = FALSE))
+    rows <- .resolve_layer_rows(loc, source)
+    if (length(rows) > 0L) {
+      col <- min(match(loc$j, col_names))
+      return(found(3L, gi, min(rows), n_heads + col))
     }
-    vis <- intersect(cols, visible_cols)
-    if (length(vis) == 0L) {
-      return(list(matched = FALSE, hidden = TRUE, col = cols[[1L]]))
-    }
-    ci <- match(vis, col_names)
-    return(list(matched = TRUE, key = c(rank, 0L, 0L, min(ci))))
   }
-  if (identical(surface, "title")) {
-    i <- loc$i %||% 1L
-    return(list(matched = TRUE, key = c(rank, 0L, min(i), 0L)))
-  }
-  # Footnote anchors on other surfaces are not supported.
-  list(matched = FALSE, unsupported = TRUE)
+  list()
 }
 
 # ---------------------------------------------------------------------
 # Spec-level marker assignment
 # ---------------------------------------------------------------------
 
-# Assign every footnote marker once, in reading order, deduped by id,
-# and assemble the marked-footnote block. Returns NULL when the spec
-# carries no footnotes (every downstream helper is then a no-op).
+# Assign every footnote marker once, in reading order, and assemble the
+# marked-footnote block. Notes with the same text share a marker. Returns
+# NULL when the spec carries no footnotes (every downstream helper is then
+# a no-op).
 #' @noRd
 .engine_footnotes_assign <- function(
   spec,
@@ -265,146 +280,67 @@
   scheme <- if (is_preset_spec(ps)) ps@footnote_markers else "letters"
   label_tmpl <- if (is_preset_spec(ps)) ps@footnote_label else "{m}"
   col_names <- names(spec@data)
-  # Anchor resolution + block assembly are O(refs x subgroups) plus a
-  # linear `Find()` per block line. Both scale with the (small) footnote
-  # count, never with the data, so the simple loops are intentional.
   visible_cols <- col_names[.visible_col_indices(spec, col_names)]
-  # Reading-order numbering must follow the RENDERED row order, not the
-  # raw input order. Each subgroup is re-sorted by `engine_sort` inside
-  # `.resolve_single_to_grid` before body markers are stamped, so resolve
-  # the anchor keys against the same post-sort data here; otherwise a
-  # `sort_rows()` table numbers its markers upside-down relative to the
-  # rows the reader sees.
+  # Numbering follows the rows as the reader sees them, so sort first.
   groups <- lapply(groups, function(g) {
     g$spec <- engine_sort(g$spec)
     g
   })
 
-  enriched <- vector("list", length(refs))
-  for (k in seq_along(refs)) {
-    r <- refs[[k]]
-    ak <- .fn_anchor_key(r$location, groups, col_names, visible_cols, call)
-    if (!isTRUE(ak$matched)) {
-      if (isTRUE(ak$unsupported)) {
-        cli::cli_warn(
-          c(
-            "Footnote anchored to an unsupported location; dropping it.",
-            "i" = "Anchor with {.fn cells_body}, {.fn cells_headers}, or {.fn cells_title}."
-          ),
-          class = "tabular_warning_input",
-          call = call
-        )
-      } else if (isTRUE(ak$hidden)) {
-        cli::cli_warn(
-          c(
-            "Footnote anchored to hidden column {.val {ak$col}}; dropping it.",
-            "i" = "Make the column visible with {.code col_spec(visible = TRUE)} to show its marker."
-          ),
-          class = "tabular_warning_input",
-          call = call
-        )
-      } else {
-        cli::cli_warn(
-          c(
-            "Footnote matched no cells; dropping it.",
-            "i" = "Check the {.arg .at} location."
-          ),
-          class = "tabular_warning_input",
-          call = call
-        )
-      }
+  enriched <- list()
+  for (r in refs) {
+    hit <- .fn_resolve(r$location, spec, groups, visible_cols, call)
+    if (is.null(hit$key)) {
+      cli::cli_warn(
+        c(
+          "Footnote {.val {(.strip_inline_marker(r$text))}} marks nothing and is dropped.",
+          "i" = if (length(hit$hidden) > 0L) {
+            "Column {.val {hit$hidden}} is hidden."
+          } else {
+            "Check {.arg rows}, {.arg cols} and {.arg part}."
+          }
+        ),
+        class = "tabular_warning_input",
+        call = call
+      )
       next
     }
-    enriched[[k]] <- list(
-      text = r$text,
-      id = r$id %||% sprintf(".auto%d", k),
-      symbol = r$symbol,
-      location = r$location,
-      key = ak$key
+    enriched[[length(enriched) + 1L]] <- c(
+      list(text = r$text, id = as.character(r$text), symbol = r$symbol),
+      hit
     )
   }
-  enriched <- Filter(Negate(is.null), enriched)
   if (length(enriched) == 0L) {
     return(NULL)
   }
 
-  # Same id + different text would silently drop the later text (the
-  # block keeps the first); two distinct notes pinning the same symbol
-  # would render one marker for two notes. Warn on both before assigning.
-  .fn_warn_id_text_clash(enriched, call)
-  .fn_warn_pin_clash(enriched, call)
-
   keystr <- vapply(enriched, function(e) .fn_keystr(e$key), character(1L))
   reg <- .fn_registry_seed()
-  # Reserve every user-pinned symbol up front so the auto-allocator skips
-  # it regardless of where the pinned note falls in reading order (the
-  # `symbol` arg promises a pinned glyph never collides with an auto one).
-  reg$used <- unique(c(
-    reg$used,
-    unlist(lapply(enriched, function(e) e$symbol))
-  ))
+  # Symbols the user picked are taken from the start, so an automatic
+  # marker never repeats one, wherever it falls in reading order.
+  picked <- list()
+  for (e in enriched) {
+    picked[[e$id]] <- picked[[e$id]] %||% e$symbol
+  }
+  reg$used <- unique(unlist(picked, use.names = FALSE))
   for (e in enriched[order(keystr)]) {
-    reg <- .fn_assign(reg, e$id, e$symbol, scheme)
+    reg <- .fn_assign(reg, e$id, picked[[e$id]], scheme)
   }
   for (i in seq_along(enriched)) {
     enriched[[i]]$marker <- reg$markers[[enriched[[i]]$id]]
   }
 
   block <- lapply(reg$order, function(id) {
-    e <- Find(function(x) identical(x$id, id), enriched)
-    if (is.null(e)) {
-      return(NULL)
-    }
-    .fn_block_line(label_tmpl, reg$markers[[id]], e$text)
+    text <- Find(\(e) identical(e$id, id), enriched)$text
+    .fn_block_line(label_tmpl, reg$markers[[id]], text)
   })
-  block <- Filter(Negate(is.null), block)
-
   list(refs = enriched, markers = reg$markers, block_ast = block)
 }
 
-# Warn when one `id` is reused with different text: the block keeps the
-# first ref's text (Find() below), so any later text would vanish.
+# The markers of the notes on one surface that `keep` accepts.
 #' @noRd
-.fn_warn_id_text_clash <- function(enriched, call = rlang::caller_env()) {
-  ids <- vapply(enriched, function(e) e$id, character(1L))
-  for (id in unique(ids)) {
-    txt <- lapply(enriched[ids == id], function(e) as.character(e$text))
-    if (length(unique(txt)) > 1L) {
-      cli::cli_warn(
-        c(
-          "Footnote {.arg id} {.val {id}} reused with different text; keeping the first.",
-          "i" = "Give each distinct note its own {.arg id}, or omit {.arg id}."
-        ),
-        class = "tabular_warning_input",
-        call = call
-      )
-    }
-  }
-}
-
-# Warn when two distinct footnotes pin the same `symbol`: they would
-# share one marker glyph while emitting two separate note lines.
-#' @noRd
-.fn_warn_pin_clash <- function(enriched, call = rlang::caller_env()) {
-  pin <- vapply(
-    enriched,
-    function(e) e$symbol %||% NA_character_,
-    character(1L)
-  )
-  ids <- vapply(enriched, function(e) e$id, character(1L))
-  for (sym in unique(pin[!is.na(pin)])) {
-    sel <- !is.na(pin) & pin == sym
-    if (length(unique(ids[sel])) > 1L) {
-      cli::cli_warn(
-        c(
-          "Two footnotes pin the same {.arg symbol} {.val {sym}}; they will share one marker.",
-          "i" = "Pin distinct symbols, or share an {.arg id} to merge the notes."
-        ),
-        class = "tabular_warning_input",
-        call = call
-      )
-    }
-  }
+.fn_refs <- function(registry, surface) {
+  Filter(\(e) identical(e$location$surface, surface), registry$refs)
 }
 
 # Compose one marked-footnote line: the label (with `{m}` replaced by
@@ -424,44 +360,97 @@
 # Injection (per single grid)
 # ---------------------------------------------------------------------
 
-# Append the marker sentinel to every body cell the footnotes anchor to,
-# resolving anchors against THIS (sub)grid's data so row indices are
-# local. Runs after engine_decimal so the sentinel sits past the padded
-# field and alignment is untouched.
+# Append the marker sentinel to every body cell the footnotes mark,
+# resolving rows against THIS (sub)grid. Runs after engine_decimal so the
+# sentinel sits past the padded field and alignment is untouched. `plan`
+# is the heading plan: a one-row group prints on its data row.
 #' @noRd
 .engine_footnotes_mark_body <- function(
   cells_text,
   registry,
   source,
   col_names,
-  call = rlang::caller_env()
+  plan = NULL
 ) {
-  if (is.null(registry)) {
-    return(cells_text)
-  }
-  per <- list()
-  for (e in registry$refs) {
-    if (!identical(e$location$surface, "body")) {
-      next
-    }
-    rows <- .resolve_layer_rows(e$location, source, call)
-    cols <- .resolve_layer_cols(e$location, col_names, call)
-    for (r in rows) {
-      for (cc in cols) {
-        key <- paste0(r, "|", cc)
-        per[[key]] <- c(per[[key]], e$marker)
-      }
+  marks <- list()
+  add <- function(rows, cols, marker) {
+    for (key in as.vector(outer(rows, cols, paste, sep = "|"))) {
+      marks[[key]] <<- c(marks[[key]], marker)
     }
   }
-  for (key in names(per)) {
-    rc <- as.integer(strsplit(key, "|", fixed = TRUE)[[1L]])
-    cur <- cells_text[rc[[1L]], rc[[2L]]]
-    if (is.na(cur)) {
-      cur <- ""
-    }
-    cells_text[rc[[1L]], rc[[2L]]] <- paste0(cur, .fn_sentinel(per[[key]]))
+  for (e in .fn_refs(registry, "group_headers")) {
+    alone <- .fn_group_rows(e$location, plan, source)$alone
+    add(alone, match(plan$host_col, col_names), e$marker)
+  }
+  for (e in .fn_refs(registry, "body")) {
+    rows <- .resolve_layer_rows(e$location, source)
+    add(rows, .resolve_layer_cols(e$location, col_names), e$marker)
+  }
+  for (key in names(marks)) {
+    at <- as.integer(strsplit(key, "|", fixed = TRUE)[[1L]])
+    cells_text[at[[1L]], at[[2L]]] <- .fn_append(
+      cells_text[at[[1L]], at[[2L]]],
+      marks[[key]]
+    )
   }
   cells_text
+}
+
+#' @noRd
+.fn_append <- function(text, markers) {
+  paste0(if (!is.na(text)) text, .fn_sentinel(markers))
+}
+
+# Append markers to the headings of the groups they aim at.
+#' @noRd
+.engine_footnotes_mark_groups <- function(plan, registry, source) {
+  refs <- .fn_refs(registry, "group_headers")
+  for (b in seq_along(plan$bands)) {
+    marks <- list()
+    for (e in refs) {
+      for (r in .fn_group_rows(e$location, plan, source)$heads[[b]]) {
+        key <- as.character(r)
+        marks[[key]] <- c(marks[[key]], e$marker)
+      }
+    }
+    for (key in names(marks)) {
+      r <- as.integer(key)
+      text <- .fn_append(plan$bands[[b]]$group_values[[r]], marks[[key]])
+      plan$bands[[b]]$group_values[[r]] <- text
+      ast <- plan$bands[[b]]$group_asts[r]
+      plan$bands[[b]]$group_asts[r] <- .weave_rich_cells(ast, text)
+    }
+  }
+  plan
+}
+
+# Append markers to the spanners they aim at.
+#' @noRd
+.engine_footnotes_mark_bands <- function(headers, registry) {
+  marks <- list()
+  for (e in .fn_refs(registry, "headers")) {
+    for (k in as.character(e$location$bands)) {
+      marks[[k]] <- c(marks[[k]], e$marker)
+    }
+  }
+  for (k in names(marks)) {
+    r <- as.integer(k)
+    headers$label[[r]] <- .fn_append(headers$label[[r]], marks[[k]])
+  }
+  headers
+}
+
+# Markers for the banner of one subgroup, whose first row came from input
+# row `first`.
+#' @noRd
+.engine_footnotes_mark_banner <- function(ast, registry, first) {
+  for (e in .fn_refs(registry, "subgroup_labels")) {
+    i <- e$location$i
+    if (is.null(i) || any(first %in% i)) {
+      ast <- .fn_append_sup(ast, e$marker)
+    }
+  }
+  ast
 }
 
 # Append a native superscript run to every column label / title line
@@ -471,23 +460,21 @@
 .engine_footnotes_mark_ast <- function(
   col_labels_ast,
   titles_ast,
-  registry,
-  col_names
+  registry
 ) {
   if (is.null(registry)) {
     return(list(col_labels_ast = col_labels_ast, titles_ast = titles_ast))
   }
-  for (e in registry$refs) {
-    surf <- e$location$surface
-    if (identical(surf, "headers")) {
-      for (nm in .fn_header_cols(e$location, col_names)) {
-        col_labels_ast[[nm]] <- .fn_append_sup(col_labels_ast[[nm]], e$marker)
+  for (e in .fn_refs(registry, "headers")) {
+    for (nm in e$location$j) {
+      col_labels_ast[[nm]] <- .fn_append_sup(col_labels_ast[[nm]], e$marker)
+    }
+  }
+  if (length(titles_ast) > 0L) {
+    for (e in .fn_refs(registry, "title")) {
+      for (i in e$location$i) {
+        titles_ast[[i]] <- .fn_append_sup(titles_ast[[i]], e$marker)
       }
-    } else if (identical(surf, "title") && length(titles_ast) > 0L) {
-      # cells_title() targets the whole title surface; place the marker
-      # on the last (table-adjacent) title line.
-      ii <- length(titles_ast)
-      titles_ast[[ii]] <- .fn_append_sup(titles_ast[[ii]], e$marker)
     }
   }
   list(col_labels_ast = col_labels_ast, titles_ast = titles_ast)

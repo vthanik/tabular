@@ -23,7 +23,7 @@
 #'
 #' @details
 #'
-#' **Label is a glue-style template.** When `label` carries
+#' **Label is a template.** When `label` carries
 #' `{col}` placeholders, the engine substitutes each placeholder
 #' against the FIRST ROW of the group's filtered data — so any
 #' column whose value is constant within group (BigN, cohort
@@ -57,9 +57,9 @@
 #' **Auto-hide of partition + template columns.** Every column named
 #' in `by`, plus every column referenced via a `{col}` placeholder
 #' in `label`, automatically flips to `visible = FALSE` at engine
-#' time. Users do not restate `col_spec(visible = FALSE)` inside
+#' time. Users do not restate `cols(visible = FALSE)` inside
 #' [`cols()`] for these columns — mirroring the
-#' [`col_spec(indent = ...)`][col_spec()] auto-hide ergonomic.
+#' [`cols(indent = ...)`][cols()] auto-hide ergonomic.
 #'
 #' @param .spec *The `tabular_spec` to partition.*
 #'   `<tabular_spec>: required`.
@@ -75,7 +75,7 @@
 #'   not generalise).
 #'
 #' @param label *Banner template.*
-#'   `<character(1) | NULL>: default NULL`. Glue-style template
+#'   `<character(1) | NULL>: default NULL`. Template
 #'   with `{column_name}` placeholders. `NULL` derives a default
 #'   from the partition variable's `attr(data[[by]], "label")`
 #'   (falling back to the column name).
@@ -180,22 +180,24 @@
 #'   footnotes = "Descriptive statistics by treatment arm."
 #' ) |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = c("param", "visit")) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex")
 #'
 #' # ---- Example 2: Partition by Sex with inline BigN via template ----
 #' #
-#' # `label` is a glue-style template; any column whose value is
+#' # `label` is a template; any column whose value is
 #' # constant within group can ride into the banner. `cdisc_saf_subgroup`
 #' # ships a partition-constant `sex_n` BigN column alongside the value
 #' # cells, so each banner reads `"Sex: F (N = 143)"`, etc. `sex` and
@@ -203,16 +205,19 @@
 #' # referenced columns).
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 #'   cols(
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = c("param", "visit")) |>
+#'   cols(paramcd, visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 #'
 #' # ---- Example 3: Multi-variable crossing (Sex x Visit) ----
@@ -225,18 +230,20 @@
 #' # ... Parameter nests the statistic rows within each page.
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Sex and Visit") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = "param") |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = "param") |>
 #'   subgroup(
-#'     by    = c("sex", "visit"),
+#'     by = c("sex", "visit"),
 #'     label = "Sex: {sex} / Visit: {visit}"
 #'   )
 #'
@@ -259,17 +266,19 @@
 #' )
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = c("param", "visit")) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = c("param", "visit")) |>
 #'   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n)
 #'
 #' # ---- Example 5: Clear a partition with subgroup(character()) ----
@@ -284,18 +293,20 @@
 #' # and visit rather than leaving a stray partition column behind.
 #' tabular(cdisc_saf_subgroup, titles = "Pooled (no sex partition)") |>
 #'   cols(
-#'     sex_n      = col_spec(visible = FALSE),
-#'     paramcd    = col_spec(visible = FALSE),
-#'     sex        = col_spec(label = "Sex"),
-#'     param      = col_spec(label = "Parameter"),
-#'     visit      = col_spec(label = "Visit"),
-#'     stat_label = col_spec(label = "Statistic"),
-#'     placebo    = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total      = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       sex = "Sex",
+#'       param = "Parameter",
+#'       visit = "Visit",
+#'       stat_label = "Statistic",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   group_rows(by = c("sex", "param", "visit")) |>
+#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   row_groups(by = c("sex", "param", "visit")) |>
 #'   subgroup("sex", label = "Sex: {sex}") |>
 #'   # Decide later that the sex split was the wrong default —
 #'   # clear it before rendering.
@@ -357,14 +368,14 @@ subgroup <- function(
   }
 
   # Per-page BigN is meaningless without a partition: a table with no
-  # subgroup uses the global `col_spec(label = "...(N={n['arm']})")`
-  # route instead. Catch the misuse loudly rather than silently drop N.
+  # subgroup uses `cols(big_n = )`
+  # instead. Catch the misuse loudly rather than silently drop N.
   if (!is.null(big_n) && length(by) == 0L) {
     cli::cli_abort(
       c(
         "{.arg big_n} requires a non-empty {.arg by}.",
         "i" = "Per-page BigN only applies to a {.fn subgroup}-paginated table.",
-        "i" = "For one global N, set it in the column label, e.g. {.code col_spec(label = \"Placebo (N=42)\")}."
+        "i" = "For one N per column, use {.code cols(big_n = )}."
       ),
       class = "tabular_error_input",
       call = call
@@ -405,7 +416,7 @@ subgroup <- function(
       cli::cli_abort(
         c(
           "{.arg label} must be NULL or a length-1 non-NA character.",
-          "i" = "Use a glue-style template, e.g. {.val Cohort: {{cohort}} (N = {{n}})}."
+          "i" = "Use a template, e.g. {.val Cohort: {{cohort}} (N = {{n}})}."
         ),
         class = "tabular_error_input",
         call = call
@@ -413,18 +424,22 @@ subgroup <- function(
     }
     # Validate template references up-front so failures land at the
     # verb call site, not deep in the engine.
-    refs <- .subgroup_template_refs(label)
-    unknown_refs <- setdiff(refs, names(.spec@data))
+    unknown_refs <- setdiff(.placeholder_names(label), names(.spec@data))
     if (length(unknown_refs) > 0L) {
       cli::cli_abort(
         c(
           "{.arg label} references column{?s} not in {.field .spec@data}: {.val {unknown_refs}}.",
           "i" = "Available columns: {.val {names(.spec@data)}}."
         ),
-        class = "tabular_error_subgroup_template_unknown_col",
+        class = c(
+          "tabular_error_subgroup_template_unknown_col",
+          "tabular_error_input"
+        ),
         call = call
       )
     }
+    # A brace without a partner.
+    .fill_text(label, lapply(.spec@data, \(col) ""), call = call)
   } else if (length(by) > 1L) {
     # Multi-var partition without an explicit template — error
     # rather than guess at a default join. Aesthetic decisions
@@ -433,7 +448,7 @@ subgroup <- function(
     cli::cli_abort(
       c(
         "{.arg label} is required for multi-variable {.arg by}.",
-        "i" = "Supply a glue-style template referencing each var, e.g. {.val Sex: {{SEX}} / Age: {{AGEGR1}}}."
+        "i" = "Supply a template referencing each var, e.g. {.val Sex: {{SEX}} / Age: {{AGEGR1}}}."
       ),
       class = "tabular_error_subgroup_label_required",
       call = call
@@ -648,19 +663,8 @@ subgroup <- function(
       call = call
     )
   }
-  # (5) format has no brace token other than {n} (catches {N} typos)
-  fmt_refs <- .subgroup_template_refs(big_n_fmt)
-  bad_refs <- setdiff(fmt_refs, "n")
-  if (length(bad_refs) > 0L) {
-    cli::cli_abort(
-      c(
-        "{.arg big_n_fmt} may only reference the {.code {{n}}} token.",
-        "x" = "{cli::qty(bad_refs)}Unknown token{?s}: {.val {bad_refs}}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
+  # (5) format has no other brace (catches {N} typos)
+  .fill_text(big_n_fmt, list(n = 0L), call = call)
   # (6) every `by` column present
   miss_by <- setdiff(by, names(big_n))
   if (length(miss_by) > 0L) {
@@ -737,7 +741,7 @@ subgroup <- function(
   }
   # (9b) leaf targets must render — a hidden / auto-hidden leaf would
   #      attach the N to a column that never appears (a silent-N trap).
-  auto_hidden <- .subgroup_template_refs(label %||% "")
+  auto_hidden <- .placeholder_names(label %||% "")
   for (nm in n_cols) {
     if (targets[[nm]]$kind != "leaf") {
       next
@@ -794,48 +798,19 @@ subgroup <- function(
 # Internal helpers shared with engine_subgroup_split
 # ---------------------------------------------------------------------
 
-# Resolve the effective label template. Returns `spec@subgroup@label`
-# when the user supplied one; otherwise derives a default of
-# `<attr_label or var_name>: {<var>}` for the (single) partition var.
-.subgroup_effective_template <- function(spec) {
-  user_template <- spec@subgroup@label
-  if (!is.null(user_template) && nzchar(user_template)) {
-    return(user_template)
+# The banner of one group: the label with the columns of `row` filled in, or
+# `<label attribute or name>: <value>` of the only `by` column.
+.subgroup_banner <- function(spec, row) {
+  label <- spec@subgroup@label
+  if (!is.null(label) && nzchar(label)) {
+    return(.fill_text(label, row))
   }
   var <- spec@subgroup@by[[1L]]
-  col_label <- attr(spec@data[[var]], "label", exact = TRUE)
-  lbl <- if (
-    is.character(col_label) && length(col_label) == 1L && nzchar(col_label)
-  ) {
-    col_label
-  } else {
-    var
+  attr_label <- attr(spec@data[[var]], "label", exact = TRUE)
+  if (!rlang::is_string(attr_label) || !nzchar(attr_label)) {
+    attr_label <- var
   }
-  paste0(lbl, ": {", var, "}")
-}
-
-# Extract column references from a `{col}` template. Used at verb
-# time for up-front validation and at engine time for substitution.
-# Skips escaped `{{` / `}}` pairs (reserved for future literal-brace
-# support; today they're simply not substituted).
-.subgroup_template_refs <- function(template) {
-  if (!is.character(template) || length(template) != 1L || is.na(template)) {
-    return(character())
-  }
-  m <- gregexpr("\\{([^{}]+)\\}", template, perl = TRUE)[[1L]]
-  if (length(m) == 1L && m[[1L]] == -1L) {
-    return(character())
-  }
-  starts <- as.integer(m)
-  lens <- attr(m, "match.length")
-  refs <- vapply(
-    seq_along(starts),
-    function(i) {
-      substr(template, starts[[i]] + 1L, starts[[i]] + lens[[i]] - 2L)
-    },
-    character(1L)
-  )
-  unique(refs)
+  paste0(attr_label, ": ", .placeholder_value(row[[var]], var, FALSE, NULL))
 }
 
 # Compute the union of partition columns and template-ref columns
@@ -850,24 +825,6 @@ subgroup <- function(
   if (is.null(sg) || length(sg@by) == 0L) {
     return(character(0L))
   }
-  refs <- .subgroup_template_refs(sg@label %||% "")
+  refs <- .placeholder_names(sg@label %||% "")
   unique(c(sg@by, refs))
-}
-
-# Substitute `{col}` tokens in `template` against `row_data` (a
-# 1-row data.frame). Mirrors the .substitute_engine_tokens pattern
-# at R/page_chrome.R:293 — fixed-string gsub over each token.
-.subgroup_render_label <- function(template, row_data) {
-  refs <- .subgroup_template_refs(template)
-  out <- template
-  for (col in refs) {
-    val <- row_data[[col]]
-    rendered <- if (is.factor(val)) {
-      as.character(val)
-    } else {
-      format(val, trim = TRUE)
-    }
-    out <- gsub(paste0("{", col, "}"), rendered, out, fixed = TRUE)
-  }
-  out
 }

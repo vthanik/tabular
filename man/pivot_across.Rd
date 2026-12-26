@@ -13,6 +13,7 @@ pivot_across(
   overall = "Total",
   decimals = NULL,
   fmt = NULL,
+  shorten_zero = FALSE,
   aux = NULL
 )
 }
@@ -149,7 +150,7 @@ variable of a two-variable \code{.by} (e.g. \code{SEX} in
 \code{ard_stack(.by = c(ARM, SEX))}). It widens into a leading row
 column (not a pivoted arm column), so the result composes with
 \code{\link[=subgroup]{subgroup(by = ...)}} or
-\code{\link[=group_rows]{group_rows()}} downstream.
+\code{\link[=row_groups]{row_groups()}} downstream.
 
 \strong{Why it is required.} cards encodes a crossing factor and a
 SOC/PT hierarchy identically (the second group variable appears
@@ -165,7 +166,7 @@ the ARD and must differ from \code{column}.}
 \verb{<character> | NULL: default NULL}. Named character vector
 mapping variable names to display labels (e.g.
 \code{c(AGE = "Age (years)", SEX = "Sex")}). Applies to
-\code{variable}, \code{soc}, and \code{label} columns of the output. \code{NULL}
+\code{variable}, \code{soc}, and \code{term} columns of the output. \code{NULL}
 leaves the upstream variable names verbatim.
 
 \strong{Renaming the hierarchical "overall" row.} A
@@ -223,6 +224,11 @@ takes a numeric value and returns a character string;
 overrides built-ins and \code{decimals} for that stat. Useful for
 p-value styling and other domain-specific formatting.}
 
+\item{shorten_zero}{\emph{Print an empty count as a bare zero.}
+\verb{<logical(1)>: default FALSE}. With \code{TRUE}, a cell whose \code{n} is zero
+shows only that count: \code{"0"} instead of \code{"0 (0.0\%)"}. It applies to
+formats that use \code{{n}}.}
+
 \item{aux}{\emph{Auxiliary comparison columns from a second ARD.}
 \verb{<named list | NULL>: default NULL}. Each entry is a between-arm
 statistic (difference, hazard ratio, p-value, ...) computed in its
@@ -261,7 +267,7 @@ values or the renamed arm column).
 \item \code{Total} (or whatever \code{overall} is set to) when applicable.
 \item A leading column named after \code{row_group} when set (the second
 grouping dimension).
-\item Hierarchical ARD adds \code{soc}, \code{label}, \code{row_type} instead of
+\item Hierarchical ARD adds \code{soc}, \code{term}, \code{row_type} instead of
 \code{variable}.
 }
 
@@ -303,41 +309,6 @@ explicitly-supplied \code{statistic} matches no context at all,
 
 }
 
-\subsection{Zero-suppression (always-on default)}{
-
-A row whose \code{n} value equals zero renders the whole cell as the
-bare \code{n} value instead of fully interpolating the format string.
-For a categorical level with \code{n = 0}, the cell shows \code{"0"}, not
-\code{"0 (0.0\%)"}. This is clinical convention — empty cells should
-read as a single zero, not advertise a meaningless rate.
-
-\strong{How the default fires (chain of events).} During cell assembly,
-before format-string interpolation, the engine checks the row's
-\code{n} stat. If it is zero, the engine short-circuits and returns the
-formatted \code{n} value (\code{"0"}) as the entire cell — \code{{p}} is never
-substituted, so the \verb{(0.0\%)} half of the format string is dropped.
-
-\strong{How to opt out: supply a custom \code{fmt$n}.} Setting any function
-under \code{fmt$n} is the engine's signal that the user owns the \code{n}
-rendering. The short-circuit is disabled for the whole table; for
-every row the full format string interpolates, so \code{{n}} becomes
-your formatter's output and \code{{p}} becomes the standard percentage.
-For \code{n = 0}, that's \code{"0 (0.0\%)"}.
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Force "0 (0.0\%)" for n = 0 rows by attaching a custom n formatter.
-# The body of fmt$n can be the default integer rendering — its
-# presence alone is what disables the zero-suppression branch.
-pivot_across(
-  cdisc_saf_demo_ard,
-  statistic = list(
-    continuous  = "\{mean\} (\{sd\})",
-    categorical = "\{n\} (\{p\}\%)"
-  ),
-  fmt = list(n = function(x) sprintf("\%d", as.integer(x)))
-)
-}\if{html}{\out{</div>}}
-}
-
 \subsection{Pharma rounding (always-on default)}{
 
 A percentage that would otherwise round to \code{0} (when the value
@@ -373,21 +344,21 @@ branch only fires inside the built-in \code{p} formatter and the
 # Mean (SD) / Median / Min, Max) sits above each categorical
 # block; decimals are set per-stat (mean 1, sd 2, p 1) to match
 # the CDISC convention.
-n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
 
 cdisc_saf_demo_ard |>
   pivot_across(
     statistic = list(
       continuous = c(
-        N           = "{N}",
+        N = "{N}",
         "Mean (SD)" = "{mean} ({sd})",
-        Median      = "{median}",
-        "Min, Max"  = "{min}, {max}"
+        Median = "{median}",
+        "Min, Max" = "{min}, {max}"
       ),
       categorical = "{n} ({p}\%)"
     ),
     decimals = c(mean = 1, sd = 2, p = 1, median = 1, min = 0, max = 0),
-    label    = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
+    label = c(AGE = "Age (years)", SEX = "Sex", RACE = "Race")
   ) |>
   tabular(
     titles = c(
@@ -398,35 +369,26 @@ cdisc_saf_demo_ard |>
     footnotes = "Percentages based on N per treatment group."
   ) |>
   cols(
-    variable   = col_spec(label = "Parameter"),
-    stat_label = col_spec(label = "Statistic"),
-    Placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    `Xanomeline Low Dose` = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    `Xanomeline High Dose` = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(
-      label = "Total\nN={n['Total']}",
-      align = "decimal"
+    label = c(
+      variable = "Parameter",
+      stat_label = "Statistic",
+      Placebo = "Placebo",
+      `Xanomeline Low Dose` = "Drug 50",
+      `Xanomeline High Dose` = "Drug 100",
+      Total = "Total"
     )
-  )
+  ) |>
+  cols(names(n), align = "decimal", big_n = n)
 
 # ---- Example 2: Hierarchical SOC/PT AE table ----
 #
 # Hierarchical `cards::ard_stack_hierarchical()` output threaded
 # through `pivot_across()`. The hierarchical ARD emits a
-# (soc, label, row_type) triple plus one stat row per (arm, SOC, PT);
+# (soc, term, row_type) triple plus one stat row per (arm, SOC, PT);
 # `pivot_across()` folds the arm dimension to columns and preserves
 # the hierarchy markers. Derive `indent_level` from `row_type` so
-# `col_spec(indent = "indent_level")` drives the SOC -> PT
-# indent on the `label` column.
+# `cols(indent = "indent_level")` drives the SOC -> PT
+# indent on the `term` column.
 wide <- cdisc_saf_aesocpt_ard |>
   pivot_across(statistic = "{n} ({p}\%)")
 wide$indent_level <- as.integer(wide$row_type == "pt")
@@ -444,29 +406,24 @@ tabular(
   )
 ) |>
   cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    Placebo  = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    `Xanomeline Low Dose` = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    `Xanomeline High Dose` = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
+    label = c(
+      term = "SOC / PT",
+      Placebo = "Placebo",
+      `Xanomeline Low Dose` = "Drug 50",
+      `Xanomeline High Dose` = "Drug 100"
     )
-  )
+  ) |>
+  cols(term, indent = "indent_level") |>
+  cols(c(soc, row_type), visible = FALSE) |>
+  cols(-c(soc, term, row_type, indent_level), align = "decimal") |>
+  cols(big_n = n[names(n) != "Total"])
 
 # ---- Example 3: Hierarchical ARD (SOC / PT) ----
 #
 # `cdisc_saf_aesocpt_ard` carries an `ard_stack_hierarchical` shape with
 # two grouping variables (AEBODSYS / AEDECOD). `pivot_across()`
 # recognises the hierarchical structure and emits dedicated `soc`,
-# `label`, and `row_type` columns so the SOC -> PT nesting survives
+# `term`, and `row_type` columns so the SOC -> PT nesting survives
 # the pivot. The result is ready for `tabular()` plus `sort_rows()`.
 head(cdisc_saf_aesocpt_ard, 3)
 
@@ -484,19 +441,19 @@ cdisc_saf_demo_ard |>
   pivot_across(
     statistic = list(
       continuous = c(
-        N            = "{N}",
-        "Mean (SD)"  = "{mean} ({sd})",
-        Median       = "{median}",
-        "Q1, Q3"     = "{p25}, {p75}",
-        "Min, Max"   = "{min}, {max}"
+        N = "{N}",
+        "Mean (SD)" = "{mean} ({sd})",
+        Median = "{median}",
+        "Q1, Q3" = "{p25}, {p75}",
+        "Min, Max" = "{min}, {max}"
       ),
       categorical = "{n} ({p}\%)"
     ),
     label = c(
-      AGE    = "Age (years)",
+      AGE = "Age (years)",
       WEIGHT = "Weight (kg)",
       HEIGHT = "Height (cm)",
-      BMI    = "BMI (kg/m^2)"
+      BMI = "BMI (kg/m^2)"
     )
   )
 
@@ -517,7 +474,7 @@ card_st$context[card_st$context == "categorical"] <- "tabulate"
 pivot_across(
   card_st,
   statistic = list(
-    summary  = "{mean} ({sd})",
+    summary = "{mean} ({sd})",
     tabulate = "{n} ({p}\%)"
   )
 )
@@ -538,11 +495,11 @@ vitals |>
     column = c(".variable", "TRT01A"),
     overall = NULL,
     statistic = list(
-      AGE    = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}"),
+      AGE = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}"),
       WEIGHT = c(N = "{N}", "Mean (SD)" = "{mean} ({sd})", Median = "{median}")
     ),
     decimals = list(
-      AGE    = c(mean = 1, sd = 2, median = 1),
+      AGE = c(mean = 1, sd = 2, median = 1),
       WEIGHT = c(mean = 1, sd = 2, median = 1)
     )
   ) |>
@@ -553,7 +510,17 @@ vitals |>
       "Safety Population"
     )
   ) |>
-  cols(stat_label = col_spec(label = "Statistic")) |>
+  cols(
+    label = c(
+      stat_label = "Statistic",
+      `AGE..Placebo` = "Placebo",
+      `AGE..Xanomeline Low Dose` = "Drug 50",
+      `AGE..Xanomeline High Dose` = "Drug 100",
+      `WEIGHT..Placebo` = "Placebo",
+      `WEIGHT..Xanomeline Low Dose` = "Drug 50",
+      `WEIGHT..Xanomeline High Dose` = "Drug 100"
+    )
+  ) |>
   headers(
     Age = c(
       "AGE..Placebo",
@@ -578,7 +545,7 @@ vitals |>
     column = c(".variable", ".stat"),
     overall = NULL,
     statistic = list(
-      AGE    = c(N = "{N}", Mean = "{mean}", SD = "{sd}"),
+      AGE = c(N = "{N}", Mean = "{mean}", SD = "{sd}"),
       WEIGHT = c(N = "{N}", Mean = "{mean}", SD = "{sd}", Median = "{median}")
     ),
     decimals = c(mean = 1, sd = 2, median = 1)
@@ -591,33 +558,36 @@ vitals |>
 # `decimals` is keyed by the `row_group` (PARAM) value; the engine
 # selects each row's token precision by its parameter. No bundled ARD
 # carries a second grouping dimension, so build a tiny one inline.
-vital_ard <- do.call(rbind, lapply(
-  list(
-    c("SYSBP", "Placebo", "mean", "133.27"),
-    c("SYSBP", "Placebo", "sd", "15.81"),
-    c("SYSBP", "Drug", "mean", "128.94"),
-    c("SYSBP", "Drug", "sd", "14.02"),
-    c("WEIGHT", "Placebo", "mean", "71.43"),
-    c("WEIGHT", "Placebo", "sd", "12.77"),
-    c("WEIGHT", "Drug", "mean", "73.06"),
-    c("WEIGHT", "Drug", "sd", "13.19")
-  ),
-  function(r) {
-    data.frame(
-      group1 = "PARAM",
-      group1_level = r[[1]],
-      group2 = "TRTA",
-      group2_level = r[[2]],
-      variable = "AVAL",
-      variable_level = NA_character_,
-      context = "continuous",
-      stat_name = r[[3]],
-      stat_label = r[[3]],
-      stat = I(list(as.numeric(r[[4]]))),
-      stringsAsFactors = FALSE
-    )
-  }
-))
+vital_ard <- do.call(
+  rbind,
+  lapply(
+    list(
+      c("SYSBP", "Placebo", "mean", "133.27"),
+      c("SYSBP", "Placebo", "sd", "15.81"),
+      c("SYSBP", "Drug", "mean", "128.94"),
+      c("SYSBP", "Drug", "sd", "14.02"),
+      c("WEIGHT", "Placebo", "mean", "71.43"),
+      c("WEIGHT", "Placebo", "sd", "12.77"),
+      c("WEIGHT", "Drug", "mean", "73.06"),
+      c("WEIGHT", "Drug", "sd", "13.19")
+    ),
+    function(r) {
+      data.frame(
+        group1 = "PARAM",
+        group1_level = r[[1]],
+        group2 = "TRTA",
+        group2_level = r[[2]],
+        variable = "AVAL",
+        variable_level = NA_character_,
+        context = "continuous",
+        stat_name = r[[3]],
+        stat_label = r[[3]],
+        stat = I(list(as.numeric(r[[4]]))),
+        stringsAsFactors = FALSE
+      )
+    }
+  )
+)
 vital_ard |>
   pivot_across(
     column = "TRTA",
@@ -635,7 +605,7 @@ vital_ard |>
 \strong{Pipeline entry consumer:} \code{\link[=tabular]{tabular()}} — wraps the wide data
 frame this helper returns.
 
-\strong{Downstream spec-build verbs:} \code{\link[=cols]{cols()}} / \code{\link[=col_spec]{col_spec()}},
+\strong{Downstream spec-build verbs:} \code{\link[=cols]{cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
 \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 

@@ -2,12 +2,8 @@
 
 mk_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(term = "PT", Total = "Total")) |>
+    row_groups(by = "soc")
 }
 
 # ---------------------------------------------------------------------
@@ -99,59 +95,11 @@ test_that(".fn_width_text reduces the sentinel to its marker glyphs", {
   expect_equal(tabular:::.fn_width_text(s), "12.3a")
 })
 
-# ---------------------------------------------------------------------
-# Header-anchor column resolution
-# ---------------------------------------------------------------------
-
-test_that(".fn_header_cols resolves by name, numeric index, and labels", {
-  cn <- c("a", "b", "c")
-  expect_equal(tabular:::.fn_header_cols(cells_headers(j = "b"), cn), "b")
-  expect_equal(tabular:::.fn_header_cols(cells_headers(j = 2L), cn), "b")
-  expect_equal(
-    tabular:::.fn_header_cols(cells_headers(labels = "c"), cn),
-    "c"
-  )
-  # out-of-range numeric / unknown name -> nothing
-  expect_length(tabular:::.fn_header_cols(cells_headers(j = 9L), cn), 0L)
-  expect_length(tabular:::.fn_header_cols(cells_headers(j = "z"), cn), 0L)
-  # a bare header location (no j / labels) targets no column
-  expect_length(tabular:::.fn_header_cols(cells_headers(), cn), 0L)
-})
-
-test_that(".fn_surface_rank orders surfaces top-to-bottom", {
-  expect_lt(
-    tabular:::.fn_surface_rank("title"),
-    tabular:::.fn_surface_rank("headers")
-  )
-  expect_lt(
-    tabular:::.fn_surface_rank("headers"),
-    tabular:::.fn_surface_rank("body")
-  )
-  expect_equal(tabular:::.fn_surface_rank("pagehead"), 2L)
-  expect_equal(tabular:::.fn_surface_rank("subgroup"), 4L)
-  expect_equal(tabular:::.fn_surface_rank("group_headers"), 5L)
-  expect_equal(tabular:::.fn_surface_rank("footnotes"), 7L)
-  expect_equal(tabular:::.fn_surface_rank("pagefoot"), 8L)
-  expect_equal(tabular:::.fn_surface_rank("nonsense"), 9L)
-})
-
 test_that(".fn_append_sup builds a fresh ast from a non-ast input", {
   ast <- tabular:::.fn_append_sup(NULL, "a")
   expect_true(is_inline_ast(ast))
   expect_length(ast@runs, 1L)
   expect_equal(ast@runs[[1L]]$type, "sup")
-})
-
-test_that("a header anchor on an unknown column is dropped (assign returns NULL)", {
-  spec <- mk_fn_spec() |>
-    footnote("X.", .at = cells_headers(j = "does_not_exist"))
-  groups <- tabular:::engine_subgroup_split(spec)
-  expect_warning(
-    reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "matched no cells",
-    class = "tabular_warning_input"
-  )
-  expect_null(reg)
 })
 
 # ---------------------------------------------------------------------
@@ -160,25 +108,18 @@ test_that("a header anchor on an unknown column is dropped (assign returns NULL)
 
 mk_hidden_fn_spec <- function() {
   tabular(cdisc_saf_aesocpt) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      n_total = col_spec(visible = FALSE),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(term = "PT", Total = "Total")) |>
+    cols(n_total, visible = FALSE) |>
+    row_groups(by = "soc")
 }
 
 test_that("a body footnote on a hidden column warns and is dropped (no orphan)", {
   spec <- mk_hidden_fn_spec() |>
-    footnote(
-      "Hidden.",
-      .at = cells_body(where = n_total >= 50, j = "n_total")
-    )
+    footnote("Hidden.", rows = n_total >= 50, cols = n_total)
   groups <- tabular:::engine_subgroup_split(spec)
   expect_warning(
     reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "hidden column",
+    "is hidden",
     class = "tabular_warning_input"
   )
   # the only ref was dropped -> no registry, hence no orphan block line
@@ -187,11 +128,11 @@ test_that("a body footnote on a hidden column warns and is dropped (no orphan)",
 
 test_that("a header footnote on a hidden column warns and is dropped", {
   spec <- mk_hidden_fn_spec() |>
-    footnote("Hidden header.", .at = cells_headers(j = "n_total"))
+    footnote("Hidden header.", cols = n_total)
   groups <- tabular:::engine_subgroup_split(spec)
   expect_warning(
     reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "hidden column",
+    "is hidden",
     class = "tabular_warning_input"
   )
   expect_null(reg)
@@ -199,10 +140,10 @@ test_that("a header footnote on a hidden column warns and is dropped", {
 
 test_that("a header footnote spanning hidden + visible columns keeps the visible marker", {
   spec <- mk_hidden_fn_spec() |>
-    footnote("Both.", .at = cells_headers(j = c("n_total", "Total")))
+    footnote("Both.", cols = c(n_total, Total))
   groups <- tabular:::engine_subgroup_split(spec)
   reg <- expect_no_warning(tabular:::.engine_footnotes_assign(spec, groups))
-  expect_equal(reg$markers[[".auto1"]], "a")
+  expect_equal(reg$markers[[1L]], "a")
   # the surviving marker lands on the visible Total header
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
@@ -218,11 +159,8 @@ test_that("markers are assigned in reading order (headers before body)", {
   # The header footnote is declared SECOND but headers (rank 3) precede
   # body (rank 6), so it is lettered "a"; the body footnote is "b".
   spec <- mk_fn_spec() |>
-    footnote(
-      "Body note.",
-      .at = cells_body(where = n_total >= 50, j = "label")
-    ) |>
-    footnote("Header note.", .at = cells_headers(j = "Total"))
+    footnote("Body note.", rows = n_total >= 50, cols = term) |>
+    footnote("Header note.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -233,12 +171,8 @@ test_that("markers are assigned in reading order (headers before body)", {
 
 test_that("the same id shares one marker and one block line", {
   spec <- mk_fn_spec() |>
-    footnote(
-      "Shared.",
-      .at = cells_body(where = n_total >= 50, j = "label"),
-      id = "s"
-    ) |>
-    footnote("Shared.", .at = cells_headers(j = "Total"), id = "s")
+    footnote("Shared.", rows = n_total >= 50, cols = term) |>
+    footnote("Shared.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -256,7 +190,7 @@ test_that("markers are byte-identical across all five backends", {
   # under NOT_CRAN, so coverage is unaffected; CI exercises every backend.
   skip_on_cran()
   spec <- mk_fn_spec() |>
-    footnote("Note.", .at = cells_headers(j = "Total"))
+    footnote("Note.", cols = Total)
   rd <- function(ext, fmt) {
     f <- withr::local_tempfile(fileext = ext)
     suppressWarnings(emit(spec, f, format = fmt))
@@ -284,7 +218,7 @@ test_that("markers are byte-identical across all five backends", {
 test_that("symbols scheme leads with an asterisk", {
   spec <- mk_fn_spec() |>
     preset(footnote_markers = "symbols") |>
-    footnote("Note.", .at = cells_headers(j = "Total"))
+    footnote("Note.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -294,7 +228,7 @@ test_that("symbols scheme leads with an asterisk", {
 test_that("footnote_label template wraps the marker in the block line", {
   spec <- mk_fn_spec() |>
     preset(footnote_label = "[{m}]") |>
-    footnote("Note.", .at = cells_headers(j = "Total"))
+    footnote("Note.", cols = Total)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -303,27 +237,23 @@ test_that("footnote_label template wraps the marker in the block line", {
 
 test_that("an anchor that matches nothing warns and is dropped", {
   spec <- mk_fn_spec() |>
-    footnote("Never.", .at = cells_body(where = n_total > 1e9, j = "label"))
+    footnote("Never.", rows = n_total > 1e9, cols = term)
   out <- withr::local_tempfile(fileext = ".html")
   expect_warning(suppressWarnings(emit(spec, out)), NA) # emit() itself is fine
   # the assign step is where the warning fires
   groups <- tabular:::engine_subgroup_split(spec)
   expect_warning(
     tabular:::.engine_footnotes_assign(spec, groups),
-    "matched no cells",
+    "marks nothing",
     class = "tabular_warning_input"
   )
 })
 
 test_that("a title-anchored footnote marks the last title line", {
   spec <- tabular(cdisc_saf_aesocpt, titles = c("Table 1", "AE Table")) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "soc") |>
-    footnote("Source: ADAE.", .at = cells_title())
+    cols(label = c(term = "PT", Total = "Total")) |>
+    row_groups(by = "soc") |>
+    footnote("Source: ADAE.", part = "title")
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -331,36 +261,17 @@ test_that("a title-anchored footnote marks the last title line", {
   expect_match(txt, "a Source: ADAE.", fixed = TRUE)
 })
 
-test_that("unsupported footnote anchors are rejected at call time (#cr2, #cr3)", {
+test_that("footnote() refuses a target it cannot mark (#cr2, #cr3)", {
   base <- mk_fn_spec()
-  # group headers and other-block surfaces have no marker-injection path
-  expect_error(
-    footnote(base, "Nope.", .at = cells_footnotes()),
-    class = "tabular_error_input"
-  )
-  expect_error(
-    footnote(base, "Group.", .at = cells_group_headers()),
-    class = "tabular_error_input"
-  )
-  # spanner band labels and header depth levels are not (yet) injectable
-  expect_error(
-    footnote(base, "Spanner.", .at = cells_headers(labels = "Treatment")),
-    class = "tabular_error_input"
-  )
-  expect_error(
-    footnote(base, "Band.", .at = cells_headers(level = 1)),
-    class = "tabular_error_input"
-  )
-  # supported anchors still pass call-time validation
-  expect_true(is_tabular_spec(
-    footnote(base, "OK header.", .at = cells_headers(j = "Total"))
-  ))
-  expect_true(is_tabular_spec(
-    footnote(base, "OK body.", .at = cells_body(j = "label"))
-  ))
-  expect_true(is_tabular_spec(
-    footnote(base, "OK title.", .at = cells_title())
-  ))
+  bad <- function(...) {
+    expect_error(footnote(base, ...), class = "tabular_error_input")
+  }
+  bad("Nope.", part = "footnote")
+  bad("Nope.", part = "pagehead")
+  bad("Nope.", part = "body")
+  bad("Nope.", part = "header")
+  bad("Nope.", cols = nope)
+  bad("Nope.", symbol = "*")
 })
 
 test_that("the marker is identical across subgroups and the block emits once", {
@@ -368,19 +279,11 @@ test_that("the marker is identical across subgroups and the block emits once", {
   # recurs inside every subgroup page; one shared id must collapse to a
   # single block line however many cells carry the marker.
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
-      paramcd = col_spec(visible = FALSE),
-      visit = col_spec(),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
-    ) |>
-    group_rows(by = "visit") |>
+    cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
+    cols(paramcd, visible = FALSE) |>
+    row_groups(by = "visit") |>
     subgroup("param") |>
-    footnote(
-      "Across groups.",
-      .at = cells_body(where = stat_label == "n", j = "placebo"),
-      id = "g"
-    )
+    footnote("Across groups.", rows = stat_label == "n", cols = placebo)
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -410,17 +313,11 @@ test_that("footnote markers follow post-sort reading order (#cr1)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(label = "Group"),
-      k = col_spec(visible = FALSE),
-      val = col_spec(label = "Value")
-    ) |>
+    cols(label = c(grp = "Group", val = "Value")) |>
+    cols(k, visible = FALSE) |>
     sort_rows(by = "k", descending = TRUE) |>
-    footnote(
-      "Alpha note.",
-      .at = cells_body(where = grp == "Alpha", j = "grp")
-    ) |>
-    footnote("Beta note.", .at = cells_body(where = grp == "Beta", j = "grp"))
+    footnote("Alpha note.", rows = grp == "Alpha", cols = grp) |>
+    footnote("Beta note.", rows = grp == "Beta", cols = grp)
   out <- withr::local_tempfile(fileext = ".md")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -438,12 +335,8 @@ test_that("a pinned symbol is reserved against a lower-ranked auto marker (#cr4)
   # pins "*". The pin must be reserved so the header note skips "*".
   spec <- mk_fn_spec() |>
     preset(footnote_markers = "symbols") |>
-    footnote("Header note.", .at = cells_headers(j = "Total")) |>
-    footnote(
-      "Body note.",
-      .at = cells_body(where = n_total >= 50, j = "label"),
-      symbol = "*"
-    )
+    footnote("Header note.", cols = Total) |>
+    footnote("Body note.", rows = n_total >= 50, cols = term, symbol = "*")
   groups <- tabular:::engine_subgroup_split(spec)
   reg <- tabular:::.engine_footnotes_assign(spec, groups)
   markers <- unlist(reg$markers)
@@ -451,101 +344,24 @@ test_that("a pinned symbol is reserved against a lower-ranked auto marker (#cr4)
   expect_equal(length(unique(markers)), length(markers))
 })
 
-test_that("reusing an id with different text warns (#cr6)", {
+test_that("two notes cannot share one symbol", {
   spec <- mk_fn_spec() |>
-    footnote("First.", .at = cells_headers(j = "Total"), id = "dup") |>
+    footnote("Header note.", cols = Total, symbol = "*")
+  expect_snapshot(
+    error = TRUE,
     footnote(
-      "Second.",
-      .at = cells_body(where = n_total >= 50, j = "label"),
-      id = "dup"
-    )
-  groups <- tabular:::engine_subgroup_split(spec)
-  expect_warning(
-    tabular:::.engine_footnotes_assign(spec, groups),
-    "different text",
-    class = "tabular_warning_input"
-  )
-})
-
-test_that("a body footnote whose j names no column is dropped, not orphaned (#cr9)", {
-  spec <- mk_fn_spec() |>
-    footnote(
-      "Phantom.",
-      .at = cells_body(where = n_total >= 50, j = "does_not_exist")
-    )
-  groups <- tabular:::engine_subgroup_split(spec)
-  expect_warning(
-    reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "matched no cells",
-    class = "tabular_warning_input"
-  )
-  expect_null(reg)
-})
-
-test_that("two footnotes pinning the same symbol warn that they share a marker", {
-  spec <- mk_fn_spec() |>
-    footnote(
-      "Header note.",
-      .at = cells_headers(j = "Total"),
-      symbol = "*",
-      id = "x"
-    ) |>
-    footnote(
+      spec,
       "Body note.",
-      .at = cells_body(where = n_total >= 50, j = "label"),
-      symbol = "*",
-      id = "y"
+      rows = n_total >= 50,
+      cols = term,
+      symbol = "*"
     )
-  groups <- tabular:::engine_subgroup_split(spec)
-  expect_warning(
-    reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "share one marker",
-    class = "tabular_warning_input"
   )
-  # Both ids resolve to the pinned glyph, exactly as the warning describes.
-  expect_equal(reg$markers[["x"]], "*")
-  expect_equal(reg$markers[["y"]], "*")
-})
-
-test_that("a footnote anchored to an unsupported surface warns and is dropped", {
-  # `footnote()` rejects unsupported surfaces at call time, so reach the
-  # engine's defensive branch by injecting a ref with an unsupported
-  # location surface directly.
-  spec <- mk_fn_spec() |>
-    footnote("Good body note.", .at = cells_body(j = "label"))
-  bad_loc <- structure(
-    list(
-      surface = "subgroup",
-      i = NULL,
-      j = NULL,
-      where = NULL,
-      labels = NULL,
-      level = NULL,
-      slot = NULL,
-      side = NULL,
-      chrome_region = NULL
-    ),
-    class = c("tabular_location", "list")
-  )
-  bad_ref <- list(text = "bad", id = NULL, symbol = NULL, location = bad_loc)
-  spec <- S7::set_props(
-    spec,
-    footnote_refs = c(spec@footnote_refs, list(bad_ref))
-  )
-  groups <- tabular:::engine_subgroup_split(spec)
-  expect_warning(
-    reg <- tabular:::.engine_footnotes_assign(spec, groups),
-    "unsupported location",
-    class = "tabular_warning_input"
-  )
-  # The valid body note survives; the unsupported anchor is dropped.
-  expect_equal(length(reg$refs), 1L)
-  expect_equal(reg$refs[[1L]]$text, "Good body note.")
 })
 
 test_that(".engine_footnotes_mark_body fills an NA target cell before stamping", {
   spec <- mk_fn_spec() |>
-    footnote("Body note.", .at = cells_body(j = "label"))
+    footnote("Body note.", cols = term, part = "body")
   groups <- tabular:::engine_subgroup_split(spec)
   reg <- tabular:::.engine_footnotes_assign(spec, groups)
 
@@ -562,8 +378,26 @@ test_that(".engine_footnotes_mark_body fills an NA target cell before stamping",
     tabular:::.spec_source(spec),
     names(spec@data)
   )
-  label_col <- match("label", names(spec@data))
+  label_col <- match("term", names(spec@data))
   stamped <- out[, label_col]
   expect_true(all(nzchar(stamped)))
   expect_false(any(grepl("NA", stamped, fixed = TRUE)))
+})
+
+test_that("a line break in a spanner label breaks the line in every format", {
+  spec <- tabular(data.frame(a = "1", b = "2")) |>
+    headers("Two\nlines" = c("a", "b"))
+  shown <- c(
+    html = "Two<br/>lines",
+    md = "Two<br/>lines",
+    rtf = "Two\\line lines",
+    tex = "{Two \\\\{} lines}",
+    typ = "Two \\ lines"
+  )
+  for (ext in names(shown)) {
+    f <- withr::local_tempfile(fileext = paste0(".", ext))
+    emit(spec, f)
+    out <- paste(readLines(f, warn = FALSE), collapse = "\n")
+    expect_match(out, shown[[ext]], fixed = TRUE, info = ext)
+  }
 })

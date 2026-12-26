@@ -6,7 +6,8 @@ nb <- "\u00a0"
 
 one_cell <- function(value, ...) {
   tabular(data.frame(stat = "n", a = value)) |>
-    cols(stat = col_spec(label = "Stat"), a = col_spec(label = "A", ...))
+    cols(label = c(stat = "Stat", a = "A")) |>
+    cols(a, ...)
 }
 render <- function(spec, ext) {
   f <- withr::local_tempfile(fileext = paste0(".", ext))
@@ -203,7 +204,7 @@ test_that("a span can switch bold off inside bold text", {
 
 test_that("strike and highlight are cell styles in every writer", {
   s <- one_cell("v") |>
-    style(strike = TRUE, highlight = "yellow", .at = cells_body(j = "a"))
+    style(cols = a, strike = TRUE, highlight = "yellow")
   expect_match(render(s, "html"), "line-through", fixed = TRUE)
   expect_match(
     render(s, "html"),
@@ -223,12 +224,10 @@ test_that("a rich cell keeps its indent and its footnote mark", {
     k = 0:1
   )
   s <- tabular(d) |>
-    cols(
-      stat = col_spec(label = "Stat", indent = "k"),
-      a = col_spec(label = "A"),
-      k = col_spec(visible = FALSE)
-    ) |>
-    footnote("Note.", .at = cells_body(i = 2L, j = "stat"))
+    cols(label = c(stat = "Stat", a = "A")) |>
+    cols(stat, indent = "k") |>
+    cols(k, visible = FALSE) |>
+    footnote("Note.", rows = 2L, cols = stat)
   expect_match(render(s, "html"), "><strong>Mean</strong><sup>a</sup>")
   expect_match(render(s, "html"), "padding-left: calc", fixed = TRUE)
   expect_match(
@@ -241,7 +240,7 @@ test_that("a rich cell keeps its indent and its footnote mark", {
 test_that("a rich group header prints its formatting", {
   d <- data.frame(stat = c("F", "M"), a = c("1", "2"))
   d$g <- rep(as.character(md("Sex *(both)*")), 2L)
-  s <- tabular(d) |> group_rows(by = "g", display = "section")
+  s <- tabular(d) |> row_groups(by = "g", display = "section")
   expect_match(render(s, "html"), "Sex <em>(both)</em>", fixed = TRUE)
   expect_match(render(s, "rtf"), "{\\i (both)}", fixed = TRUE)
   expect_match(render(s, "tex"), "\\textit{(both)}", fixed = TRUE)
@@ -301,7 +300,7 @@ test_that("both PDF engines print the text that was typed", {
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = c(typed, "1. Foo")), titles = typed) |>
-    cols(a = col_spec(label = typed, width = 5))
+    cols(a, label = typed, width = 5)
   for (engine in c("latex", "typst")) {
     f <- withr::local_tempfile(fileext = ".pdf")
     emit(spec, f, format = engine)
@@ -329,12 +328,12 @@ test_that("Typst breaks no word that fits its column", {
   expect_identical(box("x\\-y \\ z"), "#box[x\\-y] \\ z")
   expect_identical(box("\\-2.31~\\[1\\]"), "\\-2.31~\\[1\\]")
   spec <- tabular(data.frame(a = "NON-CR/NON-PD", b = "0.5")) |>
-    cols(b = col_spec(label = "p-value"))
+    cols(b, label = "p-value")
   typ <- render(spec, "typ")
   expect_match(typ, "#box[p\\-value]", fixed = TRUE)
   expect_match(typ, "#box[NON\\-CR\\/NON\\-PD]", fixed = TRUE)
   # A label too long for its column may still break.
-  narrow <- cols(spec, b = col_spec(label = "p-value", width = 0.4))
+  narrow <- cols(spec, b, label = "p-value", width = 0.4)
   expect_no_match(render(narrow, "typ"), "#box[p\\-value]", fixed = TRUE)
 })
 

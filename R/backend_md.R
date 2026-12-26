@@ -440,7 +440,7 @@ backend_md <- function(grid, file) {
   show_banner = TRUE
 ) {
   banner <- if (show_banner) {
-    .render_md_subgroup_banner(page, cs)
+    .render_md_subgroup_banner(page, .subgroup_cs(cs, page))
   } else {
     character()
   }
@@ -555,12 +555,12 @@ backend_md <- function(grid, file) {
   if (length(titles_ast) == 0L) {
     return(character())
   }
-  node <- .chrome_surface_at(cs, "title")
   vapply(
-    titles_ast,
-    function(ast) {
+    seq_along(titles_ast),
+    function(i) {
+      node <- .chrome_line_node(cs, "title", i)
       # A heading is bold by itself, so a bold mark would add nothing.
-      line <- .render_md_inline(ast, preserve = preserve)
+      line <- .render_md_inline(titles_ast[[i]], preserve = preserve)
       paste0("# ", .md_emphasize(line, .md_plain_weight(node), FALSE))
     },
     character(1L)
@@ -578,11 +578,14 @@ backend_md <- function(grid, file) {
   if (length(footnotes_ast) == 0L) {
     return(character())
   }
-  node <- .chrome_surface_at(cs, "footer")
   rendered <- vapply(
-    footnotes_ast,
-    function(ast) {
-      .md_emphasize(.render_md_inline(ast, preserve = preserve), node, FALSE)
+    seq_along(footnotes_ast),
+    function(i) {
+      .md_emphasize(
+        .render_md_inline(footnotes_ast[[i]], preserve = preserve),
+        .chrome_line_node(cs, "footer", i),
+        FALSE
+      )
     },
     character(1L)
   )
@@ -697,7 +700,7 @@ backend_md <- function(grid, file) {
 ) {
   # Cascade: col_spec@align > representative cell @halign > GFM left.
   # The per-column "representative cell" reads cells_style[1, nm] — the
-  # lowered `preset(alignment = list(body_halign = ...))` stamps the
+  # lowered `preset(alignment = list(body_align = ...))` stamps the
   # same value on every body cell, so [1, nm] is canonical.
   vapply(
     col_names_visible,

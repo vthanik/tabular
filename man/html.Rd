@@ -14,12 +14,12 @@ Length-1 character vector. \code{NA} is rejected.}
 \emph{A length-1 character vector classed
 \code{c("from_html", "character")}.} Pass it directly into any
 string-bearing slot (\code{\link[=tabular]{tabular()}} titles / footnotes,
-\code{\link[=col_spec]{col_spec()}} label, \code{\link[=style]{style()}} pretext / posttext); the
+\code{\link[=cols]{cols()}} label, \code{\link[=footnote]{footnote()}} text); the
 resolve engine calls \code{.parse_inline()} internally and backends
 walk the resulting \code{inline_ast}.
 }
 \description{
-Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=col_spec]{col_spec()}},
+Wrap a length-1 character vector so \code{\link[=tabular]{tabular()}}, \code{\link[=cols]{cols()}},
 and similar string slots interpret it as a constrained HTML
 subset at render time. Use when CommonMark cannot express the
 formatting (custom CSS via \verb{<span style="...">}, raw destination
@@ -58,7 +58,10 @@ tabular(
   titles = c(
     "Table 14.1.1",
     "Demographics",
-    html(sprintf("Safety Pop <span style='color:red'>(N=\%d)</span>", n["Total"]))
+    html(sprintf(
+      "Safety Pop <span style='color:red'>(N=\%d)</span>",
+      n["Total"]
+    ))
   )
 )
 
@@ -75,7 +78,7 @@ tabular(
     html('See <a href="https://www.meddra.org/">MedDRA</a> coding<sup>1</sup>.')
   )
 ) |>
-  cols(stat_label = col_spec(label = "Category"))
+  cols(stat_label, label = "Category")
 
 }
 \seealso{
@@ -83,8 +86,8 @@ tabular(
 case.
 
 \strong{String slots that consume the wrapper:} \code{\link[=tabular]{tabular()}}
-(\code{titles}, \code{footnotes}), \code{\link[=col_spec]{col_spec()}} (\code{label}), \code{\link[=style]{style()}}
-(\code{pretext}, \code{posttext}).
+(\code{titles}, \code{footnotes}), \code{\link[=cols]{cols()}} (\code{label}), \code{\link[=footnote]{footnote()}}
+(\code{text}).
 
 \strong{Entry / terminal verbs:} \code{\link[=tabular]{tabular()}}, \code{\link[=emit]{emit()}},
 \code{\link[=as_grid]{as_grid()}}.

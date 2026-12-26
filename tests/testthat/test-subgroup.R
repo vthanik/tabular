@@ -146,44 +146,23 @@ test_that("subgroup() rejects NA label", {
 
 # ---- template helpers ------------------------------------------------
 
-test_that(".subgroup_template_refs() extracts {col} references", {
+test_that("the banner fills the label from the group's first row", {
+  banner <- function(data, ...) {
+    grid <- as_grid(tabular(data) |> subgroup("g", ...))
+    unique(vapply(grid@pages, \(p) p$subgroup_banner_text, ""))
+  }
+  df <- data.frame(g = c("A", "B {x}"), n = c(50L, 100000L), x = "1")
+  expect_identical(banner(df), c("g: A", "g: B {x}"))
   expect_identical(
-    tabular:::.subgroup_template_refs("Cohort: {g}"),
-    "g"
+    banner(df, label = "Cohort: {g} {{(N = {n})}}"),
+    c("Cohort: A {(N = 50)}", "Cohort: B {x} {(N = 100000)}")
   )
-  expect_identical(
-    tabular:::.subgroup_template_refs("Cohort: {g} (N = {n})"),
-    c("g", "n")
-  )
-  expect_identical(
-    tabular:::.subgroup_template_refs("no refs"),
-    character()
-  )
-  expect_identical(
-    tabular:::.subgroup_template_refs(NA_character_),
-    character()
-  )
-})
-
-test_that(".subgroup_render_label() substitutes from a one-row df", {
-  row <- data.frame(g = "A", n = 50L, x = "ignored")
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g}", row),
-    "Cohort: A"
-  )
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g} (N = {n})", row),
-    "Cohort: A (N = 50)"
-  )
-  # Factor values render via as.character() (level label, not int).
-  row2 <- data.frame(
-    g = factor("Low", levels = c("Low", "High")),
-    stringsAsFactors = FALSE
-  )
-  expect_identical(
-    tabular:::.subgroup_render_label("Cohort: {g}", row2),
-    "Cohort: Low"
-  )
+  # A label attribute comes from the data and is not a template.
+  attr(df$g, "label") <- "Group {g}"
+  expect_identical(banner(df), c("Group {g}: A", "Group {g}: B {x}"))
+  # Factors show their level.
+  df$g <- factor(df$g, levels = c("B {x}", "A"))
+  expect_identical(banner(df), c("g: B {x}", "g: A"))
 })
 
 # ---- snapshot: error message text ------------------------------------
@@ -282,16 +261,19 @@ test_that(".subgroup_auto_hide_cols covers multi-var partition + multi-ref label
 test_that("subgroup auto-hide flips partition + template-ref cols from the body", {
   spec <- tabular(cdisc_saf_subgroup) |>
     cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Parameter"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo", align = "decimal"),
-      drug_50 = col_spec(label = "Drug 50", align = "decimal"),
-      drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-      Total = col_spec(label = "Total", align = "decimal")
+      label = c(
+        visit = "Visit",
+        param = "Parameter",
+        stat_label = "Statistic",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100",
+        Total = "Total"
+      )
     ) |>
-    group_rows(by = c("visit", "param")) |>
+    cols(paramcd, visible = FALSE) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    row_groups(by = c("visit", "param")) |>
     subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
   g <- as_grid(spec)
@@ -308,12 +290,9 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
   # Sanity: same spec, no subgroup → `sex` and `sex_n` should NOT
   # be auto-hidden (the user might want them visible in that case).
   spec <- tabular(cdisc_saf_subgroup) |>
-    cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Parameter")
-    ) |>
-    group_rows(by = c("visit", "param"))
+    cols(label = c(visit = "Visit", param = "Parameter")) |>
+    cols(paramcd, visible = FALSE) |>
+    row_groups(by = c("visit", "param"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # `sex` and `sex_n` are visible by default when no subgroup is set:
@@ -336,16 +315,19 @@ test_that("subgroup auto-hide is a no-op when no subgroup is attached", {
 .bign_base <- function(data = cdisc_saf_subgroup) {
   tabular(data, titles = "Vital Signs") |>
     cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Parameter"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo", align = "decimal"),
-      drug_50 = col_spec(label = "Drug 50", align = "decimal"),
-      drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-      Total = col_spec(label = "Total", align = "decimal")
+      label = c(
+        visit = "Visit",
+        param = "Parameter",
+        stat_label = "Statistic",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100",
+        Total = "Total"
+      )
     ) |>
-    group_rows(by = c("visit", "param"))
+    cols(paramcd, visible = FALSE) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    row_groups(by = c("visit", "param"))
 }
 
 .bign_arms <- function() {
@@ -404,17 +386,16 @@ test_that("big_n keyed by a spanner band label suffixes the band", {
   d$placebo_pct <- d$placebo
   spec <- tabular(d, titles = "t") |>
     cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Param"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "n"),
-      placebo_pct = col_spec(label = "n(%)"),
-      drug_50 = col_spec(visible = FALSE),
-      drug_100 = col_spec(visible = FALSE),
-      Total = col_spec(visible = FALSE)
+      label = c(
+        visit = "Visit",
+        param = "Param",
+        stat_label = "Stat",
+        placebo = "n",
+        placebo_pct = "n(%)"
+      )
     ) |>
-    group_rows(by = c("visit", "param")) |>
+    cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
+    row_groups(by = c("visit", "param")) |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
@@ -713,15 +694,15 @@ test_that("big_n applies to a leaf with no explicit col_spec", {
   # `Total` has no col_spec here; big_n still suffixes its default label.
   spec <- tabular(cdisc_saf_subgroup, titles = "t") |>
     cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Param"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(visible = FALSE),
-      drug_100 = col_spec(visible = FALSE)
+      label = c(
+        visit = "Visit",
+        param = "Param",
+        stat_label = "Stat",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = c("visit", "param")) |>
+    cols(c(paramcd, drug_50, drug_100), visible = FALSE) |>
+    row_groups(by = c("visit", "param")) |>
     subgroup(
       "sex",
       big_n = data.frame(
@@ -875,17 +856,16 @@ test_that("big_n ambiguous target (data col and band label collide) errors", {
   d$placebo_pct <- d$placebo
   spec <- tabular(d, titles = "t") |>
     cols(
-      visit = col_spec(label = "Visit"),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Param"),
-      stat_label = col_spec(label = "Stat"),
-      placebo = col_spec(label = "n"),
-      placebo_pct = col_spec(label = "n(%)"),
-      drug_50 = col_spec(visible = FALSE),
-      drug_100 = col_spec(visible = FALSE),
-      Total = col_spec(visible = FALSE)
+      label = c(
+        visit = "Visit",
+        param = "Param",
+        stat_label = "Stat",
+        placebo = "n",
+        placebo_pct = "n(%)"
+      )
     ) |>
-    group_rows(by = c("visit", "param")) |>
+    cols(c(paramcd, drug_50, drug_100, Total), visible = FALSE) |>
+    row_groups(by = c("visit", "param")) |>
     headers("placebo" = c("placebo", "placebo_pct")) # band label == data col
   expect_error(
     spec |>
@@ -1019,17 +999,8 @@ test_that("subgroup_spec() rejects a big_n_fmt without the {n} token", {
 test_that("big_n long rejects an arm name that clashes with a by column", {
   # Partition by `param`; a long arm literally named "param".
   base <- tabular(cdisc_saf_subgroup, titles = "t") |>
-    cols(
-      sex = col_spec(visible = FALSE),
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "P"),
-      stat_label = col_spec(label = "S"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(visible = FALSE),
-      drug_100 = col_spec(visible = FALSE),
-      Total = col_spec(visible = FALSE)
-    )
+    cols(label = c(param = "P", stat_label = "S", placebo = "Placebo")) |>
+    cols(c(sex, sex_n, paramcd, drug_50, drug_100, Total), visible = FALSE)
   params <- unique(cdisc_saf_subgroup$param)
   long <- data.frame(
     param = rep(params, 2L),
@@ -1059,16 +1030,16 @@ test_that("non-contiguous band + big_n names the ORIGINAL band label", {
   )]
   spec <- tabular(d, titles = "t") |>
     cols(
-      sex = col_spec(visible = FALSE),
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "P"),
-      stat_label = col_spec(label = "S"),
-      placebo = col_spec(label = "n"),
-      drug_50 = col_spec(label = "d"),
-      placebo_pct = col_spec(label = "%")
+      label = c(
+        param = "P",
+        stat_label = "S",
+        placebo = "n",
+        drug_50 = "d",
+        placebo_pct = "%"
+      )
     ) |>
-    group_rows(by = "param") |>
+    cols(c(sex, sex_n, paramcd), visible = FALSE) |>
+    row_groups(by = "param") |>
     headers("Placebo" = c("placebo", "placebo_pct")) |>
     subgroup(
       "sex",
@@ -1283,17 +1254,8 @@ test_that("subgroup gap leaves continuous HTML byte-identical (by design)", {
 
 .sg_gapped_spec <- function(keep_empty) {
   tabular(.sg_gapped_data()) |>
-    cols(
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(),
-      stat_label = col_spec(),
-      placebo = col_spec(),
-      drug_50 = col_spec(),
-      drug_100 = col_spec(),
-      Total = col_spec()
-    ) |>
-    group_rows(by = "param") |>
+    cols(c(sex_n, paramcd), visible = FALSE) |>
+    row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
       label = "Sex: {sex} / Visit: {visit}",
@@ -1358,17 +1320,8 @@ test_that("keep_empty=TRUE composes with big_n without index misalignment", {
   bn$drug_100 <- seq_len(nrow(present)) * 3L
   bn$Total <- bn$placebo + bn$drug_50 + bn$drug_100
   spec <- tabular(d) |>
-    cols(
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(),
-      stat_label = col_spec(),
-      placebo = col_spec(),
-      drug_50 = col_spec(),
-      drug_100 = col_spec(),
-      Total = col_spec()
-    ) |>
-    group_rows(by = "param") |>
+    cols(c(sex_n, paramcd), visible = FALSE) |>
+    row_groups(by = "param") |>
     subgroup(
       by = c("sex", "visit"),
       label = "Sex: {sex} / Visit: {visit}",
@@ -1391,17 +1344,19 @@ test_that("continuous backends emit one subgroup banner per group, never repeate
     footnotes = "Descriptive statistics by treatment arm."
   ) |>
     cols(
-      sex_n = col_spec(visible = FALSE),
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Parameter"),
-      visit = col_spec(label = "Visit"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo", align = "decimal"),
-      drug_50 = col_spec(label = "Drug 50", align = "decimal"),
-      drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-      Total = col_spec(label = "Total", align = "decimal")
+      label = c(
+        param = "Parameter",
+        visit = "Visit",
+        stat_label = "Statistic",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100",
+        Total = "Total"
+      )
     ) |>
-    group_rows(by = c("param", "visit")) |>
+    cols(c(sex_n, paramcd), visible = FALSE) |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    row_groups(by = c("param", "visit")) |>
     # Large font shrinks the estimated rows-per-page so each sex group spans
     # more than one page under the old vertical split (deterministic repro).
     preset(font_size = 14) |>

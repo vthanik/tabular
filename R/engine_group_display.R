@@ -1,4 +1,4 @@
-# engine_group_display.R — apply the `group_rows()` plan.
+# engine_group_display.R — apply the `row_groups()` plan.
 #
 # Runs AFTER engine_format (cells_text + cells_ast carry their final
 # per-cell values) and BEFORE engine_decimal. Four behaviours, one
@@ -19,7 +19,7 @@
 #
 #   "repeat" — no-op. Every row carries the value verbatim.
 #
-# A break-only key (col_spec(visible = FALSE)) renders no header and
+# A break-only key (cols(visible = FALSE)) renders no header and
 # no column; only its skip transitions contribute.
 #
 # Output is the same triple of matrices (cells_text, cells_ast,
@@ -31,7 +31,7 @@
 #
 # Pure function. No I/O.
 
-#' Apply the `group_rows()` row-grouping plan in the resolve pipeline
+#' Apply the `row_groups()` row-grouping plan in the resolve pipeline
 #'
 #' @param cells_text Character matrix of formatted cell strings
 #'   (one row per data row, one column per data column).
@@ -41,7 +41,7 @@
 #'   to `cells_text`.
 #' @param cols Named list of `col_spec` objects keyed by data column
 #'   name (cosmetics only — indent, visibility).
-#' @param row_groups A `row_group_spec` from `group_rows()`, or NULL
+#' @param row_groups A `row_group_spec` from `row_groups()`, or NULL
 #'   for an ungrouped table. `@by` order is outer -> inner.
 #' @return A list with six named slots: `cells_text`, `cells_ast`,
 #'   `cells_style` (the possibly-blanked matrices), `cols` (the
@@ -113,7 +113,7 @@ engine_group_display <- function(
   # `strrep(indent_unit, depth)` where `indent_unit` is
   # `strrep(" ", indent_size)`.
   #
-  # Independent of `group_rows(display = "section")` — works in plain
+  # Independent of `row_groups(display = "section")` — works in plain
   # listings (no group cols) just as well as in SOC/PT tables. An
   # explicit `indent` on a section host suppresses the section
   # auto-indent below (the host carries the depth itself).
@@ -155,7 +155,7 @@ engine_group_display <- function(
     }
   }
 
-  # The row-grouping plan. Keys come from `group_rows(by = )`, ordered
+  # The row-grouping plan. Keys come from `row_groups(by = )`, ordered
   # outer -> inner; per-key display / skip ride on the same spec. Keys
   # absent from the matrices (defensive; verb-time validation checks
   # `data`) are dropped with their plan entries.
@@ -176,7 +176,7 @@ engine_group_display <- function(
     row_groups@display[in_matrix],
     group_names
   )
-  # Break-only keys are the grouping keys marked col_spec(visible =
+  # Break-only keys are the grouping keys marked cols(visible =
   # FALSE): they render nothing and drive only group transitions
   # (this replaced the former display = "none" mode).
   break_cols <- intersect(
@@ -294,7 +294,7 @@ engine_group_display <- function(
     # One-row groups (single `section` band only). When the row's own label
     # says the same as the group, or nothing, heading and row merge into one
     # flush-left row that shows the group label and keeps any
-    # `cells_group_headers()` styling through `singleton_meta`. A row with
+    # `group` styling through `singleton_meta`. A row with
     # another label gets a heading like any group, so no text is lost.
     # An empty / NA group value prints no heading: its rows stay flush left
     # with their own labels.
@@ -389,14 +389,14 @@ engine_group_display <- function(
     }
   }
 
-  # Break-only keys are already col_spec(visible = FALSE); this keeps
+  # Break-only keys are already cols(visible = FALSE); this keeps
   # the read self-sufficient (a direct engine call may feed a key with
   # no col_spec) and their skip transitions have already fired.
   for (nm in break_cols) {
     cols[[nm]] <- if (is_col_spec(cols[[nm]])) {
       S7::set_props(cols[[nm]], visible = FALSE)
     } else {
-      S7::set_props(col_spec(visible = FALSE), name = nm)
+      .col_spec_class(name = nm, visible = FALSE)
     }
   }
 
@@ -603,7 +603,7 @@ engine_group_display <- function(
     if (!(by %in% names(data))) {
       cli::cli_abort(
         c(
-          "{.code col_spec(indent = ...)} references missing column.",
+          "{.code cols(indent = ...)} references missing column.",
           "x" = "Column {.val {nm}} declares {.code indent = {.val {by}}}, but {.val {by}} is not in {.code spec@data}."
         ),
         class = "tabular_error_input",

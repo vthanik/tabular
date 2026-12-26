@@ -35,7 +35,7 @@ must handle.
 }
 \examples{
 # Hierarchical ARD pivot. pivot_across() recognises the
-# ard_stack_hierarchical shape and emits soc / label / row_type.
+# ard_stack_hierarchical shape and emits soc / term / row_type.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 cdisc_saf_aesocpt_ard |>
   pivot_across(statistic = "{n} ({p}\%)") |>
@@ -46,13 +46,11 @@ cdisc_saf_aesocpt_ard |>
       "Safety Population"
     )
   ) |>
+  cols(term, label = "SOC / PT", align = "left") |>
+  cols(c(soc, row_type), visible = FALSE) |>
   cols(
-    label    = col_spec(label = "SOC / PT", align = "left"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    `Placebo`              = col_spec(align = "decimal"),
-    `Xanomeline Low Dose`  = col_spec(align = "decimal"),
-    `Xanomeline High Dose` = col_spec(align = "decimal")
+    c(Placebo, `Xanomeline Low Dose`, `Xanomeline High Dose`),
+    align = "decimal"
   )
 }
 \seealso{

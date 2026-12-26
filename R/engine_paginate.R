@@ -150,7 +150,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   # against whatever space remains on the consumer's current page;
   # runs short enough for the edges to meet ride as one.
   # Stub columns repeat on every panel: `paginate(repeat_cols = )`
-  # when set, otherwise the visible `group_rows()` keys.
+  # when set, otherwise the visible `row_groups()` keys.
   # keep_together is driven independently by `kt_idx` above, so this
   # is the only consumer here.
   stub_cols <- .stub_col_names(spec)
@@ -417,12 +417,16 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # EACH element counts as at least one physical line -- including an empty
 # "" spacer element, which renders as a blank display line per the
 # one-element-one-display-line contract for titles / footnotes.
-.wrapped_line_count <- function(text, preset, avail_w_in) {
+.wrapped_line_count <- function(
+  text,
+  preset,
+  avail_w_in,
+  size_pt = .effective_font_size(preset)
+) {
   if (length(text) == 0L) {
     return(0L)
   }
   afm <- .resolve_afm_name(.effective_font_family(preset))
-  size_pt <- .effective_font_size(preset)
   w_in <- function(s) as.numeric(.text_width_em(s, afm)) / 1000 * size_pt / 72
   space_w <- w_in(" ")
   total <- 0L
@@ -701,7 +705,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # Columns absent from `spec@cols` (no col_spec set) default to
 # visible. Used by engine_paginate to drop hidden columns BEFORE
 # the slice phase; this is the single point that enforces
-# `col_spec(visible = FALSE)` across every backend.
+# `cols(visible = FALSE)` across every backend.
 .visible_col_names <- function(spec, col_names) {
   # Finalize NA "unset" sentinels so this phase is self-sufficient on a
   # raw spec (production finalizes upstream; idempotent here).
@@ -722,7 +726,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 
 # Horizontal pagination: split non-stub columns into approximately
 # equal slices; repeat stub columns on every panel. The stub set is
-# `paginate(repeat_cols = )` or the visible `group_rows()` keys (see
+# `paginate(repeat_cols = )` or the visible `row_groups()` keys (see
 # `.stub_col_names`). Returns a list of integer column-index vectors
 # — one per panel.
 .compute_horizontal_panels <- function(col_names, stub_col_names, panels) {

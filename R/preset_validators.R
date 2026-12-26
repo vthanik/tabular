@@ -179,13 +179,13 @@
   if (is.null(nms) || any(!nzchar(nms)) || anyNA(nms)) {
     return("entries must all be named")
   }
-  unknown <- setdiff(nms, .preset_font_surfaces)
+  unknown <- setdiff(nms, .parts_with("font_size"))
   if (length(unknown) > 0L) {
     return(paste0(
-      "contains unknown surface(s): ",
+      "contains unknown part(s): ",
       paste(.sh_quote(unknown), collapse = ", "),
       "; recognised: ",
-      paste(.sh_quote(.preset_font_surfaces), collapse = ", ")
+      paste(.sh_quote(.parts_with("font_size")), collapse = ", ")
     ))
   }
   for (k in nms) {
@@ -272,13 +272,13 @@
   if (is.null(nms) || any(!nzchar(nms)) || anyNA(nms)) {
     return("entries must all be named")
   }
-  unknown <- setdiff(nms, .preset_color_surfaces)
+  unknown <- setdiff(nms, .parts_with("color"))
   if (length(unknown) > 0L) {
     return(paste0(
-      "contains unknown surface(s): ",
+      "contains unknown part(s): ",
       paste(.sh_quote(unknown), collapse = ", "),
       "; recognised: ",
-      paste(.sh_quote(.preset_color_surfaces), collapse = ", ")
+      paste(.sh_quote(.parts_with("color")), collapse = ", ")
     ))
   }
   for (k in nms) {
@@ -346,13 +346,13 @@
   if (is.null(nms) || any(!nzchar(nms)) || anyNA(nms)) {
     return("entries must all be named")
   }
-  unknown <- setdiff(nms, .preset_padding_surfaces)
+  unknown <- setdiff(nms, .parts_with("padding"))
   if (length(unknown) > 0L) {
     return(paste0(
-      "contains unknown surface(s): ",
+      "contains unknown part(s): ",
       paste(.sh_quote(unknown), collapse = ", "),
       "; recognised: ",
-      paste(.sh_quote(.preset_padding_surfaces), collapse = ", ")
+      paste(.sh_quote(.parts_with("padding")), collapse = ", ")
     ))
   }
   for (k in nms) {

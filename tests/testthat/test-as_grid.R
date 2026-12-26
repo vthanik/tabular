@@ -116,7 +116,7 @@ test_that("as_grid() honours sort_rows() before formatting", {
 
 test_that("as_grid() applies col_spec decimal alignment", {
   d <- data.frame(x = c("1.5", "10.25", "100.125"))
-  spec <- tabular(d) |> cols(x = col_spec(align = "decimal"))
+  spec <- tabular(d) |> cols(x, align = "decimal")
   g <- as_grid(spec)
   out <- g@pages[[1L]]$cells_text[, "x"]
   # Every cell must end at the same column position after alignment.
@@ -136,12 +136,8 @@ test_that("as_grid() sections decimal columns on group_skip so n_pct stays tight
     arm = c("75.2 (8.59)", "76.0", "14 (16.3)", "72 (83.7)")
   )
   spec <- tabular(d) |>
-    cols(
-      variable = col_spec(),
-      stat = col_spec(),
-      arm = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "variable")
+    cols(arm, align = "decimal") |>
+    row_groups(by = "variable")
   g <- as_grid(spec)
   out <- g@pages[[1L]]$cells_text[, "arm"]
   sex_rows <- out[grepl("16\\.3|83\\.7", out)]
@@ -181,7 +177,7 @@ test_that("as_grid() carries the resolved header band grid in metadata", {
 
 test_that("as_grid() emits a populated style grid when a predicate fires", {
   d <- data.frame(x = c(1L, 2L, 3L), y = c(10L, 20L, 30L))
-  spec <- tabular(d) |> style(bold = TRUE, .at = cells_body(where = x > 1))
+  spec <- tabular(d) |> style(rows = x > 1, bold = TRUE)
   g <- as_grid(spec)
   styles <- g@pages[[1L]]$cells_style
   expect_true(isTRUE(styles[[2L, 1L]]@bold))
@@ -200,8 +196,7 @@ test_that("as_grid() splits across pages when pagination forces it", {
     x = seq_len(24L)
   )
   spec <- tabular(d) |>
-    cols(grp = col_spec()) |>
-    group_rows(by = "grp") |>
+    row_groups(by = "grp") |>
     paginate(keep_together = "grp") |>
     preset(font_size = 24L, paper_size = "letter", orientation = "portrait")
   g <- as_grid(spec)
@@ -238,7 +233,7 @@ test_that("stripe never overwrites an explicit per-cell background", {
   g <- as_grid(
     tabular(d) |>
       preset(stripe = "#eeeeee") |>
-      style(background = "#ff0000", .at = cells_body())
+      style(background = "#ff0000")
   )
   st <- g@pages[[1L]]$cells_style
   # Row 2 would be the even (filled) row, but the explicit red wins.
@@ -247,15 +242,9 @@ test_that("stripe never overwrites an explicit per-cell background", {
 
 test_that("stripe fills synthesised group-header + blank rows (look-ahead parity)", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "variable") |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff"))
   page <- as_grid(spec)@pages[[1L]]
   st <- page$cells_style
@@ -281,19 +270,13 @@ test_that("stripe fills synthesised group-header + blank rows (look-ahead parity
   )
 })
 
-test_that("explicit cells_group_headers(background=) beats the stripe fill", {
+test_that("explicit group headings (background=) beats the stripe fill", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
-      variable = col_spec(),
-      stat_label = col_spec(align = "left"),
-      placebo = col_spec(align = "decimal"),
-      drug_50 = col_spec(align = "decimal"),
-      drug_100 = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "variable") |>
+    cols(stat_label, align = "left") |>
+    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff")) |>
-    style(background = "#abcdef", .at = cells_group_headers())
+    style(part = "group", background = "#abcdef")
   page <- as_grid(spec)@pages[[1L]]
   st <- page$cells_style
   first_hdr <- which(page$is_header_row)[[1L]]
@@ -343,7 +326,7 @@ test_that("the spacing knob changes the rendered title blank lines (HTML)", {
 test_that("a per-surface style() blank count overrides the spacing knob", {
   spec <- tabular(data.frame(x = 1L), titles = "T") |>
     preset(spacing = list(title = c(above = 3))) |>
-    style(blank_above = 0L, .at = cells_title())
+    style(part = "title", blank_above = 0L)
   f <- withr::local_tempfile(fileext = ".html")
   emit(spec, f)
   high <- tabular(data.frame(x = 1L), titles = "T") |>
@@ -367,12 +350,8 @@ mk_band_spec <- function() {
     placebo = c("1", "2", "3", "4")
   )
   tabular(d) |>
-    cols(
-      label = col_spec(label = "PT"),
-      soc = col_spec(),
-      placebo = col_spec(label = "Placebo")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(label = "PT", placebo = "Placebo")) |>
+    row_groups(by = "soc")
 }
 
 test_that("header_meta carries group_col + data_idx on header rows, NULL elsewhere", {
@@ -396,9 +375,9 @@ test_that("the stamp leaves header-row bold NA when no group_headers layer is se
   }
 })
 
-test_that("cells_group_headers(bold = FALSE) stamps bold = FALSE on header-row cells", {
+test_that("group headings (bold = FALSE) stamps bold = FALSE on header-row cells", {
   p <- as_grid(
-    mk_band_spec() |> style(bold = FALSE, .at = cells_group_headers())
+    mk_band_spec() |> style(part = "group", bold = FALSE)
   )@pages[[1L]]
   hdr <- which(p$is_header_row)
   for (r in hdr) {
@@ -412,7 +391,7 @@ test_that("cells_group_headers(bold = FALSE) stamps bold = FALSE on header-row c
 test_that("the stamp sets only the requested field, never clobbering other cell attrs", {
   # A group_headers layer that sets ONLY italic must leave bold NA.
   p <- as_grid(
-    mk_band_spec() |> style(italic = TRUE, .at = cells_group_headers())
+    mk_band_spec() |> style(part = "group", italic = TRUE)
   )@pages[[1L]]
   r <- which(p$is_header_row)[[1L]]
   expect_true(isTRUE(p$cells_style[[r, 1L]]@italic))
@@ -420,10 +399,10 @@ test_that("the stamp sets only the requested field, never clobbering other cell 
   expect_true(is.na(p$cells_style[[r, 1L]]@background))
 })
 
-test_that("cells_group_headers(j = ) restricts the override to the matching band", {
+test_that("group headings (j = ) restricts the override to the matching band", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(j = "soc"))
+      style(cols = soc, part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p$is_header_row)) {
     # Every header row in this spec is a `soc` band, so all match.
@@ -432,17 +411,17 @@ test_that("cells_group_headers(j = ) restricts the override to the matching band
   # A j that matches no band leaves every header row untouched.
   p2 <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(j = "placebo"))
+      style(cols = placebo, part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p2$is_header_row)) {
     expect_true(is.na(p2$cells_style[[r, 1L]]@bold))
   }
 })
 
-test_that("cells_group_headers(where = ) selects header rows by source data row", {
+test_that("group headings (where = ) selects header rows by source data row", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(where = soc == "Cardiac"))
+      style(rows = soc == "Cardiac", part = "group", bold = FALSE)
   )@pages[[1L]]
   hdr <- which(p$is_header_row)
   for (r in hdr) {
@@ -455,102 +434,34 @@ test_that("cells_group_headers(where = ) selects header rows by source data row"
   }
 })
 
-test_that("a non-logical cells_group_headers(where = ) raises tabular_error_input", {
+test_that("a non-logical group headings (where = ) raises tabular_error_input", {
   expect_error(
     as_grid(
       mk_band_spec() |>
-        style(bold = FALSE, .at = cells_group_headers(where = soc))
+        style(rows = soc, part = "group", bold = FALSE)
     ),
     class = "tabular_error_input"
   )
 })
 
-test_that("a length-1 cells_group_headers(where = ) recycles to every header row", {
+test_that("a length-1 group headings (where = ) recycles to every header row", {
   p <- as_grid(
     mk_band_spec() |>
-      style(bold = FALSE, .at = cells_group_headers(where = TRUE))
+      style(part = "group", bold = FALSE)
   )@pages[[1L]]
   for (r in which(p$is_header_row)) {
     expect_identical(p$cells_style[[r, 1L]]@bold, FALSE)
   }
 })
 
-test_that("a wrong-length cells_group_headers(where = ) raises tabular_error_input", {
+test_that("a wrong-length group headings (where = ) raises tabular_error_input", {
   expect_error(
     as_grid(
       mk_band_spec() |>
-        style(bold = FALSE, .at = cells_group_headers(where = c(TRUE, FALSE)))
+        style(rows = c(TRUE, FALSE), part = "group", bold = FALSE)
     ),
     class = "tabular_error_input"
   )
-})
-
-# ---- pretext / posttext affixes (cross-backend) -------------------------
-
-mk_affix_spec <- function() {
-  d <- data.frame(
-    grp = c("Age", "Age"),
-    stat = c("Mean", "SD"),
-    a = c("75.2", "8.59"),
-    stringsAsFactors = FALSE
-  )
-  tabular(d) |>
-    cols(
-      grp = col_spec(
-        label = "C",
-        align = "left"
-      ),
-      stat = col_spec(label = "Stat", align = "left"),
-      a = col_spec(label = "A", align = "right")
-    ) |>
-    group_rows(by = "grp", display = "collapse", skip = "grp") |>
-    style(pretext = "PFX ", .at = cells_body(j = "stat")) |>
-    style(posttext = " SFX", .at = cells_body(j = "a"))
-}
-
-test_that("pretext/posttext wrap cell text and AST (#affixes)", {
-  g <- as_grid(mk_affix_spec())@pages[[1L]]
-  # The affix lands on the resolved cells_text matrix.
-  expect_true(any(grepl("PFX Mean", g$cells_text, fixed = TRUE)))
-  expect_true(any(grepl("75.2 SFX", g$cells_text, fixed = TRUE)))
-  # And on the parsed AST so AST-driven backends see it too.
-  stat_ast <- g$cells_ast[[
-    which(g$cells_text[, "stat"] == "PFX Mean"),
-    "stat"
-  ]]
-  ast_text <- paste(
-    vapply(stat_ast@runs, function(r) r$text %||% "", character(1L)),
-    collapse = ""
-  )
-  expect_true(grepl("PFX Mean", ast_text, fixed = TRUE))
-})
-
-test_that("pretext/posttext render on every paged + continuous backend (#affixes)", {
-  spec <- mk_affix_spec()
-  for (ext in c("html", "tex", "rtf")) {
-    f <- withr::local_tempfile(fileext = paste0(".", ext))
-    emit(spec, f)
-    txt <- paste(readLines(f, warn = FALSE), collapse = "\n")
-    expect_true(
-      grepl("PFX Mean", txt, fixed = TRUE),
-      label = paste(ext, "pretext")
-    )
-    expect_true(
-      grepl("75.2 SFX", txt, fixed = TRUE),
-      label = paste(ext, "posttext")
-    )
-  }
-  # DOCX: assert against the unzipped document.xml.
-  fz <- withr::local_tempfile(fileext = ".docx")
-  emit(spec, fz)
-  dir <- withr::local_tempdir()
-  utils::unzip(fz, exdir = dir)
-  docx <- paste(
-    readLines(file.path(dir, "word", "document.xml"), warn = FALSE),
-    collapse = "\n"
-  )
-  expect_true(grepl("PFX Mean", docx, fixed = TRUE))
-  expect_true(grepl("75.2 SFX", docx, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------
@@ -565,12 +476,8 @@ test_that("subgroup merge keeps every subgroup's QC rows (#cw2)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(),
-      stat = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
-    ) |>
-    group_rows(by = "grp") |>
+    cols(label = c(stat = "Statistic", placebo = "Placebo")) |>
+    row_groups(by = "grp") |>
     subgroup("grp")
   g <- as_grid(spec)
   # the data_file QC snapshot must span ALL subgroups, not just the first
@@ -586,12 +493,8 @@ test_that("subgroup merge widens a column to the widest subgroup (#cw2)", {
   )
   mk <- function(sub) {
     s <- tabular(df) |>
-      cols(
-        grp = col_spec(),
-        stat = col_spec(label = "Statistic"),
-        val = col_spec(label = "Value")
-      ) |>
-      group_rows(by = "grp")
+      cols(label = c(stat = "Statistic", val = "Value")) |>
+      row_groups(by = "grp")
     if (sub) {
       s <- subgroup(s, "grp")
     }
@@ -728,8 +631,8 @@ test_that("a PDF gets the same body as the source it is made from", {
   # which lost the blank line of a group that began at the cut.
   df <- data.frame(g = rep(1:40, each = 3), a = paste("item", 1:120))
   spec <- tabular(df) |>
-    cols(g = col_spec(visible = FALSE)) |>
-    group_rows(by = "g", skip = "g")
+    cols(g, visible = FALSE) |>
+    row_groups(by = "g", skip = "g")
   pages <- function(format) {
     tabular:::.resolve_spec_to_grid(spec, format = format)@pages
   }

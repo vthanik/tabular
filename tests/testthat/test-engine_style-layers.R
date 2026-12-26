@@ -1,13 +1,13 @@
-# engine_style() body-layer routing — `cells_body()` location
+# engine_style() body-layer routing — `body` location
 # with `where` predicate, `i` row indices, `j` column indices.
 
 # ---------------------------------------------------------------------
-# cells_body() — no filter applies to every cell
+# body — no filter applies to every cell
 # ---------------------------------------------------------------------
 
-test_that("cells_body() with no filter applies to every cell", {
+test_that("body with no filter applies to every cell", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  spec <- tabular(resp) |> style(bold = TRUE, .at = cells_body())
+  spec <- tabular(resp) |> style(bold = TRUE)
   grid <- tabular:::engine_style(spec)
   for (i in 1:2) {
     for (j in 1:2) {
@@ -17,12 +17,12 @@ test_that("cells_body() with no filter applies to every cell", {
 })
 
 # ---------------------------------------------------------------------
-# cells_body(i = ...) — row index filter
+# body (i = ...) — row index filter
 # ---------------------------------------------------------------------
 
-test_that("cells_body(i = 1) applies to row 1 only", {
+test_that("body (i = 1) applies to row 1 only", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  spec <- tabular(resp) |> style(bold = TRUE, .at = cells_body(i = 1L))
+  spec <- tabular(resp) |> style(rows = 1L, bold = TRUE)
   grid <- tabular:::engine_style(spec)
   expect_identical(grid[[1L, 1L]]@bold, TRUE)
   expect_identical(grid[[1L, 2L]]@bold, TRUE)
@@ -30,10 +30,10 @@ test_that("cells_body(i = 1) applies to row 1 only", {
   expect_true(is.na(grid[[2L, 2L]]@bold))
 })
 
-test_that("cells_body(i = logical-mask) applies to TRUE rows", {
+test_that("body (i = logical-mask) applies to TRUE rows", {
   resp <- data.frame(stat_label = c("R", "NR", "PD"), n = c(1L, 2L, 3L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_body(i = c(TRUE, FALSE, TRUE)))
+    style(rows = c(TRUE, FALSE, TRUE), bold = TRUE)
   grid <- tabular:::engine_style(spec)
   expect_identical(grid[[1L, 1L]]@bold, TRUE)
   expect_true(is.na(grid[[2L, 1L]]@bold))
@@ -41,12 +41,12 @@ test_that("cells_body(i = logical-mask) applies to TRUE rows", {
 })
 
 # ---------------------------------------------------------------------
-# cells_body(j = ...) — column index filter
+# body (j = ...) — column index filter
 # ---------------------------------------------------------------------
 
-test_that("cells_body(j = 'n') applies to that column only", {
+test_that("body (j = 'n') applies to that column only", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  spec <- tabular(resp) |> style(bold = TRUE, .at = cells_body(j = "n"))
+  spec <- tabular(resp) |> style(cols = n, bold = TRUE)
   grid <- tabular:::engine_style(spec)
   expect_true(is.na(grid[[1L, 1L]]@bold))
   expect_identical(grid[[1L, 2L]]@bold, TRUE)
@@ -54,10 +54,10 @@ test_that("cells_body(j = 'n') applies to that column only", {
   expect_identical(grid[[2L, 2L]]@bold, TRUE)
 })
 
-test_that("cells_body(i, j) combines row + column filters", {
+test_that("body (i, j) combines row + column filters", {
   resp <- data.frame(stat_label = c("R", "NR", "PD"), n = c(1L, 2L, 3L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_body(i = 2L, j = "n"))
+    style(rows = 2L, cols = n, bold = TRUE)
   grid <- tabular:::engine_style(spec)
   for (i in 1:3) {
     for (j in 1:2) {
@@ -71,13 +71,13 @@ test_that("cells_body(i, j) combines row + column filters", {
 })
 
 # ---------------------------------------------------------------------
-# cells_body(where = ...) — predicate filter
+# body (where = ...) — predicate filter
 # ---------------------------------------------------------------------
 
-test_that("cells_body(where = ...) applies to matching rows, all cols", {
+test_that("body (where = ...) applies to matching rows, all cols", {
   resp <- data.frame(stat_label = c("R", "NR", "PD"), n = c(1L, 5L, 3L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_body(where = n > 2))
+    style(rows = n > 2, bold = TRUE)
   grid <- tabular:::engine_style(spec)
   expect_true(is.na(grid[[1L, 1L]]@bold))
   expect_identical(grid[[2L, 1L]]@bold, TRUE)
@@ -93,8 +93,8 @@ test_that("cells_body(where = ...) applies to matching rows, all cols", {
 test_that("multiple layers accumulate, last writer wins per attribute", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, color = "red", .at = cells_body()) |>
-    style(color = "blue", .at = cells_body(i = 2L))
+    style(bold = TRUE, color = "red") |>
+    style(rows = 2L, color = "blue")
   grid <- tabular:::engine_style(spec)
   # Row 1: bold + red (first layer only)
   expect_identical(grid[[1L, 1L]]@bold, TRUE)
@@ -111,8 +111,8 @@ test_that("multiple layers accumulate, last writer wins per attribute", {
 test_that("non-body layers do not affect the body grid", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_headers()) |>
-    style(italic = TRUE, .at = cells_title())
+    style(part = "header", bold = TRUE) |>
+    style(part = "title", italic = TRUE)
   grid <- tabular:::engine_style(spec)
   for (i in 1:2) {
     for (j in 1:2) {
@@ -129,8 +129,8 @@ test_that("non-body layers do not affect the body grid", {
 test_that("legacy predicate path and layer path both contribute", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
   spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_body(where = n > 1)) |>
-    style(color = "red", .at = cells_body())
+    style(rows = n > 1, bold = TRUE) |>
+    style(color = "red")
   grid <- tabular:::engine_style(spec)
   # Row 1: only red (predicate didn't match)
   expect_true(is.na(grid[[1L, 1L]]@bold))
@@ -146,19 +146,17 @@ test_that("legacy predicate path and layer path both contribute", {
 
 test_that("out-of-bounds i raises tabular_error_input", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  spec <- tabular(resp) |> style(bold = TRUE, .at = cells_body(i = 5L))
   expect_error(
-    tabular:::engine_style(spec),
+    tabular(resp) |> style(rows = 5L, bold = TRUE),
     class = "tabular_error_input"
   )
 })
 
 test_that("unknown j raises tabular_error_input", {
   resp <- data.frame(stat_label = c("R", "NR"), n = c(1L, 2L))
-  spec <- tabular(resp) |>
-    style(bold = TRUE, .at = cells_body(j = "nope"))
   expect_error(
-    tabular:::engine_style(spec),
+    tabular(resp) |>
+      style(cols = nope, bold = TRUE),
     class = "tabular_error_input"
   )
 })

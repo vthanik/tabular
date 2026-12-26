@@ -16,17 +16,17 @@ A data frame with 13 rows and 7 columns:
 \item{\code{row_type}}{\code{"category"} for BOR categorical rows,
 \code{"derived"} for ORR / CBR / DCR rate rows, \code{"ci"} for the
 paired confidence-interval rows. Hide via
-\code{col_spec(visible = FALSE)}.}
+\code{cols(visible = FALSE)}.}
 \item{\code{placebo}, \code{drug_50}, \code{drug_100}}{Per-arm cell text
 (\code{"n (pct)"} on rate rows, \code{"(lower, upper)"} on CI rows).}
 \item{\code{groupid}}{Integer section id (1 = Best Overall Response,
 2 = Objective Response Rate, 3 = Clinical Benefit Rate,
-4 = Disease Control Rate). Hide via \code{col_spec(visible = FALSE)};
+4 = Disease Control Rate). Hide via \code{cols(visible = FALSE)};
 used as the section sort / partition key.}
 \item{\code{group_label}}{Character section label, repeating across
 every row of its groupid block ("Best Overall Response" x7,
 "Objective Response Rate" x2, ...). Drives the engine's
-\code{\link[=group_rows]{group_rows()}} section-header synthesis.}
+\code{\link[=row_groups]{row_groups()}} section-header synthesis.}
 }
 }
 \source{
@@ -43,7 +43,7 @@ rate rows each followed by an exact (Clopper-Pearson) 95\% CI row.
 Four sections (Best Overall Response, Objective Response Rate,
 Clinical Benefit Rate, Disease Control Rate) are encoded via the
 \code{groupid} + \code{group_label} pair so a single
-\code{group_rows(by = "group_label")} synthesises one
+\code{row_groups(by = "group_label")} synthesises one
 bold section band per groupid block; the body rows render below
 each band, auto-indented one level by the \code{"section"} display
 itself (the stub needs no \code{indent} — the section supplies it).
@@ -66,23 +66,16 @@ tabular(
   )
 ) |>
   cols(
-    stat_label  = col_spec(label = "Response"),
-    groupid     = col_spec(visible = FALSE),
-    row_type    = col_spec(visible = FALSE),
-    placebo     = col_spec(
-      label = "Placebo\nN={ne['placebo']}",
-      align = "decimal"
-    ),
-    drug_50     = col_spec(
-      label = "Drug 50\nN={ne['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100    = col_spec(
-      label = "Drug 100\nN={ne['drug_100']}",
-      align = "decimal"
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
-  group_rows(by = "group_label")
+  cols(c(groupid, row_type), visible = FALSE) |>
+  cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+  row_groups(by = "group_label")
 }
 \seealso{
 \link{cdisc_eff_n} for BigN denominators.

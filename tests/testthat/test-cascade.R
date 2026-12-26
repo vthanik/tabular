@@ -17,20 +17,22 @@
 bold_red_spec <- function() {
   tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable") |>
+    row_groups(by = "variable") |>
     style(
+      rows = stat_label == "Mean (SD)",
       bold = TRUE,
       italic = TRUE,
       underline = TRUE,
       color = "#cc0000",
       background = "#ffeedd",
       font_family = "Helvetica",
-      font_size = 11,
-      .at = cells_body(where = stat_label == "Mean (SD)")
+      font_size = 11
     )
 }
 
@@ -57,11 +59,13 @@ test_that("HTML body cells consume bold/italic/underline/color/background/font_f
 test_that("HTML body cells with no style overrides emit no inline style attribute", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   out_one <- paste(
     tabular:::.render_html_grid(as_grid(spec)),
     collapse = "\n"

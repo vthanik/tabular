@@ -5,7 +5,7 @@
     Condition
       Error:
       ! Unknown preset knob: "font_zize".
-      i Recognised knobs: "font_size", "font_family", "orientation", "paper_size", "margins", "pagehead", "pagefoot", "indent_size", "na_text", "decimal_metrics", "decimal_markers", "chrome_onscreen", "whitespace", "footnote_markers", "footnote_label", "width_mode", "empty_text", "cell_padding", ..., "colors", and "padding".
+      i Recognised knobs: "font_size", "font_family", "orientation", "paper_size", "margins", "pagehead", "pagefoot", "indent_size", "na_text", "decimal_metrics", "decimal_markers", "decimal_mark", "chrome_onscreen", "whitespace", "footnote_markers", "footnote_label", "width_mode", "empty_text", ..., "colors", and "padding".
 
 ---
 
@@ -22,7 +22,7 @@
       set_preset(house, font_size = 8)
     Condition
       Error:
-      ! Pass `new` OR knobs / `.template` / `.style` / `.reset`, not both.
+      ! Pass `new` OR knobs / `.reset`, not both.
       i Wholesale install, `set_preset(spec)`.
       i Knob update, `set_preset(font_size = 10)`.
       i Restore saved, `set_preset(old)` after `old <- set_preset(...)`.

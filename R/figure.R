@@ -19,14 +19,14 @@
 #' **Two-axis placement.** By default the image FILLS the body content box —
 #' the full printable width by the box height (the printable height minus the
 #' title / footnote chrome). Pass an explicit `width` / `height` smaller than
-#' the box and `halign` / `valign` place the image within the resulting slack,
+#' the box and `align` / `valign` place the image within the resulting slack,
 #' independently — horizontally (`left` / `center` / `right`) and vertically
 #' (`top` / `middle` / `bottom`), both defaulting to centred. Paged backends
 #' (RTF / PDF / DOCX) honour `valign` exactly against the content-box height;
 #' with the box-filling default there is no vertical slack, so `valign` only
 #' bites once you set a shorter `height`. The continuous backends (HTML /
 #' Markdown) render the figure responsively, contained to the viewport, so
-#' `halign` still applies but `valign` is a no-op there.
+#' `align` still applies but `valign` is a no-op there.
 #'
 #' **Format-aware rasterisation.** Plot inputs render to vector PDF for
 #' `.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
@@ -39,8 +39,8 @@
 #' **Styling the chrome.** A figure carries the same chrome surfaces as a
 #' table, so [`style()`] and the [`preset()`] cosmetic knobs reach its
 #' titles, footnotes, and page header / footer — e.g.
-#' `style(fig, font_size = 14, .at = cells_title())` or
-#' `preset(fig, colors = list(footnotes = c(text = "grey40")))`. A figure
+#' `style(fig, part = "title", font_size = 14)` or
+#' `preset(fig, colors = list(footnote = c(text = "grey40")))`. A figure
 #' has no body, column headers, or subgroup banner, so styling those
 #' surfaces is an error. Inter-section spacing follows the preset `spacing`
 #' knob (`title`, `footnote`), exactly like a table.
@@ -71,7 +71,7 @@
 #'   and footnote chrome). Set a smaller value to leave vertical slack for
 #'   `valign` to place the image within.
 #'
-#' @param halign *Horizontal placement in the content box.*
+#' @param align *Horizontal placement in the content box.*
 #'   `<character(1)>`. One of:
 #'   - `"left"`
 #'   - `"center"` (default)
@@ -101,7 +101,8 @@
 #'
 #' @param meta *Per-page token data frame.* `<data.frame> | NULL`.
 #'   Multi-page only: one row per plot, whose columns become `{token}`
-#'   values in that page's `titles` / `footnotes`. Ignored (with a
+#'   values in that page's `titles` / `footnotes`. A `{token}` that is not a
+#'   column is an error. Ignored (with a
 #'   warning) for a single-plot figure.
 #'
 #' @return *A `figure_spec`.* Pass it to [`emit()`] to write a file, or
@@ -163,8 +164,6 @@
 #' fonts, header / footer), [`style()`] (per-figure title / footnote /
 #' page-chrome styling), [`tabular()`] (the table sibling).
 #'
-#' **Class predicate:** [`is_figure_spec()`].
-#'
 #' @export
 figure <- function(
   plot,
@@ -172,7 +171,7 @@ figure <- function(
   footnotes = NULL,
   width = NULL,
   height = NULL,
-  halign = "center",
+  align = "center",
   valign = "middle",
   dpi = 300,
   meta = NULL
@@ -184,7 +183,7 @@ figure <- function(
   .check_figure_dim(width, "width", call = call)
   .check_figure_dim(height, "height", call = call)
   .check_figure_dpi(dpi, call = call)
-  .check_figure_anchor(halign, "halign", .align_anchor_values, call = call)
+  .check_figure_anchor(align, "align", .align_anchor_values, call = call)
   .check_figure_anchor(valign, "valign", .valign_values, call = call)
   meta_val <- .check_figure_meta(meta, classified, call = call)
 
@@ -194,13 +193,17 @@ figure <- function(
     arg = "footnotes",
     call = call
   )
-  # Single figure (no per-page meta): interpolate {glue} tokens now against
-  # the caller, exactly like tabular(). A multi-page figure with `meta`
-  # defers interpolation to resolve time so each page can inject its own
-  # meta-row tokens.
+  # Without `meta` the text is final here, as in tabular(). With it, every
+  # page fills in its own row later; the first row checks the names now.
   if (is.null(meta_val)) {
-    titles_val <- .interpolate_vec(titles_val, env = call, call = call)
-    footnotes_val <- .interpolate_vec(footnotes_val, env = call, call = call)
+    titles_val <- .fill_text(titles_val, call = call)
+    footnotes_val <- .fill_text(footnotes_val, call = call)
+  } else {
+    .fill_text(
+      c(titles_val, footnotes_val),
+      meta_val[1L, , drop = FALSE],
+      call = call
+    )
   }
 
   figure_spec(
@@ -211,10 +214,10 @@ figure <- function(
     footnotes = footnotes_val,
     width = width,
     height = height,
-    halign = halign,
+    halign = align,
     valign = valign,
     dpi = dpi,
-    preset = get_preset()
+    preset = .tabular_session$preset
   )
 }
 
@@ -406,7 +409,8 @@ figure <- function(
 # each backend to take its figure path instead of the table body loop.
 .resolve_figure_to_grid <- function(spec, format, call) {
   eff_preset <- .effective_preset(spec)
-  geom <- .figure_box(spec)
+  chrome <- engine_chrome_borders(spec, call = call)
+  geom <- .figure_box(spec, cs = chrome)
 
   # The image lives in the body content box; .place_block turns the two
   # anchors into the backend-neutral placement descriptor shared with the
@@ -434,7 +438,7 @@ figure <- function(
   )
 
   # Chrome ASTs. Without `meta` the titles / footnotes were already
-  # interpolated at construction, so they parse once and ride every page.
+  # final at construction, so they parse once and ride every page.
   # With `meta`, figure() left them raw so each page can inject its own
   # meta-row {tokens} here (galley's figure_page_token_map).
   meta_df <- spec@figure_meta
@@ -462,11 +466,11 @@ figure <- function(
     } else {
       list(titles_ast = base_titles_ast, footnotes_ast = base_footnotes_ast)
     }
-    # A `meta` figure interpolates each page's chrome from its own row, so
+    # A `meta` figure fills in each page's chrome from its own row, so
     # a page's titles / footnotes can wrap to a different height than the
     # raw template `.figure_box(spec)` measured. Re-size the box (and thus
     # the exact-height image row + the image draw size) from THIS page's
-    # interpolated text so a longer-footnote page does not overflow. Without
+    # filled text so a longer-footnote page does not overflow. Without
     # `meta`, every page shares the one base box.
     page_geom <- if (has_meta) {
       .figure_box(
@@ -480,7 +484,8 @@ figure <- function(
           page_ast$footnotes_ast,
           .ast_flatten_text,
           character(1L)
-        )
+        ),
+        cs = chrome
       )
     } else {
       geom
@@ -528,6 +533,7 @@ figure <- function(
   # backends read the per-page copies; this is the fallback for inspection).
   meta_titles_ast <- pages[[1L]]$titles_ast
   meta_footnotes_ast <- pages[[1L]]$footnotes_ast
+  .check_note_lines(chrome, length(spec@footnotes), call)
 
   tabular_grid(
     pages = pages,
@@ -555,24 +561,21 @@ figure <- function(
       # preset cosmetic knobs reach a figure's title / footnote / page
       # chrome. Backends already read meta$chrome_style; without this
       # wire they fall back to a no-op default and styling never lands.
-      chrome_style = engine_chrome_borders(spec)
+      chrome_style = chrome
     )
   )
 }
 
-# Interpolate one multi-page figure's raw titles / footnotes against a
-# single meta row, then parse to inline ASTs. The row's columns become
-# {token} values through an environment with no parent, so nothing outside
-# the row is found. Mirrors galley's per-page token map.
+# Fill one multi-page figure's raw titles / footnotes against a
+# single meta row, then parse to inline ASTs.
 .figure_page_chrome_ast <- function(titles, footnotes, meta_row, call) {
-  row_env <- list2env(as.list(meta_row), parent = emptyenv())
   list(
     titles_ast = .parse_string_vec(
-      .interpolate_vec(titles, env = row_env, call = call),
+      .fill_text(titles, meta_row, call = call),
       call = call
     ),
     footnotes_ast = .parse_string_vec(
-      .interpolate_vec(footnotes, env = row_env, call = call),
+      .fill_text(footnotes, meta_row, call = call),
       call = call
     )
   )
@@ -584,15 +587,16 @@ figure <- function(
 # Twips with inch mirrors for device sizing.
 #
 # `titles` / `footnotes` default to the spec's, but a multi-page `meta`
-# figure passes each page's INTERPOLATED chrome text so the box is sized
+# figure passes each page's FILLED chrome text so the box is sized
 # per page: a page whose `{token}`-expanded footnote wraps to more lines
 # than the raw template gets a correspondingly shorter image box, instead
-# of every page sharing one box sized from the un-interpolated template
+# of every page sharing one box sized from the unfilled template
 # (which would overflow the longer pages).
 .figure_box <- function(
   spec,
   titles = spec@titles,
-  footnotes = spec@footnotes
+  footnotes = spec@footnotes,
+  cs = engine_chrome_borders(spec)
 ) {
   preset <- .effective_preset(spec)
   dims <- .paper_dims_twips(preset@paper_size, preset@orientation)
@@ -603,31 +607,48 @@ figure <- function(
   printable_w <- dims[["width"]] - (mlr[["left"]] + mlr[["right"]])
   printable_h <- dims[["height"]] - (mtb[["top"]] + mtb[["bottom"]])
 
-  # Count the PHYSICAL (wrapped) lines each chrome block occupies at the
-  # printable width, not just the element count: a long footnote or title
-  # wraps to several lines, and reserving only one row for it leaves the
-  # body box too tall, so the wrapped overflow pushes a DOCX figure
-  # footnote (which flows in the body, not the page footer) onto a second
-  # page. A short title / footnote wraps to one line, so a default figure's
-  # box height is unchanged.
-  n_title <- .wrapped_line_count(titles, preset, printable_w / 1440)
-  n_foot <- .wrapped_line_count(footnotes, preset, printable_w / 1440)
-  # Reserve exactly the blank rows the backends emit around each chrome
-  # block, from the spacing gaps (title: above + below; footnote: above).
-  # The defaults (above_title 1, title_to_body 1, body_to_footnote 0) sum
-  # to the same two rows the fixed 1/1 reservation used, so a default
-  # figure's box height is unchanged; a custom `spacing` knob now tracks.
+  # Height of the titles or footnotes: the PHYSICAL (wrapped) lines at their
+  # own font size, the blank lines around them, and a row for each rule. What
+  # is left out here pushes the footnotes onto a second page.
   gaps <- gap_counts(preset@spacing)
-  title_rows <- if (n_title > 0L) {
-    gaps[["above_title"]] + n_title + gaps[["title_to_body"]]
-  } else {
-    0L
+  block <- function(text, surface, blanks, rules) {
+    if (length(text) == 0L) {
+      return(0)
+    }
+    lines <- vapply(
+      seq_along(text),
+      function(i) {
+        size <- .chrome_line_node(cs, surface, i)@font_size
+        if (is.na(size)) {
+          size <- preset@font_size
+        }
+        n <- .wrapped_line_count(text[[i]], preset, printable_w / 1440, size)
+        as.numeric(n * .row_height_twips(size))
+      },
+      numeric(1L)
+    )
+    sum(lines) + (blanks + sum(lengths(lapply(rules, .drawn)) > 0L)) * one_row
   }
-  foot_rows <- if (n_foot > 0L) {
-    gaps[["body_to_footnote"]] + n_foot
-  } else {
-    0L
-  }
+  title_node <- .chrome_surface_at(cs, "title")
+  title_h <- block(
+    titles,
+    "title",
+    .chrome_blank_count(cs, "title", "above", gaps[["above_title"]]) +
+      .chrome_blank_count(cs, "title", "below", gaps[["title_to_body"]]),
+    list(
+      .effective_border("top", title_node),
+      .effective_border("bottom", title_node)
+    )
+  )
+  foot_h <- block(
+    footnotes,
+    "footer",
+    .chrome_blank_count(cs, "footer", "above", gaps[["body_to_footnote"]]),
+    list(
+      .chrome_border_at(cs, "footer_top"),
+      .chrome_border_at(cs, "footer_bottom")
+    )
+  )
   # Every paged backend must emit ONE paragraph after the figure's
   # exact-height image table (Word requires a paragraph after a table; RTF
   # `\pard\par`, DOCX a terminal / continuation paragraph). The table path
@@ -639,9 +660,9 @@ figure <- function(
   # Page-band intrusion: pagefoot slot rows (and any pagehead rows that
   # overflow the top margin) eat body height beyond the margins.
   band_rows <- .page_band_body_rows(preset)
-  chrome_rows <- title_rows + foot_rows + closing_rows + band_rows
+  chrome_h <- title_h + foot_h + (closing_rows + band_rows) * one_row
 
-  box_h <- printable_h - chrome_rows * one_row
+  box_h <- printable_h - chrome_h
 
   # Chrome alone exceeds the printable height: no image box remains. Abort
   # with a layout error (mirrors .compute_rows_per_page for tables) rather
@@ -649,6 +670,7 @@ figure <- function(
   # device size, which dies with an opaque "invalid device size" crash.
   if (box_h <= 0L) {
     usable_rows <- as.integer(printable_h %/% one_row)
+    chrome_rows <- as.integer(ceiling(chrome_h / one_row))
     cli::cli_abort(
       c(
         "Page chrome is taller than the printable area.",

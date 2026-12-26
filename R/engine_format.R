@@ -28,7 +28,7 @@
 # Format semantics:
 #   - When `col_spec@format` is a sprintf template, it is applied
 #     to non-NA cells via `sprintf(format, value)`. Templates were
-#     validated at `col_spec()` construction with a sample probe,
+#     validated by `cols()` with a sample probe,
 #     so a downstream mismatch (e.g. `%d` applied to a float) is
 #     surfaced as `tabular_error_runtime`.
 #   - When `col_spec@format` is a unary function, it is applied
@@ -83,7 +83,7 @@ engine_format <- function(spec) {
   cols <- .cols_by_name(spec@cols, col_names)
 
   # The effective preset's `na_text` is the table-wide default NA token;
-  # a column's own `col_spec(na_text=)` overrides it. `.format_one_column`
+  # a column's own `cols(na_text =)` overrides it. `.format_one_column`
   # falls back to this when the column leaves `na_text` at its "" default.
   eff_preset <- .effective_preset(spec)
   preset_na <- if (is_preset_spec(eff_preset)) eff_preset@na_text else ""
@@ -121,7 +121,7 @@ engine_format <- function(spec) {
 # `col_spec()`. The internal `name` field of each spec is stamped
 # with the column name so error messages can reference it.
 #
-# Finalize boundary (B): the synthesized default `col_spec()` for an
+# Finalize boundary (B): the synthesized default column spec for an
 # unlisted column carries the NA "unset" sentinels (visible /
 # visible), which never pass through `as_grid()`'s
 # spec@cols finalize (boundary A). Resolve every returned entry to
@@ -136,7 +136,7 @@ engine_format <- function(spec) {
     if (is_col_spec(cs)) {
       out[[nm]] <- cs
     } else {
-      out[[nm]] <- col_spec()
+      out[[nm]] <- .col_spec_class()
     }
     if (is.na(out[[nm]]@name)) {
       out[[nm]] <- S7::set_props(out[[nm]], name = nm)

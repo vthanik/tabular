@@ -1,265 +1,259 @@
-# style.R — unified styling verb. One call per layer; layers
-# accumulate; the engine resolves the cascade at render time.
+# style.R: one verb for every look. The caller picks rows, columns and a
+# part of the table, then names the properties to set.
 #
-# Single API surface:
-#
-#   style(spec, ..., .at = cells_*())
-#
-# The `at` argument is a `tabular_location` built by one of the
-# `cells_*()` constructors (`cells_body`, `cells_headers`,
-# `cells_table`, etc.). The `...` carries the style attributes
-# (text properties, borders, alignment, padding, blank lines).
-# Each call appends one `style_layer` to `spec@styles@layers`;
-# multiple calls compose by layer order (later calls win per
-# attribute at the merge step).
-#
-# The first argument also accepts a `tabular_style_template`
-# (built by [`style_template()`]). When given, layers accumulate
-# onto the template's `layers` slot instead of a spec. Same verb,
-# same attribute names — symmetric API for per-table vs house-style
-# composition.
-#
-# `at` defaults to `cells_body()` so the simplest call
-# `style(spec, bold = TRUE)` targets every body cell.
+# Rows and columns are resolved here, at the call: `rows` to row numbers of
+# the input data, `cols` to column names. Each call stores one
+# `style_layer` (a location and a `style_node`); the engine merges the
+# layers in order when the table is rendered. Only what depends on later
+# verbs (spanners, note lines) is matched at that point.
 
-#' Attach a style layer to a `tabular_spec` or `style_template`
+#' Style the cells, headers and text of a table
 #'
-#' One verb, one cascade. Each `style()` call appends a single
-#' `style_layer` (location + style attributes) to the spec or
-#' template. Layers accumulate in declaration order; the engine
-#' merges them at render time so later layers win per attribute,
-#' NA-valued fields leave the prior layer intact.
+#' Pick rows and columns, then name the properties to set. Without `rows`
+#' and `cols` the whole part changes. `part` reaches the headers, titles,
+#' notes and page bands in the same way.
 #'
-#' @section Locations:
+#' @details
+#' **Later calls win, property by property.** `style(bold = TRUE)` followed
+#' by `style(rows = 2, bold = FALSE)` leaves row 2 in normal weight and
+#' keeps every other property of the first call.
 #'
-#' The `.at` argument selects which surface the layer targets. Every
-#' region of the rendered page has a `cells_*()` constructor:
+#' **Parts and what they accept.** Anything else is an error, so no style
+#' is lost without a word.
 #'
-#'   * `cells_body()`             — body cells (default)
-#'   * `cells_headers()`          — column header band
-#'   * `cells_group_headers()`    — synthetic group-header rows
-#'   * `cells_title()`            — title block
-#'   * `cells_subgroup_labels()`  — subgroup banner row
-#'   * `cells_footnotes()`        — footnote block
-#'   * `cells_pagehead()`         — page-header band
-#'   * `cells_pagefoot()`         — page-footer band
-#'   * `cells_table()`            — table-wide regions (outer
-#'                                  borders, body-row separators)
+#' | `part` | `rows` | `cols` | Properties besides text |
+#' |---|---|---|---|
+#' | `"body"` | condition or row numbers | columns | all except `blank_*` |
+#' | `"header"` | 1 = column labels, 2 = the spanners above them, or labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+#' | `"group"` | condition on the first row of the group | the `row_groups()` key | `align`, `padding`, borders |
+#' | `"subgroup"` | condition on the first row of the subgroup | | `align`, `padding`, `border_top`, `border_bottom` |
+#' | `"title"` | line numbers | | `align`, `border_top`, `border_bottom`, `blank_above`, `blank_below` |
+#' | `"footnote"` | line numbers, marked notes included | | `align`, `border_top`, `border_bottom`, `blank_above` |
+#' | `"pagehead"` | | `left`, `center`, `right` | `border_bottom` |
+#' | `"pagefoot"` | | `left`, `center`, `right` | `border_top` |
+#' | `"table"` | | | borders only, on the outer edges |
 #'
-#' Body filters live on `cells_body()`: `i = 1:3` for integer-index
-#' rows, `j = "Total"` for column-name targeting, `where = <expr>`
-#' for a quosure-captured predicate evaluated against `spec@data`.
+#' The text properties are `bold`, `italic`, `underline`, `strike`,
+#' `color`, `background`, `highlight`, `font_family` and `font_size`. Every
+#' part but `"table"` takes them. Rules between all rows or all columns are
+#' set with `preset(rules = )`.
 #'
-#' A [`figure()`] spec shares the chrome surfaces, so `style()` accepts a
-#' figure at `cells_title()`, `cells_footnotes()`, `cells_pagehead()`, and
-#' `cells_pagefoot()` only; a figure has no body, column headers, or
-#' subgroup banner, so those locations raise an error.
+#' **Spanners.** A spanner is styled only when every column under it is
+#' selected. When `rows` names a spanner that is half selected, a warning
+#' lists it.
 #'
-#' @section Style attributes:
+#' **Figures.** A [`figure()`] takes the parts `"title"`, `"footnote"`,
+#' `"pagehead"` and `"pagefoot"`.
 #'
-#' Each layer carries a `style_node` built from `...`. Recognised
-#' attribute names:
+#' @param .spec *The table or figure to style.*
+#'   `<tabular_spec | figure_spec>: required`.
 #'
-#'   * Text — `bold`, `italic`, `underline`, `color`, `background`,
-#'     `font_family`, `font_size`
-#'   * Alignment — `halign` (`"left" / "center" / "right" / "justify"`),
-#'     `valign` (`"top" / "middle" / "bottom"`)
-#'   * Lines and rows of body cells — `wrap` (`FALSE` keeps the text on
-#'     one line), `line_height` (a multiple of the normal height, such as
-#'     `1.5`), `row_height` (the least height of the row, in points)
-#'   * Direction of body cells and column labels — `rotate` (`90` reads
-#'     upwards, `270` downwards). The column needs only the height of the
-#'     text, and the row grows to its length
-#'   * Borders — `border` (umbrella), `border_top`, `border_bottom`,
-#'     `border_left`, `border_right` (each takes a `brdr()` value
-#'     or the literal `"none"`); per-side scalars
-#'     `border_<side>_{style,width,color}` for finer control
-#'   * Padding — `padding` (a scalar applies to all four sides; a
-#'     named vector `c(top = , right = , bottom = , left = )` sets
-#'     each side); or the per-side scalars `padding_<side>` directly
-#'   * Spacing — `blank_above`, `blank_below` (integer blank lines
-#'     above / below the block — for `cells_title()` /
-#'     `cells_footnotes()` / `cells_subgroup_labels()`)
-#'   * Inline — `pretext`, `posttext` (literal text prepended /
-#'     appended around the cell value)
+#' @param rows *Which rows.* `<condition | integer>: default all`. In the
+#'   body, a condition on the data (`row_type == "soc"`) or row numbers of
+#'   the input data. The numbers and the condition stay with their rows
+#'   after sorting and inside subgroups, and the condition can use hidden
+#'   columns. A missing result counts as `FALSE`. See the table above for
+#'   the other parts.
 #'
-#' Unknown attribute names emit a `cli::cli_warn` and drop from
-#' the constructed node; the engine never sees a foreign property.
+#' @param cols *Which columns.* `<tidy selection>: default all`. Bare
+#'   names, `a:b`, `c(a, b)`, `-a` or a character vector.
 #'
-#' @param .spec *A `tabular_spec` OR a `tabular_style_template`.*
-#'   `<tabular_spec | tabular_style_template>: required`.
-#'   Dot-prefixed so R's partial argument matching cannot
-#'   accidentally bind a short attribute name in `...` to the spec
-#'   slot. When piping through `style_template() |> style(...)`
-#'   layers accumulate onto the template instead of a spec.
+#' @param part *Which part of the table.* `<character(1)>: default "body"`.
+#'   One of `"body"`, `"header"`, `"group"`, `"subgroup"`, `"title"`,
+#'   `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
 #'
-#' @param ... *Named style attributes.* At least one required. See
-#'   the *Style attributes* section for the recognised names.
+#' @param bold,italic,underline,strike *Weight and lines of the text.*
+#'   `<logical(1)>`. `FALSE` takes the property away again.
 #'
-#' @param .at *Location object selecting which surface the layer
-#'   targets.* `<tabular_location>: default cells_body()`. Build with
-#'   one of the `cells_*()` constructors; see [`cells_body()`] and
-#'   siblings. Dot-prefixed (tidyverse convention) because it comes
-#'   AFTER `...` — that way a user-passed style attribute can never
-#'   collide with this arg's name.
+#' @param color,background,highlight *Colour of the text, of the cell, and
+#'   behind the text only.* `<character(1)>`. A hex code or a CSS name.
 #'
-#' @return The updated `tabular_spec` (or `tabular_style_template`,
-#'   when called against one).
+#' @param font_family,font_size *Font and its size in points.*
+#'   `<character>`, `<numeric(1)>`.
+#'
+#' @param align *Horizontal alignment.* `<character(1)>`. `"left"`,
+#'   `"center"` or `"right"`; body cells also take `"justify"` and
+#'   `"decimal"`.
+#'
+#' @param valign *Vertical alignment.* `<character(1)>`. `"top"`,
+#'   `"middle"` or `"bottom"`.
+#'
+#' @param padding *Space inside the cell in points.* `<numeric>`. One
+#'   number for all four sides, or a named vector such as
+#'   `c(top = 2, left = 6)`.
+#'
+#' @param border,border_top,border_right,border_bottom,border_left *Lines
+#'   around the cell.* `<brdr | "none">`. `border` sets all four sides; a
+#'   named side wins over it.
+#'
+#' @param rotate *Direction of the text.* `<numeric(1)>`. `90` reads
+#'   upwards, `270` downwards, `0` is normal.
+#'
+#' @param wrap *Whether long text may break into lines.* `<logical(1)>`.
+#'
+#' @param line_height,row_height *Line height as a multiple of normal, and
+#'   the least height of the row in points.* `<numeric(1)>`.
+#'
+#' @param blank_above,blank_below *Blank lines around the block.*
+#'   `<integer(1)>`.
+#'
+#' @return *The updated spec.* Continue with [`footnote()`], [`paginate()`]
+#'   or [`emit()`].
 #'
 #' @examples
-#' # ---- AE table by SOC and PT with per-row indent + styled hierarchy ----
-#' # `cdisc_saf_aesocpt` ships with `indent_level` (0 on overall/SOC rows,
-#' # 1 on PT rows); `col_spec(indent = "indent_level")` drives the
-#' # PT indent on the `label` column.
-#' tabular(cdisc_saf_aesocpt, titles = "Adverse Events by SOC / PT",
-#'         footnotes = "") |>
+#' # ---- Example 1: Adverse events with a visible hierarchy ----
+#' #
+#' # The condition reads `row_type`, a hidden column, so the system organ
+#' # class rows turn bold and the overall row gets a light fill.
+#' tabular(
+#'   cdisc_saf_aesocpt,
+#'   titles = "Adverse Events by System Organ Class and Preferred Term"
+#' ) |>
 #'   cols(
-#'     label    = col_spec(label = "Category", align = "left",
-#'                         indent = "indent_level"),
-#'     soc      = col_spec(visible = FALSE),
-#'     row_type = col_spec(visible = FALSE),
-#'     soc_n    = col_spec(visible = FALSE),
-#'     n_total  = col_spec(visible = FALSE),
-#'     placebo  = col_spec(label = "Placebo",  align = "decimal"),
-#'     drug_50  = col_spec(label = "Drug 50",  align = "decimal"),
-#'     drug_100 = col_spec(label = "Drug 100", align = "decimal"),
-#'     Total    = col_spec(label = "Total",    align = "decimal")
+#'     label = c(
+#'       term = "Category",
+#'       placebo = "Placebo",
+#'       drug_50 = "Drug 50",
+#'       drug_100 = "Drug 100",
+#'       Total = "Total"
+#'     )
 #'   ) |>
-#'   # SOC summary rows bolded (depth 0 — flush)
-#'   style(bold = TRUE,
-#'         .at = cells_body(where = row_type == "soc")) |>
-#'   # Overall row gets a light background
-#'   style(background = "#f0f0f0",
-#'         .at = cells_body(where = row_type == "overall"))
+#'   cols(term, indent = "indent_level") |>
+#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   cols(placebo:Total, align = "decimal") |>
+#'   style(rows = row_type == "soc", bold = TRUE) |>
+#'   style(rows = row_type == "overall", background = "#f0f0f0")
 #'
-#' # ---- Chrome styling ----
-#' # Each layer changes the surface VISIBLY from its default: a coloured
-#' # rule under the header band, a dark-blue header text, a left-aligned
-#' # title (default is centred), and a blank line above + below the title.
-#' tabular(cdisc_saf_demo, titles = "Demographic Characteristics") |>
-#'   style(color = "#1a5276", .at = cells_headers()) |>
-#'   style(border_bottom = brdr("thick", "double", "#1a5276"),
-#'         .at = cells_headers()) |>
-#'   style(halign = "left", .at = cells_title()) |>
-#'   style(blank_above = 1, blank_below = 1,
-#'         .at = cells_title())
-#'
-#' # ---- Table-wide borders ----
-#' tabular(cdisc_saf_demo) |>
-#'   style(border = brdr("medium"),
-#'         .at = cells_table(side = "outer")) |>
-#'   style(border_top = brdr("hairline", "dotted"),
-#'         .at = cells_table(side = "rows"))
-#'
-#' # ---- House style via style_template() ----
-#' house <- style_template() |>
-#'   style(color = "#1F3B5C", background = "#DBE4F0", .at = cells_headers()) |>
-#'   style(border_top = brdr("thick"), .at = cells_headers()) |>
-#'   style(border_bottom = brdr("thick"), .at = cells_headers()) |>
-#'   style(border_bottom = brdr("medium"),
-#'         .at = cells_table(side = "outer_bottom"))
-#' # Attach once via set_preset(); every tabular() chain then inherits it.
-#' set_preset(.style = house, font_size = 9)
-#' set_preset(.reset = TRUE) # restore the default for later examples
+#' # ---- Example 2: Header, title and table edges ----
+#' #
+#' # Header row 1 is the column labels and row 2 the spanner above them.
+#' # The second title line is set apart, and the table gets a frame.
+#' tabular(
+#'   cdisc_saf_demo,
+#'   titles = c("Table 14.1.1", "Demographic Characteristics")
+#' ) |>
+#'   cols(variable, label = "Characteristic") |>
+#'   cols(stat_label, label = "Statistic") |>
+#'   headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
+#'   style(part = "header", color = "#1a5276") |>
+#'   style(rows = "Treatment", part = "header", italic = TRUE) |>
+#'   style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
+#'   style(part = "table", border = brdr("medium"))
 #'
 #' @seealso
-#' **Companion verbs:** [`cols()`], [`headers()`], [`preset()`],
+#' **Border values:** [`brdr()`].
+#'
+#' **The look of the whole table or session:** [`preset()`],
 #' [`set_preset()`].
 #'
-#' **Location constructors:** [`cells_body()`], [`cells_headers()`],
-#' [`cells_group_headers()`], [`cells_title()`],
-#' [`cells_subgroup_labels()`], [`cells_footnotes()`],
-#' [`cells_pagehead()`], [`cells_pagefoot()`], [`cells_table()`].
-#'
-#' **Style values:** [`brdr()`], [`style_template()`].
+#' **Column properties:** [`cols()`].
 #'
 #' @export
-style <- function(.spec, ..., .at = cells_body()) {
+style <- function(
+  .spec,
+  rows,
+  cols,
+  part = "body",
+  bold = NULL,
+  italic = NULL,
+  underline = NULL,
+  strike = NULL,
+  color = NULL,
+  background = NULL,
+  highlight = NULL,
+  font_family = NULL,
+  font_size = NULL,
+  align = NULL,
+  valign = NULL,
+  padding = NULL,
+  border = NULL,
+  border_top = NULL,
+  border_right = NULL,
+  border_bottom = NULL,
+  border_left = NULL,
+  rotate = NULL,
+  wrap = NULL,
+  line_height = NULL,
+  row_height = NULL,
+  blank_above = NULL,
+  blank_below = NULL
+) {
   call <- rlang::caller_env()
-
-  is_template <- is_style_template(.spec)
-  is_figure <- is_figure_spec(.spec)
-  if (!is_template && !is_figure) {
-    check_tabular_spec(.spec, call = call)
-  }
-
-  if (!is_tabular_location(.at)) {
-    at_value <- .at
-    cli::cli_abort(
-      c(
-        "{.arg .at} must be a {.cls tabular_location}.",
-        "x" = "You supplied {.obj_type_friendly {at_value}}.",
-        "i" = "Build one with {.fn cells_body} / {.fn cells_headers} / etc."
-      ),
-      class = "tabular_error_input",
-      call = call
+  check_renderable_spec(.spec, call = call)
+  part <- .check_part(part, names(.style_parts), call)
+  props <- Filter(
+    Negate(is.null),
+    list(
+      bold = bold,
+      italic = italic,
+      underline = underline,
+      strike = strike,
+      color = color,
+      background = background,
+      highlight = highlight,
+      font_family = font_family,
+      font_size = font_size,
+      align = align,
+      valign = valign,
+      padding = padding,
+      border = border,
+      border_top = border_top,
+      border_right = border_right,
+      border_bottom = border_bottom,
+      border_left = border_left,
+      rotate = rotate,
+      wrap = wrap,
+      line_height = line_height,
+      row_height = row_height,
+      blank_above = blank_above,
+      blank_below = blank_below
     )
-  }
-
-  if (is_figure && !(.at$surface %in% .figure_style_surfaces)) {
-    bad_surface <- .at$surface
-    cli::cli_abort(
-      c(
-        "Cannot style the {.val {bad_surface}} surface on a figure.",
-        "i" = "A figure can be styled at its titles, footnotes, page header, or page footer only.",
-        "i" = "Use {.fn cells_title}, {.fn cells_footnotes}, {.fn cells_pagehead}, or {.fn cells_pagefoot}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-
-  attrs <- rlang::list2(...)
-  if (length(attrs) == 0L) {
-    cli::cli_abort(
-      c(
-        "Specify at least one style attribute.",
-        "i" = "Pass attributes like {.code bold = TRUE} or {.code color = \"red\"}."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-
-  attr_names <- names(attrs)
-  if (is.null(attr_names) || any(.is_blank_label(attr_names))) {
-    cli::cli_abort(
-      c(
-        "All style attributes in {.fn style} must be named.",
-        "i" = "Use {.code attr_name = value} for every attribute."
-      ),
-      class = "tabular_error_input",
-      call = call
-    )
-  }
-
-  attrs <- .expand_brdr_shorthand(attrs, call = call)
-  node <- .build_style_node(attrs, call = call)
-
-  layer <- style_layer(location = .at, style = node)
-
-  if (is_template) {
-    return(.style_template_add_layer(.spec, layer))
-  }
-  current <- .spec@styles
-  if (!is_style_spec(current)) {
-    current <- style_spec()
-  }
-  updated <- S7::set_props(
-    current,
-    layers = c(current@layers, list(layer))
   )
-  S7::set_props(.spec, styles = updated)
+  if (length(props) == 0L) {
+    cli::cli_abort(
+      c(
+        "{.fn style} needs at least one property.",
+        "i" = "For example {.code bold = TRUE} or {.code color = \"red\"}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  if (is_figure_spec(.spec) && !part %in% .figure_parts) {
+    cli::cli_abort(
+      c(
+        "A figure has no {.val {part}} part.",
+        "i" = "Use one of {.val {(.figure_parts)}}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+
+  location <- .part_location(
+    .spec,
+    part,
+    rlang::enquo(rows),
+    rlang::enquo(cols),
+    call
+  )
+  .check_part_props(names(props), part, !is.null(location$i), call)
+  layer <- style_layer(
+    location = location,
+    style = .props_to_node(props, part, call)
+  )
+  current <- if (is_style_spec(.spec@styles)) .spec@styles else style_spec()
+  S7::set_props(
+    .spec,
+    styles = S7::set_props(current, layers = c(current@layers, list(layer)))
+  )
 }
 
 # ---------------------------------------------------------------------
-# Internal helpers
+# What each part supports
 # ---------------------------------------------------------------------
 
-# Known style_node field set — matches the S7 properties declared
-# on `style_node` in R/aaa_class.R. Maintained as a constant so the
-# verb and engine agree on which attributes are first-class.
-.style_node_fields <- c(
+.text_props <- c(
   "bold",
   "italic",
   "underline",
@@ -268,143 +262,405 @@ style <- function(.spec, ..., .at = cells_body()) {
   "background",
   "highlight",
   "font_family",
-  "font_size",
-  "padding_top",
-  "padding_right",
-  "padding_bottom",
-  "padding_left",
+  "font_size"
+)
+
+.border_props <- paste0("border_", c("top", "right", "bottom", "left"))
+
+# Properties per part. `border` stands for all four sides.
+.style_parts <- list(
+  body = c(
+    .text_props,
+    "align",
+    "valign",
+    "padding",
+    .border_props,
+    "rotate",
+    "wrap",
+    "line_height",
+    "row_height"
+  ),
+  header = c(
+    .text_props,
+    "align",
+    "valign",
+    "padding",
+    .border_props,
+    "rotate"
+  ),
+  group = c(.text_props, "align", "padding", .border_props),
+  subgroup = c(
+    .text_props,
+    "align",
+    "padding",
+    "border_top",
+    "border_bottom"
+  ),
+  title = c(
+    .text_props,
+    "align",
+    "border_top",
+    "border_bottom",
+    "blank_above",
+    "blank_below"
+  ),
+  footnote = c(
+    .text_props,
+    "align",
+    "border_top",
+    "border_bottom",
+    "blank_above"
+  ),
+  pagehead = c(.text_props, "border_bottom"),
+  pagefoot = c(.text_props, "border_top"),
+  table = .border_props
+)
+
+.figure_parts <- c("title", "footnote", "pagehead", "pagefoot")
+
+# These belong to a whole block, not to one of its lines.
+.block_props <- c(.border_props, "blank_above", "blank_below")
+
+.check_part <- function(part, choices, call) {
+  if (is.character(part) && length(part) == 1L && part %in% choices) {
+    return(part)
+  }
+  cli::cli_abort(
+    c(
+      "{.arg part} must be one of {.val {choices}}.",
+      "x" = if (is.character(part)) {
+        "You supplied {.val {part}}."
+      } else {
+        "You supplied {.obj_type_friendly {part}}."
+      }
+    ),
+    class = "tabular_error_input",
+    call = call
+  )
+}
+
+# The parts that take a property, for the keys of preset().
+.parts_with <- function(prop) {
+  names(Filter(\(props) prop %in% props, .style_parts))
+}
+
+.check_part_props <- function(props, part, by_line, call) {
+  if ("border" %in% props) {
+    props <- c(setdiff(props, "border"), .border_props)
+  }
+  can <- .style_parts[[part]]
+  bad <- setdiff(props, can)
+  if (length(bad) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.arg {bad}} {?does/do} not apply to {.code part = \"{part}\"}.",
+        "i" = "This part takes {.arg {can}}.",
+        "i" = if (part == "table" && any(bad %in% .style_parts$body)) {
+          "Leave {.arg part} out to style the body cells."
+        }
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  block <- if (by_line && part %in% c("subgroup", "title", "footnote")) {
+    intersect(props, .block_props)
+  }
+  if (length(block) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.arg {block}} {?belongs/belong} to the whole {part} part.",
+        "i" = "Set {.arg {block}} in a call without {.arg rows}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+}
+
+# ---------------------------------------------------------------------
+# Rows and columns
+# ---------------------------------------------------------------------
+
+.part_surfaces <- c(
+  body = "body",
+  header = "headers",
+  group = "group_headers",
+  subgroup = "subgroup_labels",
+  title = "title",
+  footnote = "footnotes",
+  pagehead = "pagehead",
+  pagefoot = "pagefoot",
+  table = "table"
+)
+
+# The location record for what the caller picked. Shared with footnote().
+.part_location <- function(spec, part, rows, cols, call) {
+  no_rows <- rlang::quo_is_missing(rows) || rlang::quo_is_null(rows)
+  no_cols <- rlang::quo_is_missing(cols) || rlang::quo_is_null(cols)
+  unused <- c(
+    rows = !no_rows && part %in% c("pagehead", "pagefoot", "table"),
+    cols = !no_cols && part %in% c("subgroup", "title", "footnote", "table")
+  )
+  if (any(unused)) {
+    bad <- names(unused)[unused]
+    cli::cli_abort(
+      "{.arg {bad}} {?does/do} not apply to {.code part = \"{part}\"}.",
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  surface <- .part_surfaces[[part]]
+  if (part %in% c("pagehead", "pagefoot")) {
+    slot <- .select_cols(cols, .location_band_slots, "cols", call)
+    return(.new_location(surface, slot = slot))
+  }
+  if (part == "table") {
+    return(.new_location(surface, side = "outer"))
+  }
+  j <- if (!no_cols) .select_cols(cols, names(spec@data), "cols", call)
+  if (no_rows) {
+    return(.new_location(surface, j = j))
+  }
+  if (part == "header") {
+    value <- .eval_rows(rows, NULL, call)
+    if (is.character(value) && length(value) > 0L && !anyNA(value)) {
+      return(.new_location(surface, j = j, labels = value))
+    }
+    .check_line_numbers(value, Inf, "header row", call)
+    return(.new_location(surface, j = j, level = as.integer(value)))
+  }
+  if (part %in% c("title", "footnote")) {
+    value <- .eval_rows(rows, NULL, call)
+    n <- if (part == "title") length(spec@titles) else Inf
+    .check_line_numbers(value, n, paste(part, "line"), call)
+    return(.new_location(surface, i = as.integer(value)))
+  }
+  .new_location(surface, i = .data_rows(rows, spec@data, call), j = j)
+}
+
+.eval_rows <- function(quo, data, call) {
+  rlang::try_fetch(
+    rlang::eval_tidy(quo, if (!is.null(data)) rlang::as_data_mask(data)),
+    error = function(cnd) {
+      cli::cli_abort(
+        "Cannot evaluate {.arg rows}.",
+        parent = cnd,
+        class = "tabular_error_input",
+        call = call
+      )
+    }
+  )
+}
+
+# A condition or row numbers as row numbers of `data`.
+.data_rows <- function(quo, data, call) {
+  value <- .eval_rows(quo, as.list(data), call)
+  n <- nrow(data)
+  if (is.logical(value) && length(value) %in% c(1L, n)) {
+    return(which(rep_len(value, n)))
+  }
+  if (is.numeric(value)) {
+    .check_line_numbers(value, n, "row", call)
+    return(unique(as.integer(value)))
+  }
+  cli::cli_abort(
+    c(
+      "{.arg rows} must be a condition or row numbers.",
+      "x" = if (is.logical(value)) {
+        "The condition gave {length(value)} value{?s} for {n} row{?s}."
+      } else {
+        "You supplied {.obj_type_friendly {value}}."
+      },
+      "i" = "For example {.code rows = row_type == \"soc\"} or {.code rows = 1:3}."
+    ),
+    class = "tabular_error_input",
+    call = call
+  )
+}
+
+.check_line_numbers <- function(value, n, what, call) {
+  if (!is.numeric(value) || length(value) == 0L || anyNA(value)) {
+    cli::cli_abort(
+      c(
+        "{.arg rows} must give at least one {what} by number.",
+        "x" = "You supplied {.obj_type_friendly {value}}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  bad <- value[value < 1 | value > n | value != trunc(value)]
+  if (length(bad) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.arg rows} asks for {what}{?s} {.val {bad}}.",
+        "i" = if (is.finite(n)) {
+          "There {cli::qty(n)}{?is/are} {n}."
+        } else {
+          "Use whole numbers from 1."
+        }
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+}
+
+# ---------------------------------------------------------------------
+# Properties
+# ---------------------------------------------------------------------
+
+.bad_prop <- function(arg, must, value, call) {
+  cli::cli_abort(
+    c(
+      "{.arg {arg}} must be {must}.",
+      "x" = if (is.atomic(value) && length(value) == 1L) {
+        "You supplied {.val {value}}."
+      } else {
+        "You supplied {.obj_type_friendly {value}}."
+      }
+    ),
+    class = "tabular_error_input",
+    call = call
+  )
+}
+
+# Check what the caller typed and translate it to a style_node.
+.props_to_node <- function(props, part, call) {
+  is_number <- function(v) is.numeric(v) && length(v) == 1L && is.finite(v)
+  is_string <- function(v) {
+    is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)
+  }
+  aligns <- c(
+    .align_anchor_values,
+    if (part == "body") c("justify", "decimal")
+  )
+  out <- list()
+  for (nm in names(props)) {
+    v <- props[[nm]]
+    if (nm %in% c("bold", "italic", "underline", "strike", "wrap")) {
+      if (!is.logical(v) || length(v) != 1L || is.na(v)) {
+        .bad_prop(nm, "TRUE or FALSE", v, call)
+      }
+    } else if (nm %in% c("color", "background", "highlight")) {
+      if (!is_string(v)) {
+        .bad_prop(nm, "one colour", v, call)
+      }
+      v <- .as_hex(v, call = call)
+    } else if (nm == "font_family") {
+      if (!is.character(v) || length(v) == 0L || !all(nzchar(v), !is.na(v))) {
+        .bad_prop(nm, "a font name", v, call)
+      }
+    } else if (nm %in% c("font_size", "line_height", "row_height")) {
+      if (!is_number(v) || v <= 0) {
+        .bad_prop(nm, "one number greater than 0", v, call)
+      }
+    } else if (nm %in% c("blank_above", "blank_below")) {
+      if (!is_number(v) || v < 0 || v != trunc(v)) {
+        .bad_prop(nm, "a whole number, 0 or more", v, call)
+      }
+      v <- as.integer(v)
+    } else if (nm == "rotate") {
+      if (!is_number(v) || !v %in% c(0, 90, 270)) {
+        .bad_prop(nm, "0, 90 or 270", v, call)
+      }
+    } else if (nm == "valign") {
+      if (!is_string(v) || !v %in% .valign_values) {
+        .bad_prop(
+          nm,
+          cli::format_inline("one of {.val {(.valign_values)}}"),
+          v,
+          call
+        )
+      }
+    } else if (nm == "align") {
+      if (!is_string(v) || !v %in% aligns) {
+        .bad_prop(nm, cli::format_inline("one of {.val {aligns}}"), v, call)
+      }
+      nm <- if (v == "decimal") "decimal" else "halign"
+      v <- if (v == "decimal") TRUE else v
+    } else {
+      next
+    }
+    out[[nm]] <- v
+  }
+  out <- c(
+    out,
+    .padding_props(props$padding, call),
+    .border_node_props(props, call)
+  )
+  do.call(style_node, out)
+}
+
+.padding_props <- function(v, call) {
+  if (is.null(v)) {
+    return(list())
+  }
+  sides <- c("top", "right", "bottom", "left")
+  ok <- is.numeric(v) &&
+    length(v) > 0L &&
+    all(is.finite(v) & v >= 0) &&
+    (if (is.null(names(v))) {
+      length(v) == 1L
+    } else {
+      all(names(v) %in% sides) && !anyDuplicated(names(v))
+    })
+  if (!ok) {
+    .bad_prop(
+      "padding",
+      cli::format_inline(
+        "one number of points, or a vector named by {.val {sides}}"
+      ),
+      v,
+      call
+    )
+  }
+  if (is.null(names(v))) {
+    v <- stats::setNames(rep(v, 4L), sides)
+  }
+  stats::setNames(as.list(v), paste0("padding_", names(v)))
+}
+
+.border_node_props <- function(props, call) {
+  out <- list()
+  for (nm in .border_props) {
+    arg <- if (is.null(props[[nm]])) "border" else nm
+    v <- props[[arg]]
+    if (is.null(v)) {
+      next
+    }
+    if (identical(v, "none")) {
+      v <- list(style = "none", width = 0, color = NA_character_)
+    } else if (!is_brdr(v)) {
+      .bad_prop(
+        arg,
+        cli::format_inline("a {.fn brdr} or {.val none}"),
+        v,
+        call
+      )
+    }
+    out[paste0(nm, c("_style", "_width", "_color"))] <-
+      unclass(v)[c("style", "width", "color")]
+  }
+  out
+}
+
+# Every style_node field a layer can set, in one place for the engine.
+.style_node_fields <- c(
+  .text_props,
+  paste0("padding_", c("top", "right", "bottom", "left")),
   "blank_above",
   "blank_below",
-  "pretext",
-  "posttext",
   "halign",
   "valign",
   "wrap",
   "line_height",
   "row_height",
   "rotate",
-  "border_top_style",
-  "border_top_width",
-  "border_top_color",
-  "border_bottom_style",
-  "border_bottom_width",
-  "border_bottom_color",
-  "border_left_style",
-  "border_left_width",
-  "border_left_color",
-  "border_right_style",
-  "border_right_width",
-  "border_right_color"
+  paste0(
+    "border_",
+    rep(c("top", "bottom", "left", "right"), each = 3L),
+    c("_style", "_width", "_color")
+  )
 )
-
-# Expand `brdr()`-shorthand entries in the user's attribute list.
-#
-# A user writing
-#   style(border_top = brdr("thick", "double"), ...)
-# wants the three scalars `border_top_style` / `border_top_width` /
-# `border_top_color` populated from one brdr value. Same for
-# `border = brdr(...)` (sets all four sides). A `"none"` literal
-# string is shorthand for "kill the border on this side" — expands to
-# (style = "none", width = 0).
-#
-# `padding` is likewise sugar over the four `padding_<side>` scalars:
-# a scalar applies to all four sides; a named vector
-# (`c(top = 2, bottom = 8)`) maps each named side WITHOUT averaging.
-# A nested list is rejected (use the named vector).
-.expand_brdr_shorthand <- function(attrs, call) {
-  sides <- c("top", "bottom", "left", "right")
-  if (!is.null(attrs[["border"]])) {
-    val <- attrs[["border"]]
-    attrs[["border"]] <- NULL
-    for (side in sides) {
-      key <- paste0("border_", side)
-      if (is.null(attrs[[key]])) {
-        attrs[[key]] <- val
-      }
-    }
-  }
-  for (side in sides) {
-    key <- paste0("border_", side)
-    val <- attrs[[key]]
-    if (is.null(val)) {
-      next
-    }
-    if (is_brdr(val)) {
-      attrs[[key]] <- NULL
-      attrs[[paste0(key, "_style")]] <- val$style
-      attrs[[paste0(key, "_width")]] <- val$width
-      attrs[[paste0(key, "_color")]] <- val$color
-      next
-    }
-    if (
-      is.character(val) &&
-        length(val) == 1L &&
-        !is.na(val) &&
-        val == "none"
-    ) {
-      attrs[[key]] <- NULL
-      attrs[[paste0(key, "_style")]] <- "none"
-      attrs[[paste0(key, "_width")]] <- 0
-      next
-    }
-  }
-  pv <- attrs[["padding"]]
-  if (!is.null(pv)) {
-    attrs[["padding"]] <- NULL
-    if (is.numeric(pv) && length(pv) == 1L && is.null(names(pv))) {
-      for (side in sides) {
-        key <- paste0("padding_", side)
-        if (is.null(attrs[[key]])) {
-          attrs[[key]] <- pv
-        }
-      }
-    } else if (is.numeric(pv) && !is.null(names(pv))) {
-      for (side in intersect(names(pv), sides)) {
-        attrs[[paste0("padding_", side)]] <- pv[[side]]
-      }
-    } else if (is.list(pv)) {
-      cli::cli_abort(
-        c(
-          "Invalid {.arg padding} in {.fn style}.",
-          "x" = "Nested lists are no longer supported.",
-          "i" = "Use a scalar or a named vector, e.g. {.code padding = c(top = 5, bottom = 3)}."
-        ),
-        class = "tabular_error_input",
-        call = call
-      )
-    }
-  }
-  attrs
-}
-
-# Build a style_node from a list of named attributes. Unknown
-# attribute names warn (backend may still handle them); the warned
-# attributes are dropped from the constructed node so the S7
-# validator never sees a foreign property.
-.build_style_node <- function(attrs, call) {
-  attr_names <- names(attrs)
-  unknown <- setdiff(attr_names, .style_node_fields)
-  if (length(unknown) > 0L) {
-    known_list <- .style_node_fields
-    cli::cli_warn(
-      c(
-        "Unknown style attribute{?s}: {.val {unknown}}.",
-        "i" = "These will not be applied by tabular. Recognised attributes: {.val {known_list}}."
-      ),
-      class = "tabular_warning_input",
-      call = call
-    )
-  }
-  recognised <- intersect(attr_names, .style_node_fields)
-  values <- attrs[recognised]
-  for (nm in intersect(
-    names(values),
-    c("blank_above", "blank_below")
-  )) {
-    v <- values[[nm]]
-    if (is.numeric(v) && !is.integer(v) && all(is.na(v) | v == trunc(v))) {
-      values[[nm]] <- as.integer(v)
-    }
-  }
-  do.call(style_node, values)
-}

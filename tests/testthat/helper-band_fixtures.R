@@ -1,6 +1,6 @@
 # helper-band_fixtures.R — shared per-scenario tabular_spec builders
 # for header-band rule-scope edge-case coverage. Six visible columns
-# (`label`, `soc_n`, `placebo`, `drug_50`, `drug_100`, `Total`) so
+# (`term`, `soc_n`, `placebo`, `drug_50`, `drug_100`, `Total`) so
 # positions are predictable across all backend snapshots.
 #
 # Scenarios A–J cover the cmidrule(lr) edge-case matrix; scenario G
@@ -17,29 +17,28 @@ band_fixture <- function(
     footnotes = "Fixture for header-band cmidrule(lr) coverage."
   ) |>
     cols(
-      label = col_spec(label = "SOC / PT"),
-      soc = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      indent_level = col_spec(visible = FALSE),
-      n_total = col_spec(visible = FALSE),
-      soc_n = col_spec(label = "SOC N"),
-      placebo = col_spec(label = "Placebo"),
-      drug_50 = col_spec(label = "Drug 50"),
-      drug_100 = col_spec(label = "Drug 100"),
-      Total = col_spec(label = "Total")
-    )
+      label = c(
+        term = "SOC / PT",
+        soc_n = "SOC N",
+        placebo = "Placebo",
+        drug_50 = "Drug 50",
+        drug_100 = "Drug 100",
+        Total = "Total"
+      )
+    ) |>
+    cols(c(soc, row_type, indent_level, n_total), visible = FALSE)
 
   switch(
     scenario,
-    A = headers(base, "Var" = "label"),
+    A = headers(base, "Var" = "term"),
     B = headers(base, "Sum" = "Total"),
     C = headers(base, "Arm" = "placebo"),
     D = headers(
       base,
-      "All" = c("label", "soc_n", "placebo", "drug_50", "drug_100", "Total")
+      "All" = c("term", "soc_n", "placebo", "drug_50", "drug_100", "Total")
     ),
     E = headers(base, "Right" = c("drug_50", "drug_100", "Total")),
-    F = headers(base, "Left" = c("label", "soc_n", "placebo")),
+    F = headers(base, "Left" = c("term", "soc_n", "placebo")),
     G = headers(base, "Active Treatment" = c("drug_50", "drug_100")),
     H = headers(
       base,

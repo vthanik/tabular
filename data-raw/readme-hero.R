@@ -17,8 +17,7 @@ n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 # cdisc_saf_demo is already the Age / Sex / Race bare-minimum set; take
 # all of it (the explicit column order keeps placebo, drug_50, drug_100,
 # Total dose-ascending).
-demo <- cdisc_saf_demo[
-  ,
+demo <- cdisc_saf_demo[,
   c("variable", "stat_label", "placebo", "drug_50", "drug_100", "Total")
 ]
 
@@ -32,25 +31,16 @@ tab <- tabular(
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
   cols(
-    variable = col_spec(usage = "group", label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(
-      label = sprintf("Placebo (N=%d)", n["placebo"]),
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = sprintf("Drug 50 (N=%d)", n["drug_50"]),
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = sprintf("Drug 100 (N=%d)", n["drug_100"]),
-      align = "decimal"
-    ),
-    Total = col_spec(
-      label = sprintf("Total (N=%d)", n["Total"]),
-      align = "decimal"
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
-  )
+  ) |>
+  cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable")
 
 # Emit a standalone HTML page, then screenshot just the table `<figure>` at
 # zoom = 2 (retina) for a crisp, tightly cropped PNG.

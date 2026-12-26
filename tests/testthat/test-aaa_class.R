@@ -1,10 +1,8 @@
-# Constructor + predicate + validator tests for the 10 S7 classes
-# whose construction is not user-facing. col_spec() has its own
-# test file (test-col_spec.R) since it is the only user-facing S7
-# wrapper.
+# Constructor + predicate + validator tests for the S7 classes, none of
+# which users build themselves.
 
 # .col_spec_class S7 validator (last-line-of-defense; user-facing
-# col_spec() validates first, so these direct calls exist to ensure
+# cols() validates first, so these direct calls exist to ensure
 # the S7 validator still catches bad input from set_props() in
 # engine code).
 
@@ -239,7 +237,7 @@ test_that("preset_spec() accepts NA (unset) and a string empty_text", {
 
 
 # ---------------------------------------------------------------------
-# row_group_spec — the group_rows() plan (S7 validator last-line checks)
+# row_group_spec — the row_groups() plan (S7 validator last-line checks)
 # ---------------------------------------------------------------------
 
 test_that("row_group_spec stores by/display/skip and satisfies its predicate", {
@@ -315,13 +313,13 @@ test_that(".row_group_hidden_keys / break_keys / stub_keys split the plan", {
     display = c("section", "collapse", "repeat", "collapse"),
     skip = rep(NA, 4L)
   )
-  # `d` is a visible-column key marked col_spec(visible = FALSE):
+  # `d` is a visible-column key marked tabular:::.col_spec_class(visible = FALSE):
   # break-only.
   cols <- list(
-    a = col_spec(),
-    b = col_spec(),
-    c = col_spec(),
-    d = col_spec(visible = FALSE)
+    a = tabular:::.col_spec_class(),
+    b = tabular:::.col_spec_class(),
+    c = tabular:::.col_spec_class(),
+    d = tabular:::.col_spec_class(visible = FALSE)
   )
   # Hidden (pulled into section headers) = the section keys only.
   expect_identical(tabular:::.row_group_hidden_keys(rg), "a")

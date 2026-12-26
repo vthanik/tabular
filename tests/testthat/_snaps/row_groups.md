@@ -1,7 +1,7 @@
-# group_rows() snapshot errors
+# row_groups() snapshot errors
 
     Code
-      group_rows(spec, by = "nope")
+      row_groups(spec, by = "nope")
     Condition
       Error:
       ! `by` references 1 column not in `data`.
@@ -11,17 +11,17 @@
 ---
 
     Code
-      group_rows(spec, by = "variable", display = "none")
+      row_groups(spec, by = "variable", display = "none")
     Condition
       Error:
       ! `display` must be one of "section", "collapse", and "repeat".
       x You supplied "none".
-      i For a hidden break-only key use `col_spec(visible = FALSE)`.
+      i For a hidden break-only key use `cols(visible = FALSE)`.
 
 ---
 
     Code
-      group_rows(spec, by = "variable", skip = "stat_label")
+      row_groups(spec, by = "variable", skip = "stat_label")
     Condition
       Error:
       ! `skip` must name columns listed in `by`.
@@ -31,7 +31,7 @@
 ---
 
     Code
-      group_rows(spec, by = "variable", skip = NA)
+      row_groups(spec, by = "variable", skip = NA)
     Condition
       Error:
       ! `skip` must be TRUE, FALSE, or a character vector of `by` keys.

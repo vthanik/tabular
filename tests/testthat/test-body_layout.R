@@ -8,8 +8,8 @@ page_layout <- function(...) {
   tabular:::.body_layout(
     text,
     cols = list(
-      stat = col_spec(align = "left"),
-      a = col_spec(align = "decimal")
+      stat = tabular:::.col_spec_class(align = "left"),
+      a = tabular:::.col_spec_class(align = "decimal")
     ),
     cells_indent = cbind(c(0L, 1L, 1L, 0L), c(1L, 0L, 2L, 0L)),
     is_header_row = c(TRUE, FALSE, FALSE, FALSE),
@@ -71,7 +71,7 @@ test_that(".body_layout() copes with a group row that has no label", {
 
 # No verb merges body cells yet; `merge` goes on the style by hand.
 merge_cells <- function(spec, i, j, id, ...) {
-  spec <- style(spec, ..., .at = cells_body(i = i, j = j))
+  spec <- style(spec, ..., rows = i, cols = j)
   layers <- spec@styles@layers
   n <- length(layers)
   node <- S7::set_props(layers[[n]]@style, merge = as.integer(id))
@@ -87,7 +87,7 @@ merged_spec <- function() {
   ) |>
     tabular() |>
     merge_cells(1:3, "g", 1, border = brdr("thin", "solid", "#CC0000")) |>
-    merge_cells(2:3, c("b", "c"), 2, halign = "center") |>
+    merge_cells(2:3, c("b", "c"), 2, align = "center") |>
     merge_cells(4, c("a", "b", "c"), 3, bold = TRUE)
 }
 emitted <- function(spec, ext) {
@@ -144,7 +144,7 @@ test_that("text over several columns does not widen one of them", {
 
 test_that("cells that sorting or a hidden column parts are not merged", {
   spec <- merged_spec() |>
-    cols(b = col_spec(visible = FALSE)) |>
+    cols(b, visible = FALSE) |>
     sort_rows(by = "a")
   html <- emitted(spec, ".html")
   expect_equal(count(html, "colspan=\"3\""), 0)
@@ -175,9 +175,9 @@ test_that("a merged cell longer than a page may break in a PDF", {
 test_that("underline, strike and highlight leave the padding alone", {
   df <- data.frame(a = c("1.25", "100.5"), b = c("x", "y"))
   spec <- tabular(df) |>
-    cols(a = col_spec(align = "decimal")) |>
-    style(underline = TRUE, bold = TRUE, .at = cells_body(j = "a")) |>
-    footnote("Note", .at = cells_body(i = 2, j = "a"))
+    cols(a, align = "decimal") |>
+    style(cols = a, underline = TRUE, bold = TRUE) |>
+    footnote("Note", rows = 2, cols = a)
   page <- as_grid(spec)@pages[[1L]]
   body <- tabular:::.body_layout(
     page$cells_text,

@@ -1,4 +1,4 @@
-# group_rows() display semantics + engine_group_display + per-page
+# row_groups() display semantics + engine_group_display + per-page
 # header row injection. Four modes:
 #
 #   "section" (default) — promote group values to section headers
@@ -55,9 +55,9 @@ mk_grid_input <- function(modes) {
   )
   colnames(cells_style) <- colnames(cells_text)
   cols <- list(
-    var = col_spec(),
-    stat = col_spec(),
-    val = col_spec()
+    var = tabular:::.col_spec_class(),
+    stat = tabular:::.col_spec_class(),
+    val = tabular:::.col_spec_class()
   )
   for (nm in names(cols)) {
     cols[[nm]] <- S7::set_props(cols[[nm]], name = nm)
@@ -158,8 +158,8 @@ test_that("engine_group_display 'collapse' mode actually suppresses when values 
   style <- matrix(list(style_node()), nrow = 4, ncol = 2)
   colnames(style) <- colnames(text)
   cols <- list(
-    var = col_spec(),
-    stat = col_spec()
+    var = tabular:::.col_spec_class(),
+    stat = tabular:::.col_spec_class()
   )
   for (nm in names(cols)) {
     cols[[nm]] <- S7::set_props(cols[[nm]], name = nm)
@@ -183,11 +183,13 @@ test_that("engine_group_display 'collapse' mode actually suppresses when values 
 test_that("as_grid() with default usage='group' promotes the variable column to header rows", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(label = "Characteristic"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable")
+    row_groups(by = "variable")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # variable column hidden from visible body.
@@ -204,17 +206,19 @@ test_that("as_grid() with default usage='group' promotes the variable column to 
 test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE) key", {
   # The user's canonical nested case: `param` + `visit` nest as section
   # headers (listing both is the nest), `paramcd` is break-only via
-  # col_spec(visible = FALSE), and the label stub is auto-indented two
+  # tabular:::.col_spec_class(visible = FALSE), and the label stub is auto-indented two
   # levels. No per-key display vector, no "none".
   spec <- tabular(cdisc_saf_vital) |>
     cols(
-      paramcd = col_spec(visible = FALSE),
-      param = col_spec(label = "Parameter"),
-      visit = col_spec(label = "Visit"),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        param = "Parameter",
+        visit = "Visit",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = c("param", "visit"))
+    cols(paramcd, visible = FALSE) |>
+    row_groups(by = c("param", "visit"))
   g <- suppressWarnings(as_grid(spec))
   page1 <- g@pages[[1L]]
   # Break-only key never renders.
@@ -233,13 +237,13 @@ test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE
 test_that("as_grid() with explicit display='repeat' keeps the variable column visible", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(
-        label = "Characteristic"
-      ),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable", display = "repeat")
+    row_groups(by = "variable", display = "repeat")
   g <- suppressWarnings(as_grid(spec)) # incidental overflow warn
   page1 <- g@pages[[1L]]
   # Variable column visible; every row repeats the value.
@@ -253,13 +257,13 @@ test_that("as_grid() with explicit display='repeat' keeps the variable column vi
 test_that("as_grid() with explicit display='collapse' keeps column + suppresses repeats", {
   spec <- tabular(cdisc_saf_demo) |>
     cols(
-      variable = col_spec(
-        label = "Characteristic"
-      ),
-      stat_label = col_spec(label = "Statistic"),
-      placebo = col_spec(label = "Placebo")
+      label = c(
+        variable = "Characteristic",
+        stat_label = "Statistic",
+        placebo = "Placebo"
+      )
     ) |>
-    group_rows(by = "variable", display = "collapse")
+    row_groups(by = "variable", display = "collapse")
   g <- suppressWarnings(as_grid(spec)) # incidental overflow warn
   page1 <- g@pages[[1L]]
   expect_true("variable" %in% page1$col_names)
@@ -271,7 +275,7 @@ test_that("as_grid() with explicit display='collapse' keeps column + suppresses 
 })
 
 # ---------------------------------------------------------------------
-# Per-row indent via `col_spec(indent = "<depth_col>")`
+# Per-row indent via `cols(indent = "<depth_col>")`
 # ---------------------------------------------------------------------
 #
 # A target column declares `indent = "<column_name>"` to point at
@@ -292,14 +296,10 @@ mk_soc_pt_spec <- function(indent = NULL) {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "Category", indent = "indent_level"),
-      indent_level = col_spec(visible = FALSE),
-      row_type = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(label = "Category", n = "N")) |>
+    cols(label, indent = "indent_level") |>
+    cols(c(indent_level, row_type), visible = FALSE) |>
+    row_groups(by = "soc")
   if (!is.null(indent)) {
     spec <- preset(spec, indent_size = indent)
   }
@@ -337,7 +337,7 @@ test_that("indent prefix lands on cells_ast as a leading plain run", {
       page1$cells_text[, "label"] == "  Atrial fib"
   )[[1L]]
   ast <- page1$cells_ast[[pt_idx, "label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   expect_equal(ast@runs[[1L]]$type, "plain")
   expect_equal(ast@runs[[1L]]$text, "  ")
 })
@@ -347,7 +347,7 @@ test_that("synthetic header rows do NOT carry the indent prefix", {
   page1 <- g@pages[[1L]]
   syn_idx <- which(page1$is_header_row)[[1L]]
   ast <- page1$cells_ast[[syn_idx, "label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   # First run is the group value (e.g. "CARDIAC"), not the indent.
   first <- ast@runs[[1L]]
   expect_equal(first$type, "plain")
@@ -422,7 +422,7 @@ test_that("no indent applied when no column declares display='section'", {
   )
   # Without usage="group", no section plan -> no indent.
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(soc = col_spec(label = "SOC"), n = col_spec(label = "N"))
+    cols(label = c(soc = "SOC", n = "N"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -437,12 +437,8 @@ test_that("no indent applied under display='collapse' mode", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      n = col_spec(label = "N")
-    ) |>
-    group_rows(by = "soc", display = "collapse")
+    cols(label = c(label = "PT", n = "N")) |>
+    row_groups(by = "soc", display = "collapse")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -569,51 +565,6 @@ test_that("MD body indent collapses to literal spaces under whitespace = collaps
 })
 
 # ---------------------------------------------------------------------
-# col_spec(indent = ...) — argument validation
-# ---------------------------------------------------------------------
-
-test_that("col_spec(indent = '<col>') accepts a single character", {
-  cs <- col_spec(indent = "depth")
-  expect_equal(cs@indent, "depth")
-})
-
-test_that("col_spec(indent = NA) is the no-op default", {
-  cs <- col_spec(indent = NA_character_)
-  expect_true(is.na(cs@indent))
-})
-
-test_that("col_spec(indent = NULL) coerces to NA", {
-  cs <- col_spec(indent = NULL)
-  expect_true(is.na(cs@indent))
-})
-
-test_that("col_spec(indent = '') is rejected (use NA to clear)", {
-  expect_error(
-    col_spec(indent = ""),
-    class = "tabular_error_input"
-  )
-})
-
-test_that("col_spec(indent = c('a','b')) is rejected (length must be 1)", {
-  expect_error(
-    col_spec(indent = c("a", "b")),
-    class = "tabular_error_input"
-  )
-})
-
-test_that("col_spec(indent = 1L) is accepted as a fixed count", {
-  cs <- col_spec(indent = 1L)
-  expect_identical(cs@indent, 1L)
-})
-
-test_that("col_spec(indent = -1) is rejected (count must be non-negative)", {
-  expect_error(
-    col_spec(indent = -1),
-    class = "tabular_error_input"
-  )
-})
-
-# ---------------------------------------------------------------------
 # .resolve_indent_targets — depth column resolution + coercion
 # ---------------------------------------------------------------------
 
@@ -625,8 +576,8 @@ mk_indent_call_args <- function(
 ) {
   cols <- stats::setNames(
     list(
-      col_spec(label = "X", indent = by),
-      col_spec(visible = FALSE)
+      tabular:::.col_spec_class(label = "X", indent = by),
+      tabular:::.col_spec_class(visible = FALSE)
     ),
     c(target_col, by)
   )
@@ -756,10 +707,9 @@ test_that(".resolve_indent_targets is a no-op when data is NULL", {
 test_that(".resolve_indent_targets auto-hides the depth column", {
   d <- data.frame(x = c("a", "b"), depth = c(0L, 1L))
   spec <- tabular(d) |>
-    cols(
-      x = col_spec(label = "X", indent = "depth"),
-      depth = col_spec(visible = TRUE) # user explicitly set TRUE
-    )
+    # user explicitly set TRUE
+    cols(x, label = "X", indent = "depth") |>
+    cols(depth, visible = TRUE)
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # Even though the user said `visible = TRUE` on the depth col,
@@ -832,11 +782,8 @@ test_that("indent composes with sort_rows() — depths follow their rows", {
   # Sort by sort_key ascending. After sort:
   #   Atrial fib (depth 1), Nausea (depth 1), CARDIAC (depth 0), GI (depth 0)
   spec <- tabular(df) |>
-    cols(
-      label = col_spec(label = "C", indent = "depth"),
-      depth = col_spec(visible = FALSE),
-      sort_key = col_spec(visible = FALSE)
-    ) |>
+    cols(label, label = "C", indent = "depth") |>
+    cols(c(depth, sort_key), visible = FALSE) |>
     sort_rows(by = "sort_key")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
@@ -867,7 +814,7 @@ test_that("indent composes with display='section'", {
 test_that("indent referencing a missing column raises a tabular_error_input", {
   df <- data.frame(label = "A", x = 1L, stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label = col_spec(label = "L", indent = "nonexistent"))
+    cols(label, label = "L", indent = "nonexistent")
   expect_error(as_grid(spec), class = "tabular_error_input")
 })
 
@@ -878,10 +825,8 @@ test_that("indent referencing a character column raises a tabular_error_input", 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      label = col_spec(label = "L", indent = "bad_depth"),
-      bad_depth = col_spec(visible = FALSE)
-    )
+    cols(label, label = "L", indent = "bad_depth") |>
+    cols(bad_depth, visible = FALSE)
   expect_error(as_grid(spec), class = "tabular_error_input")
 })
 
@@ -898,11 +843,9 @@ test_that("indent works without display='section' (flat listing)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      usubjid = col_spec(label = "USUBJID"),
-      aedecod = col_spec(label = "AEDECOD", indent = "depth"),
-      depth = col_spec(visible = FALSE)
-    )
+    cols(label = c(usubjid = "USUBJID", aedecod = "AEDECOD")) |>
+    cols(aedecod, indent = "depth") |>
+    cols(depth, visible = FALSE)
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -919,8 +862,8 @@ test_that("indent works without display='section' (flat listing)", {
 test_that("cols() second-call merge propagates indent", {
   df <- data.frame(label = "A", depth = 0L, stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label = col_spec(label = "Cat")) |>
-    cols(label = col_spec(indent = "depth"))
+    cols(label, label = "Cat") |>
+    cols(label, indent = "depth")
   cs <- spec@cols[["label"]]
   expect_equal(cs@label, "Cat")
   expect_equal(cs@indent, "depth")
@@ -956,8 +899,8 @@ test_that("engine_group_display() skips indent when indent_size is non-positive"
     dimnames = list(NULL, c("soc", "label"))
   )
   cols <- list(
-    soc = col_spec(),
-    label = col_spec(label = "Category")
+    soc = tabular:::.col_spec_class(),
+    label = tabular:::.col_spec_class(label = "Category")
   )
   rg <- tabular:::row_group_spec(
     by = "soc",
@@ -1042,7 +985,7 @@ test_that("engine_group_display() short-circuits when no group columns are decla
     cells_text = cells_text,
     cells_ast = cells_ast,
     cells_style = cells_style,
-    cols = list(x = col_spec(label = "X")),
+    cols = list(x = tabular:::.col_spec_class(label = "X")),
     indent_size = 2L
   )
   expect_null(out$header_row_plan)
@@ -1079,8 +1022,8 @@ test_that("engine_group_display() with display='collapse' only takes the no-head
     dimnames = list(NULL, c("g", "v"))
   )
   cols <- list(
-    g = col_spec(),
-    v = col_spec(label = "V")
+    g = tabular:::.col_spec_class(),
+    v = tabular:::.col_spec_class(label = "V")
   )
   out <- tabular:::engine_group_display(
     cells_text = cells_text,
@@ -1223,7 +1166,7 @@ test_that("engine_group_display() handles host_col == NA without indenting", {
     dimnames = list(NULL, "soc")
   )
   cols <- list(
-    soc = col_spec()
+    soc = tabular:::.col_spec_class()
   )
   out <- tabular:::engine_group_display(
     cells_text = cells_text,
@@ -1254,12 +1197,9 @@ mk_indent_spec <- function(indent_size = 2L, level = 1L) {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T", footnotes = "") |>
-    cols(
-      group_label = col_spec(),
-      stat_label = col_spec(indent = level, label = "Stat"),
-      placebo = col_spec(label = "Placebo")
-    ) |>
-    group_rows(by = "group_label")
+    cols(label = c(stat_label = "Stat", placebo = "Placebo")) |>
+    cols(stat_label, indent = level) |>
+    row_groups(by = "group_label")
   preset(spec, indent_size = indent_size)
 }
 
@@ -1319,7 +1259,7 @@ test_that("indent = 1 prefix lands on cells_ast as a leading plain run", {
   page1 <- g@pages[[1L]]
   body_idx <- which(!page1$is_header_row & !page1$is_blank_row)[[1L]]
   ast <- page1$cells_ast[[body_idx, "stat_label"]]
-  expect_true(tabular::is_inline_ast(ast))
+  expect_true(tabular:::is_inline_ast(ast))
   expect_equal(ast@runs[[1L]]$type, "plain")
   expect_equal(ast@runs[[1L]]$text, "  ")
 })
@@ -1336,7 +1276,7 @@ test_that("indent = 1 with indent_size = 0L is a no-op", {
 
 test_that("a fixed indent = <n> resolves with no data (engine called without `data`)", {
   # The scalar branch must not depend on `data` (header-only engine call).
-  cols <- list(stat_label = col_spec(indent = 2L))
+  cols <- list(stat_label = tabular:::.col_spec_class(indent = 2L))
   out <- tabular:::.resolve_indent_targets(
     cols = cols,
     col_names = "stat_label",
@@ -1387,20 +1327,11 @@ mk_nested_band_spec <- function(host_indent = FALSE) {
     n = c("100", "10", "5", "8", "20", "15"),
     stringsAsFactors = FALSE
   )
-  label_spec <- if (host_indent) {
-    col_spec(label = "Item", indent = "indent_lv")
-  } else {
-    col_spec(label = "Item")
-  }
   tabular(df, titles = "Nested") |>
-    cols(
-      section = col_spec(),
-      subsection = col_spec(),
-      label = label_spec,
-      indent_lv = col_spec(visible = FALSE),
-      n = col_spec(label = "N")
-    ) |>
-    group_rows(by = c("section", "subsection"))
+    cols(label = c(label = "Item", n = "N")) |>
+    cols(label, indent = if (host_indent) "indent_lv") |>
+    cols(indent_lv, visible = FALSE) |>
+    row_groups(by = c("section", "subsection"))
 }
 
 test_that("nested section bands: header_row_plan$bands has correct depth + transitions", {
@@ -1471,12 +1402,9 @@ test_that("a fixed indent = 1 on a section host gives a SINGLE indent, not doubl
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T") |>
-    cols(
-      section = col_spec(),
-      label = col_spec(label = "Item", indent = 1L),
-      n = col_spec(label = "N")
-    ) |>
-    group_rows(by = "section")
+    cols(label = c(label = "Item", n = "N")) |>
+    cols(label, indent = 1L) |>
+    row_groups(by = "section")
   p1 <- as_grid(spec)@pages[[1L]]
   host_idx <- match("label", p1$col_names)
   body_idx <- which(!p1$is_header_row & !p1$is_blank_row)
@@ -1539,12 +1467,8 @@ test_that("a single-row grouped table renders without crashing (#cw1)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      soc = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "soc")
+    cols(label = c(label = "PT", Total = "Total")) |>
+    row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   expect_no_error(suppressWarnings(emit(spec, out)))
 })
@@ -1561,13 +1485,9 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      depth = col_spec(visible = FALSE),
-      grp = col_spec(),
-      label = col_spec(label = "PT"),
-      Total = col_spec(label = "Total")
-    ) |>
-    group_rows(by = "grp")
+    cols(label = c(label = "PT", Total = "Total")) |>
+    cols(depth, visible = FALSE) |>
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
@@ -1596,13 +1516,9 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
 
 .collapse_spec <- function(df = .collapse_df()) {
   tabular(df) |>
-    cols(
-      grp = col_spec(),
-      label = col_spec(align = "left"),
-      Placebo = col_spec(align = "decimal"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "grp")
+    cols(label, align = "left") |>
+    cols(c(Placebo, Total), align = "decimal") |>
+    row_groups(by = "grp")
 }
 
 .collapse_host_row <- function(p, pattern) {
@@ -1637,12 +1553,9 @@ test_that("section emits no header for an empty / NA group value", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(),
-      label = col_spec(align = "left"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "grp")
+    cols(label, align = "left") |>
+    cols(Total, align = "decimal") |>
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
   md <- readLines(out)
@@ -1662,12 +1575,9 @@ test_that("section renders an all-singleton table flush-left with no headers", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      grp = col_spec(),
-      label = col_spec(align = "left"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = "grp")
+    cols(label, align = "left") |>
+    cols(Total, align = "decimal") |>
+    row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   expect_no_error(emit(spec, out))
   md <- readLines(out)
@@ -1689,7 +1599,7 @@ test_that("a one-row group merges only when no label is lost", {
       label = c("Palpitations", "Tachycardia", label),
       Total = c("10", "5", "3")
     )
-    p <- as_grid(tabular(df) |> group_rows(by = "grp"))@pages[[1L]]
+    p <- as_grid(tabular(df) |> row_groups(by = "grp"))@pages[[1L]]
     last <- which(p$is_blank_row)
     list(
       text = unname(p$cells_text[-seq_len(last), "label"]),
@@ -1722,13 +1632,9 @@ test_that("multi-band section leaves a single-member inner run as a header", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
-      soc = col_spec(),
-      pt = col_spec(),
-      label = col_spec(align = "left"),
-      Total = col_spec(align = "decimal")
-    ) |>
-    group_rows(by = c("soc", "pt"))
+    cols(label, align = "left") |>
+    cols(Total, align = "decimal") |>
+    row_groups(by = c("soc", "pt"))
   p <- as_grid(spec)@pages[[1L]]
   expect_true(any(p$is_header_row))
   hdr_text <- p$cells_text[p$is_header_row, , drop = FALSE]
@@ -1754,13 +1660,13 @@ test_that("engine: collapse reduces transitions, stamps provenance + indent", {
   expect_equal(unname(p$cells_indent[death, host]), 0L)
 })
 
-test_that("cells_group_headers() cascade lands on the collapsed row (header parity)", {
+test_that("group headings cascade lands on the collapsed row (header parity)", {
   spec <- .collapse_spec() |>
     style(
+      part = "group",
       background = "#EEEEEE",
       color = "#123456",
-      bold = TRUE,
-      .at = cells_group_headers()
+      bold = TRUE
     )
   p <- as_grid(spec)@pages[[1L]]
   host <- match("label", p$col_names)
@@ -1777,21 +1683,15 @@ test_that("cells_group_headers() cascade lands on the collapsed row (header pari
   expect_true(is.na(p$cells_style[[body, host]]@background))
 })
 
-test_that("cells_group_headers(where=) targets the collapsed row by source row", {
+test_that("group headings (where=) targets the collapsed row by source row", {
   host <- match("label", as_grid(.collapse_spec())@pages[[1L]]$col_names)
   hit <- as_grid(
     .collapse_spec() |>
-      style(
-        background = "#AABBCC",
-        .at = cells_group_headers(where = grp == "Death")
-      )
+      style(rows = grp == "Death", part = "group", background = "#AABBCC")
   )@pages[[1L]]
   miss <- as_grid(
     .collapse_spec() |>
-      style(
-        background = "#AABBCC",
-        .at = cells_group_headers(where = grp == "Severity")
-      )
+      style(rows = grp == "Severity", part = "group", background = "#AABBCC")
   )@pages[[1L]]
   expect_equal(
     hit$cells_style[[.collapse_host_row(hit, "Death"), host]]@background,
@@ -1802,15 +1702,15 @@ test_that("cells_group_headers(where=) targets the collapsed row by source row",
   ))
 })
 
-test_that("cells_group_headers(j=) scopes the cascade by group column", {
+test_that("group headings (j=) scopes the cascade by group column", {
   host <- match("label", as_grid(.collapse_spec())@pages[[1L]]$col_names)
   ok <- as_grid(
     .collapse_spec() |>
-      style(background = "#0F0F0F", .at = cells_group_headers(j = "grp"))
+      style(cols = grp, part = "group", background = "#0F0F0F")
   )@pages[[1L]]
   no <- as_grid(
     .collapse_spec() |>
-      style(background = "#0F0F0F", .at = cells_group_headers(j = "label"))
+      style(cols = label, part = "group", background = "#0F0F0F")
   )@pages[[1L]]
   expect_equal(
     ok$cells_style[[.collapse_host_row(ok, "Death"), host]]@background,
@@ -1821,21 +1721,10 @@ test_that("cells_group_headers(j=) scopes the cascade by group column", {
   ))
 })
 
-test_that("preset_minimal() group-header styling reaches the collapsed row", {
-  p <- as_grid(.collapse_spec() |> preset_minimal())@pages[[1L]]
-  host <- match("label", p$col_names)
-  death <- .collapse_host_row(p, "Death")
-  hdr <- which(p$is_header_row)
-  # preset_minimal sets bold = FALSE on group headers (spec-preset tier);
-  # it must land on the collapsed row too, with parity to the real header.
-  expect_equal(p$cells_style[[death, host]]@bold, FALSE)
-  expect_equal(p$cells_style[[hdr, host]]@bold, FALSE)
-})
-
 test_that("collapsed row is a data row for stripes; explicit group bg wins", {
   spec <- .collapse_spec() |>
     preset(stripe = "#F5F5F5") |>
-    style(background = "#0000FF", .at = cells_group_headers())
+    style(part = "group", background = "#0000FF")
   p <- as_grid(spec)@pages[[1L]]
   host <- match("label", p$col_names)
   death <- .collapse_host_row(p, "Death")
@@ -1847,7 +1736,7 @@ test_that("collapsed row is a data row for stripes; explicit group bg wins", {
 
 test_that("collapsed-row styling renders across backends without header chrome", {
   spec <- .collapse_spec() |>
-    style(background = "#EEEEEE", .at = cells_group_headers())
+    style(part = "group", background = "#EEEEEE")
 
   # HTML: Death cell carries the cascade background, in a plain <tr>
   # (no group-header class, no default <strong> header bold).

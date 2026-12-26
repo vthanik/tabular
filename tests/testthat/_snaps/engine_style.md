@@ -1,9 +1,10 @@
-# engine_style() error snapshot on unknown column in predicate
+# style() error snapshot on unknown column in predicate
 
     Code
-      tabular:::engine_style(spec)
+      style(tabular(resp), rows = no_such_col == 1, bold = TRUE)
     Condition
       Error:
-      ! Failed to evaluate `style()` `where`.
-      x Underlying error: object 'no_such_col' not found.
+      ! Cannot evaluate `rows`.
+      Caused by error:
+      ! object 'no_such_col' not found
 

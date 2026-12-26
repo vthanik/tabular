@@ -46,7 +46,7 @@ test_that("file input preserves the intrinsic aspect ratio", {
 
 test_that("HTML figure embeds a deterministic data-URI image", {
   out <- withr::local_tempfile(fileext = ".html")
-  emit(basic_figure(halign = "right", valign = "top"), out)
+  emit(basic_figure(align = "right", valign = "top"), out)
   h <- paste(readLines(out), collapse = "\n")
 
   b64 <- tabular:::.base64_encode_raw(fixture_bytes())
@@ -65,7 +65,7 @@ test_that("HTML figure embeds a deterministic data-URI image", {
 
 test_that("RTF figure embeds a \\pict with placement tokens", {
   out <- withr::local_tempfile(fileext = ".rtf")
-  emit(basic_figure(halign = "center", valign = "middle"), out)
+  emit(basic_figure(align = "center", valign = "middle"), out)
   r <- paste(readLines(out, warn = FALSE), collapse = "\n")
 
   expect_true(grepl("\\pict\\pngblip", r, fixed = TRUE))
@@ -83,7 +83,7 @@ test_that("RTF figure embeds a \\pict with placement tokens", {
 
 test_that("LaTeX figure writes a sidecar and references it", {
   out <- withr::local_tempfile(fileext = ".tex")
-  emit(basic_figure(halign = "left", valign = "bottom"), out)
+  emit(basic_figure(align = "left", valign = "bottom"), out)
   tex <- paste(readLines(out), collapse = "\n")
 
   # A file (PNG) input passes through, so the sidecar keeps its .png ext;
@@ -139,7 +139,7 @@ test_that("LaTeX rasterises a plot input to a vector PDF sidecar", {
 
 test_that("Markdown figure writes a sidecar PNG and an image ref", {
   out <- withr::local_tempfile(fileext = ".md")
-  emit(basic_figure(halign = "right"), out)
+  emit(basic_figure(align = "right"), out)
   md <- paste(readLines(out), collapse = "\n")
 
   stem <- tools::file_path_sans_ext(basename(out))
@@ -156,7 +156,7 @@ test_that("Markdown figure writes a sidecar PNG and an image ref", {
 
 test_that("Markdown left halign is a bare image (no div wrapper)", {
   out <- withr::local_tempfile(fileext = ".md")
-  emit(basic_figure(halign = "left"), out)
+  emit(basic_figure(align = "left"), out)
   md <- paste(readLines(out), collapse = "\n")
   expect_true(grepl("![Figure](", md, fixed = TRUE))
   expect_false(grepl("<div align", md, fixed = TRUE))
@@ -173,7 +173,7 @@ test_that("Markdown left halign is a bare image (no div wrapper)", {
 
 test_that("DOCX figure embeds media, rels, content-type, DrawingML", {
   out <- withr::local_tempfile(fileext = ".docx")
-  emit(basic_figure(halign = "right", valign = "bottom"), out)
+  emit(basic_figure(align = "right", valign = "bottom"), out)
 
   ex <- withr::local_tempdir()
   utils::unzip(out, exdir = ex)
@@ -236,7 +236,7 @@ test_that("HTML placement maps halign to justify-content (valign no-op)", {
   jmap <- c(left = "flex-start", center = "center", right = "flex-end")
   for (h in names(jmap)) {
     out <- withr::local_tempfile(fileext = ".html")
-    emit(basic_figure(halign = h), out)
+    emit(basic_figure(align = h), out)
     doc <- paste(readLines(out), collapse = "\n")
     fig_div <- regmatches(
       doc,
@@ -528,7 +528,7 @@ test_that("figure manifest carries Title -> Figure -> Footnote + x-tabular", {
   skip_if_not_installed("yaml")
   out <- withr::local_tempfile(fileext = ".html")
   emit(
-    basic_figure(halign = "right", valign = "bottom"),
+    basic_figure(align = "right", valign = "bottom"),
     out,
     manifest = TRUE
   )
