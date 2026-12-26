@@ -39,8 +39,26 @@ jobs:
       # Pin Quarto so vignette re-building does not depend on the runner
       # image's pre-installed copy (mirrors quarto-dev/quarto-r CI).
       - uses: quarto-dev/quarto-actions/setup@v2
+        if: runner.os != 'Windows'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # On Windows the action above gets its installer from get.scoop.sh and
+      # carries on without Quarto when that server is busy.
+      - name: Set up Quarto (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in 1 2 3 4 5; do
+            gh release download -R quarto-dev/quarto-cli -p 'quarto-*-win.zip' --clobber && break
+            sleep $((i * 15))
+          done
+          7z x -bso0 -oquarto quarto-*-win.zip
+          quarto/bin/quarto.exe --version
+          cygpath -w "$PWD/quarto/bin" >> "$GITHUB_PATH"
 
       - uses: r-lib/actions/setup-r@v2
         with:
