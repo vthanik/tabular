@@ -84,6 +84,12 @@
   is the new name of `group_rows()`, which dplyr also has: loading dplyr
   after tabular hid ours.
 
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
+  is the new name of `headers()`, for the labels over several columns.
+  `headers()` suggested the column labels or the title, and httr has a
+  function of that name
+  ([\#71](https://github.com/vthanik/tabular/issues/71)).
+
 - [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
   no longer changes tables that are already built:
   [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
@@ -107,8 +113,9 @@
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   a number follows its row, and under
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
-  it styles one row, not one row of each subgroup. Header rows count up
-  from the column labels.
+  it styles one row, not one row of each subgroup. In `part = "header"`,
+  `rows = 1` is the column labels; the labels above them have the part
+  `"spanner"` ([\#71](https://github.com/vthanik/tabular/issues/71)).
 
 - Decimal alignment (`define_cols(align = "decimal")`) no longer
   shortens `0 (0.0)` to `0`: it adds and removes spaces only.
@@ -124,6 +131,15 @@
   `format = "latex"` to keep the old choice.
 
 ### Improvements
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
+  [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
+  and the lists of
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  take the part `spanner`. In the first two, `rows` is the label of a
+  spanner or its level, where 1 is just above the column labels, and
+  `cols` tells two spanners with the same label apart
+  ([\#71](https://github.com/vthanik/tabular/issues/71)).
 
 - The website has an Examples menu with 35 kinds of tables, listings and
   figures from a study report. Each page has the code and a picture of
@@ -155,7 +171,7 @@
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   can now mark spanners, group headings and subgroup banners.
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   spanners now widen the columns under them when their longest word does
   not fit, and are centred at the bottom of their row in LaTeX and
   LaTeX-built PDF tables, as in the other formats.
@@ -249,7 +265,7 @@
   on every page. The other pages had no row names
   ([\#64](https://github.com/vthanik/tabular/issues/64)).
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   keeps two neighbouring spanners with the same label apart, such as
   “Active” below “Study 1” and below “Study 2”. They were printed as one
   spanner across all their columns
@@ -389,7 +405,7 @@
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   adds around them, so the footnotes no longer move to a second page.
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   labels with a line break now break there in HTML, LaTeX, Typst and PDF
   output, as they did in RTF and DOCX.
 
@@ -1035,8 +1051,8 @@ output is not yet supported and is the focus of the next release.
   `cols()` takes a `.default` fallback `col_spec()`, and `cols_apply()`
   applies one `col_spec()` to many columns (by name or predicate),
   resolving a `{.name}` token in a label to each matched column.
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
-  builds multi-level column-header bands with passthrough leaves;
+- `headers()` builds multi-level column-header bands with passthrough
+  leaves;
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   sorts on hidden numeric keys;
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)

@@ -8,7 +8,7 @@ every other class is built and chained by the verb pipeline
 -\>
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 -\>
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 -\>
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
 -\>
@@ -31,7 +31,7 @@ one mental model:
 | class | role | constructor |
 | `tabular_spec` | root container; carries data + every other spec slot | [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md) |
 | `col_spec` | per-column DSL (label, format, align, width, ...) | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
-| `header_node` | one node in the multi-level header tree | internal — built by [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md) |
+| `header_node` | one node in the multi-level header tree | internal — built by [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md) |
 | `sort_spec` | sort keys + per-key direction | internal — built by [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md) |
 | `row_group_spec` | row-grouping plan (keys + per-key display / skip) | internal — built by [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
 | `style_node` | one resolved style attribute set (per-cell) | internal — built by [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md) |

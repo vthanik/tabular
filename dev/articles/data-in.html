@@ -411,7 +411,7 @@
 <span><span class="co">#&gt; 1  DAY 1    Drug      20      324.0   106.00      20      -16.0</span></span>
 <span><span class="co">#&gt; 2  DAY 1 Placebo      20      318.0    98.00      20      -14.0</span></span></code></pre></div>
 </div>
-<p>You reference the emitted <code>"&lt;variable&gt;..&lt;arm&gt;"</code> / <code>"&lt;variable&gt;..&lt;stat&gt;"</code> names verbatim in a manual <code><a href="../reference/headers.html">headers()</a></code> call to draw the band spanners — <code><a href="../reference/pivot_across.html">pivot_across()</a></code> never builds spanners itself.</p>
+<p>You reference the emitted <code>"&lt;variable&gt;..&lt;arm&gt;"</code> / <code>"&lt;variable&gt;..&lt;stat&gt;"</code> names verbatim in a manual <code><a href="../reference/spanners.html">spanners()</a></code> call to draw the band spanners — <code><a href="../reference/pivot_across.html">pivot_across()</a></code> never builds spanners itself.</p>
 </section><section class="level2"><h2 id="auxiliary-comparison-columns">Auxiliary comparison columns<a class="anchor" aria-label="anchor" href="#auxiliary-comparison-columns"></a>
 </h2>
 <p>A between-arm comparison (difference, hazard ratio, p-value) is <strong>not</strong> a pivot of the main ARD’s rows — it is a separate ARD (e.g. from <code>cardx</code>). Bind it with <code>aux =</code>, aligned 1:1 on the <code>row_group</code> key; the entry name becomes the column.</p>

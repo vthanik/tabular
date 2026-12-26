@@ -571,7 +571,9 @@
 </tr>
 <tr class="odd">
 <td><code>.at = cells_headers()</code></td>
-<td><code>part = "header"</code></td>
+<td>
+<code>part = "header"</code>; for spanners only, <code>part = "spanner"</code>
+</td>
 </tr>
 <tr class="even">
 <td><code>.at = cells_title()</code></td>
@@ -790,6 +792,10 @@
 <td><code><a href="../reference/define_cols.html">define_cols()</a></code></td>
 </tr>
 <tr class="even">
+<td><code>headers()</code></td>
+<td><code><a href="../reference/spanners.html">spanners()</a></code></td>
+</tr>
+<tr class="odd">
 <td>
 <code>md()</code>, <code>html()</code>
 </td>
@@ -797,42 +803,42 @@
 <code><a href="../reference/text_md.html">text_md()</a></code>, <code><a href="../reference/text_html.html">text_html()</a></code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>group_rows()</code></td>
 <td><code><a href="../reference/row_groups.html">row_groups()</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>get_preset()</code></td>
 <td>
 <code>old &lt;- set_preset(...)</code> returns the previous settings</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>preset_minimal()</code></td>
 <td>
 <code>preset(rules = )</code> for the lines, <code>style(part = "header", bold = FALSE)</code> for the weight</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>style_template()</code></td>
 <td>a function of your own that calls <code><a href="../reference/preset.html">preset()</a></code> and <code><a href="../reference/style.html">style()</a></code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>check_fonts()</code>, <code>check_latex()</code>, <code>check_typst()</code>
 </td>
 <td><code><a href="../reference/check_setup.html">check_setup()</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>is_tabular_grid()</code> and the other <code>is_*()</code> functions</td>
 <td>
 <code><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits()</a></code>; <code><a href="../reference/is_tabular_spec.html">is_tabular_spec()</a></code> stays</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>figure(halign = )</code></td>
 <td><code>figure(align = )</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>column <code>label</code> in adverse event data</td>
 <td>column <code>term</code>
 </td>

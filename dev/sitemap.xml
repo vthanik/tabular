@@ -65,7 +65,6 @@
 <url><loc>https://vthanik.github.io/tabular/dev/reference/emit.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/figure.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/footnote.html</loc></url>
-<url><loc>https://vthanik.github.io/tabular/dev/reference/headers.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/index.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/new_tabular.html</loc></url>
@@ -76,6 +75,7 @@
 <url><loc>https://vthanik.github.io/tabular/dev/reference/row_groups.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/set_preset.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/sort_rows.html</loc></url>
+<url><loc>https://vthanik.github.io/tabular/dev/reference/spanners.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/style.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/subgroup.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/tabular-package.html</loc></url>

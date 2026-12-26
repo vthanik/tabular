@@ -143,7 +143,7 @@ pivot_across(
   different-length) stat lists; ragged bands pad with `NA`.
 
   **Tip:** you reference the emitted column names verbatim in a manual
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   call to build the band spanners; pivot_across does not build spanners
   itself.
 
@@ -254,7 +254,7 @@ pivot_across(
   statistic (difference, hazard ratio, p-value, ...) computed in its own
   ARD and bound on as a trailing column, aligned 1:1 on the `row_group`
   key. The entry name is the column name; reference it in a manual
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   call. Each entry is a list:
 
   - `ard` — the auxiliary ARD (required), one row per `row_group`.
@@ -364,7 +364,7 @@ custom `fmt$p` bypasses it.
 
 **Downstream spec-build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),

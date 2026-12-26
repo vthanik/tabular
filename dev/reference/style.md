@@ -62,7 +62,7 @@ style(
 - part:
 
   *Which part of the table.* `<character(1)>: default "body"`. One of
-  `"body"`, `"header"`, `"group"`, `"subgroup"`, `"title"`,
+  `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`,
   `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
 
 - bold, italic, underline, strike:
@@ -155,7 +155,8 @@ is lost without a word.
 |----|----|----|----|
 | `part` | `rows` | `cols` | Properties besides text |
 | `"body"` | condition or row numbers | columns | all except `blank_*` |
-| `"header"` | 1 = column labels, 2 = the spanners above them, or labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+| `"header"` | all of the header, or 1 = only the column labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+| `"spanner"` | labels, or levels: 1 = just above the column labels | columns | `align`, `valign`, `padding`, borders |
 | `"group"` | condition on the first row of the group | the [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) key | `align`, `padding`, borders |
 | `"subgroup"` | condition on the first row of the subgroup |  | `align`, `padding`, `border_top`, `border_bottom` |
 | `"title"` | line numbers |  | `align`, `border_top`, `border_bottom`, `blank_above`, `blank_below` |
@@ -169,9 +170,14 @@ The text properties are `bold`, `italic`, `underline`, `strike`,
 part but `"table"` takes them. Rules between all rows or all columns are
 set with `preset(rules = )`.
 
-**Spanners.** A spanner is styled only when every column under it is
-selected. When `rows` names a spanner that is half selected, a warning
-lists it.
+**Spanners.** `part = "spanner"` reaches the labels of
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md).
+`rows = "Active"` is the spanner with that label, and
+`rows = c("Active", "Control")` are two of them. When two spanners share
+a label, `cols` picks one: `rows = "Active", cols = c(b1, b2)`. A
+spanner is styled only when every visible column under it is selected; a
+warning lists those that are half selected. For a different look per
+spanner, call `style()` once for each.
 
 **Figures.** A
 [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)

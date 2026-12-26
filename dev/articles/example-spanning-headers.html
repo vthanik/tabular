@@ -129,7 +129,7 @@
 
 
 
-    <p><code><a href="../reference/headers.html">headers()</a></code> puts a label above several columns. A list inside it adds a second level.</p>
+    <p><code><a href="../reference/spanners.html">spanners()</a></code> puts a label above several columns. A list inside it adds a second level.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://vthanik.github.io/tabular/">tabular</a></span><span class="op">)</span></span>
@@ -147,7 +147,7 @@
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">Total</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/headers.html">headers</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/spanners.html">spanners</a></span><span class="op">(</span></span>
 <span>    <span class="st">"Treatment"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>      <span class="st">"placebo"</span>,</span>
 <span>      <span class="st">"Active drug"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drug_50"</span>, <span class="st">"drug_100"</span><span class="op">)</span></span>
@@ -344,6 +344,159 @@
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">tbl</span>, <span class="st">"spanning-headers.rtf"</span><span class="op">)</span> <span class="co"># or .pdf, .docx, .html</span></span></code></pre></div>
 </div>
+</section><section class="level2"><h2 id="style-one-spanner">Style one spanner<a class="anchor" aria-label="anchor" href="#style-one-spanner"></a>
+</h2>
+<p><code>part = "spanner"</code> reaches the labels above the columns. Point at one of them with <code>rows</code>: its label, or its level, where 1 is just above the column labels. Here “Active” stands twice, so <code>cols</code> says which one gets the note.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">stat_label</span> , <span class="op">~</span><span class="va">a1</span>           , <span class="op">~</span><span class="va">p1</span>           , <span class="op">~</span><span class="va">a2</span>           , <span class="op">~</span><span class="va">p2</span>           ,</span>
+<span>  <span class="st">"Mean (SD)"</span> , <span class="st">"73.8 (7.94)"</span> , <span class="st">"75.2 (8.59)"</span> , <span class="st">"74.1 (8.02)"</span> , <span class="st">"75.0 (8.40)"</span> ,</span>
+<span>  <span class="st">"Median"</span>    , <span class="st">"75.5"</span>        , <span class="st">"76.0"</span>        , <span class="st">"75.0"</span>        , <span class="st">"76.5"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">studies</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tabular.html">tabular</a></span><span class="op">(</span><span class="va">two</span>, titles <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Table 14.1.2"</span>, <span class="st">"Age by Study"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span></span>
+<span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>      stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span>
+<span>      a1 <span class="op">=</span> <span class="st">"N=72"</span>,</span>
+<span>      p1 <span class="op">=</span> <span class="st">"N=86"</span>,</span>
+<span>      a2 <span class="op">=</span> <span class="st">"N=70"</span>,</span>
+<span>      p2 <span class="op">=</span> <span class="st">"N=84"</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">a1</span><span class="op">:</span><span class="va">p2</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/spanners.html">spanners</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Study 1"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Active"</span> <span class="op">=</span> <span class="st">"a1"</span>, <span class="st">"Placebo"</span> <span class="op">=</span> <span class="st">"p1"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"Study 2"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Active"</span> <span class="op">=</span> <span class="st">"a2"</span>, <span class="st">"Placebo"</span> <span class="op">=</span> <span class="st">"p2"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/style.html">style</a></span><span class="op">(</span>part <span class="op">=</span> <span class="st">"spanner"</span>, rows <span class="op">=</span> <span class="st">"Study 1"</span>, color <span class="op">=</span> <span class="st">"navy"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/style.html">style</a></span><span class="op">(</span>part <span class="op">=</span> <span class="st">"spanner"</span>, rows <span class="op">=</span> <span class="st">"Study 2"</span>, color <span class="op">=</span> <span class="st">"darkred"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/style.html">style</a></span><span class="op">(</span>part <span class="op">=</span> <span class="st">"spanner"</span>, rows <span class="op">=</span> <span class="fl">1</span>, italic <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/footnote.html">footnote</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Dose reduced after week 4."</span>,</span>
+<span>    part <span class="op">=</span> <span class="st">"spanner"</span>,</span>
+<span>    rows <span class="op">=</span> <span class="st">"Active"</span>,</span>
+<span>    cols <span class="op">=</span> <span class="va">a2</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="va">studies</span></span></code></pre></div>
+<div class="cell-output-display">
+<style>
+#tabular-d86958161a { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-d86958161a .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-d86958161a p { line-height: inherit; }
+#tabular-d86958161a .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-d86958161a .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-d86958161a .tabular-pad { margin: 0; line-height: 1; }
+#tabular-d86958161a .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-d86958161a .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-d86958161a .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-d86958161a .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-d86958161a .tabular-table th, #tabular-d86958161a .tabular-table td { padding: 0 .6rem; }
+#tabular-d86958161a .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-d86958161a .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-d86958161a .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-d86958161a .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
+#tabular-d86958161a .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
+#tabular-d86958161a .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-d86958161a .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-d86958161a .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-d86958161a .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-d86958161a .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-d86958161a .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-d86958161a .tabular-table tbody tr td { border-top: none; }
+#tabular-d86958161a .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-d86958161a .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
+#tabular-d86958161a .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-d86958161a .tabular-subgroup-label { font-weight: 600; }
+#tabular-d86958161a .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-d86958161a .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-d86958161a .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-d86958161a .tabular-blank-row td { padding: 0; border: none; }
+#tabular-d86958161a .tabular-value { white-space: nowrap; }
+#tabular-d86958161a .text-left { text-align: left; }
+#tabular-d86958161a .text-center { text-align: center; }
+#tabular-d86958161a .text-right { text-align: right; }
+#tabular-d86958161a .tabular-table thead th.text-left { text-align: left; }
+#tabular-d86958161a .tabular-table thead th.text-center { text-align: center; }
+#tabular-d86958161a .tabular-table thead th.text-right { text-align: right; }
+#tabular-d86958161a .tabular-table td.text-left { text-align: left; }
+#tabular-d86958161a .tabular-table td.text-center { text-align: center; }
+#tabular-d86958161a .tabular-table td.text-right { text-align: right; }
+#tabular-d86958161a .valign-top, #tabular-d86958161a .tabular-table td.valign-top, #tabular-d86958161a .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-d86958161a .valign-middle, #tabular-d86958161a .tabular-table td.valign-middle, #tabular-d86958161a .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-d86958161a .valign-bottom, #tabular-d86958161a .tabular-table td.valign-bottom, #tabular-d86958161a .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-d86958161a .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-d86958161a .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-d86958161a .tabular-page-break-row { display: none; }
+#tabular-d86958161a { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-d86958161a .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-d86958161a .tabular-page-header, #tabular-d86958161a .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-d86958161a .tabular-page-header { margin-bottom: 1rem; }
+#tabular-d86958161a .tabular-page-footer { margin-top: 1rem; }
+#tabular-d86958161a .tabular-page-header-left, #tabular-d86958161a .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-d86958161a .tabular-page-header-center, #tabular-d86958161a .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-d86958161a .tabular-page-header-right, #tabular-d86958161a .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-d86958161a .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-d86958161a .tabular-table tr { page-break-inside: avoid; } #tabular-d86958161a .tabular-page-header, #tabular-d86958161a .tabular-page-footer { display: none; } #tabular-d86958161a .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-d86958161a .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-d86958161a .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+</style>
+<div id="tabular-d86958161a" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+<p class="tabular-title">Table 14.1.2</p>
+<p class="tabular-title">Age by Study</p>
+<p class="tabular-pad"> </p>
+</figcaption><div class="tabular-table-wrap">
+<table class="table tabular-table" data-quarto-disable-processing="true">
+<thead>
+<tr>
+<th colspan="1" style="padding-top: 3pt; padding-bottom: 3pt"></th>
+<th colspan="2" class="tabular-band" style="color: #000080; padding-top: 3pt; padding-bottom: 3pt">Study 1</th>
+<th colspan="2" class="tabular-band tabular-band-flush-right" style="color: #8B0000; padding-top: 3pt; padding-bottom: 3pt">Study 2</th>
+</tr>
+<tr>
+<th colspan="1" style="padding-top: 3pt; padding-bottom: 3pt"></th>
+<th colspan="1" class="tabular-band" style="font-style: italic; padding-top: 3pt; padding-bottom: 3pt">Active</th>
+<th colspan="1" class="tabular-band" style="font-style: italic; padding-top: 3pt; padding-bottom: 3pt">Placebo</th>
+<th colspan="1" class="tabular-band" style="font-style: italic; padding-top: 3pt; padding-bottom: 3pt">Active<sup>a</sup>
+</th>
+<th colspan="1" class="tabular-band tabular-band-flush-right" style="font-style: italic; padding-top: 3pt; padding-bottom: 3pt">Placebo</th>
+</tr>
+<tr>
+<th style="padding-top: 3pt; padding-bottom: 3pt">Statistic</th>
+<th class="text-center" style="padding-top: 3pt; padding-bottom: 3pt">N=72</th>
+<th class="text-center" style="padding-top: 3pt; padding-bottom: 3pt">N=86</th>
+<th class="text-center" style="padding-top: 3pt; padding-bottom: 3pt">N=70</th>
+<th class="text-center" style="padding-top: 3pt; padding-bottom: 3pt">N=84</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean (SD)</td>
+<td class="text-center tabular-value">73.8 (7.94)</td>
+<td class="text-center tabular-value">75.2 (8.59)</td>
+<td class="text-center tabular-value">74.1 (8.02)</td>
+<td class="text-center tabular-value">75.0 (8.40)</td>
+</tr>
+<tr>
+<td style="border-bottom: 0.5pt solid #212529;">Median</td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">75.5       </td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">76.0       </td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">75.0       </td>
+<td class="text-center tabular-value" style="border-bottom: 0.5pt solid #212529;">76.5       </td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="tabular-footnote">a Dose reduced after week 4.</p>
+</figure></div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="example-spanning-headers_files/figure-html/studies-page-1.png" class="quarto-figure quarto-figure-center" style="width:60.0%" alt="The printed page with two studies"></p>
+</figure>
+</div>
+</div>
+</div>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
@@ -490,7 +643,8 @@
       }
     }
   });
-  </script></main>
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

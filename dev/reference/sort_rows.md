@@ -79,7 +79,7 @@ factor with the levels in clinical order upstream, then
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).

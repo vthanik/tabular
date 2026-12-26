@@ -199,7 +199,7 @@ per-page row budget this verb depends on.
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
 
@@ -242,7 +242,7 @@ tabular(
   define_cols(term, indent = "indent_level") |>
   define_cols(placebo:Total, big_n = n) |>
   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
     keep_together = "soc",

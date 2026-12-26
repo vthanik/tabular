@@ -332,7 +332,7 @@ pivot_across(
 
 You reference the emitted `"<variable>..<arm>"` / `"<variable>..<stat>"`
 names verbatim in a manual
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 call to draw the band spanners —
 [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
 never builds spanners itself.
@@ -432,7 +432,7 @@ tbl <- tabular(
   define_cols(term, indent = "level") |>
   define_cols(level, visible = FALSE) |>
   define_cols(placebo_n:drug_100_e, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo\nN=86" = c("placebo_n", "placebo_e"),
     "Drug 50\nN=96" = c("drug_50_n", "drug_50_e"),
     "Drug 100\nN=72" = c("drug_100_n", "drug_100_e")
@@ -510,7 +510,7 @@ tbl <- tabular(
   define_cols(term, indent = "level") |>
   define_cols(level, visible = FALSE) |>
   define_cols(placebo_n:drug_100_rate, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo\nN=86, PY=34.8" = c("placebo_n", "placebo_rate"),
     "Drug 50\nN=96, PY=22.6" = c("drug_50_n", "drug_50_rate"),
     "Drug 100\nN=72, PY=22.1" = c("drug_100_n", "drug_100_rate")
@@ -642,7 +642,7 @@ tbl <- tabular(
   define_cols(term, indent = "level") |>
   define_cols(level, visible = FALSE) |>
   define_cols(placebo_mild:drug_100_severe, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo\nN=86" = c("placebo_mild", "placebo_moderate", "placebo_severe"),
     "Drug 50\nN=96" = c("drug_50_mild", "drug_50_moderate", "drug_50_severe"),
     "Drug 100\nN=72" = c(
@@ -785,7 +785,7 @@ tbl <- tabular(
     )
   ) |>
   define_cols(placebo_lt65:drug_100_ge65, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo" = c("placebo_lt65", "placebo_ge65"),
     "Drug 50" = c("drug_50_lt65", "drug_50_ge65"),
     "Drug 100" = c("drug_100_lt65", "drug_100_ge65")
@@ -859,7 +859,7 @@ tbl <- tabular(
     )
   ) |>
   define_cols(placebo_value:drug_100_change, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo\nN=86" = c("placebo_value", "placebo_change"),
     "Drug 50\nN=96" = c("drug_50_value", "drug_50_change"),
     "Drug 100\nN=72" = c("drug_100_value", "drug_100_change")
@@ -1315,7 +1315,7 @@ tbl <- tabular(
     format = \(x) ifelse(x < 0.001, "<0.001", sprintf("%.3f", x)),
     align = "decimal"
   ) |>
-  headers("95% CI" = c("lower_ci", "upper_ci"))
+  spanners("95% CI" = c("lower_ci", "upper_ci"))
 tbl
 ```
 
@@ -1832,7 +1832,7 @@ tbl <- tabular(
     )
   ) |>
   define_cols(p_low:d_high, align = "decimal") |>
-  headers(
+  spanners(
     "Placebo (N=86)" = c("p_low", "p_norm", "p_high"),
     "Drug 100 (N=72)" = c("d_low", "d_norm", "d_high")
   ) |>
@@ -2533,7 +2533,7 @@ emit(tbl, "several-outputs.rtf") # or .pdf, .docx, .html
 ```
 # Example: spanning headers
 
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 puts a label above several columns. A list inside it adds a second
 level.
 
@@ -2554,7 +2554,7 @@ tbl <- tabular(
     )
   ) |>
   define_cols(placebo:Total, align = "decimal") |>
-  headers(
+  spanners(
     "Treatment" = list(
       "placebo",
       "Active drug" = c("drug_50", "drug_100")
@@ -2585,6 +2585,68 @@ example](example-spanning-headers_files/figure-html/page-1.png)
 
 emit(tbl, "spanning-headers.rtf") # or .pdf, .docx, .html
 ```
+
+## Style one spanner
+
+`part = "spanner"` reaches the labels above the columns. Point at one of
+them with `rows`: its label, or its level, where 1 is just above the
+column labels. Here “Active” stands twice, so `cols` says which one gets
+the note.
+
+``` r
+
+two <- tibble::tribble(
+  ~stat_label , ~a1           , ~p1           , ~a2           , ~p2           ,
+  "Mean (SD)" , "73.8 (7.94)" , "75.2 (8.59)" , "74.1 (8.02)" , "75.0 (8.40)" ,
+  "Median"    , "75.5"        , "76.0"        , "75.0"        , "76.5"
+)
+
+studies <- tabular(two, titles = c("Table 14.1.2", "Age by Study")) |>
+  define_cols(
+    label = c(
+      stat_label = "Statistic",
+      a1 = "N=72",
+      p1 = "N=86",
+      a2 = "N=70",
+      p2 = "N=84"
+    )
+  ) |>
+  define_cols(a1:p2, align = "decimal") |>
+  spanners(
+    "Study 1" = list("Active" = "a1", "Placebo" = "p1"),
+    "Study 2" = list("Active" = "a2", "Placebo" = "p2")
+  ) |>
+  style(part = "spanner", rows = "Study 1", color = "navy") |>
+  style(part = "spanner", rows = "Study 2", color = "darkred") |>
+  style(part = "spanner", rows = 1, italic = TRUE) |>
+  footnote(
+    "Dose reduced after week 4.",
+    part = "spanner",
+    rows = "Active",
+    cols = a2
+  )
+studies
+```
+
+|           | Study 1     |             | Study 2     |             |
+|-----------|-------------|-------------|-------------|-------------|
+|           | Active      | Placebo     | Active^(a)  | Placebo     |
+| Statistic | N=72        | N=86        | N=70        | N=84        |
+| Mean (SD) | 73.8 (7.94) | 75.2 (8.59) | 74.1 (8.02) | 75.0 (8.40) |
+| Median    | 75.5        | 76.0        | 75.0        | 76.5        |
+
+a Dose reduced after week 4.
+
+ 
+
+Table 14.1.2
+
+Age by Study
+
+ 
+
+![The printed page with two
+studies](example-spanning-headers_files/figure-html/studies-page-1.png)
 # Example: time to event
 
 A time-to-event table mixes counts, medians with intervals, and a hazard
@@ -3001,7 +3063,7 @@ Demographics
 |----|----|
 | `.at = cells_body(i = 1, j = "a")` | `rows = 1, cols = a` |
 | `.at = cells_body(where = a > 5)` | `rows = a > 5` |
-| `.at = cells_headers()` | `part = "header"` |
+| `.at = cells_headers()` | `part = "header"`; for spanners only, `part = "spanner"` |
 | `.at = cells_title()` | `part = "title"` |
 | `.at = cells_footnotes()` | `part = "footnote"` |
 | `.at = cells_group_headers()` | `part = "group"` |
@@ -3044,6 +3106,7 @@ text share one mark, so there is no `id` any more.
 | Instead of | Type |
 |----|----|
 | `cols()` | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
+| `headers()` | [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md) |
 | `md()`, `html()` | [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md), [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md) |
 | `group_rows()` | [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |
@@ -3981,7 +4044,7 @@ for every table. For no counts, leave `big_n` out;
 
 ## Multi-level headers and widths
 
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 builds spanning bands over groups of columns:
 
 ``` r
@@ -3990,7 +4053,7 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
   row_groups(by = "variable") |>
   define_cols(stat_label, label = "", width = "2.2in") |>
   define_cols(arms, align = "decimal", width = "1in") |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
 |  | Treatment Group |  |  |  |
@@ -4646,7 +4709,7 @@ Two things to internalise up front:
     [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
     object through verbs
     ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-    [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+    [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
     [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
     [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
     …) and finish with
@@ -4782,7 +4845,7 @@ The four-section clinical page and the verb that fills each section.
   banner, the column-header band built by
   [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   and
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
   then the decimal-aligned data.
 - **Footnote lines** — your static `footnotes =` plus any auto-numbered
   [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
@@ -4804,7 +4867,7 @@ you are doing:
   — columns, headers, BigN, and splitting wide or long tables across
   pages
   ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
   [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)).
 - **[Presentation](https://vthanik.github.io/tabular/articles/presentation.html)**
@@ -5185,6 +5248,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   is the new name of `group_rows()`, which dplyr also has: loading dplyr
   after tabular hid ours.
 
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
+  is the new name of `headers()`, for the labels over several columns.
+  `headers()` suggested the column labels or the title, and httr has a
+  function of that name
+  ([\#71](https://github.com/vthanik/tabular/issues/71)).
+
 - [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
   no longer changes tables that are already built:
   [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
@@ -5208,8 +5277,9 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   a number follows its row, and under
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
-  it styles one row, not one row of each subgroup. Header rows count up
-  from the column labels.
+  it styles one row, not one row of each subgroup. In `part = "header"`,
+  `rows = 1` is the column labels; the labels above them have the part
+  `"spanner"` ([\#71](https://github.com/vthanik/tabular/issues/71)).
 
 - Decimal alignment (`define_cols(align = "decimal")`) no longer
   shortens `0 (0.0)` to `0`: it adds and removes spaces only.
@@ -5225,6 +5295,15 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   `format = "latex"` to keep the old choice.
 
 ### Improvements
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
+  [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
+  and the lists of
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  take the part `spanner`. In the first two, `rows` is the label of a
+  spanner or its level, where 1 is just above the column labels, and
+  `cols` tells two spanners with the same label apart
+  ([\#71](https://github.com/vthanik/tabular/issues/71)).
 
 - The website has an Examples menu with 35 kinds of tables, listings and
   figures from a study report. Each page has the code and a picture of
@@ -5256,7 +5335,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   can now mark spanners, group headings and subgroup banners.
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   spanners now widen the columns under them when their longest word does
   not fit, and are centred at the bottom of their row in LaTeX and
   LaTeX-built PDF tables, as in the other formats.
@@ -5350,7 +5429,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   on every page. The other pages had no row names
   ([\#64](https://github.com/vthanik/tabular/issues/64)).
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   keeps two neighbouring spanners with the same label apart, such as
   “Active” below “Study 1” and below “Study 2”. They were printed as one
   spanner across all their columns
@@ -5490,7 +5569,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   adds around them, so the footnotes no longer move to a second page.
 
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   labels with a line break now break there in HTML, LaTeX, Typst and PDF
   output, as they did in RTF and DOCX.
 
@@ -6136,8 +6215,8 @@ output is not yet supported and is the focus of the next release.
   `cols()` takes a `.default` fallback `col_spec()`, and `cols_apply()`
   applies one `col_spec()` to many columns (by name or predicate),
   resolving a `{.name}` token in a label to each matched column.
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
-  builds multi-level column-header bands with passthrough leaves;
+- `headers()` builds multi-level column-header bands with passthrough
+  leaves;
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   sorts on hidden numeric keys;
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
@@ -6216,7 +6295,7 @@ as_grid(.spec)
   -\>
   [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   -\>
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   -\>
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   -\>
@@ -6303,7 +6382,7 @@ is the no-I/O entry into the same pipeline.
 **Build verbs the pipeline feeds from:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -8701,7 +8780,7 @@ Reorder the data before
 ## See also
 
 **Around the columns:**
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 for spanning headers,
 [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 for group headings.
@@ -8828,7 +8907,7 @@ emit(
   -\>
   [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   -\>
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   -\>
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   -\>
@@ -9027,7 +9106,7 @@ development to inspect what `emit()` would hand a backend.
 **Build verbs the pipeline feeds from:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -9580,9 +9659,9 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
   *Which rows to mark.* `<condition | integer>`. A condition on the data
   or row numbers of the input data, as in
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
-  With `part = "header"`, the label of a spanner or a header row number
-  counted from the column labels up. With `part = "title"`, line
-  numbers; the last line by default.
+  With `part = "spanner"`, the label of a spanner or its level, where 1
+  is just above the column labels. With `part = "title"`, line numbers;
+  the last line by default.
 
 - cols:
 
@@ -9593,7 +9672,7 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
 
   *What to mark when it is not a cell or a column header.*
   `<character(1)> | NULL: default NULL`. One of `"body"`, `"header"`,
-  `"group"`, `"subgroup"`, `"title"`.
+  `"spanner"`, `"group"`, `"subgroup"`, `"title"`.
 
 - symbol:
 
@@ -9732,220 +9811,6 @@ Adverse Events
 
 SOC / PT
 ```
-# Attach multi-level column headers
-
-Build the column-header band(s) above the rendered table. Each named
-argument is one band; the value is either a character vector of column
-names (leaf band) or a named list of further bands (inner band). Nesting
-depth is arbitrary — the engine renders one band row per depth level,
-with each cell spanning the columns of its leaves.
-
-## Usage
-
-``` r
-headers(.spec, ...)
-```
-
-## Arguments
-
-- .spec:
-
-  *The `tabular_spec` to attach the header tree to.*
-  `<tabular_spec>: required`. Dot-prefixed so R's partial argument
-  matching cannot accidentally bind a short user-supplied band label in
-  `...` to the spec slot.
-
-- ...:
-
-  *Named header bands.* Each name is the band label (must be non-blank);
-  each value is either:
-
-  - a **character vector** of data-column names — leaf band, or
-
-  - a **named list** whose entries follow the same recursive pattern —
-    inner band.
-
-  Inside a nested-list value, an unnamed character-vector entry declares
-  a passthrough leaf (see the Passthrough section below).
-
-  **Restriction:** Every column referenced must exist in `.spec@data`. A
-  column may appear under at most one leaf. Names must be unique within
-  one `headers()` call. **Tip:** Pass `headers()` with no arguments to
-  clear the tree. **Tip:** For a label held in a variable, write
-  `!!my_label := c("a", "b")`.
-
-## Value
-
-*The updated `tabular_spec`.* Continue chaining with
-[`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
-[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
-
-## Details
-
-**Replace, not stack.** A second `headers()` call REPLACES the prior
-tree — header structure is a single spec, not a stackable list. Call
-with no arguments to clear the tree.
-
-**Strict label rule.** Every declared band label must carry visible text
-— empty strings, NA, and whitespace-only labels are rejected at every
-nesting level. This is stricter than
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-which DOES accept empty labels (a row-label column with no header text
-is a legitimate clinical case). A silently-blank band would be a layout
-artefact.
-
-**Uncovered columns render naked.** Columns not referenced under any
-band render with their column label only — no extra band row above them.
-This is the canonical pattern for row-label columns (`variable`, `soc`,
-`stat_label`).
-
-**Multi-line band labels.** Embed `\n` in a band label for a two-line
-band cell (arm name on row 1, BigN on row 2).
-
-**Spanner underline trim (backend limitation).** Each spanner's
-underline is trimmed at both ends, booktabs `\cmidrule(lr)` style, so
-adjacent spanners are separated by a visible gap rather than merging
-into one continuous line. PDF / LaTeX (tabularray `leftpos`/`rightpos`)
-and HTML (an inset rule) render the trim natively. RTF and DOCX cannot
-inset a cell border horizontally, so there the spanner underline spans
-the full band width (adjacent spanner rules abut). This is a known,
-documented limitation of the OOXML / RTF cell-border model, not a bug.
-
-## Passthrough leaves inside a nested band
-
-Inside a nested-list value, a child entry may be **unnamed** — the entry
-is then a character vector of column names that sit directly under the
-parent with no intermediate band at this depth. Use this when one column
-under a band has no sub-grouping while its siblings do. The strict-label
-rule still applies to every declared band; an unnamed passthrough is NOT
-a band with a missing label — it is "no band declared at this depth for
-this column."
-
-## See also
-
-**Companion verb:**
-[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
-sets per-column labels — the leaf-row header text that sits below the
-band rows this verb builds.
-
-**Sibling build verbs:**
-[`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
-[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
-[`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
-[`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).
-
-**Entry / terminal verbs:**
-[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
-[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md),
-[`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md).
-
-**Inline label formatting:**
-[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md),
-[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md).
-
-## Examples
-
-``` r
-# ---- Example 1: Single "Treatment Group" band over four arms ----
-#
-# AE-by-SOC/PT table with one flat band labelled "Treatment Group"
-# spanning the four arm columns and the Total column. The
-# row-label column (`soc`) sits to the left of the band with no
-# header covering it — the canonical clinical layout.
-n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
-
-tabular(
-  cdisc_saf_aesocpt,
-  titles = c(
-    "Table 14.3.1",
-    "Adverse Events by System Organ Class and Preferred Term",
-    "Safety Population"
-  ),
-  footnotes = "Subjects are counted once per SOC and once per PT."
-) |>
-  define_cols(
-    label = c(
-      term = "SOC / PT",
-      placebo = "Placebo",
-      drug_50 = "Drug 50",
-      drug_100 = "Drug 100",
-      Total = "Total"
-    )
-  ) |>
-  define_cols(term, indent = "indent_level") |>
-  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  define_cols(placebo:Total, big_n = n) |>
-  headers(
-    "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
-  ) |>
-  sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
-
-#tabular-851bb9d418 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-851bb9d418 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-851bb9d418 p { line-height: inherit; }
-#tabular-851bb9d418 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
-#tabular-851bb9d418 .tabular-caption { margin: 0; padding: 0; color: inherit; }
-#tabular-851bb9d418 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-851bb9d418 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-851bb9d418 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-851bb9d418 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-851bb9d418 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-851bb9d418 .tabular-table th, #tabular-851bb9d418 .tabular-table td { padding: 0 .6rem; }
-#tabular-851bb9d418 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-851bb9d418 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
-#tabular-851bb9d418 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-851bb9d418 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
-#tabular-851bb9d418 .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
-#tabular-851bb9d418 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-851bb9d418 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-851bb9d418 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-851bb9d418 .tabular-table tbody tr td { border-top: none; }
-#tabular-851bb9d418 .tabular-table thead th.tabular-band { text-align: center; }
-#tabular-851bb9d418 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
-#tabular-851bb9d418 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-851bb9d418 .tabular-subgroup-label { font-weight: 600; }
-#tabular-851bb9d418 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-851bb9d418 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-851bb9d418 .tabular-group-header td { font-weight: 600; text-align: left; }
-#tabular-851bb9d418 .tabular-blank-row td { padding: 0; border: none; }
-#tabular-851bb9d418 .tabular-value { white-space: nowrap; }
-#tabular-851bb9d418 .text-left { text-align: left; }
-#tabular-851bb9d418 .text-center { text-align: center; }
-#tabular-851bb9d418 .text-right { text-align: right; }
-#tabular-851bb9d418 .tabular-table thead th.text-left { text-align: left; }
-#tabular-851bb9d418 .tabular-table thead th.text-center { text-align: center; }
-#tabular-851bb9d418 .tabular-table thead th.text-right { text-align: right; }
-#tabular-851bb9d418 .tabular-table td.text-left { text-align: left; }
-#tabular-851bb9d418 .tabular-table td.text-center { text-align: center; }
-#tabular-851bb9d418 .tabular-table td.text-right { text-align: right; }
-#tabular-851bb9d418 .valign-top, #tabular-851bb9d418 .tabular-table td.valign-top, #tabular-851bb9d418 .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-851bb9d418 .valign-middle, #tabular-851bb9d418 .tabular-table td.valign-middle, #tabular-851bb9d418 .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-851bb9d418 .valign-bottom, #tabular-851bb9d418 .tabular-table td.valign-bottom, #tabular-851bb9d418 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-851bb9d418 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
-#tabular-851bb9d418 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-851bb9d418 .tabular-page-break-row { display: none; }
-#tabular-851bb9d418 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-851bb9d418 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-851bb9d418 .tabular-page-header, #tabular-851bb9d418 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-851bb9d418 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-851bb9d418 .tabular-page-footer { margin-top: 1rem; }
-#tabular-851bb9d418 .tabular-page-header-left, #tabular-851bb9d418 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-851bb9d418 .tabular-page-header-center, #tabular-851bb9d418 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-851bb9d418 .tabular-page-header-right, #tabular-851bb9d418 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-851bb9d418 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-851bb9d418 .tabular-table tr { page-break-inside: avoid; } #tabular-851bb9d418 .tabular-page-header, #tabular-851bb9d418 .tabular-page-footer { display: none; } #tabular-851bb9d418 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-851bb9d418 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-851bb9d418 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
-
- 
-Table 14.3.1
-Adverse Events by System Organ Class and Preferred Term
-Safety Population
- 
-
-
-
-```
 # Package index
 
 ## Entry verbs
@@ -9968,16 +9833,16 @@ list input emits one figure per page.
 
 ## Spec building
 
-Configure per-column display, row grouping, header bands, sort order,
-and subgrouping. Each verb attaches one slot onto the spec and returns
-the updated spec for chaining.
+Configure per-column display, row grouping, spanners, sort order, and
+subgrouping. Each verb attaches one slot onto the spec and returns the
+updated spec for chaining.
 
 - [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   : Set how columns look
 - [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   : Declare the row-grouping structure of the table
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
-  : Attach multi-level column headers
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
+  : Add spanning headers (spanners) above the column labels
 - [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   : Sort the display rows
 - [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
@@ -10017,9 +9882,9 @@ Mark label and cell text as Markdown or HTML.
 
 ## Footnotes
 
-Add a note and mark the cells, headers, headings or title it is about.
-Markers are assigned in reading order and are the same in every format
-and on every page.
+Add a note and mark the cells, headers, spanners, headings or title it
+is about. Markers are assigned in reading order and are the same in
+every format and on every page.
 
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   : Add a footnote and mark what it belongs to
@@ -10673,7 +10538,7 @@ per-page row budget this verb depends on.
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
 
@@ -10716,7 +10581,7 @@ tabular(
   define_cols(term, indent = "indent_level") |>
   define_cols(placebo:Total, big_n = n) |>
   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
     keep_together = "soc",
@@ -10935,7 +10800,7 @@ pivot_across(
   different-length) stat lists; ragged bands pad with `NA`.
 
   **Tip:** you reference the emitted column names verbatim in a manual
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   call to build the band spanners; pivot_across does not build spanners
   itself.
 
@@ -11046,7 +10911,7 @@ pivot_across(
   statistic (difference, hazard ratio, p-value, ...) computed in its own
   ARD and bound on as a trailing column, aligned 1:1 on the `row_group`
   key. The entry name is the column name; reference it in a manual
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   call. Each entry is a list:
 
   - `ard` — the auxiliary ARD (required), one row per `row_group`.
@@ -11156,7 +11021,7 @@ custom `fmt$p` bypasses it.
 
 **Downstream spec-build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -11445,9 +11310,9 @@ preset(.spec, ..., .reset = FALSE)
   - **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the look
     of one part of the table. The parts are those of
     [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md):
-    `body`, `header`, `group`, `subgroup`, `title`, `footnote`,
-    `pagehead` and `pagefoot`. Padding exists for the first four,
-    `valign` for `body` and `header`.
+    `body`, `header`, `spanner`, `group`, `subgroup`, `title`,
+    `footnote`, `pagehead` and `pagefoot`. Padding exists for the first
+    five, `valign` for the first three.
 
         preset(
           fonts     = list(title = c(size = 12, weight = "bold")),
@@ -11677,7 +11542,7 @@ resolve without I/O via
 returns a modified spec, composable on the pipe alongside
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 /
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 /
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md).
 Use it when a single table needs a one-off geometry (e.g. landscape A4
@@ -11733,7 +11598,7 @@ orientation, margins, and font size.
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
 
@@ -12558,7 +12423,7 @@ factor with the levels in clinical order upstream, then
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).
@@ -12670,6 +12535,228 @@ Safety Population
 
 SOC / PT
 ```
+# Add spanning headers (spanners) above the column labels
+
+A spanner is a label over several columns, a spanning header in SAS
+terms. The column labels themselves come from
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md).
+Each named argument is one spanner, also called a band; the value is
+either a character vector of column names (leaf band) or a named list of
+further bands (inner band). Nesting depth is arbitrary — the engine
+renders one band row per depth level, with each cell spanning the
+columns of its leaves.
+
+## Usage
+
+``` r
+spanners(.spec, ...)
+```
+
+## Arguments
+
+- .spec:
+
+  *The `tabular_spec` to attach the header tree to.*
+  `<tabular_spec>: required`. Dot-prefixed so R's partial argument
+  matching cannot accidentally bind a short user-supplied band label in
+  `...` to the spec slot.
+
+- ...:
+
+  *Named header bands.* Each name is the band label (must be non-blank);
+  each value is either:
+
+  - a **character vector** of data-column names — leaf band, or
+
+  - a **named list** whose entries follow the same recursive pattern —
+    inner band.
+
+  Inside a nested-list value, an unnamed character-vector entry declares
+  a passthrough leaf (see the Passthrough section below).
+
+  **Restriction:** Every column referenced must exist in `.spec@data`. A
+  column may appear under at most one leaf. Names must be unique within
+  one `spanners()` call. **Tip:** Pass `spanners()` with no arguments to
+  clear the tree. **Tip:** For a label held in a variable, write
+  `!!my_label := c("a", "b")`.
+
+## Value
+
+*The updated `tabular_spec`.* Continue chaining with
+[`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
+[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
+
+## Details
+
+**Replace, not stack.** A second `spanners()` call REPLACES the prior
+tree — header structure is a single spec, not a stackable list. Call
+with no arguments to clear the tree.
+
+**Strict label rule.** Every declared band label must carry visible text
+— empty strings, NA, and whitespace-only labels are rejected at every
+nesting level. This is stricter than
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
+which DOES accept empty labels (a row-label column with no header text
+is a legitimate clinical case). A silently-blank band would be a layout
+artefact.
+
+**Uncovered columns render naked.** Columns not referenced under any
+band render with their column label only — no extra band row above them.
+This is the canonical pattern for row-label columns (`variable`, `soc`,
+`stat_label`).
+
+**Multi-line band labels.** Embed `\n` in a band label for a two-line
+band cell (arm name on row 1, BigN on row 2).
+
+**Styling and notes.** `style(part = "spanner")` and
+`footnote(part = "spanner")` reach one spanner by its label, a level by
+its number (1 is just above the column labels), or the spanners over the
+columns in `cols`.
+
+**Spanner underline trim (backend limitation).** Each spanner's
+underline is trimmed at both ends, booktabs `\cmidrule(lr)` style, so
+adjacent spanners are separated by a visible gap rather than merging
+into one continuous line. PDF / LaTeX (tabularray `leftpos`/`rightpos`)
+and HTML (an inset rule) render the trim natively. RTF and DOCX cannot
+inset a cell border horizontally, so there the spanner underline spans
+the full band width (adjacent spanner rules abut). This is a known,
+documented limitation of the OOXML / RTF cell-border model, not a bug.
+
+## Passthrough leaves inside a nested band
+
+Inside a nested-list value, a child entry may be **unnamed** — the entry
+is then a character vector of column names that sit directly under the
+parent with no intermediate band at this depth. Use this when one column
+under a band has no sub-grouping while its siblings do. The strict-label
+rule still applies to every declared band; an unnamed passthrough is NOT
+a band with a missing label — it is "no band declared at this depth for
+this column."
+
+## See also
+
+**Companion verb:**
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+sets per-column labels — the leaf-row header text that sits below the
+band rows this verb builds.
+
+**Sibling build verbs:**
+[`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
+[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
+[`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
+[`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).
+
+**Entry / terminal verbs:**
+[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
+[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md),
+[`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md).
+
+**Inline label formatting:**
+[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md),
+[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md).
+
+## Examples
+
+``` r
+# ---- Example 1: Single "Treatment Group" band over four arms ----
+#
+# AE-by-SOC/PT table with one flat band labelled "Treatment Group"
+# spanning the four arm columns and the Total column. The
+# row-label column (`soc`) sits to the left of the band with no
+# header covering it — the canonical clinical layout.
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+
+tabular(
+  cdisc_saf_aesocpt,
+  titles = c(
+    "Table 14.3.1",
+    "Adverse Events by System Organ Class and Preferred Term",
+    "Safety Population"
+  ),
+  footnotes = "Subjects are counted once per SOC and once per PT."
+) |>
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
+  spanners(
+    "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
+  ) |>
+  sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
+
+#tabular-851bb9d418 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-851bb9d418 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-851bb9d418 p { line-height: inherit; }
+#tabular-851bb9d418 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-851bb9d418 .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-851bb9d418 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-851bb9d418 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-851bb9d418 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-851bb9d418 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-851bb9d418 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-851bb9d418 .tabular-table th, #tabular-851bb9d418 .tabular-table td { padding: 0 .6rem; }
+#tabular-851bb9d418 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-851bb9d418 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-851bb9d418 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-851bb9d418 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
+#tabular-851bb9d418 .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
+#tabular-851bb9d418 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-851bb9d418 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-851bb9d418 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-851bb9d418 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-851bb9d418 .tabular-table tbody tr td { border-top: none; }
+#tabular-851bb9d418 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-851bb9d418 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
+#tabular-851bb9d418 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-851bb9d418 .tabular-subgroup-label { font-weight: 600; }
+#tabular-851bb9d418 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-851bb9d418 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-851bb9d418 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-851bb9d418 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-851bb9d418 .tabular-value { white-space: nowrap; }
+#tabular-851bb9d418 .text-left { text-align: left; }
+#tabular-851bb9d418 .text-center { text-align: center; }
+#tabular-851bb9d418 .text-right { text-align: right; }
+#tabular-851bb9d418 .tabular-table thead th.text-left { text-align: left; }
+#tabular-851bb9d418 .tabular-table thead th.text-center { text-align: center; }
+#tabular-851bb9d418 .tabular-table thead th.text-right { text-align: right; }
+#tabular-851bb9d418 .tabular-table td.text-left { text-align: left; }
+#tabular-851bb9d418 .tabular-table td.text-center { text-align: center; }
+#tabular-851bb9d418 .tabular-table td.text-right { text-align: right; }
+#tabular-851bb9d418 .valign-top, #tabular-851bb9d418 .tabular-table td.valign-top, #tabular-851bb9d418 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-851bb9d418 .valign-middle, #tabular-851bb9d418 .tabular-table td.valign-middle, #tabular-851bb9d418 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-851bb9d418 .valign-bottom, #tabular-851bb9d418 .tabular-table td.valign-bottom, #tabular-851bb9d418 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-851bb9d418 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-851bb9d418 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-851bb9d418 .tabular-page-break-row { display: none; }
+#tabular-851bb9d418 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-851bb9d418 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-851bb9d418 .tabular-page-header, #tabular-851bb9d418 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-851bb9d418 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-851bb9d418 .tabular-page-footer { margin-top: 1rem; }
+#tabular-851bb9d418 .tabular-page-header-left, #tabular-851bb9d418 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-851bb9d418 .tabular-page-header-center, #tabular-851bb9d418 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-851bb9d418 .tabular-page-header-right, #tabular-851bb9d418 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-851bb9d418 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-851bb9d418 .tabular-table tr { page-break-inside: avoid; } #tabular-851bb9d418 .tabular-page-header, #tabular-851bb9d418 .tabular-page-footer { display: none; } #tabular-851bb9d418 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-851bb9d418 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-851bb9d418 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+
+ 
+Table 14.3.1
+Adverse Events by System Organ Class and Preferred Term
+Safety Population
+ 
+
+
+
+```
 # Style the cells, headers and text of a table
 
 Pick rows and columns, then name the properties to set. Without `rows`
@@ -12734,7 +12821,7 @@ style(
 - part:
 
   *Which part of the table.* `<character(1)>: default "body"`. One of
-  `"body"`, `"header"`, `"group"`, `"subgroup"`, `"title"`,
+  `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`,
   `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`.
 
 - bold, italic, underline, strike:
@@ -12827,7 +12914,8 @@ is lost without a word.
 |----|----|----|----|
 | `part` | `rows` | `cols` | Properties besides text |
 | `"body"` | condition or row numbers | columns | all except `blank_*` |
-| `"header"` | 1 = column labels, 2 = the spanners above them, or labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+| `"header"` | all of the header, or 1 = only the column labels | columns | `align`, `valign`, `padding`, borders, `rotate` (labels only) |
+| `"spanner"` | labels, or levels: 1 = just above the column labels | columns | `align`, `valign`, `padding`, borders |
 | `"group"` | condition on the first row of the group | the [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) key | `align`, `padding`, borders |
 | `"subgroup"` | condition on the first row of the subgroup |  | `align`, `padding`, `border_top`, `border_bottom` |
 | `"title"` | line numbers |  | `align`, `border_top`, `border_bottom`, `blank_above`, `blank_below` |
@@ -12841,9 +12929,14 @@ The text properties are `bold`, `italic`, `underline`, `strike`,
 part but `"table"` takes them. Rules between all rows or all columns are
 set with `preset(rules = )`.
 
-**Spanners.** A spanner is styled only when every column under it is
-selected. When `rows` names a spanner that is half selected, a warning
-lists it.
+**Spanners.** `part = "spanner"` reaches the labels of
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md).
+`rows = "Active"` is the spanner with that label, and
+`rows = c("Active", "Control")` are two of them. When two spanners share
+a label, `cols` picks one: `rows = "Active", cols = c(b1, b2)`. A
+spanner is styled only when every visible column under it is selected; a
+warning lists those that are half selected. For a different look per
+spanner, call `style()` once for each.
 
 **Figures.** A
 [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
@@ -13014,7 +13107,7 @@ subgroup(
   table giving the `(N=x)` denominator each arm's header should show on
   each subgroup page. Each arm is named as it appears in the header —
   either a data column (the N rides that column's leaf label) **or** a
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   band label (the N rides that spanner band). Ns are non-negative whole
   numbers; provide one per `by` combination present in the data. Accepts
   **either** shape:
@@ -13045,7 +13138,7 @@ subgroup(
       spec |> subgroup(by = "sex", big_n = long)
 
   **Requirement:** band keying needs
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   **before** `subgroup()` in the pipeline; each arm name must resolve to
   exactly one leaf XOR one band. Every missing per-page N is a call-time
   error, never a silently wrong denominator.
@@ -13253,7 +13346,7 @@ every other class is built and chained by the verb pipeline
 -\>
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 -\>
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 -\>
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
 -\>
@@ -13276,7 +13369,7 @@ one mental model:
 | class | role | constructor |
 | `tabular_spec` | root container; carries data + every other spec slot | [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md) |
 | `col_spec` | per-column DSL (label, format, align, width, ...) | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
-| `header_node` | one node in the multi-level header tree | internal — built by [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md) |
+| `header_node` | one node in the multi-level header tree | internal — built by [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md) |
 | `sort_spec` | sort keys + per-key direction | internal — built by [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md) |
 | `row_group_spec` | row-grouping plan (keys + per-key display / skip) | internal — built by [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
 | `style_node` | one resolved style attribute set (per-cell) | internal — built by [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md) |
@@ -13333,7 +13426,7 @@ Wrap a pre-summarised data frame into a `tabular_spec` ready for the
 verb chain. `tabular()` is the entry verb — it owns the `data`,
 `titles`, and `footnotes` slots; every downstream verb
 ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -13430,7 +13523,7 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
 
 *A `tabular_spec` S7 object.* Pipe it into
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -13461,7 +13554,7 @@ flush against the lowest used title.
 
 **Downstream build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -14015,7 +14108,7 @@ Describe each column's role, label, width, alignment, and visibility.
 
 Build multi-level column spanners above the data columns.
 
-- `headers`: Add multi-level column header bands / spanners
+- `spanners`: Add spanning headers over several columns; a nested list adds levels
 
 ### Row ordering and grouping
 
@@ -14035,7 +14128,7 @@ Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
-- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
+- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"spanner"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. `part = "header"` is the whole header, with `rows = 1` only the column labels. For a spanner use `part = "spanner"` with `rows = "Active"` or a level (1 = just above the column labels); `cols` tells spanners with the same label apart
 - `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, `big_n_fmt`, ...). `big_n_fmt = "(N={n})"` sets how every header N prints; `define_cols(big_n = FALSE)` takes N off
 - `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec

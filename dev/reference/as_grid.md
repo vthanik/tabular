@@ -26,7 +26,7 @@ as_grid(.spec)
   -\>
   [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   -\>
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   -\>
   [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   -\>
@@ -113,7 +113,7 @@ is the no-I/O entry into the same pipeline.
 **Build verbs the pipeline feeds from:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),

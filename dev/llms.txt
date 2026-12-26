@@ -252,16 +252,16 @@ list input emits one figure per page.
 
 ## Spec building
 
-Configure per-column display, row grouping, header bands, sort order,
-and subgrouping. Each verb attaches one slot onto the spec and returns
-the updated spec for chaining.
+Configure per-column display, row grouping, spanners, sort order, and
+subgrouping. Each verb attaches one slot onto the spec and returns the
+updated spec for chaining.
 
 - [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   : Set how columns look
 - [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   : Declare the row-grouping structure of the table
-- [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
-  : Attach multi-level column headers
+- [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
+  : Add spanning headers (spanners) above the column labels
 - [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   : Sort the display rows
 - [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)
@@ -301,9 +301,9 @@ Mark label and cell text as Markdown or HTML.
 
 ## Footnotes
 
-Add a note and mark the cells, headers, headings or title it is about.
-Markers are assigned in reading order and are the same in every format
-and on every page.
+Add a note and mark the cells, headers, spanners, headings or title it
+is about. Markers are assigned in reading order and are the same in
+every format and on every page.
 
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
   : Add a footnote and mark what it belongs to

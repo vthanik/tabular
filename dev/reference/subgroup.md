@@ -60,7 +60,7 @@ subgroup(
   table giving the `(N=x)` denominator each arm's header should show on
   each subgroup page. Each arm is named as it appears in the header —
   either a data column (the N rides that column's leaf label) **or** a
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   band label (the N rides that spanner band). Ns are non-negative whole
   numbers; provide one per `by` combination present in the data. Accepts
   **either** shape:
@@ -91,7 +91,7 @@ subgroup(
       spec |> subgroup(by = "sex", big_n = long)
 
   **Requirement:** band keying needs
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   **before** `subgroup()` in the pipeline; each arm name must resolve to
   exactly one leaf XOR one band. Every missing per-page N is a call-time
   error, never a silently wrong denominator.

@@ -25,9 +25,9 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
   *Which rows to mark.* `<condition | integer>`. A condition on the data
   or row numbers of the input data, as in
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
-  With `part = "header"`, the label of a spanner or a header row number
-  counted from the column labels up. With `part = "title"`, line
-  numbers; the last line by default.
+  With `part = "spanner"`, the label of a spanner or its level, where 1
+  is just above the column labels. With `part = "title"`, line numbers;
+  the last line by default.
 
 - cols:
 
@@ -38,7 +38,7 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
 
   *What to mark when it is not a cell or a column header.*
   `<character(1)> | NULL: default NULL`. One of `"body"`, `"header"`,
-  `"group"`, `"subgroup"`, `"title"`.
+  `"spanner"`, `"group"`, `"subgroup"`, `"title"`.
 
 - symbol:
 

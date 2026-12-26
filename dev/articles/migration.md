@@ -132,7 +132,7 @@ Demographics
 |----|----|
 | `.at = cells_body(i = 1, j = "a")` | `rows = 1, cols = a` |
 | `.at = cells_body(where = a > 5)` | `rows = a > 5` |
-| `.at = cells_headers()` | `part = "header"` |
+| `.at = cells_headers()` | `part = "header"`; for spanners only, `part = "spanner"` |
 | `.at = cells_title()` | `part = "title"` |
 | `.at = cells_footnotes()` | `part = "footnote"` |
 | `.at = cells_group_headers()` | `part = "group"` |
@@ -175,6 +175,7 @@ text share one mark, so there is no `id` any more.
 | Instead of | Type |
 |----|----|
 | `cols()` | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
+| `headers()` | [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md) |
 | `md()`, `html()` | [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md), [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md) |
 | `group_rows()` | [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |

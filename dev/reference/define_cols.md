@@ -129,7 +129,7 @@ Reorder the data before
 ## See also
 
 **Around the columns:**
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 for spanning headers,
 [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 for group headings.

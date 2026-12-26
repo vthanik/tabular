@@ -332,7 +332,7 @@ pivot_across(
 
 You reference the emitted `"<variable>..<arm>"` / `"<variable>..<stat>"`
 names verbatim in a manual
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 call to draw the band spanners —
 [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
 never builds spanners itself.

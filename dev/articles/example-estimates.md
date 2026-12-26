@@ -36,7 +36,7 @@ tbl <- tabular(
     format = \(x) ifelse(x < 0.001, "<0.001", sprintf("%.3f", x)),
     align = "decimal"
   ) |>
-  headers("95% CI" = c("lower_ci", "upper_ci"))
+  spanners("95% CI" = c("lower_ci", "upper_ci"))
 tbl
 ```
 

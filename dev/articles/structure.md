@@ -332,7 +332,7 @@ for every table. For no counts, leave `big_n` out;
 
 ## Multi-level headers and widths
 
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 builds spanning bands over groups of columns:
 
 ``` r
@@ -341,7 +341,7 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
   row_groups(by = "variable") |>
   define_cols(stat_label, label = "", width = "2.2in") |>
   define_cols(arms, align = "decimal", width = "1in") |>
-  headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
+  spanners("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
 |  | Treatment Group |  |  |  |

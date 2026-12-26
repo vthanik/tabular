@@ -164,9 +164,9 @@ preset(.spec, ..., .reset = FALSE)
   - **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the look
     of one part of the table. The parts are those of
     [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md):
-    `body`, `header`, `group`, `subgroup`, `title`, `footnote`,
-    `pagehead` and `pagefoot`. Padding exists for the first four,
-    `valign` for `body` and `header`.
+    `body`, `header`, `spanner`, `group`, `subgroup`, `title`,
+    `footnote`, `pagehead` and `pagefoot`. Padding exists for the first
+    five, `valign` for the first three.
 
         preset(
           fonts     = list(title = c(size = 12, weight = "bold")),
@@ -396,7 +396,7 @@ resolve without I/O via
 returns a modified spec, composable on the pipe alongside
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 /
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 /
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md).
 Use it when a single table needs a one-off geometry (e.g. landscape A4
@@ -452,7 +452,7 @@ orientation, margins, and font size.
 
 **Sibling build verbs:**
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-[`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+[`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
 

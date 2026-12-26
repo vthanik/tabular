@@ -17,7 +17,7 @@ Two things to internalise up front:
     [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
     object through verbs
     ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-    [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+    [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
     [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
     [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
     …) and finish with
@@ -153,7 +153,7 @@ The four-section clinical page and the verb that fills each section.
   banner, the column-header band built by
   [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   and
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
   then the decimal-aligned data.
 - **Footnote lines** — your static `footnotes =` plus any auto-numbered
   [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
@@ -175,7 +175,7 @@ you are doing:
   — columns, headers, BigN, and splitting wide or long tables across
   pages
   ([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
-  [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
+  [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md),
   [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
   [`subgroup()`](https://vthanik.github.io/tabular/dev/reference/subgroup.md)).
 - **[Presentation](https://vthanik.github.io/tabular/articles/presentation.html)**
