@@ -2362,7 +2362,7 @@ backend_latex <- function(grid, file) {
 # distance and its neighbours move with it.
 .latex_row_padding <- function(
   cells,
-  table = style_node(),
+  table = .blank_style(),
   height = NA_real_
 ) {
   sides <- do.call(rbind, cells)

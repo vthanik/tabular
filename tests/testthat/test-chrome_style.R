@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # chrome_style() — parallel sidecar for non-body styling decisions.
 #
 # Phase 1 scope: chrome_style$borders is populated from

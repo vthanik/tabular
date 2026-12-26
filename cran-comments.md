@@ -1,30 +1,24 @@
-## Reason for the update timing
+## Submission
 
-This is a patch update (0.3.1 to 0.3.2) that fixes an ERROR on the CRAN
-r-release-macos-arm64 and r-oldrel-macos-arm64 checks. A single unit test
-verified that `check_latex()` resolves a TinyTeX installation when it is
-off the `PATH`. Its skip guard relied on `tinytex::tinytex_root()` being
-non-empty, but that returns an expected path even where no functional TeX
-is installed at it (as on the CRAN macOS arm64 machine), so the test ran
-and its assertion then demanded a LaTeX the machine did not have. The test
-now carries `skip_on_cran()`, matching every other LaTeX-dependent test in
-the package. No package code changed; the fix is test-only.
+This is an update from 0.3.2 to 0.4.0. It has breaking changes: many functions
+were renamed, merged or removed, and the package now has 21 exported functions.
+There are no reverse dependencies on CRAN. `NEWS.md` lists every change, and
+the package website has a page that shows each old call with its replacement.
+
+S7 1.0.1 or later is now required.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* The only NOTE lists some possibly-misspelled words in the `Description`
-  (all intentional, see below). Local `R CMD check --as-cran` reports
-  0 errors / 0 warnings / 0 notes otherwise.
+* Local `R CMD check --as-cran`: the only NOTE says that the HTML Tidy on this
+  computer is too old to check the HTML manual.
 
 ## Test environments
 
-* local macOS, R release, `R CMD check --as-cran`
-* GitHub Actions: ubuntu-latest (r-devel, r-release, r-oldrel-1),
-  macos-latest (r-release), windows-latest (r-release)
-* win-builder (r-devel and r-release)
-* macbuilder (r-release)
+* local macOS (arm64), R release, `R CMD check --as-cran`
+* TO DO before submission: GitHub Actions (five systems), win-builder,
+  macbuilder
 
 ## Notes for the reviewer
 
@@ -38,4 +32,3 @@ the package. No package code changed; the fix is test-only.
 * Some technical terms and file-format abbreviations in the
   `Description` (for example RTF, DOCX, ADaM) may be flagged as possibly
   misspelled. These are intentional.
-* There are no reverse dependencies to check.

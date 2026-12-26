@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # backend_latex() — tabularray-based LaTeX backend.
 #
 # The backend self-registers at package-load time, so every test

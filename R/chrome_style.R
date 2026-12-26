@@ -113,12 +113,12 @@ chrome_style <- function() {
   # reads them; `.chrome_surface_at()` returns the merged (broadcast)
   # view for legacy callers.
   slot_nodes <- function() {
-    s <- lapply(.location_band_slots, function(x) style_node())
+    s <- lapply(.location_band_slots, function(x) .blank_style())
     names(s) <- .location_band_slots
     s
   }
   surfaces <- lapply(.chrome_surface_keys, function(k) {
-    if (k %in% c("pagehead", "pagefoot")) slot_nodes() else style_node()
+    if (k %in% c("pagehead", "pagefoot")) slot_nodes() else .blank_style()
   })
   names(surfaces) <- .chrome_surface_keys
   list(
@@ -148,7 +148,7 @@ chrome_style <- function() {
 # consumers use `.chrome_surface_at_slot()`.
 .chrome_surface_at <- function(cs, surface) {
   if (!is.list(cs) || !is.list(cs$surfaces)) {
-    return(style_node())
+    return(.blank_style())
   }
   node <- cs$surfaces[[surface]]
   if (is_style_node(node)) {
@@ -157,7 +157,7 @@ chrome_style <- function() {
   if (is.list(node)) {
     return(.chrome_surface_at_slot(cs, surface, slot = NULL))
   }
-  style_node()
+  .blank_style()
 }
 
 # Look up the text-prop node for one slot of a slot-keyed page-band
@@ -167,17 +167,17 @@ chrome_style <- function() {
 # is NULL or the key / slot is missing.
 .chrome_surface_at_slot <- function(cs, surface, slot = NULL) {
   if (!is.list(cs) || !is.list(cs$surfaces)) {
-    return(style_node())
+    return(.blank_style())
   }
   data <- cs$surfaces[[surface]]
   if (is_style_node(data)) {
     return(data)
   }
   if (!is.list(data)) {
-    return(style_node())
+    return(.blank_style())
   }
   if (is.null(slot)) {
-    merged <- style_node()
+    merged <- .blank_style()
     for (s in .location_band_slots) {
       n <- data[[s]]
       if (is_style_node(n)) {
@@ -187,7 +187,7 @@ chrome_style <- function() {
     return(merged)
   }
   n <- data[[slot]]
-  if (is_style_node(n)) n else style_node()
+  if (is_style_node(n)) n else .blank_style()
 }
 
 # Style of one line of the titles or footnotes, or of the subgroup banner
@@ -204,7 +204,7 @@ chrome_style <- function() {
     function(l) is.null(l@location$i) || any(i %in% l@location$i),
     logical(1L)
   )
-  Reduce(.merge_style_node, lapply(layers[hit], \(l) l@style), style_node())
+  Reduce(.merge_style_node, lapply(layers[hit], \(l) l@style), .blank_style())
 }
 
 # The borders above and below line `i` of the `n` titles or footnotes, as
@@ -348,7 +348,7 @@ chrome_style <- function() {
 
 .without_rules <- function(node) {
   rules <- grep("^border_(top|bottom)_", .style_node_fields, value = TRUE)
-  empty <- S7::props(style_node(), rules)
+  empty <- S7::props(.blank_style(), rules)
   do.call(S7::set_props, c(list(node), empty))
 }
 
@@ -358,7 +358,7 @@ chrome_style <- function() {
     "background",
     grep("^(border|padding)_", .style_node_fields, value = TRUE)
   )
-  do.call(S7::set_props, c(list(node), S7::props(style_node(), box)))
+  do.call(S7::set_props, c(list(node), S7::props(.blank_style(), box)))
 }
 
 # Which header cells a location selects. `cols` holds the column names per

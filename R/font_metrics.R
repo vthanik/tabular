@@ -228,7 +228,7 @@
 .node_fonts <- function(nodes, preset, bold = FALSE) {
   look <- lapply(nodes, function(node) {
     if (!is_style_node(node)) {
-      node <- style_node()
+      node <- .blank_style()
     }
     list(
       family = if (anyNA(node@font_family)) {

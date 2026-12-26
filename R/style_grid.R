@@ -17,13 +17,13 @@
 .style_grid <- function(nrow, ncol, col_names = NULL) {
   structure(
     matrix(1L, nrow, ncol, dimnames = .grid_dimnames(col_names)),
-    nodes = list(style_node()),
+    nodes = list(.blank_style()),
     class = "style_grid"
   )
 }
 
 # Table-wide body style of a grid; the empty node when none was set.
-.grid_default <- function(x) attr(x, "default") %||% style_node()
+.grid_default <- function(x) attr(x, "default") %||% .blank_style()
 
 .grid_dimnames <- function(col_names) {
   if (is.null(col_names)) NULL else list(NULL, col_names)

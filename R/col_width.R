@@ -415,7 +415,7 @@
   # Cells that look alike are measured together, each look in its own font
   # and with its own margin.
   styled <- .is_style_grid(cells_style)
-  nodes <- if (styled) attr(cells_style, "nodes") else list(style_node())
+  nodes <- if (styled) attr(cells_style, "nodes") else list(.blank_style())
   fonts <- .node_fonts(nodes, preset)
   pads <- vapply(
     nodes,
@@ -576,7 +576,7 @@
 # gives c(top, right, bottom, left) in pt, NA on a side that follows the
 # table. A side equal to the table-wide value counts as following it.
 .own_padding <- function(cells_style, preset) {
-  none <- .node_padding(style_node())
+  none <- .node_padding(.blank_style())
   if (!.is_style_grid(cells_style) || !is_preset_spec(preset)) {
     return(function(i, col_name) none)
   }
