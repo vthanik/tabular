@@ -2,7 +2,7 @@
 #
 # Mirrors Word's Table Layout menu (Auto-fit Contents / Auto-fit
 # Window / Fixed Column Width). Single knob per table; per-column
-# pinning happens via cols(width = ...) and is layered on top.
+# pinning happens via define_cols(width = ...) and is layered on top.
 
 # ---------------------------------------------------------------------
 # preset_spec validator
@@ -165,14 +165,14 @@ test_that("as_grid() under preset(width_mode='fixed') collapses auto cols to the
   # otherwise section mode hides it and the test's expectation
   # about variable@width going to .min_auto_width_in is moot.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
         placebo = "Placebo"
       )
     ) |>
-    cols(placebo, width = 1.5) |>
+    define_cols(placebo, width = 1.5) |>
     row_groups(by = "variable", display = "collapse") |>
     preset(width_mode = "fixed")
   grid <- as_grid(spec)
@@ -191,7 +191,7 @@ test_that("as_grid() under preset(width_mode='fixed') collapses auto cols to the
 
 test_that("as_grid() under default preset(width_mode='content') matches today's behavior", {
   spec_default <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -200,7 +200,7 @@ test_that("as_grid() under default preset(width_mode='content') matches today's 
     ) |>
     row_groups(by = "variable", display = "collapse")
   spec_explicit <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",

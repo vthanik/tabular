@@ -50,7 +50,7 @@
 #'     "Safety Population"
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Parameter",
 #'       stat_label = "Statistic",
@@ -60,7 +60,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n)
+#'   define_cols(placebo:Total, align = "decimal", big_n = n)
 "cdisc_saf_demo"
 
 #' Overall adverse-event summary, Safety Population
@@ -105,7 +105,7 @@
 #'     "Safety Population"
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "",
 #'       placebo = "Placebo",
@@ -114,7 +114,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n)
+#'   define_cols(placebo:Total, align = "decimal", big_n = n)
 "cdisc_saf_ae"
 
 #' Adverse events by System Organ Class and Preferred Term
@@ -125,7 +125,7 @@
 #' 5 PTs per SOC are kept; `row_type` marks the role of each row and
 #' `indent_level` carries the canonical depth (0 for overall and SOC,
 #' 1 for PT) so the downstream pipeline drives the SOC -> PT indent
-#' via `cols(indent = "indent_level")` without reconstructing
+#' via `define_cols(indent = "indent_level")` without reconstructing
 #' it in every script. The richer SOC × PT slice exercises
 #' [paginate()] and the engine's horizontal-panel splitter end-to-end
 #' on a realistic submission shell.
@@ -133,7 +133,7 @@
 #' @format A data frame with 61 rows and 10 columns:
 #' \describe{
 #'   \item{`soc`}{System Organ Class label. Repeats across the SOC's
-#'     PT rows; hide via `cols(visible = FALSE)` once `term`
+#'     PT rows; hide via `define_cols(visible = FALSE)` once `term`
 #'     carries the same SOC text on SOC rows.}
 #'   \item{`term`}{The row's display text. Equal to `soc` on the
 #'     overall and SOC-summary rows; equal to the preferred-term name
@@ -141,9 +141,9 @@
 #'     pair with `indent = "indent_level"` to drive the SOC -> PT
 #'     indent.}
 #'   \item{`row_type`}{One of `"overall"`, `"soc"`, `"pt"`. Partition
-#'     marker; hide via `cols(visible = FALSE)`.}
+#'     marker; hide via `define_cols(visible = FALSE)`.}
 #'   \item{`indent_level`}{Integer depth (0 on overall and SOC rows,
-#'     1 on PT rows). Consumed by `cols(indent = "indent_level")`
+#'     1 on PT rows). Consumed by `define_cols(indent = "indent_level")`
 #'     on the `term` column; the engine auto-hides this column at
 #'     resolve time.}
 #'   \item{`n_total`}{Integer. The row's own subject count — overall
@@ -187,7 +187,7 @@
 #'     "Safety Population"
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -196,9 +196,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, align = "left", indent = "indent_level") |>
-#'   cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(term, align = "left", indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(
 #'     by = c("soc_n", "n_total"),
 #'     descending = c(TRUE, TRUE)
@@ -241,7 +241,7 @@
 #'     "Safety Population"
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -251,8 +251,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
 "cdisc_saf_vital"
 
 #' Vital-signs subgroup summary by Sex, by Visit
@@ -301,9 +301,9 @@
 #' # nesting visit inside each sex page. `sex` and `sex_n` auto-hide
 #' # from the body: `sex` because it is the partition `by` column;
 #' # `sex_n` because the banner template references it. No explicit
-#' # `cols(visible = FALSE)` needed.
+#' # `define_cols(visible = FALSE)` needed.
 #' tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -314,8 +314,8 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(paramcd, visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 "cdisc_saf_subgroup"
 
@@ -343,12 +343,12 @@
 #'   \item{`row_type`}{`"category"` for BOR categorical rows,
 #'     `"derived"` for ORR / CBR / DCR rate rows, `"ci"` for the
 #'     paired confidence-interval rows. Hide via
-#'     `cols(visible = FALSE)`.}
+#'     `define_cols(visible = FALSE)`.}
 #'   \item{`placebo`, `drug_50`, `drug_100`}{Per-arm cell text
 #'     (`"n (pct)"` on rate rows, `"(lower, upper)"` on CI rows).}
 #'   \item{`groupid`}{Integer section id (1 = Best Overall Response,
 #'     2 = Objective Response Rate, 3 = Clinical Benefit Rate,
-#'     4 = Disease Control Rate). Hide via `cols(visible = FALSE)`;
+#'     4 = Disease Control Rate). Hide via `define_cols(visible = FALSE)`;
 #'     used as the section sort / partition key.}
 #'   \item{`group_label`}{Character section label, repeating across
 #'     every row of its groupid block ("Best Overall Response" x7,
@@ -378,7 +378,7 @@
 #'     "Efficacy Evaluable Population"
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -386,8 +386,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(groupid, row_type), visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(groupid, row_type), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
 #'   row_groups(by = "group_label")
 "cdisc_eff_resp"
 
@@ -397,7 +397,7 @@
 #' estimate, 95% confidence-interval bounds, and nominal p-value.
 #' Shaped as a numeric-cell table (one row per model) rather than the
 #' usual pre-formatted character cells, so it exercises the
-#' `cols(format = ...)` + `cols(na_text = ...)` cascade. One
+#' `define_cols(format = ...)` + `define_cols(na_text = ...)` cascade. One
 #' row (`MMRM`) carries `NA` CI bounds to demonstrate `na_text`.
 #'
 #' @format A data frame with 4 rows and 5 columns:
@@ -415,14 +415,14 @@
 #'   `efficacy-bor.qmd` shapes. Not derived from any patient-level
 #'   data — illustrative values only.
 #'
-#' @seealso [cols()] for the formatting cascade these values
+#' @seealso [define_cols()] for the formatting cascade these values
 #'   exercise.
 #'
 #' @examples
 #' # Numeric-cell efficacy table — format = "%.2f" pins precision,
 #' # na_text = "--" renders the MMRM row's NA bounds as dashes.
 #' tabular(cdisc_eff_estimates, titles = "Treatment-effect estimates by model") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       model = "Model",
 #'       estimate = "Estimate",
@@ -431,9 +431,9 @@
 #'       p_value = "p-value"
 #'     )
 #'   ) |>
-#'   cols(estimate:upper_ci, format = "%.2f", na_text = "--") |>
-#'   cols(p_value, format = "%.4f") |>
-#'   cols(-model, align = "decimal")
+#'   define_cols(estimate:upper_ci, format = "%.2f", na_text = "--") |>
+#'   define_cols(p_value, format = "%.4f") |>
+#'   define_cols(-model, align = "decimal")
 "cdisc_eff_estimates"
 
 #' Cards ARD for demographics (flat ARD companion)
@@ -532,9 +532,9 @@
 #'       "Safety Population"
 #'     )
 #'   ) |>
-#'   cols(term, label = "SOC / PT", align = "left") |>
-#'   cols(c(soc, row_type), visible = FALSE) |>
-#'   cols(
+#'   define_cols(term, label = "SOC / PT", align = "left") |>
+#'   define_cols(c(soc, row_type), visible = FALSE) |>
+#'   define_cols(
 #'     c(Placebo, `Xanomeline Low Dose`, `Xanomeline High Dose`),
 #'     align = "decimal"
 #'   )
@@ -544,7 +544,7 @@
 #'
 #' Per-arm subject counts (BigN) for the safety population, plus a
 #' `Total` row. Turn it into a named vector and pass that to
-#' `cols(big_n = )` to print the counts in the column headers.
+#' `define_cols(big_n = )` to print the counts in the column headers.
 #'
 #' Two arm-naming columns are shipped side by side so the same table
 #' can serve both the `_card` ARDs (raw pharmaverseadam labels in
@@ -575,15 +575,15 @@
 #' # Use cdisc_saf_n$arm_short when joining into the wide datasets
 #' # (cdisc_saf_demo, cdisc_saf_ae, cdisc_saf_aesocpt, cdisc_saf_vital).
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
-#' tabular(cdisc_saf_demo) |> cols(placebo:Total, big_n = n)
+#' tabular(cdisc_saf_demo) |> define_cols(placebo:Total, big_n = n)
 #'
 #' # Use cdisc_saf_n$arm when joining into pivot_across() output
 #' # (column names match the raw pharmaverseadam arm labels).
 #' n_arm <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
 #' pivot_across(cdisc_saf_demo_ard) |>
 #'   tabular() |>
-#'   cols(-variable, width = "1.4in") |>
-#'   cols(names(n_arm), big_n = n_arm)
+#'   define_cols(-variable, width = "1.4in") |>
+#'   define_cols(names(n_arm), big_n = n_arm)
 "cdisc_saf_n"
 
 #' Efficacy-population BigN per arm
@@ -606,5 +606,5 @@
 #' # Efficacy BigN joined into column headers.
 #' ne <- stats::setNames(cdisc_eff_n$n, cdisc_eff_n$arm_short)
 #' tabular(cdisc_eff_resp[c("stat_label", "placebo", "drug_50", "drug_100")]) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"])
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"])
 "cdisc_eff_n"

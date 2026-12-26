@@ -29,6 +29,7 @@
   if (!is.character(x)) {
     return(x)
   }
+  x <- .own_marker(x)
   for (i in which(grepl("[{}]", x))) {
     at <- gregexpr(.brace_token, x[[i]])
     marked <- .strip_inline_marker(x[[i]]) != x[[i]]
@@ -53,8 +54,26 @@
   x
 }
 
-# One value as text. Inside md() or html() text its punctuation is written as
-# character references, so the value cannot add markup.
+# Other table packages have an md() and an html() too, which mark a text by
+# its class alone. Ours adds a marker to the text, so give one text of theirs
+# the same marker, or its `**` would print. `c()` drops their class, so a text
+# of theirs inside a longer vector cannot be recognised.
+.own_marker <- function(x) {
+  if (length(x) != 1L || is.na(x) || .strip_inline_marker(x) != x) {
+    return(x)
+  }
+  marker <- if (inherits(x, "from_markdown")) {
+    .tabular_md_marker
+  } else if (inherits(x, "html")) {
+    .tabular_html_marker
+  } else {
+    return(x)
+  }
+  stats::setNames(paste0(marker, unclass(x)), names(x))
+}
+
+# One value as text. Inside text_md() or text_html() its punctuation is
+# written as character references, so the value cannot add markup.
 .placeholder_value <- function(value, token, marked, call) {
   if (!is.atomic(value) || length(value) != 1L) {
     cli::cli_abort(
@@ -89,7 +108,7 @@
       "i" = if (length(known) > 0L) {
         "This text may hold {.or {.val {known}}}."
       } else {
-        "Text is used as typed: build it first with {.fn paste0}, or add header counts with {.code cols(big_n = )}."
+        "Text is used as typed: build it first with {.fn paste0}, or add header counts with {.code define_cols(big_n = )}."
       },
       "i" = "Double a brace to print it."
     ),

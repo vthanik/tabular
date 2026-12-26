@@ -64,14 +64,14 @@ inherits the house-style wording from
 \code{preset(empty_text = ...)} when set, falling back to the built-in
 \code{"No data available to report"}. Pass any sponsor or study wording (a
 localized string, "No subjects met the criteria for this table.", a
-protocol-qualified line) to override per table; \code{md()} / \code{html()}
+protocol-qualified line) to override per table; \code{text_md()} / \code{text_html()}
 are honoured, exactly like a title line.
 
 The message renders as a single horizontally centred row in the table
 body, where the first data row would otherwise sit.}
 }
 \value{
-\emph{A \code{tabular_spec} S7 object.} Pipe it into \code{\link[=cols]{cols()}},
+\emph{A \code{tabular_spec} S7 object.} Pipe it into \code{\link[=define_cols]{define_cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
 \code{\link[=paginate]{paginate()}}, and \code{\link[=preset]{preset()}} to build the display, then
 into \code{\link[=emit]{emit()}} to render or \code{\link[=as_grid]{as_grid()}} to resolve without
@@ -81,7 +81,7 @@ writing.
 Wrap a pre-summarised data frame into a \code{tabular_spec} ready for
 the verb chain. \code{tabular()} is the entry verb — it owns the
 \code{data}, \code{titles}, and \code{footnotes} slots; every downstream verb
-(\code{\link[=cols]{cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
+(\code{\link[=define_cols]{define_cols()}}, \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}},
 \code{\link[=style]{style()}}, \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}) returns an updated
 spec for further chaining, terminating in \code{\link[=emit]{emit()}} (write to
 file) or \code{\link[=as_grid]{as_grid()}} (resolve without writing).
@@ -130,7 +130,7 @@ tabular(
     "Percentages based on N per treatment group."
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -139,9 +139,9 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 # ---- Example 2: Best overall response with CDISC factor ordering ----
@@ -178,7 +178,7 @@ tabular(
   ),
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -186,8 +186,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(row_type, groupid, group_label), visible = FALSE) |>
-  cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label"))
 
 # ---- Example 3: Minimal three-line BigN table from cdisc_saf_n ----
@@ -207,7 +207,7 @@ tabular(cdisc_saf_n, titles = "Safety-population BigN per arm")
 # columns are grouping keys (`param` then `visit`), so the
 # engine renders two levels of nested section headers above the
 # `stat_label` stub. The CDISC `paramcd` rides along as the natural
-# sort key but hides at render via `cols(visible = FALSE)`.
+# sort key but hides at render via `define_cols(visible = FALSE)`.
 # Sliced to the two blood-pressure parameters for a compact preview;
 # the full 4-parameter frame nests the same way.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -221,7 +221,7 @@ tabular(
   ),
   footnotes = "Statistics computed on observed cases."
 ) |>
-  cols(
+  define_cols(
     label = c(
       param = "Parameter",
       visit = "Visit",
@@ -231,8 +231,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(paramcd, visible = FALSE) |>
-  cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"]) |>
   row_groups(by = c("param", "visit"))
 
 # ---- Example 5: Empty-data placeholder with a custom message ----
@@ -241,14 +241,14 @@ tabular(
 # chrome and the column headers, with a centred placeholder where the
 # body would go. `empty_text` overrides the default "No data available
 # to report"; it accepts the same `{name}` placeholders and
-# `md()` / `html()` inline formatting as a title. Here a zero-row
+# `text_md()` / `text_html()` inline formatting as a title. Here a zero-row
 # demographics frame stands in for a subgroup that enrolled no subjects.
 tabular(
   cdisc_saf_demo[0, ],
   titles = c("Table 14.1.1", "Demographics", "Subjects < 18 Years"),
   empty_text = "No subjects met the inclusion criteria for this subgroup."
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
@@ -261,7 +261,7 @@ tabular(
 
 }
 \seealso{
-\strong{Downstream build verbs:} \code{\link[=cols]{cols()}},
+\strong{Downstream build verbs:} \code{\link[=define_cols]{define_cols()}},
 \code{\link[=headers]{headers()}}, \code{\link[=sort_rows]{sort_rows()}}, \code{\link[=style]{style()}},
 \code{\link[=paginate]{paginate()}}, \code{\link[=preset]{preset()}}.
 

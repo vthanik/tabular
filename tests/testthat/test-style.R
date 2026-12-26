@@ -126,7 +126,7 @@ test_that("FALSE takes a property off again and unset leaves it alone", {
 test_that("header rows count up from the column labels", {
   spec <- tabular(data.frame(a = "1", b = "2", c = "3")) |>
     headers("Top" = list("Mid" = c("a", "b"), "Else" = "c")) |>
-    cols(label = c(a = "A", b = "B", c = "C"))
+    define_cols(label = c(a = "A", b = "B", c = "C"))
   bold <- function(...) {
     grid <- as_grid(style(spec, part = "header", ..., italic = TRUE))
     node <- grid@metadata$chrome_style$header
@@ -337,7 +337,7 @@ test_that("line and row height and wrap reject values that make no sense", {
 test_that("rotate turns header labels and body cells in every format", {
   df <- data.frame(a = "A long value", b = "x")
   base <- tabular(df) |>
-    cols(a, label = "A long label")
+    define_cols(a, label = "A long label")
   spec <- base |>
     style(cols = a, part = "header", rotate = 90) |>
     style(cols = a, rotate = 270)
@@ -378,7 +378,7 @@ test_that("upright cells keep to the edge of a row with a turned cell", {
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = "Blood pressure", b = "upright")) |>
-    cols(label = c(a = "Test", b = "A long label")) |>
+    define_cols(label = c(a = "Test", b = "A long label")) |>
     style(cols = b, part = "header", rotate = 90) |>
     style(cols = a, rotate = 270)
   gap <- function(engine) {

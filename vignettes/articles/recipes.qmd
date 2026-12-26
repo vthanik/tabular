@@ -34,7 +34,7 @@ demo_tbl <- tabular(
   ),
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Parameter",
       stat_label = "Statistic",
@@ -44,7 +44,7 @@ demo_tbl <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   row_groups(by = "variable")
 
 demo_tbl
@@ -70,7 +70,7 @@ ae_tbl <- tabular(
     "Safety Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "",
       placebo = "Placebo",
@@ -79,7 +79,7 @@ ae_tbl <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n)
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 
 ae_tbl
 ```
@@ -104,7 +104,7 @@ aesocpt_tbl <- tabular(
     "Safety Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / Preferred Term",
       placebo = "Placebo",
@@ -113,9 +113,9 @@ aesocpt_tbl <- tabular(
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 aesocpt_tbl
@@ -149,7 +149,7 @@ resp_tbl <- tabular(
     "Efficacy Evaluable Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -157,8 +157,8 @@ resp_tbl <- tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(groupid, row_type), visible = FALSE) |>
-  cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+  define_cols(c(groupid, row_type), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
   row_groups(by = "group_label")
 
 resp_tbl

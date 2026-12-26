@@ -33,7 +33,7 @@
 #'
 #' @param .spec *The table to annotate.* `<tabular_spec>: required`.
 #'
-#' @param text *The note.* `<character(1)> | md() | html(): required`.
+#' @param text *The note.* `<character(1)> | text_md() | text_html(): required`.
 #'
 #' @param rows *Which rows to mark.* `<condition | integer>`. A condition
 #'   on the data or row numbers of the input data, as in [`style()`]. With
@@ -61,7 +61,7 @@
 #' # has no target, so it is printed without a marker.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -70,9 +70,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, big_n = n, align = "decimal")
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, big_n = n, align = "decimal")
 #' ae |>
 #'   footnote("All subjects who took study drug.", cols = Total) |>
 #'   footnote("Subjects are counted once per term.")
@@ -84,7 +84,7 @@
 #' ae |>
 #'   headers("Xanomeline" = c("drug_50", "drug_100")) |>
 #'   footnote(
-#'     md("Events of *any* severity."),
+#'     text_md("Events of *any* severity."),
 #'     rows = row_type == "pt" & n_total >= 30
 #'   ) |>
 #'   footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
@@ -95,7 +95,7 @@
 #'
 #' **Choosing rows and columns:** [`style()`].
 #'
-#' **Inline markup:** [`md()`], [`html()`].
+#' **Inline markup:** [`text_md()`], [`text_html()`].
 #'
 #' @export
 footnote <- function(

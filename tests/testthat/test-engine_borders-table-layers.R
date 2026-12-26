@@ -89,8 +89,8 @@ test_that("rules='frame' draws L/R structurally via the manifest, not per-cell (
   # blank / group-header rows), NOT as per-cell stamps that would only
   # reach data rows. So no per-cell L/R stamp lands at all.
   spec <- tabular(cdisc_saf_demo, titles = "t", footnotes = "f") |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     preset(rules = "frame")
   cs <- tabular:::engine_style(spec)

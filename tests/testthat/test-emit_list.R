@@ -2,13 +2,13 @@
 
 .portrait <- function(...) {
   tabular(cdisc_eff_resp, titles = "Table one", footnotes = "Note one") |>
-    cols(c(row_type, groupid, group_label), visible = FALSE) |>
+    define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
     preset(orientation = "portrait", ...)
 }
 
 .landscape <- function(...) {
   tabular(cdisc_eff_resp, titles = "Table two", footnotes = "Note two") |>
-    cols(c(row_type, groupid, group_label), visible = FALSE) |>
+    define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
     style(rows = 1, cols = placebo, color = "#C00000") |>
     preset(orientation = "landscape", ...)
 }

@@ -1,9 +1,9 @@
-# cols.R — how columns look: choose columns, then set properties.
+# define_cols.R — how columns look: choose columns, then set properties.
 
 #' Set how columns look
 #'
 #' Choose columns, then set their properties: label, alignment, width,
-#' number format, visibility and more. Call `cols()` as often as you like;
+#' number format, visibility and more. Call `define_cols()` as often as you like;
 #' a later call changes only the properties it names.
 #'
 #' @details
@@ -12,7 +12,7 @@
 #' chosen. A named vector sets a value per column, with or without `.cols`:
 #' `label = c(placebo = "Placebo", Total = "Total")`.
 #'
-#' **Column order follows the data.** `cols()` never moves a column.
+#' **Column order follows the data.** `define_cols()` never moves a column.
 #' Reorder the data before [`tabular()`].
 #'
 #' @param .spec *The table to change.* `<tabular_spec>: required`.
@@ -21,13 +21,18 @@
 #'   range `a:d`, `c(a, b)`, `-a` for all but `a`, or a character vector.
 #'   A column of the data wins over a variable of the same name.
 #'
+#'   **Tip:** a selection you use often can sit in a variable:
+#'   `arms <- c("placebo", "Total")`, then `define_cols(arms, ...)`. In a
+#'   function of your own that takes bare names, pass them on with
+#'   `{{ columns }}`.
+#'
 #' @param ... *Leave this empty.* To choose several columns, wrap them in
-#'   `c()`: `cols(spec, c(placebo, drug_50), align = "center")`. If you
+#'   `c()`: `define_cols(spec, c(placebo, drug_50), align = "center")`. If you
 #'   forget the `c()`, the extra column lands here and you get an error that
 #'   shows the fix.
 #'
 #' @param label *Text of the column header.* `<character>`. Use `\n` for a
-#'   line break, [`md()`] or [`html()`] for formatting. A column without a
+#'   line break, [`text_md()`] or [`text_html()`] for formatting. A column without a
 #'   label shows its name.
 #'
 #'   **Restriction:** one plain label for several columns is an error; use
@@ -61,9 +66,13 @@
 #'   **Interaction:** rows under a [`row_groups()`] heading are already
 #'   indented; `indent` on that column replaces that.
 #'
-#' @param big_n *Number of subjects to print under the label.* `<numeric>`.
-#'   A vector named by column adds a line such as `N=86` to each of those
-#'   headers.
+#' @param big_n *Number of subjects to print under the label.*
+#'   `<numeric> | FALSE`. A vector named by column adds a line such as
+#'   `N=86` to each of those headers. Leave it out for no such line;
+#'   `FALSE` takes away one that an earlier call added.
+#'
+#'   **Tip:** for `(N=86)`, set `preset(big_n_fmt = "(N={n})")`, or
+#'   [`set_preset()`] for every table.
 #'
 #' @return *A `tabular_spec`.* Pipe it into the next verb, or [`emit()`]
 #'   it.
@@ -79,14 +88,14 @@
 #'   cdisc_saf_demo,
 #'   titles = c("Table 14.1.1", "Demographics", "Safety Population")
 #' ) |>
-#'   cols(label = c(
+#'   define_cols(label = c(
 #'     variable = "",
 #'     stat_label = "",
 #'     placebo = "Placebo",
 #'     drug_50 = "Drug 50",
 #'     drug_100 = "Drug 100"
 #'   )) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   row_groups(by = "variable")
 #'
 #' # ---- Example 2: Adverse events with an indent column ----
@@ -97,9 +106,9 @@
 #'   cdisc_saf_aesocpt,
 #'   titles = c("Table 14.3.1", "Adverse Events by SOC and PT")
 #' ) |>
-#'   cols(term, label = "SOC / PT", indent = "indent_level") |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(term, label = "SOC / PT", indent = "indent_level") |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   style(rows = row_type == "soc", bold = TRUE)
 #'
 #' @seealso
@@ -109,7 +118,7 @@
 #' **Single cells:** [`style()`].
 #'
 #' @export
-cols <- function(
+define_cols <- function(
   .spec,
   .cols,
   ...,
@@ -124,17 +133,20 @@ cols <- function(
 ) {
   call <- rlang::caller_env()
   check_tabular_spec(.spec, call = call)
-  .check_not_imported(.spec, "cols", call)
+  .check_not_imported(.spec, "define_cols", call)
   data_names <- names(.spec@data)
   .cols_check_dots(rlang::enquos(...), data_names, call = call)
   chosen <- .select_cols(rlang::enquo(.cols), data_names, ".cols", call)
 
+  if (is.character(label)) {
+    label <- .own_marker(label)
+  }
   if (!is.null(label) && is.null(names(label))) {
     if (is.null(chosen)) {
       cli::cli_abort(
         c(
           "{.arg label} needs to know its column.",
-          "i" = "Name the column first, as in {.code cols(age, label = \"Age\")}, or name the labels, as in {.code label = c(age = \"Age\")}."
+          "i" = "Name the column first, as in {.code define_cols(age, label = \"Age\")}, or name the labels, as in {.code label = c(age = \"Age\")}."
         ),
         class = "tabular_error_input",
         call = call
@@ -206,15 +218,15 @@ cols <- function(
   old <- intersect(nms, data_names)
   shown <- vapply(dots, rlang::quo_text, "")
   hint <- if (length(old) > 0L) {
-    "Name the column first, then its settings: {.code cols({old[[1L]]}, label = \"...\", align = \"...\")}."
+    "Name the column first, then its settings: {.code define_cols({old[[1L]]}, label = \"...\", align = \"...\")}."
   } else if (all(!nzchar(nms))) {
-    "Put several columns in one {.fn c}, as in {.code cols(c(a, b), ...)}."
+    "Put several columns in one {.fn c}, as in {.code define_cols(c(a, b), ...)}."
   } else {
     "The settings are {.arg label}, {.arg align}, {.arg width}, {.arg format}, {.arg visible}, {.arg na_text}, {.arg indent} and {.arg big_n}."
   }
   shown <- ifelse(nzchar(nms), nms, shown)
   cli::cli_abort(
-    c("{.fn cols} cannot use {.arg {shown}}.", "i" = hint),
+    c("{.fn define_cols} cannot use {.arg {shown}}.", "i" = hint),
     class = "tabular_error_input",
     call = call
   )
@@ -270,7 +282,12 @@ cols <- function(
 }
 
 .check_col_big_n <- function(x, call) {
-  if ((is.numeric(x) || is.character(x)) && length(x) == 1L && !is.na(x)) {
+  if (isFALSE(x)) {
+    return(NA_character_)
+  }
+  # Text is a number already formatted, such as "1,000".
+  number <- is.numeric(x) || (is.character(x) && grepl("^[0-9][0-9., ]*$", x))
+  if (length(x) == 1L && !is.na(x) && number) {
     if (is.numeric(x)) {
       x <- format(x[[1L]], digits = 15L, scientific = FALSE)
     }
@@ -278,8 +295,9 @@ cols <- function(
   }
   cli::cli_abort(
     c(
-      "{.arg big_n} must hold one number per column.",
-      "x" = "You supplied {.obj_type_friendly {x}}."
+      "{.arg big_n} must hold one number per column, or {.code FALSE} for none.",
+      "x" = "You supplied {.obj_type_friendly {x}}.",
+      "i" = "Set how it prints with {.code preset(big_n_fmt = \"(N={{n}})\")}."
     ),
     class = "tabular_error_input",
     call = call
@@ -507,7 +525,7 @@ cols <- function(
 # sees a concrete `visible` and never the NA sentinel — keeping output
 # identical to the pre-sentinel defaults while making the field
 # mergeable. See aaa_class.R property comments.
-.finalize_col_spec <- function(cs) {
+.finalize_col_spec <- function(cs, big_n_fmt = NA_character_) {
   if (!is_col_spec(cs)) {
     return(cs)
   }
@@ -516,10 +534,18 @@ cols <- function(
   }
   if (!is.na(cs@big_n)) {
     label <- if (is.na(cs@label)) cs@name else cs@label
-    label <- .append_line(label, paste0("N=", cs@big_n))
+    fmt <- if (is.na(big_n_fmt)) "N={n}" else big_n_fmt
+    line <- sub("{n}", cs@big_n, fmt, fixed = TRUE)
+    label <- .append_line(label, line)
     cs <- S7::set_props(cs, label = label, big_n = NA_character_)
   }
   cs
+}
+
+# TRUE for one text with `{n}` once and no other brace.
+.is_big_n_fmt <- function(x) {
+  rest <- sub("{n}", "", x, fixed = TRUE)
+  !identical(rest, x) && !grepl("[{}]", rest)
 }
 
 # Add one line below a label. Markdown and HTML need their own break.
@@ -533,11 +559,11 @@ cols <- function(
 
 # Map `.finalize_col_spec()` over a named list of col_specs, preserving
 # names. Non-col_spec entries pass through untouched.
-.finalize_col_specs <- function(cols) {
+.finalize_col_specs <- function(cols, big_n_fmt = NA_character_) {
   if (length(cols) == 0L) {
     return(cols)
   }
-  out <- lapply(cols, .finalize_col_spec)
+  out <- lapply(cols, .finalize_col_spec, big_n_fmt = big_n_fmt)
   names(out) <- names(cols)
   out
 }

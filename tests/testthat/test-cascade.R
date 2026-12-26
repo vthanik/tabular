@@ -16,7 +16,7 @@
 
 bold_red_spec <- function() {
   tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -58,7 +58,7 @@ test_that("HTML body cells consume bold/italic/underline/color/background/font_f
 
 test_that("HTML body cells with no style overrides emit no inline style attribute", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",

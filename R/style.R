@@ -18,6 +18,23 @@
 #' by `style(rows = 2, bold = FALSE)` leaves row 2 in normal weight and
 #' keeps every other property of the first call.
 #'
+#' **Conditions.** `rows` takes any R condition on the data. Join several
+#' with `&` (and) or `|` (or); a comma does not work.
+#'
+#' | You want | Write |
+#' |---|---|
+#' | one of several values | `stat_label %in% c("n", "Median")` |
+#' | none of them | `!(stat_label %in% c("n", "Median"))` |
+#' | text that starts with | `startsWith(term, "CARD")` |
+#' | text that contains | `grepl("pain", term, ignore.case = TRUE)` |
+#' | between two numbers | `n_total >= 10 & n_total <= 50` |
+#' | not missing | `!is.na(term)` |
+#' | values from a variable | `stat_label %in% keep` |
+#' | a column whose name is in a variable | `.data[[name]] == "n"` |
+#'
+#' A column of the data wins over a variable of the same name, so give your
+#' variable another name, or write `.env$name` for it.
+#'
 #' **Parts and what they accept.** Anything else is an error, so no style
 #' is lost without a word.
 #'
@@ -109,7 +126,7 @@
 #'   cdisc_saf_aesocpt,
 #'   titles = "Adverse Events by System Organ Class and Preferred Term"
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "Category",
 #'       placebo = "Placebo",
@@ -118,9 +135,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal") |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
 #'   style(rows = row_type == "soc", bold = TRUE) |>
 #'   style(rows = row_type == "overall", background = "#f0f0f0")
 #'
@@ -132,8 +149,8 @@
 #'   cdisc_saf_demo,
 #'   titles = c("Table 14.1.1", "Demographic Characteristics")
 #' ) |>
-#'   cols(variable, label = "Characteristic") |>
-#'   cols(stat_label, label = "Statistic") |>
+#'   define_cols(variable, label = "Characteristic") |>
+#'   define_cols(stat_label, label = "Statistic") |>
 #'   headers("Treatment" = c("placebo", "drug_50", "drug_100")) |>
 #'   style(part = "header", color = "#1a5276") |>
 #'   style(rows = "Treatment", part = "header", italic = TRUE) |>
@@ -146,7 +163,7 @@
 #' **The look of the whole table or session:** [`preset()`],
 #' [`set_preset()`].
 #'
-#' **Column properties:** [`cols()`].
+#' **Column properties:** [`define_cols()`].
 #'
 #' @export
 style <- function(

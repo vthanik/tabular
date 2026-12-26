@@ -1124,7 +1124,7 @@ test_that("engine_decimal in afm mode keeps uniform column widths in proportiona
 
 test_that("as_grid threads preset@decimal_metrics='chars' end-to-end", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -1134,7 +1134,7 @@ test_that("as_grid threads preset@decimal_metrics='chars' end-to-end", {
         Total = "Total"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     preset(decimal_metrics = "chars")
   grid <- as_grid(spec)
@@ -1238,7 +1238,7 @@ test_that("afm output is byte-identical to chars output under Courier", {
 test_that("emit to md forces chars decimal padding; as_grid keeps afm", {
   df <- data.frame(stat = c("8", "108.0"))
   spec <- tabular(df) |>
-    cols(stat, label = "Value", align = "decimal") |>
+    define_cols(stat, label = "Value", align = "decimal") |>
     preset(font_family = "Times New Roman")
   # afm (Times): a digit is two NBSP units, so "8" takes four leading
   # pads to reach "108"'s six units, plus three trailing for ".0".
@@ -1257,7 +1257,7 @@ test_that("afm with an unknown face and a decimal column warns serif fallback", 
   tabular:::.fidelity_warn_reset()
   df <- data.frame(stat = c("8", "108.0"))
   spec <- tabular(df) |>
-    cols(stat, label = "Value", align = "decimal") |>
+    define_cols(stat, label = "Value", align = "decimal") |>
     preset(font_family = "MyCorpFont")
   expect_warning(as_grid(spec), class = "tabular_warning_fidelity")
   # The grid still resolves with serif (Times) metrics: four leading
@@ -1283,13 +1283,13 @@ test_that("afm unknown-face warning is silent for known faces and non-decimal sp
     "Liberation Serif"
   )) {
     spec <- tabular(df) |>
-      cols(stat, label = "Value", align = "decimal") |>
+      define_cols(stat, label = "Value", align = "decimal") |>
       preset(font_family = fam)
     expect_no_warning(as_grid(spec))
   }
   # Unknown face but no decimal column: silent.
   spec_plain <- tabular(df) |>
-    cols(stat, label = "Value") |>
+    define_cols(stat, label = "Value") |>
     preset(font_family = "MyCorpFont")
   expect_no_warning(as_grid(spec_plain))
 })
@@ -1300,7 +1300,7 @@ test_that("preset_spec@decimal_markers default + preset() override flows to as_g
     c("NR", "NE", "NC", "ND", "BLQ")
   )
   spec <- tabular(data.frame(x = "1")) |>
-    cols(x, align = "decimal") |>
+    define_cols(x, align = "decimal") |>
     preset(decimal_markers = c("ND", "UNK"))
   expect_equal(
     tabular:::.effective_preset(spec)@decimal_markers,
@@ -1574,7 +1574,7 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
     a = c("x", "y", "z"),
     v = c("1.0", "22.5\n3.75\n4", "5.5\n666.0")
   )) |>
-    cols(v, label = "V", align = "decimal")
+    define_cols(v, label = "V", align = "decimal")
   check <- function(engine) {
     f <- withr::local_tempfile(fileext = ".pdf")
     emit(spec, f, format = engine)
@@ -1596,7 +1596,7 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
   skip_if(is.null(tabular:::.typst_bin()), "no typst")
   f <- withr::local_tempfile(fileext = ".pdf")
   tabular(data.frame(v = c("10.0\n(0.5)", "3.0\n[n=1]"))) |>
-    cols(v, align = "decimal") |>
+    define_cols(v, align = "decimal") |>
     emit(f, format = "typst")
   text <- pdftools::pdf_text(f)
   expect_match(text, "( 0.5)", fixed = TRUE)
@@ -1606,7 +1606,7 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
 test_that("decimal padding is measured in the font of the column's cells", {
   data <- data.frame(a = c("1.5", "222.25", "33"))
   text <- function(spec) {
-    grid <- as_grid(spec |> cols(a, align = "decimal"))
+    grid <- as_grid(spec |> define_cols(a, align = "decimal"))
     unname(grid@pages[[1L]]$cells_text[, "a"])
   }
   times <- text(tabular(data) |> preset(font_family = "Times"))
@@ -1621,7 +1621,7 @@ test_that("decimal padding is measured in the font of the column's cells", {
   skip_if(is.null(tabular:::.typst_bin()), "no typst")
   f <- withr::local_tempfile(fileext = ".pdf")
   spec <- tabular(data) |>
-    cols(a, align = "decimal", label = "A") |>
+    define_cols(a, align = "decimal", label = "A") |>
     style(font_family = "Times")
   emit(spec, f, format = "typst")
   w <- pdftools::pdf_data(f)[[1L]]
@@ -1653,7 +1653,7 @@ test_that("single cells can join or leave the decimal alignment", {
   expect_identical(some[3:4], df$a[3:4])
 
   # A decimal column: the chosen cells stay as they are typed.
-  decimal <- tabular(df) |> cols(a, align = "decimal")
+  decimal <- tabular(df) |> define_cols(a, align = "decimal")
   rest <- text(decimal_cells(decimal, 3, "a", FALSE, align = "left"))
   expect_equal(diff(mark(rest)), 0)
   expect_identical(rest[[3L]], "a word")
@@ -1665,7 +1665,7 @@ test_that("`align` places the decimal block of a column", {
   skip_if_not(nzchar(Sys.which("xelatex")), "no xelatex")
   skip_if(is.null(tabular:::.typst_bin()), "no typst binary")
   spec <- tabular(data.frame(a = c("1.25", "10.5"))) |>
-    cols(a, align = "decimal", width = 3, label = "x")
+    define_cols(a, align = "decimal", width = 3, label = "x")
   left <- function(halign, engine) {
     f <- withr::local_tempfile(fileext = ".pdf")
     style(spec, cols = a, align = halign) |>
@@ -1685,7 +1685,7 @@ test_that("`align` places the decimal block of a column", {
 test_that("preset(decimal_mark = ) decides what a lone 1,234 means", {
   cells <- function(...) {
     grid <- tabular(data.frame(x = c("1,234", "3"))) |>
-      cols(x, align = "decimal") |>
+      define_cols(x, align = "decimal") |>
       preset(decimal_metrics = "chars", ...) |>
       as_grid()
     gsub("\u00a0", " ", unname(grid@pages[[1L]]$cells_text[, "x"]))

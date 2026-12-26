@@ -54,7 +54,7 @@ tabular(
     "Safety Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Parameter",
       stat_label = "Statistic",
@@ -64,7 +64,7 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n)
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 }
 \seealso{
 \link{cdisc_saf_demo_ard} for the long-format ARD companion;

@@ -99,7 +99,7 @@ tabular(
   ),
   footnotes = "Subjects counted once per category."
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Category",
       placebo = "Placebo",
@@ -108,7 +108,7 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, big_n = demo_n)
+  define_cols(placebo:Total, big_n = demo_n)
 
 # ---- Example 2: Reset the session default mid-script ----
 #

@@ -16,7 +16,7 @@ band_fixture <- function(
     titles = "Band rule scope test",
     footnotes = "Fixture for header-band cmidrule(lr) coverage."
   ) |>
-    cols(
+    define_cols(
       label = c(
         term = "SOC / PT",
         soc_n = "SOC N",
@@ -26,7 +26,7 @@ band_fixture <- function(
         Total = "Total"
       )
     ) |>
-    cols(c(soc, row_type, indent_level, n_total), visible = FALSE)
+    define_cols(c(soc, row_type, indent_level, n_total), visible = FALSE)
 
   switch(
     scenario,

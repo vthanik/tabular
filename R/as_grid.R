@@ -22,7 +22,7 @@
 #                           .parse_inline() over cells, titles,
 #                           footnotes, and col labels.
 #   5. engine_decimal()   — column-wide decimal alignment for any
-#                           cols(align = "decimal").
+#                           define_cols(align = "decimal").
 #   6. engine_paginate()  — split into pages (vertical row chunks +
 #                           horizontal panel chunks).
 #
@@ -61,7 +61,7 @@
 #'    `na_text`, and parse every cell / title / footnote / label
 #'    through `.parse_inline()` to its `inline_ast`.
 #' 5. `engine_decimal()` — column-wide decimal alignment for any
-#'    column flagged `cols(align = "decimal")`. Operates on the
+#'    column flagged `define_cols(align = "decimal")`. Operates on the
 #'    formatted text; output is the same character matrix with NBSP
 #'    padding inserted so the decimal marks line up.
 #' 6. `engine_paginate()` — split into pages (vertical row chunks +
@@ -81,7 +81,7 @@
 #'
 #' @param .spec *The `tabular_spec` to resolve.*
 #'   `<tabular_spec>: required`. Built by the verb chain ([`tabular()`]
-#'   -> [`cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
+#'   -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
 #'   -> [`paginate()`] -> [`preset()`]).
 #'
 #' @return *A `tabular_grid` S7 object.* Two slots:
@@ -100,7 +100,7 @@
 #'     render: `format` (the resolved backend tag, `NA_character_`
 #'     for `as_grid()` calls), `rows_per_page`, `total_pages`,
 #'     `total_panels`, `nrow_data`, `ncol_data`, `col_names`, `cols`
-#'     (the settings from [`cols()`], keyed by column name),
+#'     (the settings from [`define_cols()`], keyed by column name),
 #'     `headers` (the flattened header band grid), `titles`,
 #'     `footnotes`, `titles_ast`, `footnotes_ast`, `col_labels_ast`,
 #'     `pagehead_ast` / `pagefoot_ast` (resolved page-band content —
@@ -127,7 +127,7 @@
 #'   ),
 #'   footnotes = "Source: ADSL."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -137,7 +137,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   row_groups(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
@@ -164,7 +164,7 @@
 #'   ),
 #'   footnotes = "Subjects counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -173,9 +173,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   paginate(keep_together = "soc")
 #'
@@ -190,12 +190,12 @@
 #' # `@pages[[i]]$subgroup_index` and `@pages[[i]]$subgroup_line_ast`
 #' # to confirm each page knows its group identity and banner text.
 #' # `sex` auto-hides as the partition `by` column; no explicit
-#' # `cols(visible = FALSE)` needed.
+#' # `define_cols(visible = FALSE)` needed.
 #' sg_spec <- tabular(cdisc_saf_subgroup) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
 #'   ) |>
-#'   cols(c(sex_n, paramcd), visible = FALSE) |>
+#'   define_cols(c(sex_n, paramcd), visible = FALSE) |>
 #'   row_groups(by = c("param", "visit")) |>
 #'   subgroup("sex")
 #'
@@ -218,7 +218,7 @@
 #'   cdisc_saf_demo,
 #'   titles = "Demographics"
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -228,7 +228,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n)
+#'   define_cols(placebo:Total, align = "decimal", big_n = n)
 #' grid <- as_grid(demog_spec)
 #' length(grid@pages)
 #' dim(grid@pages[[1]]$cells_text)
@@ -239,10 +239,10 @@
 #' the same pipeline.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`cols()`], [`headers()`], [`sort_rows()`],
+#' [`define_cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
-#' **Inline formatting helpers:** [`md()`], [`html()`].
+#' **Inline formatting helpers:** [`text_md()`], [`text_html()`].
 #'
 #' @export
 as_grid <- function(.spec) {
@@ -310,7 +310,18 @@ as_grid <- function(.spec) {
   # (visible = NA) must already read as TRUE here. Boundary (B) is
   # inside `.cols_by_name()` for the synthesized defaults of unlisted
   # columns, which never appear in spec@cols.
-  spec <- S7::set_props(spec, cols = .finalize_col_specs(spec@cols))
+  big_n_fmt <- .effective_preset(spec)@big_n_fmt
+  spec <- S7::set_props(
+    spec,
+    cols = .finalize_col_specs(spec@cols, big_n_fmt)
+  )
+  if (!is.null(spec@subgroup) && is.null(spec@subgroup@big_n_fmt)) {
+    fmt <- if (is.na(big_n_fmt)) "(N={n})" else big_n_fmt
+    spec <- S7::set_props(
+      spec,
+      subgroup = S7::set_props(spec@subgroup, big_n_fmt = paste0("\n", fmt))
+    )
+  }
   groups <- engine_subgroup_split(spec)
   # Assign footnote markers ONCE, at the spec level, in reading order
   # across the full data (subgroup-major), so the marker at every anchor
@@ -479,7 +490,7 @@ as_grid <- function(.spec) {
       c(
         "The table has no visible column.",
         "x" = "All {ncol(spec@data)} columns of the data are hidden.",
-        "i" = "Show at least one with {.code cols(<column>, visible = TRUE)}."
+        "i" = "Show at least one with {.code define_cols(<column>, visible = TRUE)}."
       ),
       class = "tabular_error_input",
       call = call

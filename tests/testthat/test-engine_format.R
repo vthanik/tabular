@@ -9,7 +9,7 @@
 test_that("engine_format() applies sprintf templates to numeric columns", {
   d <- data.frame(x = c(1.234, 5.6789, 10.0))
   spec <- tabular(d) |>
-    cols(x, format = "%.2f")
+    define_cols(x, format = "%.2f")
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("1.23", "5.68", "10.00"))
 })
@@ -17,7 +17,7 @@ test_that("engine_format() applies sprintf templates to numeric columns", {
 test_that("engine_format() applies unary functions column-wide", {
   d <- data.frame(x = c(1.5, 2.5, 3.5))
   spec <- tabular(d) |>
-    cols(x, format = function(v) sprintf("%.1f%%", v * 100))
+    define_cols(x, format = function(v) sprintf("%.1f%%", v * 100))
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("150.0%", "250.0%", "350.0%"))
 })
@@ -43,7 +43,7 @@ test_that("engine_format() preserves character columns without modification", {
 test_that("engine_format() substitutes NA cells with col_spec@na_text", {
   d <- data.frame(x = c(1.5, NA_real_, 3.5))
   spec <- tabular(d) |>
-    cols(x, format = "%.1f", na_text = "-")
+    define_cols(x, format = "%.1f", na_text = "-")
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("1.5", "-", "3.5"))
 })
@@ -51,7 +51,7 @@ test_that("engine_format() substitutes NA cells with col_spec@na_text", {
 test_that("engine_format() defaults NA substitution to empty string", {
   d <- data.frame(x = c(1.5, NA_real_, 3.5))
   spec <- tabular(d) |>
-    cols(x, format = "%.1f")
+    define_cols(x, format = "%.1f")
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("1.5", "", "3.5"))
 })
@@ -59,7 +59,7 @@ test_that("engine_format() defaults NA substitution to empty string", {
 test_that("engine_format() handles all-NA columns by filling with na_text only", {
   d <- data.frame(x = c(NA_real_, NA_real_))
   spec <- tabular(d) |>
-    cols(x, format = "%.1f", na_text = "NR")
+    define_cols(x, format = "%.1f", na_text = "NR")
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("NR", "NR"))
 })
@@ -72,7 +72,7 @@ test_that("engine_format() skips format application entirely when every cell is 
   # never runs.
   d <- data.frame(x = c(NA_real_, NA_real_))
   spec <- tabular(d) |>
-    cols(x, format = "%.0d", na_text = "-")
+    define_cols(x, format = "%.0d", na_text = "-")
   out <- tabular:::engine_format(spec)
   expect_equal(out$cells_text[, "x"], c("-", "-"))
 })
@@ -87,7 +87,7 @@ test_that("engine_format() surfaces sprintf failures as tabular_error_runtime", 
   # the offending column name.
   d <- data.frame(x = c("alpha", "beta"))
   spec <- tabular(d) |>
-    cols(x, format = "%.2f")
+    define_cols(x, format = "%.2f")
   expect_error(
     tabular:::engine_format(spec),
     class = "tabular_error_runtime"
@@ -97,7 +97,7 @@ test_that("engine_format() surfaces sprintf failures as tabular_error_runtime", 
 test_that("engine_format() raises tabular_error_runtime when format fn errors", {
   d <- data.frame(x = c(1, 2, 3))
   spec <- tabular(d) |>
-    cols(x, format = function(v) stop("intentional"))
+    define_cols(x, format = function(v) stop("intentional"))
   expect_error(
     tabular:::engine_format(spec),
     class = "tabular_error_runtime"
@@ -107,7 +107,7 @@ test_that("engine_format() raises tabular_error_runtime when format fn errors", 
 test_that("engine_format() raises tabular_error_runtime when format fn returns wrong length", {
   d <- data.frame(x = c(1, 2, 3))
   spec <- tabular(d) |>
-    cols(x, format = function(v) c("only one"))
+    define_cols(x, format = function(v) c("only one"))
   expect_error(
     tabular:::engine_format(spec),
     class = "tabular_error_runtime"
@@ -121,7 +121,7 @@ test_that("engine_format() raises tabular_error_runtime when format fn returns w
 test_that("engine_format() returns an inline_ast for every cell", {
   d <- data.frame(x = c(1.5, 2.5))
   spec <- tabular(d) |>
-    cols(x, format = "%.1f")
+    define_cols(x, format = "%.1f")
   out <- tabular:::engine_format(spec)
   expect_equal(dim(out$cells_ast), c(2L, 1L))
   for (i in seq_len(2L)) {
@@ -153,16 +153,20 @@ test_that("engine_format() handles zero-row data", {
 test_that("engine_format() parses every title line through .parse_inline", {
   spec <- tabular(
     data.frame(x = 1),
-    titles = c("Table 1", md("**Bold title**"), html("<i>Italic</i>"))
+    titles = c(
+      "Table 1",
+      text_md("**Bold title**"),
+      text_html("<i>Italic</i>")
+    )
   )
   out <- tabular:::engine_format(spec)
   expect_length(out$titles_ast, 3L)
   for (ast in out$titles_ast) {
     expect_true(is_inline_ast(ast))
   }
-  # Second title was wrapped in md("**...**") -> bold run.
+  # Second title was wrapped in text_md("**...**") -> bold run.
   expect_equal(out$titles_ast[[2L]]@runs[[1L]]$type, "bold")
-  # Third was wrapped in html("<i>...</i>") -> italic run.
+  # Third was wrapped in text_html("<i>...</i>") -> italic run.
   expect_equal(out$titles_ast[[3L]]@runs[[1L]]$type, "italic")
 })
 
@@ -171,7 +175,7 @@ test_that("engine_format() parses every footnote line through .parse_inline", {
     data.frame(x = 1),
     footnotes = c(
       "Plain footnote.",
-      md("^a^ Footnote with superscript marker.")
+      text_md("^a^ Footnote with superscript marker.")
     )
   )
   out <- tabular:::engine_format(spec)
@@ -199,19 +203,22 @@ test_that("engine_format() returns empty title / footnote lists when none set", 
 test_that("engine_format() builds a col_labels_ast keyed by column name", {
   d <- data.frame(placebo = 1, drug_100 = 2)
   spec <- tabular(d) |>
-    cols(
-      label = list(placebo = "Placebo\nN=86", drug_100 = md("**Drug 100**"))
+    define_cols(
+      label = list(
+        placebo = "Placebo\nN=86",
+        drug_100 = text_md("**Drug 100**")
+      )
     )
   out <- tabular:::engine_format(spec)
   expect_equal(names(out$col_labels_ast), c("placebo", "drug_100"))
   expect_true(is_inline_ast(out$col_labels_ast$placebo))
-  # drug_100 label was md()-wrapped; AST starts with a bold run.
+  # drug_100 label was text_md()-wrapped; AST starts with a bold run.
   expect_equal(out$col_labels_ast$drug_100@runs[[1L]]$type, "bold")
 })
 
 test_that("engine_format() falls back to column name when col_spec@label is NA", {
   d <- data.frame(x = c(1, 2), y = c("a", "b"))
-  # No cols() call -> implicit default col_spec with NA label.
+  # No define_cols() call -> implicit default col_spec with NA label.
   spec <- tabular(d)
   out <- tabular:::engine_format(spec)
   # AST first-run text is the column name.
@@ -224,7 +231,7 @@ test_that("engine_format() stamps the data column name on each col_spec", {
   # populate it so error messages can reference the offending col.
   d <- data.frame(x = c("alpha", "beta"))
   spec <- tabular(d) |>
-    cols(x, format = "%.2f")
+    define_cols(x, format = "%.2f")
   # Trigger an error to confirm the message mentions the column.
   err <- tryCatch(tabular:::engine_format(spec), error = function(e) e)
   expect_s3_class(err, "tabular_error_runtime")
@@ -238,11 +245,13 @@ test_that("engine_format() stamps the data column name on each col_spec", {
 test_that("engine_format() handles the bundled cdisc_saf_demo without erroring", {
   spec <- tabular(
     cdisc_saf_demo,
-    titles = c("Table 14.1", md("**Demographics**")),
+    titles = c("Table 14.1", text_md("**Demographics**")),
     footnotes = c("Note: percentages by arm.")
   ) |>
-    cols(label = c(placebo = "Placebo\nN=86", drug_100 = "Drug 100\nN=72")) |>
-    cols(placebo, align = "decimal")
+    define_cols(
+      label = c(placebo = "Placebo\nN=86", drug_100 = "Drug 100\nN=72")
+    ) |>
+    define_cols(placebo, align = "decimal")
   out <- tabular:::engine_format(spec)
   expect_equal(
     dim(out$cells_text),
@@ -257,7 +266,7 @@ test_that("engine_format() output composes with engine_decimal()", {
   # The natural pipeline: engine_format gives cells_text, then
   # engine_decimal aligns decimal-marked columns.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(c(placebo, drug_100), align = "decimal")
+    define_cols(c(placebo, drug_100), align = "decimal")
   out <- tabular:::engine_format(spec)
   aligned <- tabular:::engine_decimal(
     out$cells_text,
@@ -274,7 +283,7 @@ test_that("engine_format() output composes with engine_decimal()", {
 test_that("preset(na_text=) fills NA cells when col_spec omits na_text (#na-text)", {
   d <- data.frame(x = c("a", NA), y = c(NA, "b"), stringsAsFactors = FALSE)
   spec <- tabular(d) |>
-    cols(y, na_text = "--") |>
+    define_cols(y, na_text = "--") |>
     preset(na_text = "MISSING")
   g <- as_grid(spec)@pages[[1L]]
   # x has no per-column na_text -> the preset default fills the NA cell.

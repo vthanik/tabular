@@ -243,8 +243,8 @@ test_that(".band_labels_for_depth() selects per-depth bands independently", {
 test_that("a header band tolerates a hidden column between its leaves (#cw5)", {
   df <- data.frame(a = "1", hid = "x", b = "2", stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label = c(a = "A", b = "B")) |>
-    cols(hid, visible = FALSE) |>
+    define_cols(label = c(a = "A", b = "B")) |>
+    define_cols(hid, visible = FALSE) |>
     headers("Span" = c("a", "b"))
   out <- withr::local_tempfile(fileext = ".html")
   expect_no_error(suppressWarnings(emit(spec, out)))
@@ -255,7 +255,7 @@ test_that("a header band tolerates a hidden column between its leaves (#cw5)", {
 test_that("a header band still rejects a VISIBLE intruder column (#cw5)", {
   df <- data.frame(a = "1", mid = "x", b = "2", stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label = c(a = "A", mid = "M", b = "B")) |>
+    define_cols(label = c(a = "A", mid = "M", b = "B")) |>
     headers("Span" = c("a", "b"))
   out <- withr::local_tempfile(fileext = ".html")
   expect_error(emit(spec, out), class = "tabular_error_input")

@@ -56,7 +56,7 @@
 #'
 #' @param titles *Title lines above the figure.* `<character> | NULL`.
 #'   One element per line, up to four; same `{name}` placeholders and
-#'   [`md()`] / [`html()`] inline formatting as [`tabular()`]. `NULL`
+#'   [`text_md()`] / [`text_html()`] inline formatting as [`tabular()`]. `NULL`
 #'   draws no titles.
 #'
 #' @param footnotes *Footnote lines below the figure.* `<character> |

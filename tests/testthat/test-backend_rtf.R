@@ -227,7 +227,7 @@ test_that("multi-panel table emits one \\sect SEPARATOR between panels", {
     wide[[paste0("col", k)]] <- sprintf("%0.1f", (1:3) * k)
   }
   spec <- tabular(wide) |>
-    cols(id, width = "1in") |>
+    define_cols(id, width = "1in") |>
     paginate(panels = 2L)
   rtf <- .rtf_emit_text(spec)
   lines <- strsplit(rtf, "\n")[[1L]]
@@ -384,7 +384,7 @@ test_that("page-band NULL slots collapse (no \\cell for empty slot)", {
 
 test_that("inline AST formatting survives into the page band (bold)", {
   spec <- tabular(data.frame(x = 1:3)) |>
-    preset(pagehead = list(left = md("**Bold protocol**")))
+    preset(pagehead = list(left = text_md("**Bold protocol**")))
   rtf <- .rtf_emit_text(spec)
   m <- regmatches(
     rtf,
@@ -445,7 +445,7 @@ test_that("RTF blank spacer rows re-stamp preset font size, not RTF 12pt default
   # default and the spacer line prints taller than the 8pt body (Word shows
   # 12 in the size box on the blank line). It must carry the body \fsN.
   spec <- tabular(cdisc_saf_demo) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     preset(font_size = 8)
   rtf <- .rtf_emit_text(spec)
@@ -465,7 +465,7 @@ test_that("RTF footnote + non-repeating-title spacers re-stamp font size", {
     titles = c("Table 1", "A subtitle"),
     footnotes = "Note: a footnote."
   ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     paginate(repeat_content = "footnotes") |>
     preset(font_size = 8, spacing = list(footnote = c(above = 1L)))
@@ -482,10 +482,10 @@ test_that("RTF footnote + non-repeating-title spacers re-stamp font size", {
 
 test_that("body cell alignment maps to \\ql / \\qc / \\qr / decimal -> \\qc", {
   spec <- tabular(data.frame(L = 1, C = 1, R = 1, D = 1.5)) |>
-    cols(L, align = "left") |>
-    cols(C, align = "center") |>
-    cols(R, align = "right") |>
-    cols(D, align = "decimal")
+    define_cols(L, align = "left") |>
+    define_cols(C, align = "center") |>
+    define_cols(R, align = "right") |>
+    define_cols(D, align = "decimal")
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("\\ql", rtf, fixed = TRUE))
   expect_true(grepl("\\qc", rtf, fixed = TRUE))
@@ -514,7 +514,7 @@ test_that("multi-level header bands emit one row per band depth", {
 # all backends and out of scope here.
 
 test_that("inline md bold in a title renders as {\\b ...}", {
-  spec <- tabular(data.frame(x = 1:3), titles = md("**Heavy title**"))
+  spec <- tabular(data.frame(x = 1:3), titles = text_md("**Heavy title**"))
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\b Heavy title}", rtf, fixed = TRUE))
 })
@@ -522,21 +522,21 @@ test_that("inline md bold in a title renders as {\\b ...}", {
 test_that("inline md italic in a footnote renders as {\\i ...}", {
   spec <- tabular(
     data.frame(x = 1:3),
-    footnotes = md("Source: *italic note*")
+    footnotes = text_md("Source: *italic note*")
   )
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\i italic note}", rtf, fixed = TRUE))
 })
 
 test_that("inline html sup in a title renders as {\\super ... \\nosupersub}", {
-  spec <- tabular(data.frame(x = 1), titles = html("x<sup>2</sup>"))
+  spec <- tabular(data.frame(x = 1), titles = text_html("x<sup>2</sup>"))
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("{\\super 2\\nosupersub}", rtf, fixed = TRUE))
 })
 
 test_that("inline newline inside multi-line label renders as \\line", {
   spec <- tabular(data.frame(x = 1)) |>
-    cols(x, label = "Top\nBottom")
+    define_cols(x, label = "Top\nBottom")
   rtf <- .rtf_emit_text(spec)
   expect_true(grepl("\\line", rtf, fixed = TRUE))
 })
@@ -626,7 +626,7 @@ test_that("native RTF emits one continuous table (no per-vertical-page \\sbkpage
 
 test_that("spanner band carries \\trhdr so Word repeats it on every page (#1)", {
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(label = c(a = "A", b = "B")) |>
+    define_cols(label = c(a = "A", b = "B")) |>
     headers("Active Treatment" = c("a", "b"))
   rtf <- .rtf_emit_text(spec)
   # The band row that carries the spanner label is a \trhdr row.
@@ -641,7 +641,7 @@ test_that("merged rows keep the body \\cellx grid (\\clmgf/\\clmrg)", {
   # the same number of \cellx boundaries as a body row, so Word treats
   # the panel as one coherent table.
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(label = c(a = "A", b = "B")) |>
+    define_cols(label = c(a = "A", b = "B")) |>
     headers("Active Treatment" = c("a", "b"))
   rtf <- .rtf_emit_text(spec)
   lines <- strsplit(rtf, "\n")[[1L]]
@@ -669,7 +669,7 @@ test_that("group-aware keep: \\trkeep follows keep_with_next, not every row", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(soc, label = "SOC") |>
+    define_cols(soc, label = "SOC") |>
     row_groups(by = "soc") |>
     paginate(keep_together = "soc")
   g <- tabular:::.resolve_spec_to_grid(
@@ -687,7 +687,7 @@ test_that("group-aware keep: \\trkeep follows keep_with_next, not every row", {
 
 test_that("table wider than the printable area warns", {
   spec <- tabular(data.frame(x = "a")) |>
-    cols(x, width = "20in") |>
+    define_cols(x, width = "20in") |>
     preset(paper_size = "letter", margins = 1)
   expect_warning(
     .rtf_emit_text(spec),
@@ -696,12 +696,12 @@ test_that("table wider than the printable area warns", {
 })
 
 test_that("proportional %% column widths split the \\cellx grid (end-to-end)", {
-  # cols(width = "N%") is a documented end-user feature; verify it
+  # define_cols(width = "N%") is a documented end-user feature; verify it
   # reaches the paged RTF output, not just HTML / LaTeX. 25% / 75% ->
   # the second column is exactly 3x the first.
   spec <- tabular(data.frame(a = c("x", "y"), b = c("1", "2"))) |>
-    cols(a, width = "25%") |>
-    cols(b, width = "75%")
+    define_cols(a, width = "25%") |>
+    define_cols(b, width = "75%")
   rtf <- .rtf_emit_text(spec)
   stops <- sort(unique(as.integer(unlist(
     regmatches(rtf, gregexpr("(?<=\\\\cellx)[0-9]+", rtf, perl = TRUE))
@@ -713,11 +713,11 @@ test_that("proportional %% column widths split the \\cellx grid (end-to-end)", {
 })
 
 test_that("non-inch unit column widths convert to twips (end-to-end)", {
-  # cols(width = "2cm") -> engine converts to inches -> twips.
+  # define_cols(width = "2cm") -> engine converts to inches -> twips.
   # 2cm = 1134 twips, 3cm = 1701 twips (fixed, page-independent).
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(a, width = "2cm") |>
-    cols(b, width = "3cm")
+    define_cols(a, width = "2cm") |>
+    define_cols(b, width = "3cm")
   rtf <- .rtf_emit_text(spec)
   stops <- sort(unique(as.integer(unlist(
     regmatches(rtf, gregexpr("(?<=\\\\cellx)[0-9]+", rtf, perl = TRUE))
@@ -736,7 +736,7 @@ test_that("split (non-native) grid concatenates into one continuous table", {
     val = as.character(1:40)
   )
   spec <- tabular(df) |>
-    cols(grp, label = "SOC") |>
+    define_cols(grp, label = "SOC") |>
     row_groups(by = "grp") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate()
@@ -763,8 +763,8 @@ test_that("an auto-numbered footnote survives pagination (marker + block)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
-    cols(n, visible = FALSE) |>
+    define_cols(label = c(label = "PT", Total = "Total")) |>
+    define_cols(n, visible = FALSE) |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate() |>
     footnote("Last row note.", rows = n >= 50, cols = label)
@@ -816,7 +816,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .rtf snapshot", {
     titles = c("Table 14.1.1", "Demographics", "Safety Population"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -826,7 +826,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned .rtf snapshot", {
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -945,9 +945,9 @@ test_that("RTF emits \\li on data rows but NOT on header rows (Change C)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(label = c(label = "Category", n = "N")) |>
-    cols(label, width = "1in", indent = "indent_level") |>
-    cols(c(indent_level, row_type), visible = FALSE) |>
+    define_cols(label = c(label = "Category", n = "N")) |>
+    define_cols(label, width = "1in", indent = "indent_level") |>
+    define_cols(c(indent_level, row_type), visible = FALSE) |>
     row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -977,14 +977,14 @@ test_that("RTF emits single-\\cellx merged-cell row for section headers (Change 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Eff") |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Response",
         placebo = "Placebo",
         drug_50 = "Drug 50"
       )
     ) |>
-    cols(stat_label, indent = 1) |>
+    define_cols(stat_label, indent = 1) |>
     row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -1014,7 +1014,7 @@ test_that("RTF nested bands: band-1 header has no \\li, band-2 header has \\liN 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(label = c(label = "Item", n = "N")) |>
+    define_cols(label = c(label = "Item", n = "N")) |>
     row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, out)
@@ -1060,7 +1060,7 @@ test_that("spanner band carries a full-width top rule; cmidrule scoped to spanne
   # columns. The column-labels row below then carries NO top rule (not
   # doubled under the band) but keeps the full-width bottom rule.
   spec <- tabular(data.frame(grp = "x", lo = "1", hi = "2", tot = "3")) |>
-    cols(
+    define_cols(
       label = c(
         grp = "Characteristic",
         lo = "Low",
@@ -1120,7 +1120,7 @@ test_that("repeat_content drops title + header repeat on continuation pages", {
     val = as.character(seq_len(40L))
   )
   spec <- tabular(df, titles = "Tbl X") |>
-    cols(soc, label = "SOC") |>
+    define_cols(soc, label = "SOC") |>
     row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate(repeat_content = character())
@@ -1135,7 +1135,7 @@ test_that("default repeat_content emits the title as a repeating \\trhdr row", {
     val = as.character(seq_len(40L))
   )
   spec <- tabular(df, titles = "Tbl Y") |>
-    cols(soc, label = "SOC") |>
+    define_cols(soc, label = "SOC") |>
     row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24)
   txt <- .rtf_emit_text(spec)
@@ -1156,7 +1156,7 @@ test_that("footnotes are page-anchored in the {\\footer} group, not the body", {
     data.frame(soc = rep(c("A", "B"), each = 20L), val = as.character(1:40)),
     footnotes = "Source: ADSL."
   ) |>
-    cols(soc, label = "SOC") |>
+    define_cols(soc, label = "SOC") |>
     row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24)
   txt <- .rtf_emit_text(spec)
@@ -1175,7 +1175,7 @@ test_that("repeat_content without footnotes shows them on the last page only", {
     data.frame(soc = rep(c("A", "B"), each = 20L), val = as.character(1:40)),
     footnotes = "Source: ADSL."
   ) |>
-    cols(soc, label = "SOC") |>
+    define_cols(soc, label = "SOC") |>
     row_groups(by = "soc") |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate(repeat_content = c("titles", "headers"))
@@ -1247,16 +1247,16 @@ test_that("RTF backend emits the continuation marker on panel boundaries", {
 })
 
 test_that("RTF backend renders inline sup / sub / code / link markup", {
-  # md() markup is preserved on column labels (a data.frame column
+  # text_md() markup is preserved on column labels (a data.frame column
   # would strip the class via c()); labels render through the same
   # inline path as every other surface.
   spec <- tabular(data.frame(a = "x", b = "y", c = "z", d = "w")) |>
-    cols(
+    define_cols(
       label = list(
-        a = md("cm^2^"),
-        b = md("H~2~O"),
-        c = md("`ADSL`"),
-        d = md("[ref](https://example.org)")
+        a = text_md("cm^2^"),
+        b = text_md("H~2~O"),
+        c = text_md("`ADSL`"),
+        d = text_md("[ref](https://example.org)")
       )
     )
   txt <- .rtf_emit_text(spec)
@@ -1313,7 +1313,7 @@ test_that("RTF backend renders pagehead + pagefoot bands with page tokens", {
 
 test_that("RTF backend renders styled multi-level headers with per-column valign", {
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(label = c(a = "A", b = "B")) |>
+    define_cols(label = c(a = "A", b = "B")) |>
     style(cols = a, part = "header", valign = "top") |>
     style(cols = b, part = "header", valign = "bottom") |>
     headers("Treatment Group" = c("a", "b")) |>
@@ -1329,8 +1329,8 @@ test_that("RTF backend renders styled multi-level headers with per-column valign
 
 test_that("decimal column header AND body both centre (\\qc)", {
   spec <- tabular(data.frame(grp = "A", n = "12.3")) |>
-    cols(label = c(grp = "Group", n = "N")) |>
-    cols(n, align = "decimal")
+    define_cols(label = c(grp = "Group", n = "N")) |>
+    define_cols(n, align = "decimal")
   txt <- .rtf_emit_text(spec)
   # Header label "N" centred.
   expect_match(txt, "\\\\qc[^A-Za-z]*\\{\\\\b N\\}", perl = TRUE)
@@ -1341,14 +1341,14 @@ test_that("decimal column header AND body both centre (\\qc)", {
 })
 
 test_that("column header defaults to bottom valign (\\clvertalb)", {
-  spec <- tabular(data.frame(x = "a")) |> cols(x, label = "X")
+  spec <- tabular(data.frame(x = "a")) |> define_cols(x, label = "X")
   txt <- .rtf_emit_text(spec)
   expect_match(txt, "\\\\clvertalb", perl = TRUE)
 })
 
 test_that("a header set to the top keeps top, not the bottom default", {
   spec <- tabular(data.frame(x = "a")) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     style(cols = x, part = "header", valign = "top")
   txt <- .rtf_emit_text(spec)
   # The column-label row carries \clvertalt, not the bottom default.
@@ -1413,8 +1413,8 @@ test_that("preset(padding=list(header=...)) emits header cell padding (#thread-C
 
 test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles (#thread-D)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
@@ -1445,8 +1445,8 @@ test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles
 
 test_that("stripe fills merged blank / group rows in RTF (#thread-B)", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     preset(stripe = c(odd = "#f5f5f5", even = "#ffffff"))
   out <- withr::local_tempfile(fileext = ".rtf")
@@ -1486,7 +1486,7 @@ test_that("cells_pagehead band border adds \\clbrdrb on the RTF header band (#th
 
 test_that("RTF pagehead slot honors color / font_family / background (#page-chrome)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     preset(pagehead = list(left = "PH")) |>
     style(
       cols = left,
@@ -1516,7 +1516,7 @@ test_that("RTF applies text color to pagefoot / title / footnote chrome (#page-c
     titles = "My title",
     footnotes = "My footnote"
   ) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     preset(pagefoot = list(left = "PF")) |>
     style(part = "pagefoot", color = "#00AA00") |>
     style(part = "title", color = "#0000FF") |>
@@ -1557,7 +1557,7 @@ test_that("RTF applies text color to pagefoot / title / footnote chrome (#page-c
 
 test_that("RTF body cells emit per-side padding via clpad (#cell-padding)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     style(padding = c(top = 15, bottom = 15, left = 15))
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
@@ -1571,7 +1571,7 @@ test_that("RTF body cells emit per-side padding via clpad (#cell-padding)", {
 
 test_that("RTF emits brdrcf for a coloured body-cell border (#border-color)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     style(border_bottom = brdr(width = "thick", color = "#FF0000"))
   f <- withr::local_tempfile(fileext = ".rtf")
   emit(spec, f)
@@ -1621,7 +1621,7 @@ test_that("RTF grid rows share the body \\trgaph under a custom cell_padding (#r
   # skewed their text 'left margin' relative to body text -- the same
   # defect class as the DOCX tcMar skew (#header-cell-margin).
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         param = "Parameter",
         visit = "Visit",
@@ -1629,7 +1629,7 @@ test_that("RTF grid rows share the body \\trgaph under a custom cell_padding (#r
         placebo = "Placebo"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     headers("Arms" = "placebo") |>
     row_groups(by = c("param", "visit"), skip = "param") |>
     subgroup(by = "param") |>

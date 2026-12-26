@@ -182,7 +182,7 @@ test_that("engine_group_display 'collapse' mode actually suppresses when values 
 
 test_that("as_grid() with default usage='group' promotes the variable column to header rows", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -209,7 +209,7 @@ test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE
   # tabular:::.col_spec_class(visible = FALSE), and the label stub is auto-indented two
   # levels. No per-key display vector, no "none".
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         param = "Parameter",
         visit = "Visit",
@@ -217,7 +217,7 @@ test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE
         placebo = "Placebo"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("param", "visit"))
   g <- suppressWarnings(as_grid(spec))
   page1 <- g@pages[[1L]]
@@ -236,7 +236,7 @@ test_that("as_grid() nests two header keys and hides a break-only (visible=FALSE
 
 test_that("as_grid() with explicit display='repeat' keeps the variable column visible", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -256,7 +256,7 @@ test_that("as_grid() with explicit display='repeat' keeps the variable column vi
 
 test_that("as_grid() with explicit display='collapse' keeps column + suppresses repeats", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -275,7 +275,7 @@ test_that("as_grid() with explicit display='collapse' keeps column + suppresses 
 })
 
 # ---------------------------------------------------------------------
-# Per-row indent via `cols(indent = "<depth_col>")`
+# Per-row indent via `define_cols(indent = "<depth_col>")`
 # ---------------------------------------------------------------------
 #
 # A target column declares `indent = "<column_name>"` to point at
@@ -296,9 +296,9 @@ mk_soc_pt_spec <- function(indent = NULL) {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(label = c(label = "Category", n = "N")) |>
-    cols(label, indent = "indent_level") |>
-    cols(c(indent_level, row_type), visible = FALSE) |>
+    define_cols(label = c(label = "Category", n = "N")) |>
+    define_cols(label, indent = "indent_level") |>
+    define_cols(c(indent_level, row_type), visible = FALSE) |>
     row_groups(by = "soc")
   if (!is.null(indent)) {
     spec <- preset(spec, indent_size = indent)
@@ -422,7 +422,7 @@ test_that("no indent applied when no column declares display='section'", {
   )
   # Without usage="group", no section plan -> no indent.
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(label = c(soc = "SOC", n = "N"))
+    define_cols(label = c(soc = "SOC", n = "N"))
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -437,7 +437,7 @@ test_that("no indent applied under display='collapse' mode", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE", footnotes = "") |>
-    cols(label = c(label = "PT", n = "N")) |>
+    define_cols(label = c(label = "PT", n = "N")) |>
     row_groups(by = "soc", display = "collapse")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
@@ -708,8 +708,8 @@ test_that(".resolve_indent_targets auto-hides the depth column", {
   d <- data.frame(x = c("a", "b"), depth = c(0L, 1L))
   spec <- tabular(d) |>
     # user explicitly set TRUE
-    cols(x, label = "X", indent = "depth") |>
-    cols(depth, visible = TRUE)
+    define_cols(x, label = "X", indent = "depth") |>
+    define_cols(depth, visible = TRUE)
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   # Even though the user said `visible = TRUE` on the depth col,
@@ -782,8 +782,8 @@ test_that("indent composes with sort_rows() — depths follow their rows", {
   # Sort by sort_key ascending. After sort:
   #   Atrial fib (depth 1), Nausea (depth 1), CARDIAC (depth 0), GI (depth 0)
   spec <- tabular(df) |>
-    cols(label, label = "C", indent = "depth") |>
-    cols(c(depth, sort_key), visible = FALSE) |>
+    define_cols(label, label = "C", indent = "depth") |>
+    define_cols(c(depth, sort_key), visible = FALSE) |>
     sort_rows(by = "sort_key")
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
@@ -814,7 +814,7 @@ test_that("indent composes with display='section'", {
 test_that("indent referencing a missing column raises a tabular_error_input", {
   df <- data.frame(label = "A", x = 1L, stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label, label = "L", indent = "nonexistent")
+    define_cols(label, label = "L", indent = "nonexistent")
   expect_error(as_grid(spec), class = "tabular_error_input")
 })
 
@@ -825,8 +825,8 @@ test_that("indent referencing a character column raises a tabular_error_input", 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label, label = "L", indent = "bad_depth") |>
-    cols(bad_depth, visible = FALSE)
+    define_cols(label, label = "L", indent = "bad_depth") |>
+    define_cols(bad_depth, visible = FALSE)
   expect_error(as_grid(spec), class = "tabular_error_input")
 })
 
@@ -843,9 +843,9 @@ test_that("indent works without display='section' (flat listing)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(usubjid = "USUBJID", aedecod = "AEDECOD")) |>
-    cols(aedecod, indent = "depth") |>
-    cols(depth, visible = FALSE)
+    define_cols(label = c(usubjid = "USUBJID", aedecod = "AEDECOD")) |>
+    define_cols(aedecod, indent = "depth") |>
+    define_cols(depth, visible = FALSE)
   g <- as_grid(spec)
   page1 <- g@pages[[1L]]
   expect_false(any(page1$is_header_row))
@@ -856,14 +856,14 @@ test_that("indent works without display='section' (flat listing)", {
 })
 
 # ---------------------------------------------------------------------
-# cols() merge propagation — indent survives second-call merge
+# define_cols() merge propagation — indent survives second-call merge
 # ---------------------------------------------------------------------
 
-test_that("cols() second-call merge propagates indent", {
+test_that("define_cols() second-call merge propagates indent", {
   df <- data.frame(label = "A", depth = 0L, stringsAsFactors = FALSE)
   spec <- tabular(df) |>
-    cols(label, label = "Cat") |>
-    cols(label, indent = "depth")
+    define_cols(label, label = "Cat") |>
+    define_cols(label, indent = "depth")
   cs <- spec@cols[["label"]]
   expect_equal(cs@label, "Cat")
   expect_equal(cs@indent, "depth")
@@ -1197,8 +1197,8 @@ mk_indent_spec <- function(indent_size = 2L, level = 1L) {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T", footnotes = "") |>
-    cols(label = c(stat_label = "Stat", placebo = "Placebo")) |>
-    cols(stat_label, indent = level) |>
+    define_cols(label = c(stat_label = "Stat", placebo = "Placebo")) |>
+    define_cols(stat_label, indent = level) |>
     row_groups(by = "group_label")
   preset(spec, indent_size = indent_size)
 }
@@ -1328,9 +1328,9 @@ mk_nested_band_spec <- function(host_indent = FALSE) {
     stringsAsFactors = FALSE
   )
   tabular(df, titles = "Nested") |>
-    cols(label = c(label = "Item", n = "N")) |>
-    cols(label, indent = if (host_indent) "indent_lv") |>
-    cols(indent_lv, visible = FALSE) |>
+    define_cols(label = c(label = "Item", n = "N")) |>
+    define_cols(label, indent = if (host_indent) "indent_lv") |>
+    define_cols(indent_lv, visible = FALSE) |>
     row_groups(by = c("section", "subsection"))
 }
 
@@ -1402,8 +1402,8 @@ test_that("a fixed indent = 1 on a section host gives a SINGLE indent, not doubl
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T") |>
-    cols(label = c(label = "Item", n = "N")) |>
-    cols(label, indent = 1L) |>
+    define_cols(label = c(label = "Item", n = "N")) |>
+    define_cols(label, indent = 1L) |>
     row_groups(by = "section")
   p1 <- as_grid(spec)@pages[[1L]]
   host_idx <- match("label", p1$col_names)
@@ -1467,7 +1467,7 @@ test_that("a single-row grouped table renders without crashing (#cw1)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
+    define_cols(label = c(label = "PT", Total = "Total")) |>
     row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".html")
   expect_no_error(suppressWarnings(emit(spec, out)))
@@ -1485,8 +1485,8 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
-    cols(depth, visible = FALSE) |>
+    define_cols(label = c(label = "PT", Total = "Total")) |>
+    define_cols(depth, visible = FALSE) |>
     row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".html")
   suppressWarnings(emit(spec, out))
@@ -1516,8 +1516,8 @@ test_that("section section headers survive a leading hidden column (#cw3)", {
 
 .collapse_spec <- function(df = .collapse_df()) {
   tabular(df) |>
-    cols(label, align = "left") |>
-    cols(c(Placebo, Total), align = "decimal") |>
+    define_cols(label, align = "left") |>
+    define_cols(c(Placebo, Total), align = "decimal") |>
     row_groups(by = "grp")
 }
 
@@ -1553,8 +1553,8 @@ test_that("section emits no header for an empty / NA group value", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label, align = "left") |>
-    cols(Total, align = "decimal") |>
+    define_cols(label, align = "left") |>
+    define_cols(Total, align = "decimal") |>
     row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   emit(spec, out)
@@ -1575,8 +1575,8 @@ test_that("section renders an all-singleton table flush-left with no headers", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label, align = "left") |>
-    cols(Total, align = "decimal") |>
+    define_cols(label, align = "left") |>
+    define_cols(Total, align = "decimal") |>
     row_groups(by = "grp")
   out <- withr::local_tempfile(fileext = ".md")
   expect_no_error(emit(spec, out))
@@ -1632,8 +1632,8 @@ test_that("multi-band section leaves a single-member inner run as a header", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label, align = "left") |>
-    cols(Total, align = "decimal") |>
+    define_cols(label, align = "left") |>
+    define_cols(Total, align = "decimal") |>
     row_groups(by = c("soc", "pt"))
   p <- as_grid(spec)@pages[[1L]]
   expect_true(any(p$is_header_row))

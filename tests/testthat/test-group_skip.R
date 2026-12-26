@@ -16,7 +16,7 @@
 
 test_that("as_grid() default section group injects blanks between sections", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -34,7 +34,7 @@ test_that("as_grid() default section group injects blanks between sections", {
 
 test_that("empty skip on a section key suppresses blanks", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -51,7 +51,7 @@ test_that("empty skip on a section key suppresses blanks", {
 
 test_that("naming a 'column' key in skip injects blanks too", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -74,7 +74,7 @@ test_that("naming a 'column' key in skip injects blanks too", {
 
 test_that("blank row sits BEFORE the header row of the next group", {
   spec <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -106,7 +106,7 @@ test_that("two group columns ending on the same row produce ONE blank, not two",
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
+    define_cols(
       label = c(
         outer = "Outer",
         inner = "Inner",
@@ -139,7 +139,7 @@ test_that("non-coincident transitions across two group columns each emit a blank
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
+    define_cols(
       label = c(
         outer = "Outer",
         inner = "Inner",
@@ -173,7 +173,9 @@ test_that("column-mode group_skip blanks between groups, not after first row", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(grp = "Group", stat = "Statistic", val = "Value")) |>
+    define_cols(
+      label = c(grp = "Group", stat = "Statistic", val = "Value")
+    ) |>
     row_groups(by = "grp", display = "collapse", skip = "grp")
   page1 <- as_grid(spec)@pages[[1L]]
 
@@ -186,14 +188,14 @@ test_that("column-mode group_skip blanks between groups, not after first row", {
 })
 
 # ---------------------------------------------------------------------
-# A break-only key -- cols(visible = FALSE) on a grouping key --
+# A break-only key -- define_cols(visible = FALSE) on a grouping key --
 # renders no header rows and no in-column text; only its skip breaks.
 # ---------------------------------------------------------------------
 
 test_that("break-only (visible = FALSE) group key injects breaks but no headers", {
   # `blk` flips c -> g inside the single "Age" characteristic. It is
   # the clinical "spacer between sub-blocks" marker. Marking it
-  # cols(visible = FALSE) makes it a break-only key: hidden, no
+  # define_cols(visible = FALSE) makes it a break-only key: hidden, no
   # section headers, only its transitions inject a spacer.
   df <- data.frame(
     grp = c("Age", "Age", "Age", "Age"),
@@ -203,10 +205,10 @@ test_that("break-only (visible = FALSE) group key injects breaks but no headers"
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(
+    define_cols(
       label = c(grp = "Characteristic", stat = "Statistic", val = "Value")
     ) |>
-    cols(blk, visible = FALSE) |>
+    define_cols(blk, visible = FALSE) |>
     row_groups(by = c("grp", "blk"), display = "collapse")
   page1 <- as_grid(spec)@pages[[1L]]
 
@@ -235,10 +237,10 @@ test_that("a break-only key stays out of the body and drives only its breaks", {
     stringsAsFactors = FALSE
   )
   break_form <- tabular(df) |>
-    cols(
+    define_cols(
       label = c(grp = "Characteristic", stat = "Statistic", val = "Value")
     ) |>
-    cols(blk, visible = FALSE) |>
+    define_cols(blk, visible = FALSE) |>
     row_groups(by = c("grp", "blk"), display = "collapse") |>
     as_grid()
   page <- break_form@pages[[1L]]

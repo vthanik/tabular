@@ -117,8 +117,8 @@ test_that("an auto-numbered footnote survives pagination (marker in body, block 
     stringsAsFactors = FALSE
   )
   spec <- tabular(df) |>
-    cols(label = c(label = "PT", Total = "Total")) |>
-    cols(n, visible = FALSE) |>
+    define_cols(label = c(label = "PT", Total = "Total")) |>
+    define_cols(n, visible = FALSE) |>
     preset(orientation = "portrait", font_size = 24) |>
     paginate() |>
     footnote("Last row note.", rows = n >= 50, cols = label)
@@ -144,7 +144,7 @@ test_that("DOCX header-band underline is the SSOT spanrule (override + 'none' ho
   # overrides were ignored on DOCX. It now resolves through the
   # chrome_style `header_between` region.
   base <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "C",
         stat_label = "S",
@@ -210,7 +210,7 @@ test_that("DOCX footnoterule (opt-in) draws a table-width rule above the footnot
   # table grid (table width), NOT a paragraph border (<w:pBdr>, which
   # spans the full page text column).
   base <- tabular(cdisc_saf_demo, footnotes = "Source: ADSL.") |>
-    cols(
+    define_cols(
       label = c(
         variable = "C",
         stat_label = "S",
@@ -791,7 +791,7 @@ test_that("<w:gridCol> widths match engine-resolved meta$cols inches in twips (b
     footnotes = "Source: ADSL."
   ) |>
     preset(orientation = "portrait", font_family = "serif") |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -801,7 +801,7 @@ test_that("<w:gridCol> widths match engine-resolved meta$cols inches in twips (b
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable", display = "collapse")
   out <- withr::local_tempfile(fileext = ".docx")
   suppressWarnings(emit(spec, out))
@@ -819,12 +819,12 @@ test_that("<w:gridCol> widths match engine-resolved meta$cols inches in twips (b
 })
 
 test_that("proportional %% column widths split the grid proportionally (end-to-end)", {
-  # cols(width = "N%") is a documented end-user feature; verify it
+  # define_cols(width = "N%") is a documented end-user feature; verify it
   # reaches the paged DOCX output, not just HTML / LaTeX. 25% / 75% ->
   # the second <w:gridCol> is exactly 3x the first.
   spec <- tabular(data.frame(a = c("x", "y"), b = c("1", "2"))) |>
-    cols(a, width = "25%") |>
-    cols(b, width = "75%")
+    define_cols(a, width = "25%") |>
+    define_cols(b, width = "75%")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -841,11 +841,11 @@ test_that("proportional %% column widths split the grid proportionally (end-to-e
 })
 
 test_that("non-inch unit column widths convert to twips (end-to-end)", {
-  # cols(width = "2cm") -> engine converts to inches -> twips.
+  # define_cols(width = "2cm") -> engine converts to inches -> twips.
   # 2cm = 1134 twips, 3cm = 1701 twips (fixed, page-independent).
   spec <- tabular(data.frame(a = "x", b = "y")) |>
-    cols(a, width = "2cm") |>
-    cols(b, width = "3cm")
+    define_cols(a, width = "2cm") |>
+    define_cols(b, width = "3cm")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -864,10 +864,10 @@ test_that("col_spec@align surfaces as <w:jc> on data cells", {
   spec <- tabular(
     data.frame(L = "x", C = "x", R = "x", D = "1.5")
   ) |>
-    cols(L, align = "left") |>
-    cols(C, align = "center") |>
-    cols(R, align = "right") |>
-    cols(D, align = "decimal")
+    define_cols(L, align = "left") |>
+    define_cols(C, align = "center") |>
+    define_cols(R, align = "right") |>
+    define_cols(D, align = "decimal")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -901,7 +901,7 @@ test_that("toprule + midrule bracket the column-label band from the SSOT chrome 
   # (header_bottom) both ride the column-label row, full table width,
   # bracketing the headers per the submission layout (TL-RTF-101).
   flat <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "C",
         stat_label = "S",
@@ -938,7 +938,7 @@ test_that("toprule + midrule bracket the column-label band from the SSOT chrome 
 
 test_that("toprule rides the first band row (not the label row) when bands exist", {
   banded <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "C",
         stat_label = "S",
@@ -983,7 +983,7 @@ test_that("toprule rides the first band row (not the label row) when bands exist
 
 test_that("rules = list(toprule/midrule = 'none') suppress the bracket rules", {
   base <- tabular(cdisc_saf_demo) |>
-    cols(
+    define_cols(
       label = c(
         variable = "C",
         stat_label = "S",
@@ -1043,8 +1043,8 @@ test_that("multi-level header bands render as <w:tr> with <w:gridSpan>", {
 
 test_that("decimal column header centres + defaults to bottom valign (HTML parity)", {
   spec <- tabular(data.frame(grp = "A", n = "12.3")) |>
-    cols(label = c(grp = "Group", n = "N")) |>
-    cols(n, align = "decimal")
+    define_cols(label = c(grp = "Group", n = "N")) |>
+    define_cols(n, align = "decimal")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   doc <- paste(
@@ -1060,7 +1060,7 @@ test_that("decimal column header centres + defaults to bottom valign (HTML parit
 
 test_that("preset header_valign override is honoured in the DOCX header row", {
   spec <- tabular(data.frame(x = "a")) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     preset(alignment = list(header_valign = "middle"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1170,9 +1170,9 @@ test_that("bold / italic / code marks render as <w:b/> / <w:i/> / <w:rFonts mono
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("**Bold title**"),
-      md("*italic title*"),
-      md("`code title`")
+      text_md("**Bold title**"),
+      text_md("*italic title*"),
+      text_md("`code title`")
     )
   )
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1195,7 +1195,7 @@ test_that("superscript / subscript render as <w:vertAlign>", {
   # there identically.
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = c(md("Marker^a^"), md("Marker~b~"))
+    footnotes = c(text_md("Marker^a^"), text_md("Marker~b~"))
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1230,8 +1230,10 @@ test_that("link runs wrap in <w:hyperlink> with numeric rIds matching rels", {
   spec <- tabular(
     data.frame(x = 1L),
     titles = c(
-      md("[example](https://example.com)"),
-      md("[duplicate](https://example.com) and [other](https://example.org)")
+      text_md("[example](https://example.com)"),
+      text_md(
+        "[duplicate](https://example.com) and [other](https://example.org)"
+      )
     )
   )
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1258,7 +1260,7 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
   # Footnote rides footer1.xml; nested inline AST merges there.
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = md("*Italic with **bold** inside*")
+    footnotes = text_md("*Italic with **bold** inside*")
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1325,15 +1327,20 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
 
 .linked_table <- function(name) {
   link <- function(where) {
-    md(sprintf("[%s](https://%s.example/%s?a=1&b=2)", where, name, where))
+    text_md(sprintf(
+      "[%s](https://%s.example/%s?a=1&b=2)",
+      where,
+      name,
+      where
+    ))
   }
   tabular(
     cdisc_eff_resp,
     titles = link("title"),
     footnotes = c(link("note"), link("title"))
   ) |>
-    cols(c(row_type, groupid, group_label), visible = FALSE) |>
-    cols(stat_label, label = link("label")) |>
+    define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+    define_cols(stat_label, label = link("label")) |>
     preset(
       pagehead = list(left = link("head")),
       pagefoot = list(right = link("foot"))
@@ -1343,8 +1350,8 @@ test_that("nested formatting (bold inside italic) merges <w:rPr> tokens", {
 .linked_figure <- function() {
   figure(
     \() plot(1),
-    titles = md("[t](https://fig.example/title)"),
-    footnotes = md("[n](https://fig.example/note)")
+    titles = text_md("[t](https://fig.example/title)"),
+    footnotes = text_md("[n](https://fig.example/note)")
   )
 }
 
@@ -1402,7 +1409,7 @@ test_that("a DOCX list defines the links of every item in the right part", {
 test_that("a DOCX subgroup line keeps its link", {
   parts <- .docx_xml_parts(
     tabular(data.frame(g = c("a", "b"), x = 1:2)) |>
-      subgroup("g", label = md("[{g}](https://sub.example)"))
+      subgroup("g", label = text_md("[{g}](https://sub.example)"))
   )
   expect_in("https://sub.example", .docx_targets(parts, "word/document.xml"))
 })
@@ -1563,7 +1570,7 @@ test_that("emit(.docx) is byte-deterministic across repeated calls", {
   spec <- tabular(
     cdisc_saf_demo,
     titles = c("Table 14.1.1", "Demographics"),
-    footnotes = md("Source: [ADSL](https://example.com)")
+    footnotes = text_md("Source: [ADSL](https://example.com)")
   ) |>
     preset(
       pagehead = list(
@@ -1605,7 +1612,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned word/document.xml s
     titles = c("Table 14.1.1", "Demographics", "Safety Population"),
     footnotes = "Source: ADSL."
   ) |>
-    cols(
+    define_cols(
       label = c(
         variable = "Characteristic",
         stat_label = "Statistic",
@@ -1615,7 +1622,7 @@ test_that("cdisc_saf_demo golden pipeline matches the pinned word/document.xml s
         Total = "Total\nN=254"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1647,7 +1654,7 @@ test_that("DOCX panels = 2 emit one self-contained <w:tbl> per panel", {
     c3 = 5:6
   )
   spec <- tabular(d) |>
-    cols(label = c(grp = "Char", rl = "Stat")) |>
+    define_cols(label = c(grp = "Char", rl = "Stat")) |>
     row_groups(by = "grp", display = "collapse") |>
     paginate(panels = 2L, repeat_cols = c("grp", "rl"))
   out <- withr::local_tempfile(fileext = ".docx")
@@ -1808,9 +1815,9 @@ test_that("DOCX emits <w:ind w:left=...> on data rows but NOT on header rows (Ch
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "AE") |>
-    cols(label = c(label = "Category", n = "N")) |>
-    cols(label, width = "1in", indent = "indent_level") |>
-    cols(c(indent_level, row_type), visible = FALSE) |>
+    define_cols(label = c(label = "Category", n = "N")) |>
+    define_cols(label, width = "1in", indent = "indent_level") |>
+    define_cols(c(indent_level, row_type), visible = FALSE) |>
     row_groups(by = "soc")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1850,14 +1857,14 @@ test_that("DOCX emits <w:gridSpan> + <w:b/> on synthesised header rows (Change D
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Eff") |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Response",
         placebo = "Placebo",
         drug_50 = "Drug 50"
       )
     ) |>
-    cols(stat_label, indent = 1) |>
+    define_cols(stat_label, indent = 1) |>
     row_groups(by = "group_label")
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1894,7 +1901,7 @@ test_that("DOCX nested bands: band-1 header no <w:ind>, band-2 header <w:ind w:l
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Nested") |>
-    cols(label = c(label = "Item", n = "N")) |>
+    define_cols(label = c(label = "Item", n = "N")) |>
     row_groups(by = c("section", "subsection"))
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -1987,7 +1994,7 @@ test_that("cell_padding emits per-side w:tcMar (padding SSOT)", {
     x = c("1", "2")
   )
   tabular(d) |>
-    cols(label, label = "PT") |>
+    define_cols(label, label = "PT") |>
     row_groups(by = "soc")
 }
 
@@ -2051,7 +2058,7 @@ test_that("subgroup banner weight follows subgroup banner (#edge12)", {
 
 # ---------------------------------------------------------------------
 # Thread I — canonical <w:rPr> child order under nested inline markup.
-# Nested md()/html() markup accumulates run-property fragments in markup
+# Nested text_md()/text_html() markup accumulates run-property fragments in markup
 # NESTING order (.docx_run_wrap appends each wrap token), which is
 # arbitrary vs the OOXML CT_RPr schema sequence. The out-of-order form is
 # well-formed XML but schema-invalid, so Word rejects it as "unreadable
@@ -2097,7 +2104,7 @@ test_that(".docx_sort_rpr orders rPr children canonically (stable, lossless)", {
 test_that("DOCX nested inline markup emits canonical <w:rPr> order (#thread-I)", {
   spec <- tabular(
     data.frame(x = 1L),
-    footnotes = md("*Italic **bold** superscript^a^ end*")
+    footnotes = text_md("*Italic **bold** superscript^a^ end*")
   )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
@@ -2123,10 +2130,12 @@ test_that("DOCX emits well-formed XML for every part with markup-heavy input", {
   # future edits to the DOCX backend.
   spec <- tabular(
     data.frame(x = c(1L, 2L), y = c("a", "b")),
-    titles = c("Title", md("With **bold** and *italic*")),
-    footnotes = md("Footnote **bold^sup^** and ~sub~")
+    titles = c("Title", text_md("With **bold** and *italic*")),
+    footnotes = text_md("Footnote **bold^sup^** and ~sub~")
   ) |>
-    cols(label = list(x = md("`code` **bold**"), y = md("*italic*")))
+    define_cols(
+      label = list(x = text_md("`code` **bold**"), y = text_md("*italic*"))
+    )
   out <- withr::local_tempfile(fileext = ".docx")
   emit(spec, out)
   unzipped <- .unzip_docx(out)
@@ -2171,7 +2180,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
   # than RTF's. Every <w:tc> in the body grid must carry the same
   # <w:tcMar> left margin as a body cell.
   spec <- tabular(cdisc_saf_vital) |>
-    cols(
+    define_cols(
       label = c(
         param = "Parameter",
         visit = "Visit",
@@ -2181,7 +2190,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
         drug_100 = "Drug 100"
       )
     ) |>
-    cols(paramcd, visible = FALSE) |>
+    define_cols(paramcd, visible = FALSE) |>
     row_groups(by = c("param", "visit"), skip = "param") |>
     subgroup(by = "param")
   doc <- .docx_doc_xml(spec)
@@ -2203,7 +2212,7 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
   # transition, so its spacers never render).
   doc2 <- .docx_doc_xml(
     tabular(cdisc_saf_demo) |>
-      cols(
+      define_cols(
         label = c(
           variable = "Characteristic",
           stat_label = "Statistic",
@@ -2226,8 +2235,8 @@ test_that("every in-grid cell shares the body's left cell margin (#header-cell-m
 
 test_that("rules='frame' draws <w:left/right> on table-proper rows incl. blank/group (#thread-D)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(rules = "frame")
@@ -2267,8 +2276,8 @@ test_that("rules='frame' draws <w:left/right> on table-proper rows incl. blank/g
 
 test_that("stripe + header background reach special rows in DOCX (#thread-B)", {
   spec <- tabular(cdisc_saf_demo, titles = "T", footnotes = "F") |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
@@ -2322,7 +2331,7 @@ test_that("DOCX title / footnote / header honor style() text overrides (#docx-ch
     stringsAsFactors = FALSE
   )
   spec <- tabular(d, titles = "MYTITLE", footnotes = "MYFOOT") |>
-    cols(label = c(grp = "G", x = "MYHEADER")) |>
+    define_cols(label = c(grp = "G", x = "MYHEADER")) |>
     row_groups(by = "grp", display = "collapse", skip = "grp") |>
     style(part = "title", color = "#FF0000", italic = TRUE) |>
     style(part = "footnote", color = "#00FF00") |>
@@ -2353,7 +2362,7 @@ test_that("DOCX title / footnote / header honor style() text overrides (#docx-ch
 
 test_that("DOCX pagehead slot honors background shading (#page-chrome)", {
   spec <- tabular(data.frame(x = c("1", "2"))) |>
-    cols(x, label = "X") |>
+    define_cols(x, label = "X") |>
     preset(pagehead = list(left = "PH")) |>
     style(cols = left, part = "pagehead", background = "#FFFF00")
   f <- withr::local_tempfile(fileext = ".docx")
@@ -2383,14 +2392,14 @@ test_that("DOCX group-header rows honor the halign cascade (#PAR2)", {
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "Eff") |>
-    cols(
+    define_cols(
       label = c(
         stat_label = "Response",
         placebo = "Placebo",
         drug_50 = "Drug 50"
       )
     ) |>
-    cols(stat_label, indent = 1) |>
+    define_cols(stat_label, indent = 1) |>
     row_groups(by = "group_label") |>
     style(part = "group", align = "center")
   out <- withr::local_tempfile(fileext = ".docx")
@@ -2480,7 +2489,7 @@ test_that("docx honours keep_with_next instead of gluing every row (#docx-keepne
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T") |>
-    cols(label = c(lab = "L", a = "A"))
+    define_cols(label = c(lab = "L", a = "A"))
 
   docx_xml <- .docx_doc_xml(spec)
   rtf_out <- withr::local_tempfile(fileext = ".rtf")
@@ -2508,7 +2517,7 @@ test_that("docx subgroup banner leads above the column header (#docx-subgroup-ba
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T") |>
-    cols(label = c(lab = "Lab", a = "A")) |>
+    define_cols(label = c(lab = "Lab", a = "A")) |>
     subgroup(by = "PARAM")
 
   docx_xml <- .docx_doc_xml(spec)
@@ -2537,7 +2546,7 @@ test_that("keep-with-next markers are consistent across docx / rtf / latex (#kee
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T", footnotes = "F") |>
-    cols(label = c(lab = "L", a = "A", b = "B"))
+    define_cols(label = c(lab = "L", a = "A", b = "B"))
 
   docx <- withr::local_tempfile(fileext = ".docx")
   rtf <- withr::local_tempfile(fileext = ".rtf")
@@ -2581,7 +2590,7 @@ test_that("keep_together glues group runs consistently across docx / rtf / latex
     stringsAsFactors = FALSE
   )
   spec <- tabular(df, titles = "T") |>
-    cols(label = c(grp = "Group", lab = "L", a = "A")) |>
+    define_cols(label = c(grp = "Group", lab = "L", a = "A")) |>
     row_groups(by = "grp") |>
     paginate(keep_together = "grp")
 

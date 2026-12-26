@@ -47,7 +47,7 @@ tabular(
     "Safety Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "",
       placebo = "Placebo",
@@ -56,7 +56,7 @@ tabular(
       Total = "Total"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n)
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 }
 \seealso{
 \link{cdisc_saf_n} for BigN denominators; \link{cdisc_saf_aesocpt} for the

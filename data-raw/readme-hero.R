@@ -30,7 +30,7 @@ tab <- tabular(
   ),
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
-  cols(
+  define_cols(
     label = c(
       variable = "Characteristic",
       stat_label = "Statistic",
@@ -39,7 +39,7 @@ tab <- tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(placebo:Total, align = "decimal", big_n = n) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   row_groups(by = "variable")
 
 # Emit a standalone HTML page, then screenshot just the table `<figure>` at

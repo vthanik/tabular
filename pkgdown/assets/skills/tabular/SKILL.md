@@ -42,7 +42,7 @@ library(tabular)
 data(cdisc_saf_demo, package = "tabular")
 
 tabular(cdisc_saf_demo, titles = c("Table 14-2.01", "Demographics", "ITT")) |>
-  cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
   row_groups(by = "variable") |>
   emit("table.rtf")
 ```
@@ -62,7 +62,7 @@ spec.
 
 Describe each column's role, label, width, alignment, and visibility.
 
-- `cols`: Choose columns (`a`, `a:d`, `c(a, b)`, `-a`, or a character vector), then set `label`, `align`, `width`, `format`, `visible`, `na_text`, `indent` or `big_n`. One value goes to every chosen column; a named vector sets one per column
+- `define_cols`: Choose columns (`a`, `a:d`, `c(a, b)`, `-a`, or a character vector), then set `label`, `align`, `width`, `format`, `visible`, `na_text`, `indent` or `big_n`. One value goes to every chosen column; a named vector sets one per column
 - `row_groups`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
 
 ### Column headers
@@ -90,14 +90,14 @@ Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
 - `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
-- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, ...)
+- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, `big_n_fmt`, ...). `big_n_fmt = "(N={n})"` sets how every header N prints; `define_cols(big_n = FALSE)` takes N off
 - `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec
 
 ### Inline text and footnotes
 
-- `md`: Interpret label text as Markdown
-- `html`: Interpret label text as HTML
+- `text_md`: Interpret label text as Markdown
+- `text_html`: Interpret label text as HTML
 - `footnote`: Add a note and mark what it is about: `cols` alone marks the column header, `rows` the first visible column, both mark cells, `part` marks a spanner, group heading, subgroup banner or title; text alone is a plain line
 
 ### Rendering and export
@@ -131,16 +131,16 @@ of inventing toy data.
 ## Conventions (don't fight these)
 
 - **Sort on a hidden numeric key, never display text** — `"217 (85.4)"` sorts
-  lexically; derive an integer key, hide it with `cols(visible = FALSE)`,
+  lexically; derive an integer key, hide it with `define_cols(visible = FALSE)`,
   then `sort_rows(by = key)`.
-- **BigN goes in `cols(big_n = n)`**, a vector named by column, never in the
+- **BigN goes in `define_cols(big_n = n)`**, a vector named by column, never in the
   label text.
 - **Text is used as typed.** Titles, notes and labels are not templates: build
   them with `paste0()`. A single `{` or `}` is an error; double it to print one.
   Only `subgroup(label = )`, `figure(meta = )` and the page bands fill in
   `{name}`.
 - **`row_groups()` sections auto-indent their child rows** — don't
-  also add `cols(indent = )` on the stub (double indent).
+  also add `define_cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
 - Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
   as in `fonts = list(title = c(size = 12))`; `alignment` keys are

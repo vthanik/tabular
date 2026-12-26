@@ -35,8 +35,8 @@ test_that("print(tabular_spec) renders the HTML preview, not the S7 fallback", {
   # whether or not the install-only bug above is fixed; documents the
   # behaviour the fix protects when installed.)
   spec <- tabular(cdisc_saf_demo) |>
-    cols(stat_label, label = "Statistic") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, label = "Statistic") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable")
   out <- paste(capture.output(print(spec)), collapse = "\n")
   expect_no_match(out, "<tabular::tabular_spec>", fixed = TRUE)

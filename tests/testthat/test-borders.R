@@ -250,7 +250,7 @@ test_that("group headings border reaches HTML + DOCX (#issue5)", {
         stringsAsFactors = FALSE
       )
     ) |>
-      cols(grp, label = "Group") |>
+      define_cols(grp, label = "Group") |>
       row_groups(by = "grp") |>
       style(
         part = "group",
@@ -321,9 +321,9 @@ mk_thick_outer_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(d, titles = "T") |>
-    cols(label = c(grp = "C", stat = "Stat", a = "A", b = "B")) |>
-    cols(c(grp, stat), align = "left") |>
-    cols(c(a, b), align = "right") |>
+    define_cols(label = c(grp = "C", stat = "Stat", a = "A", b = "B")) |>
+    define_cols(c(grp, stat), align = "left") |>
+    define_cols(c(a, b), align = "right") |>
     row_groups(by = "grp", display = "collapse", skip = "grp") |>
     headers("Grp" = c("a", "b")) |>
     style(part = "table", border = brdr(width = "thick"))
@@ -383,7 +383,7 @@ mk_subgroup_border_spec <- function() {
     stringsAsFactors = FALSE
   )
   tabular(d) |>
-    cols(label = c(lab = "L", x = "X")) |>
+    define_cols(label = c(lab = "L", x = "X")) |>
     subgroup("pop") |>
     style(part = "subgroup", border_bottom = brdr(width = "thick"))
 }

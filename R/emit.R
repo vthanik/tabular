@@ -175,7 +175,7 @@
 #'
 #' @param .spec *The table or figure to save, or a list of them.*
 #'   `<tabular_spec | figure_spec | list>: required`. The full verb chain ([`tabular()`]
-#'   -> [`cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
+#'   -> [`define_cols()`] -> [`headers()`] -> [`sort_rows()`] -> [`style()`]
 #'   -> [`paginate()`] -> [`preset()`]) feeds into `emit()`'s first
 #'   argument by pipe.
 #'
@@ -267,7 +267,7 @@
 #'   ),
 #'   footnotes = "Source: ADSL."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       variable = "Characteristic",
 #'       stat_label = "Statistic",
@@ -277,7 +277,7 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   row_groups(by = "variable") |>
 #'   sort_rows(by = c("variable", "stat_label"))
 #'
@@ -302,7 +302,7 @@
 #'   ),
 #'   footnotes = "Subjects counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -311,9 +311,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 #'
 #' ae_md <- tempfile(fileext = ".md")
@@ -332,7 +332,7 @@
 #' # artefact set (RTF for submission, HTML for review, PDF for the
 #' # CSR appendix).
 #' eff_spec <- tabular(cdisc_eff_resp, titles = "Best Overall Response") |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -340,8 +340,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal")
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal")
 #'
 #' out_dir <- tempfile()
 #' dir.create(out_dir)
@@ -400,10 +400,10 @@
 #' `emit()` would hand a backend.
 #'
 #' **Build verbs the pipeline feeds from:** [`tabular()`],
-#' [`cols()`], [`headers()`], [`sort_rows()`],
+#' [`define_cols()`], [`headers()`], [`sort_rows()`],
 #' [`style()`], [`paginate()`], [`preset()`].
 #'
-#' **Inline formatting helpers:** [`md()`], [`html()`] (titles,
+#' **Inline formatting helpers:** [`text_md()`], [`text_html()`] (titles,
 #' footnotes, labels, cell text).
 #'
 #' @export
@@ -908,7 +908,7 @@ emit <- function(
     )
   }
 
-  # Strip the inline HTML / NBSP / entity glyphs that md() / html()
+  # Strip the inline HTML / NBSP / entity glyphs that text_md() / text_html()
   # / engine_decimal would have introduced downstream \u2014 even though
   # the snapshot is pre-decimal, the formatted cells can still
   # carry user-supplied markup via inline_format.

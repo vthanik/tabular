@@ -1,4 +1,4 @@
-# Choosing columns: the small language shared by cols() and friends.
+# Choosing columns: the small language shared by define_cols() and friends.
 
 pick <- function(x) {
   tabular:::.select_cols(
@@ -55,4 +55,33 @@ test_that("a wrong selection is an error that names the columns", {
   # A function of that name is not a column.
   expect_error(pick(mean), class = "tabular_error_input")
   expect_error(pick(NULL %in% 1), class = "tabular_error_input")
+})
+
+test_that("a wrapper that forgets {{ }} is told to use it", {
+  spec <- tabular(data.frame(a = "1", b = "2"))
+  bare <- function(spec, columns) define_cols(spec, columns, align = "right")
+  held <- function(spec, columns) {
+    define_cols(spec, {{ columns }}, align = "right")
+  }
+  expect_error(
+    bare(spec, a:b),
+    "{{ columns }}",
+    fixed = TRUE,
+    class = "tabular_error_input"
+  )
+  expect_identical(held(spec, a:b)@cols$b@align, "right")
+  expect_identical(bare(spec, c("a", "b"))@cols$b@align, "right")
+})
+
+test_that("a variable that holds NULL adds no column", {
+  arms <- c("a", "b")
+  total <- NULL
+  expect_identical(pick(c(arms, total)), pick(c("a", "b")))
+  expect_identical(pick(c(a, NULL)), "a")
+  expect_error(
+    pick(total),
+    "selects no column",
+    class = "tabular_error_input"
+  )
+  expect_error(pick(c(a, totl)), "totl", class = "tabular_error_input")
 })

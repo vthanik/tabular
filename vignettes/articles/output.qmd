@@ -44,7 +44,7 @@ scripted batch runs. One spec, any backend:
 ```{r}
 data(cdisc_saf_demo, package = "tabular")
 spec <- tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
   row_groups(by = "variable")
 
 path <- emit(spec, tempfile(fileext = ".rtf"))

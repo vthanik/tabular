@@ -158,7 +158,7 @@ test_that("figure() meta validation", {
 
 test_that("table build verbs reject a figure_spec", {
   fig <- figure(function() plot(1))
-  expect_error(cols(fig, x), class = "tabular_error_input")
+  expect_error(define_cols(fig, x), class = "tabular_error_input")
   expect_error(headers(fig), class = "tabular_error_input")
   expect_error(sort_rows(fig, by = "x"), class = "tabular_error_input")
 })

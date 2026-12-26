@@ -1,6 +1,6 @@
 # select.R — turn what a user writes for columns into column names.
 #
-# `cols()`, `style()` and `footnote()` share one small language: bare
+# `define_cols()`, `style()` and `footnote()` share one small language: bare
 # names, `a:b`, `c()`, `-a`, whole numbers, or anything that evaluates to
 # a character vector. A column of the data wins over a variable of the
 # same name.
@@ -34,8 +34,25 @@
     if (!is.na(at)) {
       return(at)
     }
-    value <- get0(as.character(expr), envir = env, ifnotfound = NULL)
-    if (is.null(value) || is.function(value)) {
+    missing_name <- !exists(as.character(expr), envir = env)
+    # An argument of the user's own function is only looked at here, so a bare
+    # column name passed to it fails at this point.
+    value <- tryCatch(
+      get0(as.character(expr), envir = env, ifnotfound = NULL),
+      error = function(e) {
+        held <- paste0("{{ ", as.character(expr), " }}")
+        cli::cli_abort(
+          c(
+            "{.arg {arg}} cannot read {.code {as.character(expr)}}.",
+            "x" = "{conditionMessage(e)}",
+            "i" = "To pass column names on from your own function, write {.code {held}}."
+          ),
+          class = "tabular_error_input",
+          call = call
+        )
+      }
+    )
+    if (missing_name || is.function(value)) {
       .select_abort_unknown(as.character(expr), data_names, arg, call)
     }
     return(.select_value(value, data_names, arg, call))
@@ -78,6 +95,10 @@
 # Names, whole numbers or one TRUE / FALSE per column.
 .select_value <- function(value, data_names, arg, call) {
   n <- length(data_names)
+  # As in `c("a", NULL)`: an optional column that is not wanted.
+  if (is.null(value)) {
+    return(integer())
+  }
   if (is.character(value) || is.factor(value)) {
     at <- match(as.character(value), data_names)
     if (anyNA(at)) {

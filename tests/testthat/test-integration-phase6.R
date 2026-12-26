@@ -20,7 +20,7 @@ combined_spec <- function() {
     titles = c("Integration", "Phase 6 Sweep"),
     footnotes = "All knobs flow through."
   ) |>
-    cols(
+    define_cols(
       label = c(
         arm = "Arm",
         cohort = "Cohort",
@@ -30,8 +30,8 @@ combined_spec <- function() {
         drug_100 = "Drug 100"
       )
     ) |>
-    cols(c(placebo, drug_50, drug_100), align = "decimal") |>
-    cols(helper_sort, visible = FALSE) |>
+    define_cols(c(placebo, drug_50, drug_100), align = "decimal") |>
+    define_cols(helper_sort, visible = FALSE) |>
     row_groups(by = c("arm", "cohort")) |>
     headers("Arms" = c("placebo", "drug_50", "drug_100")) |>
     sort_rows(by = c("arm", "helper_sort")) |>
@@ -134,10 +134,10 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
   spec <- tabular(
     cdisc_saf_demo,
     titles = c("Table 14.1.1", "Demographics"),
-    footnotes = md("Source: **ADSL**.")
+    footnotes = text_md("Source: **ADSL**.")
   ) |>
-    cols(stat_label, align = "left") |>
-    cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
+    define_cols(stat_label, align = "left") |>
+    define_cols(c(placebo, drug_50, drug_100, Total), align = "decimal") |>
     row_groups(by = "variable") |>
     headers("Active" = c("drug_50", "drug_100")) |>
     preset(
@@ -145,7 +145,10 @@ test_that("demographics frame + stripe + group + page-band styling renders on al
       stripe = c(odd = "#f5f5f5", even = "#ffffff"),
       colors = list(header = c(text = "#212529", background = "#dddddd")),
       padding = list(header = c(top = 4, bottom = 4)),
-      pagehead = list(left = md("**Protocol** ABC"), right = "Page {page}"),
+      pagehead = list(
+        left = text_md("**Protocol** ABC"),
+        right = "Page {page}"
+      ),
       pagefoot = list(left = "Program: t_dm.R")
     ) |>
     style(cols = left, part = "pagehead", bold = TRUE) |>

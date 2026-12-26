@@ -57,7 +57,7 @@
 # inline-format snapshot errors
 
     Code
-      md(NA_character_)
+      text_md(NA_character_)
     Condition
       Error:
       ! `text` must not be `NA`.
@@ -66,7 +66,7 @@
 ---
 
     Code
-      html(c("a", "b"))
+      text_html(c("a", "b"))
     Condition
       Error:
       ! `text` must be length 1.
@@ -81,5 +81,5 @@
       Error:
       ! `x` must be a length-1 character or <inline_ast>.
       x You supplied a character vector of length 2.
-      i Wrap multi-line content as `md()` or `html()`.
+      i Wrap multi-line content as `text_md()` or `text_html()`.
 

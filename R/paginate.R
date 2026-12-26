@@ -70,7 +70,7 @@
 #'   must not be split across a page break.*
 #'   `<character>: default character()`. Every entry must be a column
 #'   of `data` — typically a [`row_groups()`] key, or a hidden
-#'   block-key column (`.hide` in [`cols()`]) when the block
+#'   block-key column (`.hide` in [`define_cols()`]) when the block
 #'   structure lives in the row text rather than a grouping key (the
 #'   AE SOC/PT idiom).
 #'
@@ -91,7 +91,7 @@
 #' @param repeat_cols *Stub columns repeated on every horizontal
 #'   panel.* `<character | NULL>: default NULL`. `NULL` derives the
 #'   stub from the [`row_groups()`] keys, excluding break-only
-#'   `cols(visible = FALSE)` keys (hidden columns never repeat). An explicit
+#'   `define_cols(visible = FALSE)` keys (hidden columns never repeat). An explicit
 #'   character vector REPLACES that default — name every column the
 #'   stub should carry (e.g. the grouping key plus a per-row
 #'   statistic label). `character()` repeats nothing.
@@ -180,7 +180,7 @@
 #'   ),
 #'   footnotes = "Subjects are counted once per SOC and once per PT."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -189,9 +189,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(placebo:Total, big_n = n) |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(placebo:Total, big_n = n) |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
 #'   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
 #'   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
 #'   paginate(
@@ -233,7 +233,7 @@
 #'   ),
 #'   footnotes = "Response per RECIST 1.1, investigator assessment."
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -241,8 +241,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
 #'   sort_rows(by = c("groupid", "stat_label")) |>
 #'   paginate(
 #'     panels = 2,
@@ -262,7 +262,7 @@
 #'   cdisc_saf_vital,
 #'   titles = c("Table 14.4.1", "Vital Signs Summary at Each Visit")
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       param = "Parameter",
 #'       visit = "Visit",
@@ -272,8 +272,8 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(placebo:drug_100, align = "decimal") |>
-#'   cols(paramcd, visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal") |>
+#'   define_cols(paramcd, visible = FALSE) |>
 #'   row_groups(by = c("param", "visit")) |>
 #'   paginate(
 #'     keep_together = "param",
@@ -293,7 +293,7 @@
 #'   cdisc_saf_aesocpt,
 #'   titles = c("Table 14.3.1", "AEs by SOC and PT (wide-page split)")
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -302,9 +302,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, width = "2.5in", indent = "indent_level") |>
-#'   cols(c(soc, soc_n, n_total, row_type), visible = FALSE) |>
-#'   cols(
+#'   define_cols(term, width = "2.5in", indent = "indent_level") |>
+#'   define_cols(c(soc, soc_n, n_total, row_type), visible = FALSE) |>
+#'   define_cols(
 #'     placebo:Total,
 #'     width = "2.0in",
 #'     align = "decimal"
@@ -316,7 +316,7 @@
 #' — the preset's paper, orientation, margins, and font size feed
 #' the per-page row budget this verb depends on.
 #'
-#' **Sibling build verbs:** [`cols()`],
+#' **Sibling build verbs:** [`define_cols()`],
 #' [`headers()`], [`sort_rows()`], [`style()`].
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],

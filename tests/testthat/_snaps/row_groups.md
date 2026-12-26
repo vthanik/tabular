@@ -16,7 +16,7 @@
       Error:
       ! `display` must be one of "section", "collapse", and "repeat".
       x You supplied "none".
-      i For a hidden break-only key use `cols(visible = FALSE)`.
+      i For a hidden break-only key use `define_cols(visible = FALSE)`.
 
 ---
 

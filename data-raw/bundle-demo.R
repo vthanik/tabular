@@ -485,7 +485,7 @@ cdisc_saf_aesocpt <- bind_rows(any_row, body_sorted) |>
 
 # Ship the canonical depth column so users do not reconstruct it in
 # every cdisc_saf_aesocpt example. Integer values: 0 on overall and SOC
-# rows, 1 on PT rows. Use as `cols(term, indent = "indent_level")`.
+# rows, 1 on PT rows. Use as `define_cols(term, indent = "indent_level")`.
 cdisc_saf_aesocpt$indent_level <- as.integer(
   cdisc_saf_aesocpt$row_type == "pt"
 )
@@ -809,7 +809,7 @@ cdisc_saf_subgroup <- left_join(
 # cdisc_eff_estimates — model-based treatment-effect estimates. Lifted from
 # the arframe-examples tte-summary / efficacy-bor pattern: four
 # competing models, point estimate, 95% CI bounds, nominal p. One row
-# carries NA CI bounds to exercise cols(na_text = ...) in examples.
+# carries NA CI bounds to exercise define_cols(na_text = ...) in examples.
 # ────────────────────────────────────────────────────────────────────────
 cdisc_eff_estimates <- data.frame(
   model = c("ANCOVA", "MMRM", "Cox PH", "Bootstrap (1000 reps)"),

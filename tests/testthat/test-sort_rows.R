@@ -53,10 +53,10 @@ test_that("sort_rows() called twice replaces (not stacks)", {
   expect_identical(spec@sort@descending, TRUE)
 })
 
-# ---- edge case 6: sort-only column (not in cols()) ------------------
+# ---- edge case 6: sort-only column (not in define_cols()) ------------------
 
-test_that("sort_rows() accepts a column not declared in cols()", {
-  # row_type is in cdisc_eff_resp's data but not in any cols() call.
+test_that("sort_rows() accepts a column not declared in define_cols()", {
+  # row_type is in cdisc_eff_resp's data but not in any define_cols() call.
   spec <- tabular(cdisc_eff_resp) |>
     sort_rows(by = "row_type")
   expect_identical(spec@sort@by, "row_type")

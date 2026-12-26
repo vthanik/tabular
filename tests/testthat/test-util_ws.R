@@ -122,7 +122,7 @@ test_that("preset(whitespace=) rejects an unknown value", {
 
 mk_ws_spec <- function() {
   df <- data.frame(grp = "x", placebo = "1", stringsAsFactors = FALSE)
-  tabular(df) |> cols(placebo, label = "     Placebo")
+  tabular(df) |> define_cols(placebo, label = "     Placebo")
 }
 
 test_that("HTML preserves a hand-built label indent as &nbsp; and collapse reverts it", {
@@ -167,7 +167,7 @@ test_that("RTF preserves a hand-built label indent as backslash-tilde", {
 test_that("inter-run boundary spaces stay breakable (not made non-breaking)", {
   # "Page **{page}** of {npages}" splits "Page " | bold | " of " | ... .
   # The single spaces at the run boundaries must NOT become &nbsp;.
-  ast <- .parse_inline(md("a **b** c d"))
+  ast <- .parse_inline(text_md("a **b** c d"))
   expect_equal(tabular:::.render_html_inline(ast), "a <strong>b</strong> c d")
 })
 

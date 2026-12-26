@@ -460,15 +460,15 @@ test_that(".visible_col_indices treats unknown col names as visible by default",
 
 test_that(".visible_col_indices honours col_spec@visible", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
-    cols(x, visible = TRUE) |>
-    cols(y, visible = FALSE)
+    define_cols(x, visible = TRUE) |>
+    define_cols(y, visible = FALSE)
   idx <- tabular:::.visible_col_indices(spec, c("x", "y"))
   expect_identical(unname(idx), 1L)
 })
 
 test_that("engine_style stamps no rule when no columns are visible", {
   spec <- tabular(data.frame(x = 1, y = 2)) |>
-    cols(c(x, y), visible = FALSE) |>
+    define_cols(c(x, y), visible = FALSE) |>
     style(part = "table", border = brdr())
   out <- tabular:::engine_style(spec)
   expect_true(is.na(out[[1L, "x"]]@border_bottom_style))

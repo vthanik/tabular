@@ -282,7 +282,7 @@ test_that("a footnote on a row number marks that input row only", {
 
 test_that("group headings (where = ) sees the whole table", {
   s <- rownum_spec() |>
-    cols(sex, visible = TRUE) |>
+    define_cols(sex, visible = TRUE) |>
     row_groups(by = "sex") |>
     sort_rows(by = c("sex", "n"), descending = c(TRUE, FALSE)) |>
     style(rows = n == min(n), part = "group", italic = TRUE)

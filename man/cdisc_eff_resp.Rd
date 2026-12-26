@@ -16,12 +16,12 @@ A data frame with 13 rows and 7 columns:
 \item{\code{row_type}}{\code{"category"} for BOR categorical rows,
 \code{"derived"} for ORR / CBR / DCR rate rows, \code{"ci"} for the
 paired confidence-interval rows. Hide via
-\code{cols(visible = FALSE)}.}
+\code{define_cols(visible = FALSE)}.}
 \item{\code{placebo}, \code{drug_50}, \code{drug_100}}{Per-arm cell text
 (\code{"n (pct)"} on rate rows, \code{"(lower, upper)"} on CI rows).}
 \item{\code{groupid}}{Integer section id (1 = Best Overall Response,
 2 = Objective Response Rate, 3 = Clinical Benefit Rate,
-4 = Disease Control Rate). Hide via \code{cols(visible = FALSE)};
+4 = Disease Control Rate). Hide via \code{define_cols(visible = FALSE)};
 used as the section sort / partition key.}
 \item{\code{group_label}}{Character section label, repeating across
 every row of its groupid block ("Best Overall Response" x7,
@@ -65,7 +65,7 @@ tabular(
     "Efficacy Evaluable Population"
   )
 ) |>
-  cols(
+  define_cols(
     label = c(
       stat_label = "Response",
       placebo = "Placebo",
@@ -73,8 +73,8 @@ tabular(
       drug_100 = "Drug 100"
     )
   ) |>
-  cols(c(groupid, row_type), visible = FALSE) |>
-  cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+  define_cols(c(groupid, row_type), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
   row_groups(by = "group_label")
 }
 \seealso{

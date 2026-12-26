@@ -270,7 +270,7 @@ backend_html <- function(grid, file) {
   # size in every host (viewer pane / browser viewport / Quarto
   # chunk / Shiny UI cell); only the surrounding whitespace
   # differs. The CSS rules live in `.html_inline_style()`. One code
-  # path regardless of `cols(width)` units.
+  # path regardless of `define_cols(width)` units.
   content_open <- "<figure class=\"tabular-content\">"
 
   # Wrap the rendered body in the document shell. The CSS scope id (gt /
@@ -637,7 +637,7 @@ backend_html <- function(grid, file) {
 
 # Render one band slot (list of N inline_asts, one per row) to an HTML
 # fragment with rows joined by `<br>`. Each row's AST is rendered with
-# the full inline renderer, so `md()` / `html()` markup (bold, italic,
+# the full inline renderer, so `text_md()` / `text_html()` markup (bold, italic,
 # sup / sub, code, raw HTML) survives in the on-screen DOM band (Thread
 # F). `{page}` / `{npages}` tokens resolve statically (page = 1, npages =
 # total). `reverse = TRUE` flips row order to match the pagehead growth
@@ -663,9 +663,9 @@ backend_html <- function(grid, file) {
   paste(parts, collapse = "<br>")
 }
 
-# Render one slot-row AST to rich HTML (preserving md()/html() markup),
+# Render one slot-row AST to rich HTML (preserving text_md()/text_html() markup),
 # then substitute the static `{page}` / `{npages}` tokens AFTER rendering
-# so any markup wrapping the token survives (e.g. `md("Page **{page}**")`
+# so any markup wrapping the token survives (e.g. `text_md("Page **{page}**")`
 # -> `Page <strong>1</strong>`). On-screen DOM path only.
 .html_render_slot_ast_with_tokens <- function(ast, total_pages) {
   if (!is_inline_ast(ast) || length(ast@runs) == 0L) {
@@ -1608,7 +1608,7 @@ backend_html <- function(grid, file) {
     return(character())
   }
   # gt convention: emit whatever the user supplied via
-  # `cols(width = ...)` verbatim. Read `col@width_user` (the
+  # `define_cols(width = ...)` verbatim. Read `col@width_user` (the
   # immutable mirror of the constructor input), not `col@width`
   # (which `.resolve_col_widths()` overwrites with inch-resolved
   # numeric for paper backends). CSS accepts every dimension unit

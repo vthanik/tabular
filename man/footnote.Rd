@@ -9,7 +9,7 @@ footnote(.spec, text, rows, cols, part = NULL, symbol = NULL)
 \arguments{
 \item{.spec}{\emph{The table to annotate.} \verb{<tabular_spec>: required}.}
 
-\item{text}{\emph{The note.} \verb{<character(1)> | md() | html(): required}.}
+\item{text}{\emph{The note.} \verb{<character(1)> | text_md() | text_html(): required}.}
 
 \item{rows}{\emph{Which rows to mark.} \verb{<condition | integer>}. A condition
 on the data or row numbers of the input data, as in \code{\link[=style]{style()}}. With
@@ -62,7 +62,7 @@ same text share one marker and one line.
 # has no target, so it is printed without a marker.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
-  cols(
+  define_cols(
     label = c(
       term = "SOC / PT",
       placebo = "Placebo",
@@ -71,9 +71,9 @@ ae <- tabular(cdisc_saf_aesocpt, titles = "Adverse Events") |>
       Total = "Total"
     )
   ) |>
-  cols(term, indent = "indent_level") |>
-  cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-  cols(placebo:Total, big_n = n, align = "decimal")
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n, align = "decimal")
 ae |>
   footnote("All subjects who took study drug.", cols = Total) |>
   footnote("Subjects are counted once per term.")
@@ -85,7 +85,7 @@ ae |>
 ae |>
   headers("Xanomeline" = c("drug_50", "drug_100")) |>
   footnote(
-    md("Events of *any* severity."),
+    text_md("Events of *any* severity."),
     rows = row_type == "pt" & n_total >= 30
   ) |>
   footnote("Transdermal patch.", rows = "Xanomeline", part = "header")
@@ -97,5 +97,5 @@ ae |>
 
 \strong{Choosing rows and columns:} \code{\link[=style]{style()}}.
 
-\strong{Inline markup:} \code{\link[=md]{md()}}, \code{\link[=html]{html()}}.
+\strong{Inline markup:} \code{\link[=text_md]{text_md()}}, \code{\link[=text_html]{text_html()}}.
 }

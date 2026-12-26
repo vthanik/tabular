@@ -1025,7 +1025,7 @@ backend_rtf <- function(grid, file) {
       c(
         "Table is wider than the printable area.",
         "x" = "Columns overrun the page by {over_in} in; the overflow renders off-page in Word.",
-        "i" = "Widen the page, shrink margins, or set narrower {.code cols(width = ...)}."
+        "i" = "Widen the page, shrink margins, or set narrower {.code define_cols(width = ...)}."
       ),
       class = "tabular_warning_layout"
     )

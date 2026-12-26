@@ -18,10 +18,10 @@ mk_one <- function(group = FALSE, sub = FALSE) {
   )
   spec <- tabular(df, titles = "Solo title", footnotes = "Solo footnote.")
   if (group) {
-    spec <- cols(spec, grp, label = "Group") |>
+    spec <- define_cols(spec, grp, label = "Group") |>
       row_groups(by = "grp")
   } else {
-    spec <- cols(spec, grp, label = "Group")
+    spec <- define_cols(spec, grp, label = "Group")
   }
   if (sub) {
     spec <- subgroup(spec, "grp")

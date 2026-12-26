@@ -4,9 +4,9 @@
 # Design (per plan.md design decision D1):
 #
 # Two public helpers, gt-aligned:
-#   md(text)    — mark a string as Markdown (CommonMark + GFM +
+#   text_md(text)    — mark a string as Markdown (CommonMark + GFM +
 #                   Pandoc-style ^sup^ and ~sub~).
-#   html(text)  — mark a string as HTML (constrained subset:
+#   text_html(text)  — mark a string as HTML (constrained subset:
 #                   <b>, <i>, <strong>, <em>, <sup>, <sub>, <code>,
 #                   <a href>, <span style>, <br>).
 #
@@ -21,10 +21,10 @@
 #
 # Parser strategy:
 #
-#   1. md(text)   -> commonmark::markdown_html(text)  -> HTML
+#   1. text_md(text)   -> commonmark::markdown_html(text)  -> HTML
 #                    (with ^sup^ / ~sub~ pre-substituted to
 #                     <sup> / <sub>)
-#   2. html(text) -> HTML directly
+#   2. text_html(text) -> HTML directly
 #   3. plain      -> trivial AST
 #
 # One HTML parser (xml2-based) handles both md and html. Markdown
@@ -61,9 +61,9 @@
   "mark"
 )
 
-# Inline-format encoding markers. `md()` and `html()` prepend these
+# Inline-format encoding markers. `text_md()` and `text_html()` prepend these
 # control-character sequences to the wrapped string so that:
-#   * `c("plain", md("**x**"))` preserves the md flag (class is
+#   * `c("plain", text_md("**x**"))` preserves the md flag (class is
 #     stripped by `c()` for character vectors; the prefix is content
 #     and survives).
 #   * Plain strings (no prefix) parse as plain text.
@@ -101,17 +101,17 @@
 
 #' Mark a string as Markdown for inline formatting
 #'
-#' Wrap a length-1 character vector so [`tabular()`], [`cols()`],
+#' Wrap a length-1 character vector so [`tabular()`], [`define_cols()`],
 #' [`footnote()`], and similar string slots interpret it as CommonMark
 #' Markdown at render time. Supports the
 #' GitHub-flavoured plus Pandoc-style superscript (`^sup^`) and
 #' subscript (`~sub~`) extensions; raw HTML inside Markdown passes
-#' through to the constrained tag set documented under [`html()`].
+#' through to the constrained tag set documented under [`text_html()`].
 #'
 #' @details
 #'
-#' **Convention adopted from gt.** Marking strings with `md()` and
-#' `html()` mirrors the well-tested gt convention. Plain
+#' **Convention adopted from gt.** Marking strings with `text_md()` and
+#' `text_html()` mirrors the well-tested gt convention. Plain
 #' (unwrapped) strings render as plain text — a stray `**` will
 #' NOT silently bold the surrounding span. Wrap explicitly to opt
 #' in.
@@ -124,15 +124,15 @@
 #' where multi-line cells / titles are routine.
 #'
 #' **HTML pass-through.** Raw HTML in Markdown (e.g.
-#' `md("Drug A <span style='color:red'>warning</span>")`) is parsed
-#' as HTML using the same tag whitelist as [`html()`]. Tags outside
+#' `text_md("Drug A <span style='color:red'>warning</span>")`) is parsed
+#' as HTML using the same tag whitelist as [`text_html()`]. Tags outside
 #' the whitelist drop their wrapper and keep their text content.
 #'
-#' **Composition with plain strings.** `md()` and `html()` wrap the
+#' **Composition with plain strings.** `text_md()` and `text_html()` wrap the
 #' input with an internal control-character prefix that survives
 #' `c()` concatenation, so you can freely mix plain and marked
 #' strings in a single character vector:
-#' `c("Table 14.3.1", md("**Drug A**"), "third")`. Backends strip
+#' `c("Table 14.3.1", text_md("**Drug A**"), "third")`. Backends strip
 #' the marker before rendering; users never see it.
 #'
 #' @param text *The Markdown string.* `<character(1)>: required`.
@@ -142,7 +142,7 @@
 #' @return *A length-1 character vector classed
 #'   `c("from_markdown", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`footnote()`] text); the
+#'   [`define_cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -150,7 +150,7 @@
 #' # ---- Example 1: Italic title qualifier with Pandoc footnote marker ----
 #' #
 #' # AE-by-SOC/PT table. Title lines are bold by default, so the third
-#' # line italicises "Safety Population" via `md("*...*")` for a visible
+#' # line italicises "Safety Population" via `text_md("*...*")` for a visible
 #' # contrast; the first footnote carries a Pandoc-style superscript
 #' # marker `^a^` that the backends render as a true superscript.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
@@ -160,13 +160,13 @@
 #'   titles = c(
 #'     "Table 14.3.1",
 #'     "Adverse Events by System Organ Class and Preferred Term",
-#'     md("*Safety Population*")
+#'     text_md("*Safety Population*")
 #'   ),
 #'   footnotes = c(
-#'     md("^a^ Subjects counted once per SOC and once per PT.")
+#'     text_md("^a^ Subjects counted once per SOC and once per PT.")
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       term = "SOC / PT",
 #'       placebo = "Placebo",
@@ -175,9 +175,9 @@
 #'       Total = "Total"
 #'     )
 #'   ) |>
-#'   cols(term, indent = "indent_level") |>
-#'   cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
-#'   cols(placebo:Total, align = "decimal", big_n = n)
+#'   define_cols(term, indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal", big_n = n)
 #'
 #' # ---- Example 2: Markdown link in a footnote ----
 #' #
@@ -195,12 +195,12 @@
 #'     "Efficacy Evaluable Population"
 #'   ),
 #'   footnotes = c(
-#'     md(
+#'     text_md(
 #'       "Response per [RECIST 1.1](https://recist.eortc.org/), investigator assessment."
 #'     )
 #'   )
 #' ) |>
-#'   cols(
+#'   define_cols(
 #'     label = c(
 #'       stat_label = "Response",
 #'       placebo = "Placebo",
@@ -208,22 +208,22 @@
 #'       drug_100 = "Drug 100"
 #'     )
 #'   ) |>
-#'   cols(c(row_type, groupid, group_label), visible = FALSE) |>
-#'   cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
+#'   define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+#'   define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"])
 #'
 #' @seealso
-#' **Sibling helper:** [`html()`] — same wrapper pattern for raw
+#' **Sibling helper:** [`text_html()`] — same wrapper pattern for raw
 #' HTML when Markdown cannot express the formatting.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`titles`, `footnotes`), [`define_cols()`] (`label`), [`footnote()`]
 #' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
 #'
 #' @export
-md <- function(text) {
+text_md <- function(text) {
   call <- rlang::caller_env()
   .check_inline_input(text, arg = "text", call = call)
   out <- paste0(.tabular_md_marker, text)
@@ -232,7 +232,7 @@ md <- function(text) {
 
 #' Mark a string as HTML for inline formatting
 #'
-#' Wrap a length-1 character vector so [`tabular()`], [`cols()`],
+#' Wrap a length-1 character vector so [`tabular()`], [`define_cols()`],
 #' and similar string slots interpret it as a constrained HTML
 #' subset at render time. Use when CommonMark cannot express the
 #' formatting (custom CSS via `<span style="...">`, raw destination
@@ -265,7 +265,7 @@ md <- function(text) {
 #' @return *A length-1 character vector classed
 #'   `c("from_html", "character")`.* Pass it directly into any
 #'   string-bearing slot ([`tabular()`] titles / footnotes,
-#'   [`cols()`] label, [`footnote()`] text); the
+#'   [`define_cols()`] label, [`footnote()`] text); the
 #'   resolve engine calls `.parse_inline()` internally and backends
 #'   walk the resulting `inline_ast`.
 #'
@@ -282,7 +282,7 @@ md <- function(text) {
 #'   titles = c(
 #'     "Table 14.1.1",
 #'     "Demographics",
-#'     html(sprintf(
+#'     text_html(sprintf(
 #'       "Safety Pop <span style='color:red'>(N=%d)</span>",
 #'       n["Total"]
 #'     ))
@@ -292,31 +292,31 @@ md <- function(text) {
 #' # ---- Example 2: HTML link plus superscript footnote marker ----
 #' #
 #' # AE table footnote with an HTML link and a superscript marker.
-#' # `html()` lets the user write tags directly when CommonMark
+#' # `text_html()` lets the user write tags directly when CommonMark
 #' # would be awkward (e.g. attributes that Markdown does not
 #' # surface).
 #' tabular(
 #'   cdisc_saf_ae,
 #'   titles = c("Table 14.3.0", "Overall Adverse Event Summary"),
 #'   footnotes = c(
-#'     html('See <a href="https://www.meddra.org/">MedDRA</a> coding<sup>1</sup>.')
+#'     text_html('See <a href="https://www.meddra.org/">MedDRA</a> coding<sup>1</sup>.')
 #'   )
 #' ) |>
-#'   cols(stat_label, label = "Category")
+#'   define_cols(stat_label, label = "Category")
 #'
 #' @seealso
-#' **Sibling helper:** [`md()`] — Markdown wrapper for the common
+#' **Sibling helper:** [`text_md()`] — Markdown wrapper for the common
 #' case.
 #'
 #' **String slots that consume the wrapper:** [`tabular()`]
-#' (`titles`, `footnotes`), [`cols()`] (`label`), [`footnote()`]
+#' (`titles`, `footnotes`), [`define_cols()`] (`label`), [`footnote()`]
 #' (`text`).
 #'
 #' **Entry / terminal verbs:** [`tabular()`], [`emit()`],
 #' [`as_grid()`].
 #'
 #' @export
-html <- function(text) {
+text_html <- function(text) {
   call <- rlang::caller_env()
   .check_inline_input(text, arg = "text", call = call)
   out <- paste0(.tabular_html_marker, text)
@@ -327,7 +327,7 @@ html <- function(text) {
 # .parse_inline — dispatcher
 # ---------------------------------------------------------------------
 
-# Convert a string (plain, `md()`-wrapped, or `html()`-wrapped) into
+# Convert a string (plain, `text_md()`-wrapped, or `text_html()`-wrapped) into
 # an `inline_ast`. Called by engine_format for every string-bearing
 # spec slot (titles, footnotes, column labels, cell text). Accepts NULL / NA / "" gracefully
 # (empty AST).
@@ -350,7 +350,7 @@ html <- function(text) {
       c(
         "{.arg x} must be a length-1 character or {.cls inline_ast}.",
         "x" = "You supplied {.obj_type_friendly {x}} of length {length(x)}.",
-        "i" = "Wrap multi-line content as {.code md()} or {.code html()}."
+        "i" = "Wrap multi-line content as {.code text_md()} or {.code text_html()}."
       ),
       class = "tabular_error_input",
       call = call
@@ -392,7 +392,7 @@ html <- function(text) {
 # Input validation
 # ---------------------------------------------------------------------
 
-# Common validator for `md()` and `html()` input. Length-1
+# Common validator for `text_md()` and `text_html()` input. Length-1
 # character, no NA. Empty string allowed (renders empty).
 .check_inline_input <- function(x, arg, call) {
   if (!is.character(x)) {
@@ -480,7 +480,7 @@ html <- function(text) {
 
 # Pre-process Pandoc-style superscript and subscript to HTML, then
 # convert Markdown to HTML via commonmark, then parse the HTML.
-# The single HTML parser handles both md() and html() output.
+# The single HTML parser handles both text_md() and text_html() output.
 .parse_md <- function(text) {
   if (!nzchar(text)) {
     return(inline_ast(runs = list()))
