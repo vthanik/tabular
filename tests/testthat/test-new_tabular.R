@@ -593,3 +593,16 @@ test_that("a link without an underline stays so in DOCX", {
     fixed = TRUE
   )
 })
+
+test_that("panels repeat the first column unless told otherwise", {
+  x <- new_tabular(rbind(c("Placebo", "86", "58"), c("Drug 100", "72", "27")))
+  columns <- function(...) {
+    pages <- as_grid(paginate(x, panels = 2, ...))@pages
+    lapply(pages, \(page) unname(page$cells_text[1L, ]))
+  }
+  expect_identical(columns(), list(c("Placebo", "86"), c("Placebo", "58")))
+  expect_identical(
+    columns(repeat_cols = character()),
+    list(c("Placebo", "86"), "58")
+  )
+})

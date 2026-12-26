@@ -90,6 +90,8 @@
 
 ## Bug fixes
 
+* `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names.
+
 * HTML output and the preview put the heading of a column without an `align` on the left, as RTF, DOCX and PDF do. It was centred.
 
 * Table rows are single-spaced in every format. PDF rows were a quarter higher than RTF and DOCX rows and than the page breaks allowed for, and HTML added space around rows, group headings and title lines. `preset(padding = list(body = c(top = 2, bottom = 2)))` gives the earlier PDF spacing.
