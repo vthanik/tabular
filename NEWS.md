@@ -150,6 +150,8 @@
 
 * Named colours such as `"red"` no longer print black in RTF and DOCX or produce invalid LaTeX.
 
+* `preset(font_family =)`: a general family at the end of a list of fonts, as in `c("Inter", "sans")`, now stands for fonts that exist. PDF files made with Typst looked for a font called "sans" and could fall back to one with serifs.
+
 * `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
 
 * `group_rows()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.

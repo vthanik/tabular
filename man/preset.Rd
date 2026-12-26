@@ -74,7 +74,8 @@ HTML browsers fall through to the browser's default font
 prefer a generic family (shape 1) or an explicit stack
 (shape 4).
 \item \strong{Explicit stack} — \code{c("Inter", "Helvetica", "sans")}.
-User owns the chain. Returned verbatim — alias lookup
+User owns the chain. Names are used verbatim, and a
+generic family stands for its own chain. Alias lookup
 is \strong{bypassed}, so \code{c("Times", "Times")} honours the
 exact name with no chain expansion (escape hatch for
 users who genuinely want exact-name semantics).

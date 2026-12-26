@@ -180,7 +180,8 @@
 #'          (shape 4).
 #'
 #'       4. **Explicit stack** — `c("Inter", "Helvetica", "sans")`.
-#'          User owns the chain. Returned verbatim — alias lookup
+#'          User owns the chain. Names are used verbatim, and a
+#'          generic family stands for its own chain. Alias lookup
 #'          is **bypassed**, so `c("Times", "Times")` honours the
 #'          exact name with no chain expansion (escape hatch for
 #'          users who genuinely want exact-name semantics).

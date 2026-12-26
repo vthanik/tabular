@@ -218,9 +218,10 @@
 #
 # Five branches, in dispatch order:
 #   1. Empty / NULL  -> normalise to `"mono"`.
-#   2. Length > 1    -> explicit stack, verbatim; alias table is
-#                       NOT consulted (escape hatch for users who
-#                       want exact-name semantics).
+#   2. Length > 1    -> explicit stack; a generic family in it becomes
+#                       its chain, every other name stays verbatim and
+#                       the alias table is NOT consulted (escape hatch
+#                       for users who want exact-name semantics).
 #   3. Generic family (`serif` / `sans` / `mono` + CSS aliases) ->
 #                       shared chain + backend tail.
 #   4. Aliased name (Times / Arial / Helvetica / Courier and the
@@ -233,9 +234,20 @@
   if (length(font_family) == 0L) {
     font_family <- "mono"
   }
-  # Explicit stack: emit verbatim, no fabrication, no alias lookup.
+  # Explicit stack: names stay as they are, without alias lookup. A generic
+  # family stands for its chain, since no format has a font called "sans".
   if (length(font_family) > 1L) {
-    return(as.character(font_family))
+    font_family <- as.character(font_family)
+    chain <- lapply(font_family, \(f) {
+      if (!.is_generic_family(f)) {
+        return(f)
+      }
+      setdiff(
+        .compose_generic_chain(.normalize_generic(f), backend),
+        font_family
+      )
+    })
+    return(unlist(chain))
   }
   # Single value path.
   if (.is_generic_family(font_family)) {

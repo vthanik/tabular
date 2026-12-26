@@ -143,8 +143,8 @@ test_that("explicit length-2 vector bypasses the alias table (escape hatch)", {
     c("Times", "Times")
   )
   expect_identical(
-    tabular:::.resolve_font_stack(c("Courier New", "mono"), "latex"),
-    c("Courier New", "mono")
+    tabular:::.resolve_font_stack(c("Courier New", "Times"), "latex"),
+    c("Courier New", "Times")
   )
 })
 
@@ -162,18 +162,31 @@ test_that("single non-aliased named font emits verbatim with no fabricated fallb
   )
 })
 
-test_that("explicit vector stack passes through verbatim", {
+test_that("names in an explicit stack pass through verbatim", {
   expect_identical(
-    tabular:::.resolve_font_stack(c("Courier New", "mono"), "html"),
-    c("Courier New", "mono")
+    tabular:::.resolve_font_stack(c("Courier New", "Times"), "html"),
+    c("Courier New", "Times")
   )
+})
+
+test_that("a generic family in an explicit stack becomes its chain", {
   expect_identical(
     tabular:::.resolve_font_stack(
       c("Inter", "Source Sans Pro", "sans"),
       "latex"
     ),
-    c("Inter", "Source Sans Pro", "sans")
+    c(
+      "Inter",
+      "Source Sans Pro",
+      tabular:::.resolve_font_stack("sans", "latex")
+    )
   )
+  # No format has a font called "sans", and a name is not said twice.
+  for (backend in c("html", "latex", "typst", "rtf", "docx")) {
+    stack <- tabular:::.resolve_font_stack(c("Arial", "sans"), backend)
+    expect_false("sans" %in% stack)
+    expect_identical(stack, tabular:::.resolve_font_stack("sans", backend))
+  }
 })
 
 test_that("empty input falls back to mono default", {
