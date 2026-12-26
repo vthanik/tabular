@@ -111,6 +111,7 @@
 #             `.resolve_col_widths`).
 #   font, head_font  what `.node_fonts()` gives for the cells and the
 #             header; the preset's font unless they set their own.
+#   wrap_cells, wrap_header  measure the widest word, not the widest line.
 #
 # Returns numeric(1) inches. Floor at `.min_auto_width_in` so
 # the column doesn't collapse.
@@ -120,7 +121,9 @@
   preset,
   pad_h_pt = sum(.cell_padding_lr(preset)),
   font = .node_fonts(list(NULL), preset)[[1L]],
-  head_font = .node_fonts(list(NULL), preset, bold = TRUE)[[1L]]
+  head_font = .node_fonts(list(NULL), preset, bold = TRUE)[[1L]],
+  wrap_cells = FALSE,
+  wrap_header = TRUE
 ) {
   # Footnote sentinels in body cells measure as their bare marker
   # glyph(s), so the column reserves room for the rendered superscript.
@@ -131,6 +134,9 @@
   } else {
     body_lines <- unlist(strsplit(cells, "\n", fixed = TRUE))
     body_lines <- body_lines[!is.na(body_lines)]
+    if (wrap_cells) {
+      body_lines <- unlist(strsplit(body_lines, "[ \t]+"))
+    }
     if (length(body_lines) == 0L) {
       0L
     } else {
@@ -150,7 +156,9 @@
     # never overflows; only the header wraps.
     head_lines <- unlist(strsplit(header, "\n", fixed = TRUE))
     head_lines <- head_lines[!is.na(head_lines)]
-    head_units <- if (.preset_ws_preserve(preset)) {
+    head_units <- if (!wrap_header) {
+      head_lines
+    } else if (.preset_ws_preserve(preset)) {
       # Preserve: a hand-built leading / trailing indent and 2+-space
       # runs are non-breaking, so they belong to their wrap unit and
       # must be reserved. A single interior space still wraps.
@@ -258,6 +266,7 @@
 #   cells_ast   the runs of the cells, for the images in them.
 #   headers     spanner rows from `engine_headers()`; the columns under a
 #               spanner share what its longest word needs beyond them.
+#   panels      the column names on each page across; NULL for one page.
 .resolve_col_widths <- function(
   spec,
   cells_text,
@@ -266,7 +275,8 @@
   cells_style = NULL,
   chrome = NULL,
   headers = NULL,
-  cells_ast = NULL
+  cells_ast = NULL,
+  panels = NULL
 ) {
   col_names <- names(spec@data)
   full_cols <- if (!is.null(cols_override)) {
@@ -280,6 +290,79 @@
   preset <- .effective_preset(spec)
   available <- .available_content_width(preset)
 
+  visible <- vapply(
+    full_cols,
+    function(cs) isTRUE(cs@visible),
+    logical(1L)
+  )
+  vis_names <- col_names[visible]
+  if (length(vis_names) == 0L) {
+    return(full_cols)
+  }
+
+  measure <- function(wrap_cells, wrap_header) {
+    .measure_cols(
+      full_cols,
+      vis_names,
+      cells_text,
+      col_labels_ast,
+      preset,
+      available,
+      cells_style,
+      chrome,
+      headers,
+      cells_ast,
+      wrap_cells,
+      wrap_header
+    )
+  }
+  # A finished table is laid out as in a browser: one line for each text while
+  # the page has room, else narrower, down to the longest word.
+  finished <- .is_imported(spec)
+  widths <- measure(FALSE, !finished)
+  least <- if (finished) measure(TRUE, TRUE)
+  warned <- FALSE
+  resolved <- withCallingHandlers(
+    lapply(unique(panels %||% list(vis_names)), \(on) {
+      on <- intersect(on, vis_names)
+      .distribute_widths(widths[on], available, preset@width_mode, least[on])
+    }),
+    tabular_warning_layout = \(w) {
+      if (warned) {
+        invokeRestart("muffleWarning")
+      }
+      warned <<- TRUE
+    }
+  )
+  # A column repeated on several pages has one width.
+  resolved <- unlist(resolved)
+  resolved <- vapply(vis_names, \(nm) min(resolved[names(resolved) == nm]), 0)
+
+  for (nm in vis_names) {
+    full_cols[[nm]] <- S7::set_props(
+      full_cols[[nm]],
+      width = unname(resolved[[nm]])
+    )
+  }
+  full_cols
+}
+
+# How wide each visible column wants to be, as the records that
+# `.distribute_widths()` takes.
+.measure_cols <- function(
+  full_cols,
+  vis_names,
+  cells_text,
+  col_labels_ast,
+  preset,
+  available,
+  cells_style,
+  chrome,
+  headers,
+  cells_ast,
+  wrap_cells,
+  wrap_header
+) {
   # Horizontal cell-padding SSOT: a resolved per-side body padding
   # override (from preset(padding=list(body=)) / style(part = "body"))
   # drives measurement so auto widths track the rendered cell margin;
@@ -291,16 +374,6 @@
     .resolve_cell_padding_lr(cells_style, preset)
   }
   pad_h <- sum(base_pad)
-
-  visible <- vapply(
-    full_cols,
-    function(cs) isTRUE(cs@visible),
-    logical(1L)
-  )
-  vis_names <- col_names[visible]
-  if (length(vis_names) == 0L) {
-    return(full_cols)
-  }
 
   widths <- vector("list", length(vis_names))
   names(widths) <- vis_names
@@ -321,7 +394,11 @@
     vapply(fonts, \(f) paste(f$afm, f$pt), character(1L)),
     pmax(pads, pad_h)
   )
-  look <- paste(look, vapply(nodes, .is_turned, NA))
+  look <- paste(
+    look,
+    vapply(nodes, .is_turned, NA),
+    vapply(nodes, \(n) n@wrap, NA)
+  )
   # A turned cell is as wide as its lines are high.
   turned_width <- function(text, font, pad) {
     lines <- lengths(strsplit(text, "\n", fixed = TRUE))
@@ -371,7 +448,8 @@
       .ast_flatten_text(label),
       preset,
       max(pad_h, sum(ifelse(is.na(head_pad), base_pad, head_pad))),
-      head_font = .node_fonts(list(head), preset, bold = TRUE)[[1L]]
+      head_font = .node_fonts(list(head), preset, bold = TRUE)[[1L]],
+      wrap_header = wrap_header && !isFALSE(head@wrap)
     )
     if (.is_turned(head)) {
       width <- turned_width(
@@ -405,7 +483,8 @@
           "",
           preset,
           max(pads[[k]], pad_h),
-          font = fonts[[k]]
+          font = fonts[[k]],
+          wrap_cells = wrap_cells && !isFALSE(nodes[[k]]@wrap)
         )
       )
     }
@@ -438,7 +517,8 @@
         .fn_width_text(text),
         preset,
         max(pad_h, sum(ifelse(is.na(pad), base_pad, pad))),
-        head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]
+        head_font = .node_fonts(list(run$node), preset, bold = TRUE)[[1L]],
+        wrap_header = wrap_header
       )
       have <- vapply(
         widths[under],
@@ -452,15 +532,7 @@
     }
   }
 
-  resolved <- .distribute_widths(widths, available, mode = preset@width_mode)
-
-  for (nm in vis_names) {
-    full_cols[[nm]] <- S7::set_props(
-      full_cols[[nm]],
-      width = unname(resolved[[nm]])
-    )
-  }
-  full_cols
+  widths
 }
 
 # Look-up of the padding a single cell sets for itself: `f(i, col_name)`
@@ -549,7 +621,14 @@
 #     Contents). Don't expand to fill; don't shrink on overflow.
 #     Warn (class "tabular_warning_layout") when the natural total
 #     exceeds the page so the user can pin widths or switch mode.
-.distribute_widths <- function(widths, available, mode = "content") {
+#   - With `least`, the records of the narrowest widths (a finished table):
+#     what does not fit shrinks towards those, as CSS lays out a table.
+.distribute_widths <- function(
+  widths,
+  available,
+  mode = "content",
+  least = NULL
+) {
   if (length(widths) == 0L) {
     return(numeric(0L))
   }
@@ -590,6 +669,24 @@
   # to their natural width to fill the residual (Word's Auto-fit Window);
   # "fixed" collapses auto cols to the minimum sliver so only pinned +
   # percent drive the layout (Word's Fixed Column Width).
+  if (!is.null(least) && sum(values[is_auto]) > remaining) {
+    low <- vapply(least[is_auto], \(w) as.numeric(w$value), 0)
+    low <- pmin(low, values[is_auto])
+    spare <- values[is_auto] - low
+    if (sum(low) > remaining) {
+      cli::cli_warn(
+        c(
+          "The table is wider than the page, even with its text wrapped.",
+          "i" = "It needs {round(reserved + sum(low), 2)} in; available {round(available, 2)} in.",
+          "i" = "Turn the page, or split the columns over pages with {.fn paginate} and {.arg panels}."
+        ),
+        class = "tabular_warning_layout"
+      )
+    }
+    share <- max(0, remaining - sum(low)) / sum(spare)
+    resolved[is_auto] <- low + spare * if (is.finite(share)) share else 0
+    return(resolved)
+  }
   if (identical(mode, "fixed")) {
     resolved[is_auto] <- .min_auto_width_in
     return(resolved)

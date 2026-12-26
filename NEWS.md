@@ -126,6 +126,8 @@
 
 * PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
 
+* `paginate(panels = )` now measures the columns of each page on their own. A wide table that was split so that each page fits still warned that it was too wide, and `width_mode = "window"` made the columns share one page width across all panels.
+
 * `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
 
 * `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.

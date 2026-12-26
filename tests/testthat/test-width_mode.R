@@ -217,3 +217,52 @@ test_that("as_grid() under default preset(width_mode='content') matches today's 
   w2 <- vapply(g2@metadata$cols, function(cs) cs@width, numeric(1L))
   expect_equal(w1, w2)
 })
+
+test_that("a table split over panels is measured page by page", {
+  wide <- as.data.frame(stats::setNames(
+    rep(list(strrep("word ", 6)), 8),
+    letters[1:8]
+  ))
+  split <- tabular(wide) |> paginate(panels = 4)
+  expect_no_warning(grid <- as_grid(split))
+  width <- vapply(grid@metadata$cols, \(col) col@width, 0)
+  one <- suppressWarnings(as_grid(tabular(wide)))@metadata$cols$a@width
+  expect_equal(unname(width), rep(one, 8L))
+  # "window" fills each page, not all pages together.
+  full <- as_grid(preset(split, width_mode = "window"))
+  width <- vapply(full@metadata$cols, \(col) col@width, 0)
+  expect_equal(width[["a"]] + width[["b"]], 9)
+  # Still too wide on one page.
+  expect_warning(as_grid(paginate(split, panels = 2)), "exceed")
+})
+
+test_that("a finished table fits the page as in a browser", {
+  widths <- function(body, header = NULL, ...) {
+    grid <- as_grid(new_tabular(body, header, ...))
+    unname(vapply(grid@metadata$cols, \(col) col@width, 0))
+  }
+  long <- strrep("word ", 40)
+  # It has room: a header of several words stays on one line.
+  words <- matrix("Primary system organ class")
+  expect_gt(
+    widths(matrix("a"), words),
+    widths(matrix("a"), matrix("Primary"))
+  )
+  # Too wide: the text wraps, and the short column is not squeezed.
+  expect_no_warning(wide <- widths(matrix(c("12", long, long), 1L)))
+  expect_equal(sum(wide), 9)
+  expect_equal(wide[[2L]], wide[[3L]])
+  expect_gt(wide[[2L]], 4)
+  # A word is never cut, and a cell that must not wrap stays whole.
+  solid <- strrep("w", 60)
+  expect_no_warning(wide <- widths(matrix(c(solid, long, long), 1L)))
+  expect_gte(wide[[1L]], widths(matrix(solid)))
+  whole <- list(
+    text = matrix(c("a b c d e f", long, long), 1L),
+    style = matrix(c(1, NA, NA), 1L)
+  )
+  expect_no_warning(wide <- widths(whole, styles = data.frame(wrap = FALSE)))
+  expect_gte(wide[[1L]] + 1e-8, widths(matrix("a b c d e f")))
+  # Words too long for the page: say what helps with such a table.
+  expect_warning(widths(matrix(rep(solid, 4L), 1L)), "paginate")
+})
