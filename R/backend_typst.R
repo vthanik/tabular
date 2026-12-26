@@ -409,8 +409,14 @@ backend_typst <- function(grid, file) {
   haligns <- character(n)
   bodies <- character(n)
   fills <- rep(NA_character_, n)
+  insets <- rep(NA_character_, n)
   for (i in seq_len(n)) {
     surface_node <- .chrome_line_node(cs, surface, i)
+    pad <- .node_padding(surface_node)
+    if (!all(is.na(pad))) {
+      pad[is.na(pad)] <- 0
+      insets[[i]] <- .typst_inset(pad[c("top", "right", "bottom", "left")])
+    }
     fills[[i]] <- .typst_fill(surface_node) %||% NA_character_
     haligns[[i]] <- .surface_halign(surface_node, default_halign)
     inner <- .typst_box_words(
@@ -425,18 +431,25 @@ backend_typst <- function(grid, file) {
     bodies[[i]] <- .typst_wrap_text_props(inner, surface_node)
   }
   # A fill covers the full width, so lines that share one share a block. A
-  # rule between two lines ends it.
+  # rule between two lines ends it, and so does padding.
   has <- \(side) vapply(rules, \(r) length(r[[side]]) > 0L, NA)
-  part <- cumsum(has("top") | c(FALSE, has("bottom")[-n]))
+  padded <- !is.na(insets)
+  part <- cumsum(
+    has("top") | c(FALSE, has("bottom")[-n]) | padded | c(FALSE, padded[-n])
+  )
   runs <- rle(paste(part, fills))
   ends <- cumsum(runs$lengths)
   unlist(Map(
     function(from, to) {
       lines <- .typst_aligned_lines(bodies[from:to], haligns[from:to])
       fill <- fills[[from]]
-      if (!is.na(fill)) {
+      box <- c(
+        if (!is.na(fill)) paste("fill:", fill),
+        if (padded[[from]]) paste("inset:", insets[[from]])
+      )
+      if (length(box) > 0L) {
         lines <- c(
-          sprintf("#block(width: 100%%, fill: %s)[", fill),
+          sprintf("#block(width: 100%%, %s)[", paste(box, collapse = ", ")),
           lines,
           "]"
         )

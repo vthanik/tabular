@@ -284,8 +284,10 @@
     names(css)
   )) {
     lines <- strsplit(tolower(val(k)), "\\s+")[[1L]]
-    args$underline <- "underline" %in% lines
-    args$strike <- "line-through" %in% lines
+    # Lines add up, as in CSS: only `none` says that there is no line.
+    off <- if ("none" %in% lines) FALSE else NA
+    args$underline <- if ("underline" %in% lines) TRUE else off
+    args$strike <- if ("line-through" %in% lines) TRUE else off
   }
   if (has("color")) {
     args$color <- color("color")

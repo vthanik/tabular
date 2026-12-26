@@ -781,7 +781,12 @@ new_tabular <- function(
       }
     }
   }
-  own <- c(page, list(font_family = font_family, font_size = font_size))
+  # The cells say how much room they want; no blank lines are added.
+  none <- list(title = c(above = 0L, below = 0L))
+  own <- c(
+    page,
+    list(font_family = font_family, font_size = font_size, spacing = none)
+  )
   own <- Filter(Negate(is.null), own)
   list(
     preset = .compose_preset(base, own, call = call) %||% base,

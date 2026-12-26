@@ -1663,3 +1663,38 @@ test_that("RTF closing paragraphs carry the body font size (#figure-phantom-page
   rtf2 <- readLines(out2, warn = FALSE)
   expect_false(any(rtf2 == "\\pard\\par"))
 })
+
+test_that("a styled heading, title or note prints without a space before it", {
+  spec <- tabular(
+    data.frame(g = c("G1", "G1", "G2"), s = "S", a = "x", b = "y"),
+    titles = "Title",
+    footnotes = "Note"
+  ) |>
+    headers("Both" = c("a", "b")) |>
+    subgroup("s") |>
+    row_groups("g") |>
+    preset(pagehead = list(left = "Head"))
+  for (part in c(
+    "title",
+    "footnote",
+    "header",
+    "subgroup",
+    "group",
+    "pagehead"
+  )) {
+    # `bold = FALSE` and `TRUE` take different paths in the writer.
+    for (bold in c(TRUE, FALSE)) {
+      f <- withr::local_tempfile(fileext = ".rtf")
+      style(spec, part = part, color = "#FF0000", bold = bold) |> emit(f)
+      rtf <- paste(readLines(f), collapse = "\n")
+      for (word in c("Title", "Note", "Both", "S", "G1", "Head", "a")) {
+        # One space ends the control word before the text; a second prints.
+        expect_no_match(
+          rtf,
+          paste0("  (\\{\\\\b )?", word, "[^a-z]"),
+          label = paste(part, bold, word)
+        )
+      }
+    }
+  }
+})

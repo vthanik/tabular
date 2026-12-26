@@ -1599,8 +1599,8 @@ test_that("the decimal points of a cell's lines meet in the PDF", {
     define_cols(v, align = "decimal") |>
     emit(f, format = "typst")
   text <- pdftools::pdf_text(f)
-  expect_match(text, "( 0.5)", fixed = TRUE)
-  expect_match(text, "[n=1", fixed = TRUE)
+  expect_match(text, "(0.5)", fixed = TRUE)
+  expect_match(text, "[n=1]", fixed = TRUE)
 })
 
 test_that("decimal padding is measured in the font of the column's cells", {
@@ -1695,4 +1695,39 @@ test_that("preset(decimal_mark = ) decides what a lone 1,234 means", {
   expect_identical(cells(decimal_mark = "."), c("1,234", "    3"))
   expect_identical(cells(decimal_mark = ","), c("1,234", "3    "))
   expect_error(preset_spec(decimal_mark = ";"), "decimal_mark must be one of")
+})
+
+test_that("a true minus sign belongs to its number, like a hyphen", {
+  hyphen <- c("-3.00", "1234.50", "-12.5 (-3.1)", "7.00 (2.0)")
+  minus <- gsub("-", "\u2212", hyphen)
+  aligned <- function(x) {
+    data <- data.frame(x = x)
+    spec <- tabular(data) |> define_cols(x, align = "decimal")
+    as_grid(spec)@pages[[1L]]$cells_text[, "x"]
+  }
+  # Padded by width, so only the padding may differ, never inside a number.
+  out <- aligned(minus)
+  for (k in seq_along(minus)) {
+    first <- sub(" .*", "", minus[[k]])
+    expect_true(grepl(first, out[[k]], fixed = TRUE))
+  }
+  expect_identical(
+    gsub("\u00a0| ", "", out),
+    gsub(" ", "", minus)
+  )
+})
+
+test_that("brackets hug a single number in a decimal column", {
+  align <- \(x) tabular:::.align_decimal_column(x, pad = " ")
+  expect_equal(
+    align(c("37.285 ***", "(1.878)", "-5.344 ***", "(12)")),
+    c(
+      " 37.285 ***",
+      " (1.878)   ",
+      " -5.344 ***",
+      "(12)       "
+    )
+  )
+  # Two numbers in brackets are an interval, whose brackets stand in line.
+  expect_equal(align(c("(61, 88)", "(5, 100)")), c("(61,  88)", "( 5, 100)"))
 })

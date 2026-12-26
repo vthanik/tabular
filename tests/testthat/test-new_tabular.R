@@ -503,3 +503,93 @@ test_that("panels keep the same rows together, so they break alike", {
     )
   }
 })
+
+test_that("a title or note line keeps its own padding", {
+  looks <- data.frame(
+    padding_top = 7,
+    padding_right = 3,
+    padding_bottom = 11,
+    padding_left = 5,
+    background = c("#FFFF99", NA)
+  )
+  x <- new_tabular(
+    rbind(c("a", "b")),
+    titles = list(text = c("One", "Two"), style = c(1, 2)),
+    footnotes = list(text = c("N1", "N2"), style = c(1, 2)),
+    styles = looks
+  )
+  has <- function(ext, pattern, n) {
+    text <- .saved(x, ext)
+    found <- gregexpr(pattern, text, fixed = TRUE)[[1L]]
+    expect_identical(sum(found > 0L), n, label = paste(ext, pattern))
+  }
+  # RTF names the top side "l" and the left side "t", and says it for each of
+  # the two columns.
+  has(".rtf", "\\clpadl140\\clpadfl3\\clpadr60\\clpadfr3", 8L)
+  has(".rtf", "\\clpadb220\\clpadfb3\\clpadt100\\clpadft3", 8L)
+  has(".docx", "<w:top w:w=\"140\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:left w:w=\"100\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:bottom w:w=\"220\" w:type=\"dxa\"/>", 4L)
+  has(".typ", "inset: (top: 7pt, right: 3pt, bottom: 11pt, left: 5pt)", 4L)
+  # LaTeX holds the titles twice, for the first page and the later ones.
+  has(".tex", "\\vspace*{7pt}", 6L)
+  has(".tex", "\\vspace*{11pt}", 6L)
+  has(".tex", "\\advance\\leftskip 5pt\\advance\\rightskip 3pt", 6L)
+  has(".html", "padding-top: 7pt", 4L)
+})
+
+test_that("title lines that are paragraphs keep their padding too", {
+  looks <- data.frame(padding_top = 7, padding_left = 5)
+  x <- new_tabular(
+    rbind(c("a", "b")),
+    titles = list(text = "One", style = 1),
+    styles = looks
+  ) |>
+    paginate(repeat_content = "headers")
+  expect_match(.saved(x, ".rtf"), "\\sb140\\li100", fixed = TRUE)
+  docx <- .saved(x, ".docx")
+  expect_match(docx, "<w:spacing w:before=\"140\"/>", fixed = TRUE)
+  expect_match(docx, "<w:ind w:left=\"100\"/>", fixed = TRUE)
+})
+
+test_that("finished cells get no blank lines of their own", {
+  x <- new_tabular(rbind(c("a", "b")), titles = "One", footnotes = "N1")
+  gaps <- gap_counts(as_grid(x)@metadata$preset@spacing)
+  expect_identical(unname(gaps[c(1, 2, 5)]), c(0L, 0L, 0L))
+  # A session or a later preset() may still ask for them.
+  y <- preset(x, spacing = list(title = c(below = 1)))
+  expect_identical(
+    gap_counts(as_grid(y)@metadata$preset@spacing)[["title_to_body"]],
+    1L
+  )
+})
+
+test_that("a link without an underline stays so in DOCX", {
+  # Word's link style underlines, so leaving the property out is not enough.
+  text <- function(...) {
+    file <- withr::local_tempfile(fileext = ".docx")
+    style <- data.frame(...)
+    piece <- list(text = "site", link = "https://example.org", style = 1L)
+    new_tabular(matrix(list(list(piece))), styles = style) |> emit(file)
+    dir <- withr::local_tempdir()
+    utils::unzip(file, exdir = dir)
+    paste(
+      readLines(file.path(dir, "word", "document.xml"), warn = FALSE),
+      collapse = ""
+    )
+  }
+  expect_match(text(underline = FALSE), "<w:u w:val=\"none\"/>", fixed = TRUE)
+  expect_no_match(text(color = "red"), "<w:u w:val=\"none\"/>", fixed = TRUE)
+  # Struck text inside underlined text keeps both.
+  both <- text_html("<u>a<s>b</s></u>")
+  file <- withr::local_tempfile(fileext = ".docx")
+  tabular(data.frame(x = 1), titles = both) |> emit(file)
+  dir <- withr::local_tempdir()
+  utils::unzip(file, exdir = dir)
+  xml <- readLines(file.path(dir, "word", "document.xml"), warn = FALSE)
+  expect_match(
+    paste(xml, collapse = ""),
+    "<w:strike/><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">b<",
+    fixed = TRUE
+  )
+})

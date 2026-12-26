@@ -86,7 +86,7 @@
 #'   behind the text only.* `<character(1)>`. A hex code or a CSS name.
 #'
 #' @param font_family,font_size *Font and its size in points.*
-#'   `<character>`, `<numeric(1)>`.
+#'   `<character(1)>`, `<numeric(1)>`.
 #'
 #' @param align *Horizontal alignment.* `<character(1)>`. `"left"`,
 #'   `"center"` or `"right"`; body cells also take `"justify"` and
@@ -567,8 +567,8 @@ style <- function(
       }
       v <- .as_hex(v, call = call)
     } else if (nm == "font_family") {
-      if (!is.character(v) || length(v) == 0L || !all(nzchar(v), !is.na(v))) {
-        .bad_prop(nm, "a font name", v, call)
+      if (!is_string(v) || !.is_font_name(v)) {
+        .bad_prop(nm, "one font name", v, call)
       }
     } else if (nm %in% c("font_size", "line_height", "row_height")) {
       if (!is_number(v) || v <= 0) {

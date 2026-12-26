@@ -59,7 +59,7 @@ One of \code{"body"}, \code{"header"}, \code{"group"}, \code{"subgroup"}, \code{
 behind the text only.} \verb{<character(1)>}. A hex code or a CSS name.}
 
 \item{font_family, font_size}{\emph{Font and its size in points.}
-\verb{<character>}, \verb{<numeric(1)>}.}
+\verb{<character(1)>}, \verb{<numeric(1)>}.}
 
 \item{align}{\emph{Horizontal alignment.} \verb{<character(1)>}. \code{"left"},
 \code{"center"} or \code{"right"}; body cells also take \code{"justify"} and

@@ -2139,3 +2139,31 @@ test_that("spanners sit at the bottom of their row unless styled", {
   top <- spec |> style(rows = 2, part = "header", valign = "top")
   expect_match(band(top), "\\SetCell[c=2]{c,valign=h", fixed = TRUE)
 })
+
+test_that("a cell keeps its own font in a LaTeX PDF", {
+  skip_on_cran()
+  skip_if_not(tinytex::is_tinytex())
+  skip_if_not_installed("pdftools")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  tabular(data.frame(a = c("one", "two"))) |>
+    preset(font_family = "serif") |>
+    style(rows = 1, cols = a, font_family = "mono") |>
+    style(rows = 2, cols = a, font_family = "sans", bold = TRUE) |>
+    emit(f, format = "latex") |>
+    suppressMessages()
+  fonts <- pdftools::pdf_fonts(f)$name
+  expect_true(any(grepl("Courier|Nimbus ?Mono|LiberationMono|Cursor", fonts)))
+  expect_true(any(grepl("(Arial|Helvetica|Sans|Heros).*Bold", fonts)))
+  expect_false(any(grepl("LMRoman", fonts)))
+})
+
+test_that("a font used only in the page header is defined", {
+  f <- withr::local_tempfile(fileext = ".tex")
+  tabular(data.frame(a = "1")) |>
+    preset(pagehead = list(left = "Head")) |>
+    style(part = "pagehead", font_family = "Verdana") |>
+    emit(f)
+  tex <- readLines(f)
+  expect_true(any(grepl("\\tabularfont{Verdana}", tex, fixed = TRUE)))
+  expect_true(any(grepl("csname tabularfont@Verdana", tex, fixed = TRUE)))
+})

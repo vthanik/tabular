@@ -149,6 +149,12 @@
   "Courier New" = "mono"
 )
 
+# Font names go into every file as they are, so they hold no character that
+# a format gives a meaning to. No real font name has one.
+.is_font_name <- function(x) {
+  !grepl("[][\\\\{}\"<>;$%#&~^`|]|[[:cntrl:]]", x)
+}
+
 # Look up the generic family for a named font, or return NULL when
 # the name has no alias entry.
 .resolve_font_alias <- function(name) {

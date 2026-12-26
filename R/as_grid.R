@@ -582,6 +582,16 @@ as_grid <- function(.spec) {
   # collected above.
   fmt$cells_ast <- .weave_rich_cells(fmt$cells_ast, cells_text)
 
+  # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit
+  # grid: one vertical page per panel, so the consumer paginates the body
+  # and the `\trhdr` / `<w:tblHeader/>` header repeats natively.
+  # Continuous backends (HTML / Markdown) collapse the horizontal panel
+  # split into one all-columns table + a header note. `as_grid()`
+  # (format = NA) is neither, so it keeps the full split for inspection.
+  native <- isTRUE(format %in% .native_pagination_formats)
+  continuous <- isTRUE(format %in% .continuous_formats)
+  pag <- engine_paginate(spec, native = native, continuous = continuous)
+
   # Resolve col widths via AFM Core 13 metrics (auto sizing).
   # Runs AFTER engine_decimal so prefix-padded values contribute
   # their actual rendered width. `resolved_cols` is the full
@@ -596,18 +606,9 @@ as_grid <- function(.spec) {
     cells_style = style_mat,
     chrome = chrome_style_mat,
     headers = headers,
-    cells_ast = fmt$cells_ast
+    cells_ast = fmt$cells_ast,
+    panels = lapply(pag$pages, \(page) names(spec@data)[page$col_indices])
   )
-
-  # Native-pagination backends (RTF/Word, LaTeX, DOCX) receive an unsplit
-  # grid: one vertical page per panel, so the consumer paginates the body
-  # and the `\trhdr` / `<w:tblHeader/>` header repeats natively.
-  # Continuous backends (HTML / Markdown) collapse the horizontal panel
-  # split into one all-columns table + a header note. `as_grid()`
-  # (format = NA) is neither, so it keeps the full split for inspection.
-  native <- isTRUE(format %in% .native_pagination_formats)
-  continuous <- isTRUE(format %in% .continuous_formats)
-  pag <- engine_paginate(spec, native = native, continuous = continuous)
 
   pages <- .build_pages(
     pag = pag,
@@ -764,6 +765,7 @@ as_grid <- function(.spec) {
       pagehead_ast = pagehead_ast,
       pagefoot_ast = pagefoot_ast,
       preset = eff_preset,
+      finished = .is_imported(spec),
       chrome_style = chrome_style_mat,
       body_borders = body_borders_mat,
       spacing = resolve_spacing(eff_preset@spacing),

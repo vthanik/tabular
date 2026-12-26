@@ -42,6 +42,8 @@
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
+* `define_cols(align = "decimal")` now treats a true minus sign (U+2212) as part of its number, as it does a hyphen.
+
 * `define_cols(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
 
 * `define_cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
@@ -86,7 +88,15 @@
 
 ## Bug fixes
 
+* A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
+
+* RTF titles, headers and page bands with a style of their own no longer start with an extra space.
+
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
+
+* Decimal alignment keeps a single number and its brackets together: `(1.878)` below `37.285` no longer prints as `( 1.878)`, and the decimal marks stand in line.
+
+* DOCX files no longer underline a link whose style says `underline = FALSE` or `text-decoration: none`.
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
 
@@ -118,6 +128,8 @@
 
 * PDF tables made with Typst now start the page footer clear of the last table row, put no empty line between titles that are aligned differently, and print the `paginate(continuation =)` text of a new panel under the titles instead of above them.
 
+* `paginate(panels = )` now measures the columns of each page on their own. A wide table that was split so that each page fits still warned that it was too wide, and `width_mode = "window"` made the columns share one page width across all panels.
+
 * `figure()` images now leave room for the blank lines, larger text and borders that `style()` adds around them, so the footnotes no longer move to a second page.
 
 * `headers()` labels with a line break now break there in HTML, LaTeX, Typst and PDF output, as they did in RTF and DOCX.
@@ -139,6 +151,8 @@
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
+
+* `style(font_family = )` now reaches LaTeX files, which printed every such cell in the default font, and generic names such as `"mono"` now give a real font in DOCX and HTML. It takes one name.
 
 * `style(font_family = )` and `style(font_size = )` now count when column widths and decimal padding are measured, so larger text no longer runs out of its column.
 

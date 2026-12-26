@@ -505,7 +505,10 @@ backend_rtf <- function(grid, file) {
   # proper `\trowd` (the manifest is the SSOT; NULL when the frame is off).
   body_borders <- meta$body_borders %||% list()
   cellx <- .rtf_cellx_positions(col_names_vis, cols, preset)
-  .rtf_warn_cellx_overflow(cellx, preset)
+  # A finished table has said so when its widths were set.
+  if (!isTRUE(meta$finished)) {
+    .rtf_warn_cellx_overflow(cellx, preset)
+  }
 
   # Default to "everything repeats" (the regulatory norm) when a grid
   # carries no repeat flags (e.g. a hand-built fixture).
@@ -984,11 +987,20 @@ backend_rtf <- function(grid, file) {
     prelude = paste0(
       c(
         vapply(sides, .rtf_border_seg, "", node, colors = colors),
-        .rtf_cell_shading(node, colors)
+        .rtf_cell_shading(node, colors),
+        .rtf_cell_padding(node)
       ),
       collapse = ""
     )
   )
+}
+
+# The padding of a title or note that is a paragraph: space around it.
+.rtf_par_padding <- function(node) {
+  p <- .node_padding(node)[c("top", "bottom", "left", "right")]
+  tokens <- c("\\sb", "\\sa", "\\li", "\\ri")
+  has <- !is.na(p)
+  paste0(tokens[has], round(p[has] * 20), collapse = "")
 }
 
 # Emit `n` blank `\trhdr` merged rows for vertical spacing inside the
@@ -1409,6 +1421,7 @@ backend_rtf <- function(grid, file) {
         "\\pard\\plain",
         .rtf_body_fs(preset),
         align_tok,
+        .rtf_par_padding(surface_node),
         .rtf_par_edges(1L, 1L, edges$top, edges$bottom, colors),
         .rtf_cell_shading(surface_node, colors, "cbpat"),
         surface_props,
@@ -1472,7 +1485,7 @@ backend_rtf <- function(grid, file) {
       own <- .chrome_line_borders(cs, "footer", i, n)
       line <- paste0(
         "\\pard\\plain",
-        if (as_rows) "\\intbl",
+        if (as_rows) "\\intbl" else .rtf_par_padding(surface_node),
         align_tok,
         if (par_edges) {
           if (isTRUE(cs$own_cells)) {
@@ -1483,8 +1496,9 @@ backend_rtf <- function(grid, file) {
         },
         if (!as_rows) .rtf_cell_shading(surface_node, colors, "cbpat"),
         .rtf_body_font(preset),
-        sprintf("\\fs%d ", fs_half),
+        sprintf("\\fs%d", fs_half),
         surface_props_no_fs,
+        " ",
         .render_rtf_inline(footnotes_ast[[i]], ws_preserve, colors, fonts)
       )
       if (as_rows) {
@@ -1544,9 +1558,8 @@ backend_rtf <- function(grid, file) {
 # Helper — render the run-level text props from a chrome surface
 # node, with an optional `skip` set to drop selected props (e.g.
 # the footer block emits font_size explicitly and skips it here).
-# Returns a string like " \\b \\cf3 \\f2 " (always starts and ends
-# with whitespace when non-empty so it can be concatenated between
-# the alignment token and the body inline AST).
+# Returns a string like "\\b\\cf3\\f2". The caller puts one space between
+# it and the text: that space ends the control word, a second one prints.
 .rtf_chrome_text_props <- function(
   node,
   colors = NULL,
@@ -1555,10 +1568,7 @@ backend_rtf <- function(grid, file) {
 ) {
   tokens <- .rtf_text_tokens(node, colors, fonts)
   tokens <- tokens[!names(tokens) %in% skip]
-  if (length(tokens) == 0L) {
-    return("")
-  }
-  paste0(" ", paste(tokens, collapse = ""), " ")
+  paste(tokens, collapse = "")
 }
 
 # ---------------------------------------------------------------------
@@ -2133,8 +2143,8 @@ backend_rtf <- function(grid, file) {
           keepn_tok,
           header_li_tok,
           .rtf_align_token(.surface_halign(host_node, "left")),
-          " ",
           host_props,
+          " ",
           bold_open,
           if (!is.na(host_idx)) markup[[r, host_idx]],
           bold_close

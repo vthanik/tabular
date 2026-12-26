@@ -52,7 +52,7 @@ test_that("HTML body cells consume bold/italic/underline/color/background/font_f
   expect_match(out_one, "text-decoration: underline;", fixed = TRUE)
   expect_match(out_one, "color: #cc0000;", fixed = TRUE)
   expect_match(out_one, "background-color: #ffeedd;", fixed = TRUE)
-  expect_match(out_one, "font-family: Helvetica;", fixed = TRUE)
+  expect_match(out_one, "font-family: Arial, Helvetica,", fixed = TRUE)
   expect_match(out_one, "font-size: 11pt;", fixed = TRUE)
 })
 
@@ -89,7 +89,7 @@ test_that("LaTeX body cells carry bold/italic/underline/color/background/font_fa
   expect_match(out_one, "\\underline{", fixed = TRUE)
   expect_match(out_one, "\\textcolor[HTML]{CC0000}", fixed = TRUE)
   expect_match(out_one, "\\SetCell{bg=tabularfillFFEEDD}", fixed = TRUE)
-  expect_match(out_one, "\\fontfamily{Helvetica}", fixed = TRUE)
+  expect_match(out_one, "\\tabularfont{Helvetica}", fixed = TRUE)
   expect_match(out_one, "\\fontsize{11}", fixed = TRUE)
 })
 

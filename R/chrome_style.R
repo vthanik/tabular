@@ -333,9 +333,12 @@ chrome_style <- function() {
   do.call(S7::set_props, c(list(node), empty))
 }
 
-# `node` without its fill and borders.
+# `node` without its fill, borders and padding.
 .without_box <- function(node) {
-  box <- c("background", grep("^border_", .style_node_fields, value = TRUE))
+  box <- c(
+    "background",
+    grep("^(border|padding)_", .style_node_fields, value = TRUE)
+  )
   do.call(S7::set_props, c(list(node), S7::props(style_node(), box)))
 }
 

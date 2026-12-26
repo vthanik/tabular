@@ -729,7 +729,7 @@ backend_html <- function(grid, file) {
   }
   ff <- node@font_family
   if (length(ff) == 1L && !is.na(ff) && nzchar(ff)) {
-    decls <- c(decls, sprintf("font-family: %s", ff))
+    decls <- c(decls, sprintf("font-family: %s", .html_cell_font(ff)))
   }
   col <- node@color
   if (length(col) == 1L && !is.na(col) && nzchar(col)) {
@@ -1968,7 +1968,7 @@ backend_html <- function(grid, file) {
   decls <- character()
   ff <- cell_style@font_family
   if (length(ff) == 1L && !is.na(ff) && nzchar(ff)) {
-    decls <- c(decls, sprintf("font-family: %s;", ff))
+    decls <- c(decls, sprintf("font-family: %s;", .html_cell_font(ff)))
   }
   fs <- cell_style@font_size
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
@@ -2823,6 +2823,16 @@ backend_html <- function(grid, file) {
   text <- gsub("\"", "\\\"", text, fixed = TRUE)
   text <- gsub("\n", "\\A ", text, fixed = TRUE)
   paste0("\"", text, "\"")
+}
+
+# The font of a cell or a line in a `style` attribute, where names take
+# single quotes.
+.html_cell_font <- function(family) {
+  chain <- .resolve_font_stack(family, "html")
+  chain <- gsub("'", "", chain, fixed = TRUE)
+  spaced <- grepl(" ", chain, fixed = TRUE)
+  chain[spaced] <- paste0("'", chain[spaced], "'")
+  paste(chain, collapse = ", ")
 }
 
 # Compose the CSS `font-family` value from the spec's preset.

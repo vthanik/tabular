@@ -117,15 +117,16 @@
 #     precedes the `-`, so the hyphen stays in the inter-float literal.
 #     A leading `-` (token start, or after `(` / `,` / space) is still a
 #     sign, so genuine negatives (`-5.3`, `-0.0`, `(-0.21`) survive.
+#   * a true minus sign (U+2212) is a sign as well as the hyphen.
 .float_token_re <-
-  "(?:[<>=]?)(?:(?<![0-9])-?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)"
+  "(?:[<>=]?)(?:(?<![0-9])[-\u2212]?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)"
 
 # Capturing version for parsing one token into components. Group 1
 # is the comparator prefix; group 2 is the sign; group 3 is the
 # integer part (may be empty for leading-dot values, may carry
 # thousands commas); group 4 is the optional decimal part.
 .float_parse_re <-
-  "^([<>=]?)(-?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d+))?$"
+  "^([<>=]?)([-\u2212]?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d+))?$"
 
 # Default pad character for the public API: Unicode NBSP (U+00A0).
 # Survives RTF / HTML / DOCX cell rendering where ASCII space gets
@@ -704,6 +705,14 @@ engine_decimal <- function(
 
   parsed <- lapply(floats, .parse_float_token)
 
+  # The bracket of a single number belongs to it, "(1.88)" below "37.29":
+  # the padding goes before the bracket. An interval keeps its brackets in
+  # line, "( 5, 100)".
+  if (k == 1L && literals[[1L]] %in% c("(", "[")) {
+    parsed[[1L]]$prefix <- paste0(literals[[1L]], parsed[[1L]]$prefix)
+    literals[[1L]] <- ""
+  }
+
   list(
     floats = floats,
     literals = literals,
@@ -890,11 +899,24 @@ engine_decimal <- function(
 
   is_dominant <- identical(sig_key, dominant$key)
 
-  if (is_dominant) {
-    return(.render_cell_dominant(tok, dominant, widths, pad, measure))
+  # A bracket that closes right after a single number hugs it: "(5)   ".
+  close <- ""
+  if (k_row == 1L && grepl("^[])]", tok$literals[[2L]])) {
+    close <- tok$literals[[2L]]
+    tok$literals[[2L]] <- ""
+    is_dominant <- FALSE
   }
 
-  .render_cell_primary_only(tok, dominant, widths, pad, measure)
+  out <- if (is_dominant) {
+    .render_cell_dominant(tok, dominant, widths, pad, measure)
+  } else {
+    .render_cell_primary_only(tok, dominant, widths, pad, measure)
+  }
+  if (nzchar(close)) {
+    number <- sub(paste0(pad, "+$"), "", out)
+    out <- paste0(number, close, substring(out, nchar(number) + 1L))
+  }
+  out
 }
 
 # Full structured render — cell matches the dominant signature.
