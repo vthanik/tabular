@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -94,10 +95,10 @@
 <span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.docx"</span><span class="op">)</span> <span class="co"># Word</span></span>
 <span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.tex"</span><span class="op">)</span> <span class="co"># LaTeX source</span></span>
 <span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.typ"</span><span class="op">)</span> <span class="co"># Typst source</span></span>
-<span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.pdf"</span><span class="op">)</span> <span class="co"># PDF (LaTeX engine, or typst without a TeX)</span></span>
+<span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.pdf"</span><span class="op">)</span> <span class="co"># PDF (Typst engine, or LaTeX without a typst)</span></span>
 <span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.md"</span><span class="op">)</span> <span class="co"># Markdown</span></span></code></pre></div>
 </div>
-<p>A <code>.pdf</code> target compiles through one of <strong>two engines</strong>. With no <code>format =</code>, <code><a href="../reference/emit.html">emit()</a></code> probes the machine LaTeX-first: a usable TeX keeps the LaTeX path; otherwise a discoverable typst binary (standalone <code>typst</code>, or the copy bundled inside Quarto ≥ 1.4) takes over; with neither, the call aborts up front naming both remedies. Pick an engine explicitly with <code>format = "latex"</code> or <code>format = "typst"</code>:</p>
+<p>A <code>.pdf</code> target compiles through one of <strong>two engines</strong>. With no <code>format =</code>, <code><a href="../reference/emit.html">emit()</a></code> uses a typst binary (standalone <code>typst</code>, or the copy bundled inside Quarto ≥ 1.4) when it finds one, and otherwise a usable TeX. With neither, the call stops before it starts and names both remedies. Every PDF save prints which engine it used, because the two can break pages at slightly different rows. When a file must come out the same on another computer, name the engine with <code>format = "typst"</code> or <code>format = "latex"</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="st">"table.pdf"</span>, format <span class="op">=</span> <span class="st">"latex"</span><span class="op">)</span> <span class="co"># force the TeX compile</span></span>
@@ -108,19 +109,22 @@
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">cdisc_saf_demo</span>, package <span class="op">=</span> <span class="st">"tabular"</span><span class="op">)</span></span>
 <span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tabular.html">tabular</a></span><span class="op">(</span><span class="va">cdisc_saf_demo</span>, titles <span class="op">=</span> <span class="st">"Demographics"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/cols.html">cols</a></span><span class="op">(</span></span>
-<span>    variable <span class="op">=</span> <span class="fu"><a href="../reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
-<span>    stat_label <span class="op">=</span> <span class="fu"><a href="../reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/group_rows.html">group_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">""</span>, stat_label <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/row_groups.html">row_groups</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">spec</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".rtf"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
-<p><code>as_grid(spec)</code> resolves the fully-laid-out grid <strong>without</strong> writing a file — useful for testing or programmatic inspection. The grid carries the resolved pages plus a metadata block (pagination counts, resolved column names, the effective preset):</p>
+<p>To put several tables and figures in one file, give <code><a href="../reference/emit.html">emit()</a></code> a list. Each item starts a new page and keeps its own orientation, fonts and running header, and <code>{page}</code> and <code>{npages}</code> count through the whole file:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">demographics</span>, <span class="va">adverse_events</span>, <span class="va">survival_plot</span><span class="op">)</span>, <span class="st">"section_14.rtf"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>HTML and Markdown have no pages, so there the items stack in order.</p>
+<p><code>as_grid(spec)</code> resolves the fully-laid-out grid <strong>without</strong> writing a file — useful for testing or programmatic inspection. The grid carries the resolved pages plus a metadata block (pagination counts, resolved column names, the effective preset):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_grid.html">as_grid</a></span><span class="op">(</span><span class="va">spec</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">grid</span><span class="op">@</span><span class="va">pages</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1</span></span>
@@ -227,29 +231,28 @@
 <li>
 <strong>LaTeX engine.</strong> The two packages missing from common TeX distributions (<code>tabularray</code>, <code>ninecolors</code>) ship <em>with</em> <code>tabular</code> and are staged next to the generated <code>.tex</code> whenever the local TeX cannot resolve them, so a locked-down server (Domino, Posit Workbench) needs no <code>tlmgr install</code>.</li>
 <li>
-<strong>Typst engine.</strong> No TeX at all: <code><a href="../reference/emit.html">emit()</a></code> runs the standalone <code>typst</code> binary, or Quarto’s bundled copy (<code>quarto typst</code>). Fonts are typst’s one quiet failure mode — a missing family substitutes silently — so <code><a href="../reference/emit.html">emit()</a></code> warns when a family you explicitly named cannot be found, and <code><a href="../reference/check_typst.html">check_typst()</a></code> names the face PDFs actually render in.</li>
+<strong>Typst engine.</strong> No TeX at all: <code><a href="../reference/emit.html">emit()</a></code> runs the standalone <code>typst</code> binary, or Quarto’s bundled copy (<code>quarto typst</code>). Fonts are typst’s one quiet failure mode — a missing family substitutes silently — so <code><a href="../reference/emit.html">emit()</a></code> warns when a family you explicitly named cannot be found, and <code><a href="../reference/check_setup.html">check_setup()</a></code> names the face PDFs actually render in.</li>
 </ul>
 <p>Check readiness and, on a fresh machine, install an engine once:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_latex.html">check_latex</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># LaTeX engine: probes via kpsewhich — what a compile will find</span></span>
-<span><span class="fu"><a href="../reference/check_typst.html">check_typst</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># Typst engine: binary, version floor, font chain</span></span>
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/check_setup.html">check_setup</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># Typst, LaTeX and fonts: what is here, what is missing</span></span>
 <span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span>bundle <span class="op">=</span> <span class="st">"TinyTeX"</span><span class="op">)</span> <span class="co"># one-time, fresh machines only</span></span>
 <span><span class="co"># or install Quarto (https://quarto.org), which bundles the typst engine</span></span></code></pre></div>
 </div>
 <blockquote>
-<p><strong>OS-managed TeX Live (RHEL/dnf, Debian/apt):</strong> <code>tlmgr</code> is locked and refuses to install (“will likely destroy the … TeXLive install”). Do <strong>not</strong> force it with <code>--ignore-warning</code>. Usually nothing is needed anyway — the bundled copies cover the gap; if <code><a href="../reference/check_latex.html">check_latex()</a></code> still reports a missing package, install a user-space TinyTeX you control: <code>tinytex::install_tinytex(bundle = "TinyTeX")</code>, then restart R. On images whose TeX Live is frozen on a pre-2023 kernel (too old for <code>tabularray</code>), <code><a href="../reference/emit.html">emit()</a></code> skips LaTeX automatically and compiles through typst instead.</p>
+<p><strong>OS-managed TeX Live (RHEL/dnf, Debian/apt):</strong> <code>tlmgr</code> is locked and refuses to install (“will likely destroy the … TeXLive install”). Do <strong>not</strong> force it with <code>--ignore-warning</code>. Usually nothing is needed anyway — the bundled copies cover the gap; if <code><a href="../reference/check_setup.html">check_setup()</a></code> still reports a missing package, install a user-space TinyTeX you control: <code>tinytex::install_tinytex(bundle = "TinyTeX")</code>, then restart R. On images whose TeX Live is frozen on a pre-2023 kernel (too old for <code>tabularray</code>), <code><a href="../reference/emit.html">emit()</a></code> skips LaTeX automatically and compiles through typst instead.</p>
 </blockquote>
-<p>For decimal alignment in paper backends, metric-compatible fonts matter — check with <code>check_fonts(spec)</code>.</p>
+<p>For decimal alignment in paper backends, metric-compatible fonts matter — check with <code>check_setup(spec)</code>.</p>
 </section><section class="level2"><h2 id="troubleshooting">Troubleshooting<a class="anchor" aria-label="anchor" href="#troubleshooting"></a>
 </h2>
 <ul>
 <li>
 <strong>A relative DOCX path works.</strong> <code>emit(spec, "out/x.docx")</code> resolves the path against your working directory like every other backend (the output path is absolutised before the OOXML zip is staged). No <code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code> dance is needed.</li>
 <li>
-<strong>If a PDF build appears to hang,</strong> it is the LaTeX engine stopping at an interactive error prompt — fix the underlying LaTeX dependency (run <code><a href="../reference/check_latex.html">check_latex()</a></code>), or sidestep TeX entirely with <code>emit(spec, "out.pdf", format = "typst")</code>; render RTF/HTML to keep working in the meantime.</li>
+<strong>If a PDF build appears to hang,</strong> it is the LaTeX engine stopping at an interactive error prompt — fix the underlying LaTeX dependency (run <code><a href="../reference/check_setup.html">check_setup()</a></code>), or sidestep TeX entirely with <code>emit(spec, "out.pdf", format = "typst")</code>; render RTF/HTML to keep working in the meantime.</li>
 <li>
-<strong>If a typst-compiled PDF renders in an unexpected font,</strong> run <code><a href="../reference/check_typst.html">check_typst()</a></code> — it names the first available family of the chain, i.e. the face typst actually uses. Missing <em>later</em> members of the built-in fallback chain are normal cross-OS variance and are not warned about; only a family you explicitly named triggers the <code><a href="../reference/emit.html">emit()</a></code> warning.</li>
+<strong>If a typst-compiled PDF renders in an unexpected font,</strong> run <code><a href="../reference/check_setup.html">check_setup()</a></code> — it names the first available family of the chain, i.e. the face typst actually uses. Missing <em>later</em> members of the built-in fallback chain are normal cross-OS variance and are not warned about; only a family you explicitly named triggers the <code><a href="../reference/emit.html">emit()</a></code> warning.</li>
 </ul></section><section class="level2"><h2 id="cross-backend-qualification-cdisc-pilot">Cross-backend qualification (CDISC pilot)<a class="anchor" aria-label="anchor" href="#cross-backend-qualification-cdisc-pilot"></a>
 </h2>
 <p>The package ships a qualification (<code>inst/qualification/</code>) that rebuilds representative CDISC-pilot tables (demographics, populations, AE overview, AE by SOC/PT) from the public PHUSE Test Data Factory ADaM and renders <strong>each to every backend</strong>, checking three things per cell: it emits without error, the file is structurally valid, and an <strong>independent count computed from the ADaM appears in the rendered text of that backend</strong> (cross-backend content parity). The four pilot tables across all four file backends give a 16/16 PASS matrix:</p>
@@ -292,7 +295,7 @@
 </tr>
 </tbody>
 </table>
-<p>¹ The PDF column is verified <strong>manually in a local environment</strong> with a LaTeX engine (<code><a href="../reference/check_latex.html">check_latex()</a></code>) and <code>pdftotext</code> for the text-parity check. It is <strong>not run in continuous integration</strong>, which carries no TeX install; CI exercises the RTF, HTML, and DOCX backends.</p>
+<p>¹ The PDF column is verified <strong>manually in a local environment</strong> with a LaTeX engine (<code><a href="../reference/check_setup.html">check_setup()</a></code>) and <code>pdftotext</code> for the text-parity check. It is <strong>not run in continuous integration</strong>, which carries no TeX install; CI exercises the RTF, HTML, and DOCX backends.</p>
 <p>The runnable script (<code>inst/qualification/qualify_tabular_cdisc.R</code>) and how to fetch the data are in the qualification README in that same <code>inst/qualification/</code> folder; it is the most direct evidence that one <code>tabular</code> spec produces consistent, correct output across all backends.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {

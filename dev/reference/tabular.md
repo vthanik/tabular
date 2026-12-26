@@ -3,7 +3,7 @@
 Wrap a pre-summarised data frame into a `tabular_spec` ready for the
 verb chain. `tabular()` is the entry verb — it owns the `data`,
 `titles`, and `footnotes` slots; every downstream verb
-([`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md),
+([`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
@@ -49,16 +49,12 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
 
   **Restriction:** No NAs.
 
-  Each element supports glue-style `{expr}` interpolation: braces are
-  evaluated as R code in the calling environment at build time, e.g.
-  `"N total = {sum(n)}"`. Double a brace (`{{` or `}}`) for a literal
-  one. An
-  [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
-  [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
-  element is passed through without interpolation.
+  Text is used as typed: build a title that holds a value with
+  `paste0("N = ", n)`. A single brace is an error, so a title written
+  for a template cannot be printed by mistake; double it (`{{` or `}}`)
+  to print one. The same holds for every note and label.
 
-      # Canonical 3-line title block with BigN-qualified population.
-      n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+      # Canonical 3-line title block.
       titles = c(
         "Table 14.3.1",
         "Adverse Events by System Organ Class and Preferred Term",
@@ -73,9 +69,6 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
   below them at render time.
 
   **Restriction:** No NAs.
-
-  Each element supports glue-style `{expr}` interpolation (see
-  `titles`).
 
       # Canonical 3-line footnote block.
       footnotes = c(
@@ -95,9 +88,10 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
   set, falling back to the built-in `"No data available to report"`.
   Pass any sponsor or study wording (a localized string, "No subjects
   met the criteria for this table.", a protocol-qualified line) to
-  override per table; glue `{expr}` interpolation and
-  [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
-  [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
+  override per table;
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  /
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
   are honoured, exactly like a title line.
 
   The message renders as a single horizontally centred row in the table
@@ -106,7 +100,7 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
 ## Value
 
 *A `tabular_spec` S7 object.* Pipe it into
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
@@ -137,8 +131,7 @@ flush against the lowest used title.
 ## See also
 
 **Downstream build verbs:**
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
@@ -190,17 +183,18 @@ tabular(
     "Percentages based on N per treatment group."
   )
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, soc_n, row_type, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 #tabular-44ce677a75 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
@@ -240,9 +234,9 @@ tabular(
 #tabular-44ce677a75 .tabular-table td.text-left { text-align: left; }
 #tabular-44ce677a75 .tabular-table td.text-center { text-align: center; }
 #tabular-44ce677a75 .tabular-table td.text-right { text-align: right; }
-#tabular-44ce677a75 .valign-top { vertical-align: top; }
-#tabular-44ce677a75 .valign-middle { vertical-align: middle; }
-#tabular-44ce677a75 .valign-bottom { vertical-align: bottom; }
+#tabular-44ce677a75 .valign-top, #tabular-44ce677a75 .tabular-table td.valign-top, #tabular-44ce677a75 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-44ce677a75 .valign-middle, #tabular-44ce677a75 .tabular-table td.valign-middle, #tabular-44ce677a75 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-44ce677a75 .valign-bottom, #tabular-44ce677a75 .tabular-table td.valign-bottom, #tabular-44ce677a75 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-44ce677a75 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-44ce677a75 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-44ce677a75 .tabular-page-break-row { display: none; }

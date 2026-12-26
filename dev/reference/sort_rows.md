@@ -3,7 +3,7 @@
 Attach a `sort_spec` to a `tabular_spec`. The engine applies the sort
 before pagination, so `by` may reference any column in `spec@data`
 whether or not the column is declared in
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md).
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md).
 
 ## Usage
 
@@ -23,8 +23,8 @@ sort_rows(.spec, by = character(), descending = FALSE)
   *Ordered column names to sort by, in precedence order.*
   `<character>: default character()`. Length 0 is accepted (no-op sort).
   May reference columns not declared in
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) —
-  sort-only helper columns ride along through the engine.
+  [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+  — sort-only helper columns ride along through the engine.
 
   **Restriction:** Every entry must be a column in `spec@data`. Cannot
   reference arm columns produced by
@@ -78,8 +78,7 @@ factor with the levels in clinical order upstream, then
 ## See also
 
 **Sibling build verbs:**
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md),
@@ -111,17 +110,18 @@ tabular(
   ),
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 #tabular-04d130afcc { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
@@ -161,9 +161,9 @@ tabular(
 #tabular-04d130afcc .tabular-table td.text-left { text-align: left; }
 #tabular-04d130afcc .tabular-table td.text-center { text-align: center; }
 #tabular-04d130afcc .tabular-table td.text-right { text-align: right; }
-#tabular-04d130afcc .valign-top { vertical-align: top; }
-#tabular-04d130afcc .valign-middle { vertical-align: middle; }
-#tabular-04d130afcc .valign-bottom { vertical-align: bottom; }
+#tabular-04d130afcc .valign-top, #tabular-04d130afcc .tabular-table td.valign-top, #tabular-04d130afcc .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-04d130afcc .valign-middle, #tabular-04d130afcc .tabular-table td.valign-middle, #tabular-04d130afcc .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-04d130afcc .valign-bottom, #tabular-04d130afcc .tabular-table td.valign-bottom, #tabular-04d130afcc .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-04d130afcc .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-04d130afcc .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-04d130afcc .tabular-page-break-row { display: none; }

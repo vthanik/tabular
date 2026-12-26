@@ -34,6 +34,7 @@ list to emit one figure per page in a single file."><meta property="og:image" co
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -68,7 +69,7 @@ list to emit one figure per page in a single file.</p>
 <span>  footnotes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  width <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  height <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  halign <span class="op">=</span> <span class="st">"center"</span>,</span>
+<span>  align <span class="op">=</span> <span class="st">"center"</span>,</span>
 <span>  valign <span class="op">=</span> <span class="st">"middle"</span>,</span>
 <span>  dpi <span class="op">=</span> <span class="fl">300</span>,</span>
 <span>  meta <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -91,13 +92,13 @@ and a PNG path can share one multi-page figure.</p></dd>
 
 <dt id="arg-titles">titles<a class="anchor" aria-label="anchor" href="#arg-titles"></a></dt>
 <dd><p><em>Title lines above the figure.</em> <code>&lt;character&gt; | NULL</code>.
-One element per line, up to four; same <code>{glue}</code> interpolation and
-<code><a href="md.html">md()</a></code> / <code><a href="html.html">html()</a></code> inline formatting as <code><a href="tabular.html">tabular()</a></code>. <code>NULL</code>
+One element per line, up to four; same <code>{name}</code> placeholders and
+<code><a href="text_md.html">text_md()</a></code> / <code><a href="text_html.html">text_html()</a></code> inline formatting as <code><a href="tabular.html">tabular()</a></code>. <code>NULL</code>
 draws no titles.</p></dd>
 
 
 <dt id="arg-footnotes">footnotes<a class="anchor" aria-label="anchor" href="#arg-footnotes"></a></dt>
-<dd><p><em>Footnote lines below the figure.</em> <code>&lt;character&gt; | NULL</code>. One element per line; same interpolation and inline
+<dd><p><em>Footnote lines below the figure.</em> <code>&lt;character&gt; | NULL</code>. One element per line; same placeholders and inline
 formatting as <code>titles</code>. <code>NULL</code> draws no footnotes.</p></dd>
 
 
@@ -113,7 +114,7 @@ and footnote chrome). Set a smaller value to leave vertical slack for
 <code>valign</code> to place the image within.</p></dd>
 
 
-<dt id="arg-halign">halign<a class="anchor" aria-label="anchor" href="#arg-halign"></a></dt>
+<dt id="arg-align">align<a class="anchor" aria-label="anchor" href="#arg-align"></a></dt>
 <dd><p><em>Horizontal placement in the content box.</em>
 <code>&lt;character(1)&gt;</code>. One of:</p><ul><li><p><code>"left"</code></p></li>
 <li><p><code>"center"</code> (default)</p></li>
@@ -146,7 +147,8 @@ are embedded byte-for-byte, so both <code>dpi</code> and the device are yours.</
 <dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
 <dd><p><em>Per-page token data frame.</em> <code>&lt;data.frame&gt; | NULL</code>.
 Multi-page only: one row per plot, whose columns become <code>{token}</code>
-values in that page's <code>titles</code> / <code>footnotes</code>. Ignored (with a
+values in that page's <code>titles</code> / <code>footnotes</code>. A <code>{token}</code> that is not a
+column is an error. Ignored (with a
 warning) for a single-plot figure.</p></dd>
 
 </dl></div>
@@ -160,23 +162,26 @@ print it to preview the figure inline.</p>
     <p><strong>Two-axis placement.</strong> By default the image FILLS the body content box —
 the full printable width by the box height (the printable height minus the
 title / footnote chrome). Pass an explicit <code>width</code> / <code>height</code> smaller than
-the box and <code>halign</code> / <code>valign</code> place the image within the resulting slack,
+the box and <code>align</code> / <code>valign</code> place the image within the resulting slack,
 independently — horizontally (<code>left</code> / <code>center</code> / <code>right</code>) and vertically
 (<code>top</code> / <code>middle</code> / <code>bottom</code>), both defaulting to centred. Paged backends
 (RTF / PDF / DOCX) honour <code>valign</code> exactly against the content-box height;
 with the box-filling default there is no vertical slack, so <code>valign</code> only
 bites once you set a shorter <code>height</code>. The continuous backends (HTML /
 Markdown) render the figure responsively, contained to the viewport, so
-<code>halign</code> still applies but <code>valign</code> is a no-op there.</p>
+<code>align</code> still applies but <code>valign</code> is a no-op there.</p>
 <p><strong>Format-aware rasterisation.</strong> Plot inputs render to vector PDF for
-<code>.pdf</code> / <code>.tex</code> targets and to PNG at <code>dpi</code> for every other backend;
-file inputs pass through byte-for-byte. No raster work happens until
+<code>.pdf</code>, <code>.tex</code> and <code>.typ</code> targets and to PNG at <code>dpi</code> for every other
+backend; file inputs pass through byte-for-byte. Vector plots in Typst
+need Typst 0.14 or later; with an older one the plot is a PNG and a
+message says so. The plot's fonts are embedded on macOS and wherever
+R's cairo device works. No raster work happens until
 <code><a href="emit.html">emit()</a></code>.</p>
 <p><strong>Styling the chrome.</strong> A figure carries the same chrome surfaces as a
 table, so <code><a href="style.html">style()</a></code> and the <code><a href="preset.html">preset()</a></code> cosmetic knobs reach its
 titles, footnotes, and page header / footer — e.g.
-<code>style(fig, font_size = 14, .at = cells_title())</code> or
-<code>preset(fig, colors = list(footnotes = c(text = "grey40")))</code>. A figure
+<code>style(fig, part = "title", font_size = 14)</code> or
+<code>preset(fig, colors = list(footnote = c(text = "grey40")))</code>. A figure
 has no body, column headers, or subgroup banner, so styling those
 surfaces is an error. Inter-section spacing follows the preset <code>spacing</code>
 knob (<code>title</code>, <code>footnote</code>), exactly like a table.</p>
@@ -186,8 +191,7 @@ knob (<code>title</code>, <code>footnote</code>), exactly like a table.</p>
     <div class="dont-index"><p><strong>Terminal verb:</strong> <code><a href="emit.html">emit()</a></code> (write the figure to a file).</p>
 <p><strong>Shared chrome:</strong> <code><a href="preset.html">preset()</a></code> / <code><a href="set_preset.html">set_preset()</a></code> (page geometry,
 fonts, header / footer), <code><a href="style.html">style()</a></code> (per-figure title / footnote /
-page-chrome styling), <code><a href="tabular.html">tabular()</a></code> (the table sibling).</p>
-<p><strong>Class predicate:</strong> <code><a href="tabular_predicates.html">is_figure_spec()</a></code>.</p></div>
+page-chrome styling), <code><a href="tabular.html">tabular()</a></code> (the table sibling).</p></div>
     </div>
 
     <div class="section level2">
@@ -256,9 +260,9 @@ page-chrome styling), <code><a href="tabular.html">tabular()</a></code> (the tab
 #tabular-8bb4526c39 .tabular-table td.text-left { text-align: left; }
 #tabular-8bb4526c39 .tabular-table td.text-center { text-align: center; }
 #tabular-8bb4526c39 .tabular-table td.text-right { text-align: right; }
-#tabular-8bb4526c39 .valign-top { vertical-align: top; }
-#tabular-8bb4526c39 .valign-middle { vertical-align: middle; }
-#tabular-8bb4526c39 .valign-bottom { vertical-align: bottom; }
+#tabular-8bb4526c39 .valign-top, #tabular-8bb4526c39 .tabular-table td.valign-top, #tabular-8bb4526c39 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-8bb4526c39 .valign-middle, #tabular-8bb4526c39 .tabular-table td.valign-middle, #tabular-8bb4526c39 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-8bb4526c39 .valign-bottom, #tabular-8bb4526c39 .tabular-table td.valign-bottom, #tabular-8bb4526c39 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-8bb4526c39 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-8bb4526c39 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-8bb4526c39 .tabular-page-break-row { display: none; }
@@ -336,9 +340,9 @@ page-chrome styling), <code><a href="tabular.html">tabular()</a></code> (the tab
 #tabular-fdbcbb0f1c .tabular-table td.text-left { text-align: left; }
 #tabular-fdbcbb0f1c .tabular-table td.text-center { text-align: center; }
 #tabular-fdbcbb0f1c .tabular-table td.text-right { text-align: right; }
-#tabular-fdbcbb0f1c .valign-top { vertical-align: top; }
-#tabular-fdbcbb0f1c .valign-middle { vertical-align: middle; }
-#tabular-fdbcbb0f1c .valign-bottom { vertical-align: bottom; }
+#tabular-fdbcbb0f1c .valign-top, #tabular-fdbcbb0f1c .tabular-table td.valign-top, #tabular-fdbcbb0f1c .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-fdbcbb0f1c .valign-middle, #tabular-fdbcbb0f1c .tabular-table td.valign-middle, #tabular-fdbcbb0f1c .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-fdbcbb0f1c .valign-bottom, #tabular-fdbcbb0f1c .tabular-table td.valign-bottom, #tabular-fdbcbb0f1c .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-fdbcbb0f1c .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-fdbcbb0f1c .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-fdbcbb0f1c .tabular-page-break-row { display: none; }

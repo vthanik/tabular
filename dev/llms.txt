@@ -44,43 +44,41 @@ they need:
 |----|:---|
 | RTF, DOCX, HTML, Markdown | none — pure R, no Java, no `pandoc`, no Office |
 | LaTeX (`.tex` source), Typst (`.typ` source) | none — `tabular` writes the source |
-| PDF | one of two engines: a TeX install (xelatex), **or** a typst binary — Quarto ≥ 1.4 bundles one, so most machines already qualify |
+| PDF | one of two engines: a typst binary (Quarto ≥ 1.4 bundles one, so most machines already qualify) **or** a TeX install (xelatex) |
 
 PDF is the only backend that shells out, and it has **two engines**:
 
-- **LaTeX** — `emit(spec, "out.pdf")` compiles via `xelatex` when a
-  usable TeX is found. `tabularray` + `ninecolors` ship with `tabular`,
-  so no `tlmgr_install()` step is needed even on locked-down servers
-  (Domino, Posit Workbench) where `tlmgr install` is impossible.
-- **Typst** — with no usable TeX,
+- **Typst**: `emit(spec, "out.pdf")` uses the `typst` compiler when it
+  finds one (the standalone binary, or the copy bundled inside Quarto,
+  which ships with RStudio / Posit Workbench). It needs no TeX
+  installation and compiles in well under a second.
+- **LaTeX**: with no usable typst,
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
-  falls back to the `typst` compiler (the standalone binary, or the copy
-  bundled inside Quarto, which ships with RStudio / Posit Workbench). No
-  TeX installation at all, and compiles in well under a second.
+  compiles via `xelatex`. `tabularray` + `ninecolors` ship with
+  `tabular`, so no `tlmgr_install()` step is needed even on locked-down
+  servers (Domino, Posit Workbench) where `tlmgr install` is impossible.
 
-Pass `format = "latex"` or `format = "typst"` to pick an engine
-explicitly; with neither engine present, install one:
+Every PDF save prints which engine it used. The two can break pages at
+slightly different rows, so pass `format = "typst"` or
+`format = "latex"` when a file must come out the same on another
+computer. With neither engine present, install one:
 
 ``` r
 
+# install Quarto (https://quarto.org): it bundles the typst engine
+# or set up TeX once:
 install.packages("tinytex")
-tinytex::install_tinytex(bundle = "TinyTeX") # one-time TeX setup
-# or: install Quarto (https://quarto.org) — it bundles the typst engine
+tinytex::install_tinytex(bundle = "TinyTeX")
 ```
 
-[`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-reports which LaTeX packages resolve (probed through `kpsewhich`, the
-same resolver `xelatex` uses) and prints the remedy for anything
-genuinely missing;
-[`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
-does the same for the typst engine (binary, version floor, and the font
-chain PDFs render in); `check_fonts(spec)` audits the fonts a spec asks
-for, per backend.
+[`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
+says which of the two engines this computer has, what is missing and how
+to get it, and which font the PDFs will use. Give it a table to check
+the fonts of that table.
 
 ``` r
 
-tabular::check_latex()   # LaTeX-PDF readiness, with the install remedy
-tabular::check_typst()   # Typst-PDF readiness (no TeX needed)
+tabular::check_setup()
 ```
 
 > **TeX Live on a managed OS.** If TeX Live came from the system package
@@ -120,24 +118,17 @@ tab <- tabular(
   ),
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
-  cols(
-    variable = "Characteristic",
-    stat_label = "Statistic",
-    placebo = col_spec(
-      label = "Placebo (N={n['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50 (N={n['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100 (N={n['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total (N={n['Total']})", align = "decimal")
+  define_cols(
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
-  group_rows(by = "variable")
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable")
 
 # render to any backend by file extension (or format = "...")
 path <- emit(tab, tempfile(fileext = ".rtf")) # submission deliverable
@@ -158,9 +149,8 @@ footnote.](reference/figures/README-hero.png)
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   dispatches on the file extension to RTF 1.9.1, self-contained
   Bootstrap HTML, `tabularray` LaTeX, native Typst, native OOXML DOCX,
-  and PDF — compiled through LaTeX when a TeX is installed, or through
-  the typst engine (bundled with Quarto) on TeX-less machines. No JVM,
-  no Office round-trip.
+  and PDF — compiled through the typst engine (bundled with Quarto), or
+  through LaTeX on machines without it. No JVM, no Office round-trip.
 - **Decimal alignment that survives the page.** Numbers align on the
   decimal using the backend’s real font metrics, not guessed padding —
   so columns stay aligned in print, not just on screen.
@@ -266,13 +256,9 @@ Configure per-column display, row grouping, header bands, sort order,
 and subgrouping. Each verb attaches one slot onto the spec and returns
 the updated spec for chaining.
 
-- [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) :
-  Attach per-column specifications
-- [`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-  : Apply one column spec to many columns
-- [`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
-  : Per-column display specification
-- [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+- [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+  : Set how columns look
+- [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   : Declare the row-grouping structure of the table
 - [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
   : Attach multi-level column headers
@@ -283,43 +269,13 @@ the updated spec for chaining.
 
 ## Styling
 
-A single
-[`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-verb, paired with one of the `cells_*()` location helpers, drives every
-visual rule — body cells, headers, footnotes, page chrome, table edges.
-Build a reusable house style with
-[`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
-and attach it to
-[`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
-so every downstream table inherits the look.
+One verb for the look of cells, headers, titles, notes, page bands and
+table edges. Choose rows, columns and a part, then set properties.
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  :
-
-  Attach a style layer to a `tabular_spec` or `style_template`
-
-- [`cells_body()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_group_headers()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_title()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_subgroup_labels()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_footnotes()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_pagehead()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_pagefoot()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`cells_table()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  [`is_tabular_location()`](https://vthanik.github.io/tabular/dev/reference/cells.md)
-  :
-
-  Cell-location constructors for
-  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-
-- [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
-  [`is_style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
-  : Reusable style template (for house-style presets)
-
-- [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)
-  [`is_brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)
-  : Border-line specification
+  : Style the cells, headers and text of a table
+- [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md) :
+  Border-line specification
 
 ## Presets and theming
 
@@ -327,36 +283,30 @@ Page geometry and cosmetic defaults.
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
 overrides per spec in the pipe;
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-sets a session default;
-[`preset_minimal()`](https://vthanik.github.io/tabular/dev/reference/preset_minimal.md)
-applies a stripped-down look.
+sets a session default.
 
 - [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
   : Override the render preset on a spec
 - [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
   : Set or clear the session default preset
-- [`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md)
-  : Get the active session-default preset
-- [`preset_minimal()`](https://vthanik.github.io/tabular/dev/reference/preset_minimal.md)
-  : Minimal theme: one header rule, normal weight throughout
 
 ## Inline markup
 
 Mark label and cell text as Markdown or HTML.
 
-- [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) : Mark
-  a string as Markdown for inline formatting
-- [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md) :
-  Mark a string as HTML for inline formatting
+- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  : Mark a string as Markdown for inline formatting
+- [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+  : Mark a string as HTML for inline formatting
 
 ## Footnotes
 
-Attach an auto-numbered footnote to any `cells_*()` location. The engine
-assigns the marker once, in reading order, deduped by id, and
-byte-identical across every backend and page.
+Add a note and mark the cells, headers, headings or title it is about.
+Markers are assigned in reading order and are the same in every format
+and on every page.
 
 - [`footnote()`](https://vthanik.github.io/tabular/dev/reference/footnote.md)
-  : Attach an auto-numbered footnote to a table location
+  : Add a footnote and mark what it belongs to
 
 ## Pagination
 
@@ -374,30 +324,20 @@ Terminal verbs.
 writes a file;
 [`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md)
 resolves the spec without I/O;
-[`check_fonts()`](https://vthanik.github.io/tabular/dev/reference/check_fonts.md),
-[`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md),
-and
-[`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
-audit font and PDF-toolchain availability; the print and `as.tags()`
+[`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
+says whether this computer can make PDFs; the print and `as.tags()`
 methods drive the live HTML preview.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) :
-
-  Render a `tabular_spec` to a file
+  Save tables and figures to a file
 
 - [`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md)
   :
 
   Resolve a `tabular_spec` into a `tabular_grid`
 
-- [`check_fonts()`](https://vthanik.github.io/tabular/dev/reference/check_fonts.md)
-  : Check font availability across backends
-
-- [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-  : Check LaTeX-package availability for PDF output
-
-- [`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
-  : Check Typst availability for PDF output
+- [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
+  : Check that this computer can make PDFs, and with which fonts
 
 - [`print.tabular_spec`](https://vthanik.github.io/tabular/dev/reference/print.tabular_spec.md)
   :
@@ -409,9 +349,24 @@ methods drive the live HTML preview.
 
   Convert a `tabular_spec` to an `htmltools` `tagList`
 
-## Predicates
+- [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.md)
+  :
 
-Class predicates for tabular’s S7 objects.
+  Test whether an object is a table built with
+  [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
+
+## For package authors
+
+Hand over cells that your package has already formatted, with their
+styles, merged cells and images, and save them with
+[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md).
+
+- [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md)
+  : Build a table from finished cells, for package authors
+
+## Classes
+
+The S7 classes behind a table, for people who work on the package.
 
 - [`tabular-package`](https://vthanik.github.io/tabular/dev/reference/tabular-package.md)
   : tabular: Render Tables, Listings, and Figures for Clinical
@@ -432,21 +387,6 @@ Class predicates for tabular’s S7 objects.
   [`inline_ast`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
   [`tabular_grid`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
   : tabular S7 classes
-- [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_figure_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_tabular_grid()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_col_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_header_node()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_sort_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_row_group_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_style_node()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_style_layer()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_style_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_pagination_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_subgroup_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  [`is_inline_ast()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md)
-  : Test for tabular S7 class instances
 
 ## Demo datasets
 
@@ -491,3 +431,5 @@ smoke test.
   end](https://vthanik.github.io/tabular/dev/articles/recipes.md):
 - [Output & qualification: backends, requirements, and the CDISC
   pilot](https://vthanik.github.io/tabular/dev/articles/output.md):
+- [Moving to the new
+  functions](https://vthanik.github.io/tabular/dev/articles/migration.md):

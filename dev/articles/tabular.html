@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,7 +88,7 @@
 <li>
 <strong>tabular is display-only.</strong> It never aggregates, filters, or computes statistics. You bring a summarised data frame (one input row = one display row); tabular lays it out and renders it. (Producing that frame from a cards ARD is the <a href="https://vthanik.github.io/tabular/articles/data-in.html"><em>Data in</em></a> article.)</li>
 <li>
-<strong>One immutable spec, built with verbs.</strong> You pipe a <code><a href="../reference/tabular.html">tabular()</a></code> object through verbs (<code><a href="../reference/cols.html">cols()</a></code>, <code><a href="../reference/headers.html">headers()</a></code>, <code><a href="../reference/paginate.html">paginate()</a></code>, <code><a href="../reference/preset.html">preset()</a></code>, …) and finish with <code><a href="../reference/emit.html">emit()</a></code>. Each verb returns a new spec; nothing renders until <code><a href="../reference/emit.html">emit()</a></code>.</li>
+<strong>One immutable spec, built with verbs.</strong> You pipe a <code><a href="../reference/tabular.html">tabular()</a></code> object through verbs (<code><a href="../reference/define_cols.html">define_cols()</a></code>, <code><a href="../reference/headers.html">headers()</a></code>, <code><a href="../reference/paginate.html">paginate()</a></code>, <code><a href="../reference/preset.html">preset()</a></code>, …) and finish with <code><a href="../reference/emit.html">emit()</a></code>. Each verb returns a new spec; nothing renders until <code><a href="../reference/emit.html">emit()</a></code>.</li>
 </ol>
 <section class="level2"><h2 id="your-first-table">Your first table<a class="anchor" aria-label="anchor" href="#your-first-table"></a>
 </h2>
@@ -115,11 +116,8 @@
 <span>    <span class="st">"ITT Population"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/cols.html">cols</a></span><span class="op">(</span></span>
-<span>    variable <span class="op">=</span> <span class="fu"><a href="../reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
-<span>    stat_label <span class="op">=</span> <span class="fu"><a href="../reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/group_rows.html">group_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">""</span>, stat_label <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/row_groups.html">row_groups</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">spec</span></span></code></pre></div>
 <div class="cell-output-display">
@@ -161,9 +159,9 @@
 #tabular-710ab12f0f .tabular-table td.text-left { text-align: left; }
 #tabular-710ab12f0f .tabular-table td.text-center { text-align: center; }
 #tabular-710ab12f0f .tabular-table td.text-right { text-align: right; }
-#tabular-710ab12f0f .valign-top { vertical-align: top; }
-#tabular-710ab12f0f .valign-middle { vertical-align: middle; }
-#tabular-710ab12f0f .valign-bottom { vertical-align: bottom; }
+#tabular-710ab12f0f .valign-top, #tabular-710ab12f0f .tabular-table td.valign-top, #tabular-710ab12f0f .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-710ab12f0f .valign-middle, #tabular-710ab12f0f .tabular-table td.valign-middle, #tabular-710ab12f0f .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-710ab12f0f .valign-bottom, #tabular-710ab12f0f .tabular-table td.valign-bottom, #tabular-710ab12f0f .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-710ab12f0f .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-710ab12f0f .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-710ab12f0f .tabular-page-break-row { display: none; }
@@ -299,7 +297,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
-<p>That is the whole loop: <strong>wide frame → <code><a href="../reference/tabular.html">tabular()</a></code> → <code><a href="../reference/cols.html">cols()</a></code> → <code><a href="../reference/emit.html">emit()</a></code></strong> — one spec, any backend.</p>
+<p>That is the whole loop: <strong>wide frame → <code><a href="../reference/tabular.html">tabular()</a></code> → <code><a href="../reference/define_cols.html">define_cols()</a></code> → <code><a href="../reference/emit.html">emit()</a></code></strong> — one spec, any backend.</p>
 </section><section class="level2"><h2 id="the-pipeline-at-a-glance">The pipeline at a glance<a class="anchor" aria-label="anchor" href="#the-pipeline-at-a-glance"></a>
 </h2>
 <p>Read it left to right. You <strong>summarise upstream</strong> — with cards/cardx, dplyr, or SAS — into a long ARD, widen that to a display-ready frame with <code><a href="../reference/pivot_across.html">pivot_across()</a></code>, then hand it to tabular. Inside the package the work happens in three phases (<strong>Build → Resolve → Emit</strong>), and the <em>same</em> resolved spec emits to every backend, so the HTML you preview and the RTF you ship can never disagree.</p>
@@ -320,7 +318,7 @@
 <li>
 <strong>Title lines</strong> — the table number and up to four centred titles, passed to <code>tabular(titles =)</code>.</li>
 <li>
-<strong>Data section</strong> — an optional <code><a href="../reference/subgroup.html">subgroup()</a></code> banner, the column-header band built by <code><a href="../reference/cols.html">cols()</a></code> and <code><a href="../reference/headers.html">headers()</a></code>, then the decimal-aligned data.</li>
+<strong>Data section</strong> — an optional <code><a href="../reference/subgroup.html">subgroup()</a></code> banner, the column-header band built by <code><a href="../reference/define_cols.html">define_cols()</a></code> and <code><a href="../reference/headers.html">headers()</a></code>, then the decimal-aligned data.</li>
 <li>
 <strong>Footnote lines</strong> — your static <code>footnotes =</code> plus any auto-numbered <code><a href="../reference/footnote.html">footnote()</a></code> markers, then the program path, name, and timestamp.</li>
 </ul>
@@ -332,7 +330,7 @@
 <li>
 <strong><a href="https://vthanik.github.io/tabular/articles/data-in.html">Data in</a></strong> — turn a cards/cardx ARD (or any long ARD) into the wide frame, with <code><a href="../reference/pivot_across.html">pivot_across()</a></code>.</li>
 <li>
-<strong><a href="https://vthanik.github.io/tabular/articles/structure.html">Structure</a></strong> — columns, headers, BigN, and splitting wide or long tables across pages (<code><a href="../reference/cols.html">cols()</a></code>, <code><a href="../reference/headers.html">headers()</a></code>, <code><a href="../reference/paginate.html">paginate()</a></code>, <code><a href="../reference/subgroup.html">subgroup()</a></code>).</li>
+<strong><a href="https://vthanik.github.io/tabular/articles/structure.html">Structure</a></strong> — columns, headers, BigN, and splitting wide or long tables across pages (<code><a href="../reference/define_cols.html">define_cols()</a></code>, <code><a href="../reference/headers.html">headers()</a></code>, <code><a href="../reference/paginate.html">paginate()</a></code>, <code><a href="../reference/subgroup.html">subgroup()</a></code>).</li>
 <li>
 <strong><a href="https://vthanik.github.io/tabular/articles/presentation.html">Presentation</a></strong> — titles, footnotes, running headers, and cell styling (<code><a href="../reference/footnote.html">footnote()</a></code>, <code><a href="../reference/preset.html">preset()</a></code>, <code><a href="../reference/style.html">style()</a></code>).</li>
 <li>

@@ -7,15 +7,15 @@ in](https://vthanik.github.io/tabular/dev/articles/data-in.md)) and does
 not cover cosmetics (see
 [Presentation](https://vthanik.github.io/tabular/dev/articles/presentation.md)).
 
-## Row grouping: `group_rows()`
+## Row grouping: `row_groups()`
 
 Row structure is a fact about the whole table, so it is declared once
 with
-[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 — not per column. `by` names only the **structural** grouping key
 columns (section headers and hidden break keys), ordered outer to inner.
 The visible row-label column (the statistic stub) is an ordinary
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 column, not a grouping key — it is indented automatically. `display` (a
 single value) picks how the keys render:
 
@@ -27,13 +27,14 @@ single value) picks how the keys render:
 
 A **break-only key** — hidden, contributing only group transitions (the
 blank spacer and decimal-section reset) — is not a `display` mode: mark
-the key `col_spec(visible = FALSE)` and list it in `by`.
+the key `define_cols(visible = FALSE)` and list it in `by`.
 
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
-handles the per-column cosmetics — labels (`x = "Label"` is shorthand
-for `col_spec(label = )`), alignment, widths, and `.hide =` for helper
-columns. Indentation is the separate `col_spec(indent = …)` argument (a
-fixed integer level, or a column name for per-row depth).
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+sets how columns look: choose the columns, then name the properties
+(`label`, `align`, `width`, `format`, `visible`, `indent`, `big_n`). One
+value goes to every chosen column; a named vector sets one value per
+column. `indent` takes a fixed level, or the name of a column that holds
+the level of each row.
 
 ``` r
 
@@ -41,9 +42,9 @@ data(cdisc_saf_demo, package = "tabular")
 arms <- c("placebo", "drug_50", "drug_100", "Total")
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
-  group_rows(by = "variable")
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(arms, align = "decimal") |>
+  row_groups(by = "variable")
 ```
 
 |  | placebo | drug_50 | drug_100 | Total |
@@ -62,8 +63,8 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -71,10 +72,9 @@ Demographics
 
  
 
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-attaches one shared `col_spec` to **all** the arm columns at once — use
-it instead of repeating `cols(placebo = …, drug_50 = …)` for a variable
-number of arms.
+`arms` is an ordinary character vector here, so the same code serves any
+number of arms. A range works too:
+`define_cols(placebo:Total, align = "decimal")`.
 
 > **Indent from exactly one source.** `display = "section"` already
 > indents its child rows one level, so the stub column (here
@@ -100,17 +100,12 @@ export or QC view):
 data(cdisc_saf_vital, package = "tabular")
 
 tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
-  cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
-  group_rows(by = c("param", "visit"), display = "collapse", skip = FALSE)
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal") |>
+  row_groups(by = c("param", "visit"), display = "collapse", skip = FALSE)
 ```
 
 | Parameter | Visit | Statistic | placebo | drug_50 | drug_100 |
@@ -197,17 +192,12 @@ separates parameters but not the visits within one:
 ``` r
 
 tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
-  cols(
-    paramcd = col_spec(visible = FALSE),
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic"
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100"),
-    col_spec(align = "decimal")
-  ) |>
-  group_rows(by = c("param", "visit"), skip = "param")
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal") |>
+  row_groups(by = c("param", "visit"), skip = "param")
 ```
 
 | Statistic                           | placebo      | drug_50      | drug_100     |
@@ -309,32 +299,18 @@ Vital Signs by Parameter and Visit
 
 ## BigN in the column headers
 
-The `(N=…)` denominator goes in each arm’s header label. Build it from a
-BigN table and interpolate with glue:
+Pass the counts as one vector named by column. `big_n` adds an `N=` line
+under each label, however many arms there are:
 
 ``` r
 
 data(cdisc_saf_n, package = "tabular")
-N <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
+n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(
-    stat_label = col_spec(label = ""),
-    placebo = col_spec(
-      label = "Placebo\n(N={N['placebo']})",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\n(N={N['drug_50']})",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\n(N={N['drug_100']})",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\n(N={N['Total']})", align = "decimal")
-  )
+  row_groups(by = "variable") |>
+  define_cols(label = c(stat_label = "", placebo = "Placebo")) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 ```
 
 [TABLE]
@@ -344,37 +320,15 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 Demographics
 
  
+
+To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+for every table. For no counts, leave `big_n` out;
+`define_cols(Total, big_n = FALSE)` takes one away again.
 
 > **Clinical convention:** BigN is the population denominator (from
 > ADSL), **not** the number of rows in the domain dataset — compute it
 > from the population, not from the summarised data.
-
-For a **variable** number of arms, the per-arm label is one
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-call instead of a hand-written line each: the `{.name}` token resolves
-to each matched column’s name, and the rest of the `{…}` evaluates in
-the calling environment, so the BigN looks itself up:
-
-``` r
-
-arm_cols <- c("placebo", "drug_50", "drug_100", "Total")
-
-tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "")) |>
-  cols_apply(
-    arm_cols,
-    col_spec(label = "{.name}\n(N={N[.name]})", align = "decimal")
-  )
-```
-
-[TABLE]
-
- 
-
-Demographics
-
- 
 
 ## Multi-level headers and widths
 
@@ -384,9 +338,9 @@ builds spanning bands over groups of columns:
 ``` r
 
 tabular(cdisc_saf_demo, titles = "Demographics") |>
-  group_rows(by = "variable") |>
-  cols(stat_label = col_spec(label = "", width = "2.2in")) |>
-  cols_apply(arms, col_spec(align = "decimal", width = "1in")) |>
+  row_groups(by = "variable") |>
+  define_cols(stat_label, label = "", width = "2.2in") |>
+  define_cols(arms, align = "decimal", width = "1in") |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total"))
 ```
 
@@ -407,8 +361,8 @@ tabular(cdisc_saf_demo, titles = "Demographics") |>
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -417,17 +371,16 @@ Demographics
  
 
 Widths: `"auto"` (default) sizes to content; a pinned value (`"1in"`,
-`1.0`, `"20%"`) wraps within that width. **Set the shared arm width via
-[`cols_apply()`](https://vthanik.github.io/tabular/dev/reference/cols_apply.md)
-last** — its non-default `width` then wins the field-merge; a later
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) call
-carrying the default `width = "auto"` would otherwise be ambiguous.
+`1.0`, `"20%"`) wraps within that width. A later
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+call changes only the properties it names, so a width you set stays
+until you set another.
 
 ## Sorting rows
 
 Display cells are formatted strings — `"54 (21.3)"` sorts lexically, not
 numerically. The idiom: carry one hidden **numeric key** per sort level,
-hide it with `col_spec(visible = FALSE)`, and hand the keys to
+hide it with `define_cols(visible = FALSE)`, and hand the keys to
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md).
 `descending` takes one value per key, so mixed-direction sorts are a
 single call.
@@ -441,15 +394,13 @@ its SOC and orders both levels by frequency — the standard SAP ordering:
 
 data(cdisc_saf_aesocpt, package = "tabular")
 
-tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT, descending frequency") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "AEs by SOC and PT, descending frequency"
+) |>
+  define_cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(arms, align = "decimal") |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 ```
 
@@ -473,50 +424,50 @@ tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT, descending frequency") |
 | VOMITING |  3 ( 3.5) |  4 ( 4.2) |  6 ( 8.3) |  13 ( 5.1) |
 | NAUSEA |  3 ( 3.5) |  3 ( 3.1) |  6 ( 8.3) |  12 ( 4.7) |
 | ABDOMINAL PAIN |  1 ( 1.2) |  3 ( 3.1) |  1 ( 1.4) |   5 ( 2.0) |
-| SALIVARY HYPERSECRETION |  0        |  0        |  4 ( 5.6) |   4 ( 1.6) |
+| SALIVARY HYPERSECRETION |  0 ( 0.0) |  0 ( 0.0) |  4 ( 5.6) |   4 ( 1.6) |
 | NERVOUS SYSTEM DISORDERS |  6 ( 7.0) | 18 (18.8) | 17 (23.6) |  41 (16.1) |
 | DIZZINESS |  2 ( 2.3) |  9 ( 9.4) | 10 (13.9) |  21 ( 8.3) |
 | HEADACHE |  3 ( 3.5) |  3 ( 3.1) |  5 ( 6.9) |  11 ( 4.3) |
-| SYNCOPE |  0        |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
+| SYNCOPE |  0 ( 0.0) |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
 | SOMNOLENCE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| TRANSIENT ISCHAEMIC ATTACK |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| TRANSIENT ISCHAEMIC ATTACK |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | CARDIAC DISORDERS |  7 ( 8.1) | 12 (12.5) | 14 (19.4) |  33 (13.0) |
 | SINUS BRADYCARDIA |  2 ( 2.3) |  7 ( 7.3) |  8 (11.1) |  17 ( 6.7) |
 | MYOCARDIAL INFARCTION |  4 ( 4.7) |  2 ( 2.1) |  4 ( 5.6) |  10 ( 3.9) |
 | ATRIAL FIBRILLATION |  1 ( 1.2) |  2 ( 2.1) |  2 ( 2.8) |   5 ( 2.0) |
 | SUPRAVENTRICULAR EXTRASYSTOLES |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| VENTRICULAR EXTRASYSTOLES |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| VENTRICULAR EXTRASYSTOLES |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | INFECTIONS AND INFESTATIONS | 12 (14.0) |  6 ( 6.2) | 11 (15.3) |  29 (11.4) |
 | NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 |  |  |  |  |  |
 | UPPER RESPIRATORY TRACT INFECTION |  6 ( 7.0) |  1 ( 1.0) |  3 ( 4.2) |  10 ( 3.9) |
 | INFLUENZA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| URINARY TRACT INFECTION |  2 ( 2.3) |  0        |  1 ( 1.4) |   3 ( 1.2) |
-| CYSTITIS |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| URINARY TRACT INFECTION |  2 ( 2.3) |  0 ( 0.0) |  1 ( 1.4) |   3 ( 1.2) |
+| CYSTITIS |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS |  5 ( 5.8) |  8 ( 8.3) |  9 (12.5) |  22 ( 8.7) |
 | COUGH |  1 ( 1.2) |  5 ( 5.2) |  5 ( 6.9) |  11 ( 4.3) |
 | NASAL CONGESTION |  3 ( 3.5) |  1 ( 1.0) |  3 ( 4.2) |   7 ( 2.8) |
 | DYSPNOEA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| EPISTAXIS |  0        |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
-| PHARYNGOLARYNGEAL PAIN |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| EPISTAXIS |  0 ( 0.0) |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
+| PHARYNGOLARYNGEAL PAIN |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
 | PSYCHIATRIC DISORDERS |  7 ( 8.1) |  9 ( 9.4) |  3 ( 4.2) |  19 ( 7.5) |
 | CONFUSIONAL STATE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0        |   5 ( 2.0) |
-| INSOMNIA |  2 ( 2.3) |  0        |  2 ( 2.8) |   4 ( 1.6) |
-| ANXIETY |  0        |  3 ( 3.1) |  0        |   3 ( 1.2) |
-| DELUSION |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0 ( 0.0) |   5 ( 2.0) |
+| INSOMNIA |  2 ( 2.3) |  0 ( 0.0) |  2 ( 2.8) |   4 ( 1.6) |
+| ANXIETY |  0 ( 0.0) |  3 ( 3.1) |  0 ( 0.0) |   3 ( 1.2) |
+| DELUSION |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS |  3 ( 3.5) |  6 ( 6.2) |  5 ( 6.9) |  14 ( 5.5) |
 | BACK PAIN |  1 ( 1.2) |  1 ( 1.0) |  3 ( 4.2) |   5 ( 2.0) |
 | ARTHRALGIA |  1 ( 1.2) |  2 ( 2.1) |  1 ( 1.4) |   4 ( 1.6) |
-| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0        |   3 ( 1.2) |
-| MUSCLE SPASMS |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ARTHRITIS |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0 ( 0.0) |   3 ( 1.2) |
+| MUSCLE SPASMS |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ARTHRITIS |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 | INVESTIGATIONS |  5 ( 5.8) |  4 ( 4.2) |  3 ( 4.2) |  12 ( 4.7) |
-| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0        |   5 ( 2.0) |
+| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0 ( 0.0) |   5 ( 2.0) |
 | ELECTROCARDIOGRAM T WAVE INVERSION |  2 ( 2.3) |  1 ( 1.0) |  1 ( 1.4) |   4 ( 1.6) |
-| BLOOD GLUCOSE INCREASED |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0        |   2 ( 0.8) |
-| BIOPSY |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| BLOOD GLUCOSE INCREASED |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0 ( 0.0) |   2 ( 0.8) |
+| BIOPSY |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 
  
 
@@ -540,17 +491,9 @@ run:
 
 data(cdisc_saf_aesocpt, package = "tabular")
 ae_pages <- tabular(cdisc_saf_aesocpt, titles = "AEs by SOC and PT") |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    .hide = c("soc", "row_type", "n_total", "soc_n")
-  ) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(term, label = "SOC / Preferred Term", indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   paginate(
     keep_together = "soc",
     orphan_floor = 4,
@@ -580,50 +523,50 @@ ae_pages
 | VOMITING |  3 ( 3.5) |  4 ( 4.2) |  6 ( 8.3) |  13 ( 5.1) |
 | NAUSEA |  3 ( 3.5) |  3 ( 3.1) |  6 ( 8.3) |  12 ( 4.7) |
 | ABDOMINAL PAIN |  1 ( 1.2) |  3 ( 3.1) |  1 ( 1.4) |   5 ( 2.0) |
-| SALIVARY HYPERSECRETION |  0        |  0        |  4 ( 5.6) |   4 ( 1.6) |
+| SALIVARY HYPERSECRETION |  0 ( 0.0) |  0 ( 0.0) |  4 ( 5.6) |   4 ( 1.6) |
 | NERVOUS SYSTEM DISORDERS |  6 ( 7.0) | 18 (18.8) | 17 (23.6) |  41 (16.1) |
 | DIZZINESS |  2 ( 2.3) |  9 ( 9.4) | 10 (13.9) |  21 ( 8.3) |
 | HEADACHE |  3 ( 3.5) |  3 ( 3.1) |  5 ( 6.9) |  11 ( 4.3) |
-| SYNCOPE |  0        |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
+| SYNCOPE |  0 ( 0.0) |  5 ( 5.2) |  2 ( 2.8) |   7 ( 2.8) |
 | SOMNOLENCE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| TRANSIENT ISCHAEMIC ATTACK |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| TRANSIENT ISCHAEMIC ATTACK |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | CARDIAC DISORDERS |  7 ( 8.1) | 12 (12.5) | 14 (19.4) |  33 (13.0) |
 | SINUS BRADYCARDIA |  2 ( 2.3) |  7 ( 7.3) |  8 (11.1) |  17 ( 6.7) |
 | MYOCARDIAL INFARCTION |  4 ( 4.7) |  2 ( 2.1) |  4 ( 5.6) |  10 ( 3.9) |
 | ATRIAL FIBRILLATION |  1 ( 1.2) |  2 ( 2.1) |  2 ( 2.8) |   5 ( 2.0) |
 | SUPRAVENTRICULAR EXTRASYSTOLES |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| VENTRICULAR EXTRASYSTOLES |  0        |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
+| VENTRICULAR EXTRASYSTOLES |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 |  |  |  |  |  |
 | INFECTIONS AND INFESTATIONS | 12 (14.0) |  6 ( 6.2) | 11 (15.3) |  29 (11.4) |
 | NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 | UPPER RESPIRATORY TRACT INFECTION |  6 ( 7.0) |  1 ( 1.0) |  3 ( 4.2) |  10 ( 3.9) |
 | INFLUENZA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| URINARY TRACT INFECTION |  2 ( 2.3) |  0        |  1 ( 1.4) |   3 ( 1.2) |
-| CYSTITIS |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| URINARY TRACT INFECTION |  2 ( 2.3) |  0 ( 0.0) |  1 ( 1.4) |   3 ( 1.2) |
+| CYSTITIS |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS |  5 ( 5.8) |  8 ( 8.3) |  9 (12.5) |  22 ( 8.7) |
 | COUGH |  1 ( 1.2) |  5 ( 5.2) |  5 ( 6.9) |  11 ( 4.3) |
 | NASAL CONGESTION |  3 ( 3.5) |  1 ( 1.0) |  3 ( 4.2) |   7 ( 2.8) |
 | DYSPNOEA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
-| EPISTAXIS |  0        |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
-| PHARYNGOLARYNGEAL PAIN |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| EPISTAXIS |  0 ( 0.0) |  1 ( 1.0) |  2 ( 2.8) |   3 ( 1.2) |
+| PHARYNGOLARYNGEAL PAIN |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
 | PSYCHIATRIC DISORDERS |  7 ( 8.1) |  9 ( 9.4) |  3 ( 4.2) |  19 ( 7.5) |
 | CONFUSIONAL STATE |  2 ( 2.3) |  3 ( 3.1) |  1 ( 1.4) |   6 ( 2.4) |
-| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0        |   5 ( 2.0) |
-| INSOMNIA |  2 ( 2.3) |  0        |  2 ( 2.8) |   4 ( 1.6) |
-| ANXIETY |  0        |  3 ( 3.1) |  0        |   3 ( 1.2) |
-| DELUSION |  1 ( 1.2) |  0        |  1 ( 1.4) |   2 ( 0.8) |
+| AGITATION |  2 ( 2.3) |  3 ( 3.1) |  0 ( 0.0) |   5 ( 2.0) |
+| INSOMNIA |  2 ( 2.3) |  0 ( 0.0) |  2 ( 2.8) |   4 ( 1.6) |
+| ANXIETY |  0 ( 0.0) |  3 ( 3.1) |  0 ( 0.0) |   3 ( 1.2) |
+| DELUSION |  1 ( 1.2) |  0 ( 0.0) |  1 ( 1.4) |   2 ( 0.8) |
 | MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS |  3 ( 3.5) |  6 ( 6.2) |  5 ( 6.9) |  14 ( 5.5) |
 | BACK PAIN |  1 ( 1.2) |  1 ( 1.0) |  3 ( 4.2) |   5 ( 2.0) |
 | ARTHRALGIA |  1 ( 1.2) |  2 ( 2.1) |  1 ( 1.4) |   4 ( 1.6) |
-| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0        |   3 ( 1.2) |
-| MUSCLE SPASMS |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ARTHRITIS |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| SHOULDER PAIN |  1 ( 1.2) |  2 ( 2.1) |  0 ( 0.0) |   3 ( 1.2) |
+| MUSCLE SPASMS |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ARTHRITIS |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 | INVESTIGATIONS |  5 ( 5.8) |  4 ( 4.2) |  3 ( 4.2) |  12 ( 4.7) |
-| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0        |   5 ( 2.0) |
+| ELECTROCARDIOGRAM ST SEGMENT DEPRESSION |  4 ( 4.7) |  1 ( 1.0) |  0 ( 0.0) |   5 ( 2.0) |
 | ELECTROCARDIOGRAM T WAVE INVERSION |  2 ( 2.3) |  1 ( 1.0) |  1 ( 1.4) |   4 ( 1.6) |
-| BLOOD GLUCOSE INCREASED |  0        |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
-| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0        |   2 ( 0.8) |
-| BIOPSY |  0        |  0        |  1 ( 1.4) |   1 ( 0.4) |
+| BLOOD GLUCOSE INCREASED |  0 ( 0.0) |  1 ( 1.0) |  1 ( 1.4) |   2 ( 0.8) |
+| ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED |  1 ( 1.2) |  1 ( 1.0) |  0 ( 0.0) |   2 ( 0.8) |
+| BIOPSY |  0 ( 0.0) |  0 ( 0.0) |  1 ( 1.4) |   1 ( 0.4) |
 
  
 
@@ -646,15 +589,15 @@ emit(ae_pages, "ae_soc_pt.pdf") # continuation marker repeats on each continued 
 When the columns don’t fit one page, `paginate(panels = N)` splits the
 **non-stub** columns into `N` chunks and repeats the stub on each panel
 (so the row labels reappear). The stub defaults to the
-[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 keys; name it explicitly with `repeat_cols` to carry the row label too:
 
 ``` r
 
 wide_split <- tabular(cdisc_saf_demo, titles = "Demographics (wide split)") |>
-  cols(variable = "", stat_label = "") |>
-  cols_apply(arms, col_spec(align = "decimal")) |>
-  group_rows(by = "variable") |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  define_cols(arms, align = "decimal") |>
+  row_groups(by = "variable") |>
   paginate(
     panels = 2,
     repeat_cols = c("variable", "stat_label"), # both ride every panel
@@ -680,8 +623,8 @@ wide_split
 | **Race, n (%)** |  |  |  |  |
 | WHITE | 78 (90.7)   | 90 (93.8)   | 62 (86.1)   | 230 (90.6)   |
 | BLACK OR AFRICAN AMERICAN |  8 ( 9.3)   |  6 ( 6.2)   |  9 (12.5)   |  23 ( 9.1)   |
-| ASIAN |  0          |  0          |  0          |   0          |
-| AMERICAN INDIAN OR ALASKA NATIVE |  0          |  0          |  1 ( 1.4)   |   1 ( 0.4)   |
+| ASIAN |  0 ( 0.0)   |  0 ( 0.0)   |  0 ( 0.0)   |   0 ( 0.0)   |
+| AMERICAN INDIAN OR ALASKA NATIVE |  0 ( 0.0)   |  0 ( 0.0)   |  1 ( 1.4)   |   1 ( 0.4)   |
 
  
 
@@ -718,17 +661,12 @@ hard page break. A partition-constant column can ride into the banner:
 
 data(cdisc_saf_subgroup, package = "tabular")
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
-  cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex", "sex_n", "paramcd")
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(c(sex, sex_n, paramcd), visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})") # page total in banner
 ```
 
@@ -850,23 +788,18 @@ inline (this is also the shape `big_n` expects):
 ``` r
 
 big_n <- tibble::tribble(
-  ~sex, ~placebo, ~drug_50, ~drug_100, ~Total,
-  "F",       53L,      55L,       35L,    143L,
-  "M",       33L,      41L,       37L,    111L
+  ~sex , ~placebo , ~drug_50 , ~drug_100 , ~Total ,
+  "F"  , 53L      , 55L      , 35L       , 143L   ,
+  "M"  , 33L      , 41L      , 37L       , 111L
 )
 
 tabular(cdisc_saf_subgroup, titles = "Vital signs by sex") |>
-  cols(
-    param = "Parameter",
-    visit = "Visit",
-    stat_label = "Statistic",
-    .hide = c("sex_n", "paramcd")
+  define_cols(
+    label = c(param = "Parameter", visit = "Visit", stat_label = "Statistic")
   ) |>
-  group_rows(by = c("param", "visit")) |>
-  cols_apply(
-    c("placebo", "drug_50", "drug_100", "Total"),
-    col_spec(align = "decimal")
-  ) |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  row_groups(by = c("param", "visit")) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex}", big_n = big_n) # per-page (N=) per arm
 ```
 
@@ -1011,14 +944,16 @@ tabular(
   footnotes = "No subjects met the inclusion criteria for this cohort.",
   empty_text = "No data available to report"
 ) |>
-  group_rows(by = "variable") |>
-  cols(
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(label = "Placebo", align = "decimal"),
-    drug_50 = col_spec(label = "Drug 50 mg", align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100 mg", align = "decimal"),
-    Total = col_spec(align = "decimal")
-  )
+  row_groups(by = "variable") |>
+  define_cols(
+    label = c(
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50 mg",
+      drug_100 = "Drug 100 mg"
+    )
+  ) |>
+  define_cols(placebo:Total, align = "decimal")
 ```
 
 |          variable           | Statistic | Placebo | Drug 50 mg | Drug 100 mg | Total |

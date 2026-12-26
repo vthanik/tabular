@@ -5,14 +5,14 @@ subsequent
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 chain that does not attach its own
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
-inherits these knobs at render time. Mirrors ggplot2's
+takes a copy of these knobs. Mirrors ggplot2's
 [[`ggplot2::theme_set()`](https://ggplot2.tidyverse.org/reference/get_theme.html)](https://ggplot2.tidyverse.org/reference/get_theme.html):
 one call up front, many tables downstream.
 
 ## Usage
 
 ``` r
-set_preset(new = NULL, ..., .template = NULL, .style = NULL, .reset = FALSE)
+set_preset(new = NULL, ..., .reset = FALSE)
 ```
 
 ## Arguments
@@ -24,12 +24,10 @@ set_preset(new = NULL, ..., .template = NULL, .style = NULL, .reset = FALSE)
   session preset in one call without touching knobs. The primary use is
   the save/restore round-trip
   (`old <- set_preset(...); set_preset(old)`) — `new` accepts any
-  `preset_spec` previously returned by `set_preset()` or
-  [`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md).
+  `preset_spec` previously returned by `set_preset()`.
 
-  Mutually exclusive with `...`, `.template`, `.style`, `.reset`:
-  passing any of those alongside a non-`NULL` `new` raises
-  `tabular_error_input`.
+  Mutually exclusive with `...` and `.reset`: passing any of those
+  alongside a non-`NULL` `new` raises `tabular_error_input`.
 
 - ...:
 
@@ -38,27 +36,6 @@ set_preset(new = NULL, ..., .template = NULL, .style = NULL, .reset = FALSE)
   see that verb for the full list of recognised knobs. Unknown names
   raise `tabular_error_input`. Mutually exclusive with a non-`NULL`
   `new`.
-
-- .template:
-
-  *A `preset_spec` to bulk-apply before `...`.*
-  `<preset_spec | NULL>: default NULL`. Same semantics as
-  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)'s
-  `.template`: every knob set away from its factory default feeds in as
-  the base layer; user-supplied `...` knobs then merge on top with
-  shallow-merge per list-valued knob.
-
-- .style:
-
-  *A
-  [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
-  to layer into the session default.*
-  `<style_template | NULL>: default NULL`. Same semantics as
-  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)'s
-  `.style`: the template's accumulated layers feed in as session-default
-  style, layered before any per-spec
-  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  calls.
 
 - .reset:
 
@@ -101,26 +78,23 @@ back as the positional `new` argument:
     # ... one renegade render at 10pt A4 ...
     set_preset(old)        # restore
 
-When the prior was `NULL` (no session preset ever attached), the restore
-is `set_preset(.reset = TRUE)` instead — `set_preset(NULL)` is the same
-shape as `set_preset()` and falls through to factory defaults rather
-than clearing the session.
+This works when there was no session preset before, too: `old` is then
+`NULL`, and `set_preset(NULL)` clears the session preset.
 
-**Cascade with
-[`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).**
-A per-spec
+**When it applies.**
+[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
+and
+[`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+copy the session preset when the table is built. Changing it later
+leaves tables you already built alone. A per-table
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
-always wins over the session default. The session default fills in only
-when the spec carries no preset of its own.
+wins knob by knob.
 
 ## See also
 
 **Per-spec partner:**
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
 — overrides the session default on one chain.
-
-**Inspect:**
-[`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md).
 
 **Entry / terminal verbs:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
@@ -137,11 +111,11 @@ when the spec carries no preset of its own.
 # analysis script and every `tabular()` chain inherits it — no
 # per-table `preset()` call needed unless one table deviates.
 set_preset(
-  font_size   = 9,
+  font_size = 9,
   font_family = "Times New Roman",
   orientation = "portrait",
-  paper_size  = "letter",
-  margins     = 1
+  paper_size = "letter",
+  margins = 1
 )
 
 # Subsequent tabular() chains pick up the session preset at render.
@@ -155,13 +129,16 @@ tabular(
   ),
   footnotes = "Subjects counted once per category."
 ) |>
-  cols(
-    stat_label = col_spec(label = "Category"),
-    placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-    Total      = col_spec(label = "Total\nN={demo_n['Total']}")
-  )
+  define_cols(
+    label = c(
+      stat_label = "Category",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  define_cols(placebo:Total, big_n = demo_n)
 
 #tabular-b73983854c { font-family: "Times New Roman", Times, "Nimbus Roman", "Liberation Serif", serif; color: #212529; margin: 1.5rem; font-size: 9pt; line-height: 1.3; }
 #tabular-b73983854c .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -200,9 +177,9 @@ tabular(
 #tabular-b73983854c .tabular-table td.text-left { text-align: left; }
 #tabular-b73983854c .tabular-table td.text-center { text-align: center; }
 #tabular-b73983854c .tabular-table td.text-right { text-align: right; }
-#tabular-b73983854c .valign-top { vertical-align: top; }
-#tabular-b73983854c .valign-middle { vertical-align: middle; }
-#tabular-b73983854c .valign-bottom { vertical-align: bottom; }
+#tabular-b73983854c .valign-top, #tabular-b73983854c .tabular-table td.valign-top, #tabular-b73983854c .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-b73983854c .valign-middle, #tabular-b73983854c .tabular-table td.valign-middle, #tabular-b73983854c .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-b73983854c .valign-bottom, #tabular-b73983854c .tabular-table td.valign-bottom, #tabular-b73983854c .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-b73983854c .tabular-footnote { font-size: 9pt; color: #495057; margin: .25rem 0; }
 #tabular-b73983854c .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-b73983854c .tabular-page-break-row { display: none; }

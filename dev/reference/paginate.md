@@ -35,9 +35,9 @@ paginate(
   *Columns whose runs of identical values must not be split across a
   page break.* `<character>: default character()`. Every entry must be a
   column of `data` — typically a
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+  [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   key, or a hidden block-key column (`.hide` in
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md))
+  [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md))
   when the block structure lives in the row text rather than a grouping
   key (the AE SOC/PT idiom).
 
@@ -59,8 +59,8 @@ paginate(
 
   *Stub columns repeated on every horizontal panel.*
   `<character | NULL>: default NULL`. `NULL` derives the stub from the
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
-  keys, excluding break-only `col_spec(visible = FALSE)` keys (hidden
+  [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+  keys, excluding break-only `define_cols(visible = FALSE)` keys (hidden
   columns never repeat). An explicit character vector REPLACES that
   default — name every column the stub should carry (e.g. the grouping
   key plus a per-row statistic label).
@@ -124,8 +124,9 @@ paginate(
 
   **Backend support is uneven** — verify against your render target:
 
-  - **PDF / LaTeX** — full: the marker prints on every continuation page
-    (both vertical page overflow and horizontal panels).
+  - **PDF, LaTeX, Typst** — full: the marker prints on every
+    continuation page (both vertical page overflow and horizontal
+    panels).
 
   - **RTF** — horizontal continuation *panels* only
     (`paginate(panels = N)`); the marker does NOT appear on vertical
@@ -182,7 +183,7 @@ forward; runs short enough for the two edges to meet ride as one block.
 **`panels` and the stub.** With `panels > 1`, the engine splits the
 non-stub columns into approximately equal slices and repeats the stub —
 `repeat_cols` when set, otherwise the visible
-[`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+[`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
 keys — on every panel for row context.
 
 ## See also
@@ -195,8 +196,7 @@ keys — on every panel for row context.
 per-page row budget this verb depends on.
 
 **Sibling build verbs:**
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
@@ -228,14 +228,18 @@ tabular(
   ),
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    placebo  = "Placebo\nN={n['placebo']}",
-    drug_50  = "Drug 50\nN={n['drug_50']}",
-    drug_100 = "Drug 100\nN={n['drug_100']}",
-    Total    = "Total\nN={n['Total']}",
-    .hide    = c("soc", "row_type", "soc_n", "n_total")
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(placebo:Total, big_n = n) |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
   headers("Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
@@ -281,9 +285,9 @@ tabular(
 #tabular-8ae01bbdb5 .tabular-table td.text-left { text-align: left; }
 #tabular-8ae01bbdb5 .tabular-table td.text-center { text-align: center; }
 #tabular-8ae01bbdb5 .tabular-table td.text-right { text-align: right; }
-#tabular-8ae01bbdb5 .valign-top { vertical-align: top; }
-#tabular-8ae01bbdb5 .valign-middle { vertical-align: middle; }
-#tabular-8ae01bbdb5 .valign-bottom { vertical-align: bottom; }
+#tabular-8ae01bbdb5 .valign-top, #tabular-8ae01bbdb5 .tabular-table td.valign-top, #tabular-8ae01bbdb5 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-8ae01bbdb5 .valign-middle, #tabular-8ae01bbdb5 .tabular-table td.valign-middle, #tabular-8ae01bbdb5 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-8ae01bbdb5 .valign-bottom, #tabular-8ae01bbdb5 .tabular-table td.valign-bottom, #tabular-8ae01bbdb5 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-8ae01bbdb5 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-8ae01bbdb5 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-8ae01bbdb5 .tabular-page-break-row { display: none; }

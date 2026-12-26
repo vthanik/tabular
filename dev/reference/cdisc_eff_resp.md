@@ -5,7 +5,7 @@ Pre-summarised efficacy table. Per-arm counts of best overall response
 followed by an exact (Clopper-Pearson) 95% CI row. Four sections (Best
 Overall Response, Objective Response Rate, Clinical Benefit Rate,
 Disease Control Rate) are encoded via the `groupid` + `group_label` pair
-so a single `group_rows(by = "group_label")` synthesises one bold
+so a single `row_groups(by = "group_label")` synthesises one bold
 section band per groupid block; the body rows render below each band,
 auto-indented one level by the `"section"` display itself (the stub
 needs no `indent` — the section supplies it).
@@ -31,7 +31,7 @@ A data frame with 13 rows and 7 columns:
 
   `"category"` for BOR categorical rows, `"derived"` for ORR / CBR / DCR
   rate rows, `"ci"` for the paired confidence-interval rows. Hide via
-  `col_spec(visible = FALSE)`.
+  `define_cols(visible = FALSE)`.
 
 - `placebo`, `drug_50`, `drug_100`:
 
@@ -42,14 +42,15 @@ A data frame with 13 rows and 7 columns:
 
   Integer section id (1 = Best Overall Response, 2 = Objective Response
   Rate, 3 = Clinical Benefit Rate, 4 = Disease Control Rate). Hide via
-  `col_spec(visible = FALSE)`; used as the section sort / partition key.
+  `define_cols(visible = FALSE)`; used as the section sort / partition
+  key.
 
 - `group_label`:
 
   Character section label, repeating across every row of its groupid
   block ("Best Overall Response" x7, "Objective Response Rate" x2, ...).
   Drives the engine's
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+  [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   section-header synthesis.
 
 ## Source
@@ -81,24 +82,17 @@ tabular(
     "Efficacy Evaluable Population"
   )
 ) |>
-  cols(
-    stat_label  = col_spec(label = "Response"),
-    groupid     = col_spec(visible = FALSE),
-    row_type    = col_spec(visible = FALSE),
-    placebo     = col_spec(
-      label = "Placebo\nN={ne['placebo']}",
-      align = "decimal"
-    ),
-    drug_50     = col_spec(
-      label = "Drug 50\nN={ne['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100    = col_spec(
-      label = "Drug 100\nN={ne['drug_100']}",
-      align = "decimal"
+  define_cols(
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
-  group_rows(by = "group_label")
+  define_cols(c(groupid, row_type), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+  row_groups(by = "group_label")
 
 #tabular-8024c4df67 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-8024c4df67 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -137,9 +131,9 @@ tabular(
 #tabular-8024c4df67 .tabular-table td.text-left { text-align: left; }
 #tabular-8024c4df67 .tabular-table td.text-center { text-align: center; }
 #tabular-8024c4df67 .tabular-table td.text-right { text-align: right; }
-#tabular-8024c4df67 .valign-top { vertical-align: top; }
-#tabular-8024c4df67 .valign-middle { vertical-align: middle; }
-#tabular-8024c4df67 .valign-bottom { vertical-align: bottom; }
+#tabular-8024c4df67 .valign-top, #tabular-8024c4df67 .tabular-table td.valign-top, #tabular-8024c4df67 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-8024c4df67 .valign-middle, #tabular-8024c4df67 .tabular-table td.valign-middle, #tabular-8024c4df67 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-8024c4df67 .valign-bottom, #tabular-8024c4df67 .tabular-table td.valign-bottom, #tabular-8024c4df67 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-8024c4df67 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-8024c4df67 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-8024c4df67 .tabular-page-break-row { display: none; }

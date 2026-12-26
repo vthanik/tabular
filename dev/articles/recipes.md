@@ -30,24 +30,18 @@ demo_tbl <- tabular(
   ),
   footnotes = "Percentages are based on the number of subjects per treatment group."
 ) |>
-  cols(
-    variable = col_spec(label = "Parameter"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
+  define_cols(
+    label = c(
+      variable = "Parameter",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  group_rows(by = "variable")
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable")
 
 demo_tbl
 ```
@@ -88,22 +82,16 @@ ae_tbl <- tabular(
     "Safety Population"
   )
 ) |>
-  cols(
-    stat_label = col_spec(label = ""),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
-  )
+  define_cols(
+    label = c(
+      stat_label = "",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
+  ) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n)
 
 ae_tbl
 ```
@@ -127,7 +115,7 @@ emit(ae_tbl, "t_14_3_0.rtf") # ship: or .pdf / .docx / .html / .md
 
 ## Adverse events by SOC and preferred term
 
-The two-level hierarchy: `label` holds SOC text on SOC rows and PT text
+The two-level hierarchy: `term` holds SOC text on SOC rows and PT text
 on PT rows, indented by `indent_level`; the hidden `soc` / `row_type` /
 `n_total` / `soc_n` columns ride along as partition and sort keys.
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
@@ -144,29 +132,18 @@ aesocpt_tbl <- tabular(
     "Safety Population"
   )
 ) |>
-  cols(
-    label = col_spec(
-      label = "SOC / Preferred Term",
-      indent = "indent_level"
-    ),
-    soc = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    n_total = col_spec(visible = FALSE),
-    soc_n = col_spec(visible = FALSE),
-    placebo = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
-    ),
-    Total = col_spec(label = "Total\nN={n['Total']}", align = "decimal")
+  define_cols(
+    label = c(
+      term = "SOC / Preferred Term",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 aesocpt_tbl
@@ -216,24 +193,17 @@ resp_tbl <- tabular(
     "Efficacy Evaluable Population"
   )
 ) |>
-  cols(
-    stat_label = col_spec(label = "Response"),
-    groupid = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    placebo = col_spec(
-      label = "Placebo\nN={ne['placebo']}",
-      align = "decimal"
-    ),
-    drug_50 = col_spec(
-      label = "Drug 50\nN={ne['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100 = col_spec(
-      label = "Drug 100\nN={ne['drug_100']}",
-      align = "decimal"
+  define_cols(
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
   ) |>
-  group_rows(by = "group_label")
+  define_cols(c(groupid, row_type), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = ne[names(ne) != "Total"]) |>
+  row_groups(by = "group_label")
 
 resp_tbl
 ```

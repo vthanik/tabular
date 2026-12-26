@@ -10,7 +10,7 @@ grid.
 ## Usage
 
 ``` r
-preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
+preset(.spec, ..., .reset = FALSE)
 ```
 
 ## Arguments
@@ -28,11 +28,10 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
   `margins`, `font_size`, `font_family`, `pagehead`, `pagefoot`, ...)
   plus the cosmetic surface knobs (`alignment` / `fonts` / `colors` /
   `padding`) that target its chrome surfaces, the titles and footnotes,
-  e.g. `fonts = list(titles = c(size = 14))`. A cosmetic knob that
-  targets a table-only surface (`body` / `header` / `subgroup`), a
-  `rules` knob (the rules sit on the header band a figure lacks), and
-  the `.template` / `.style` style templates are rejected, since a
-  figure has no such surfaces.
+  e.g. `fonts = list(title = c(size = 14))`. A cosmetic knob that
+  targets a table-only surface (`body` / `header` / `subgroup`) and a
+  `rules` knob (the rules sit on the header band a figure lacks) are
+  rejected, since a figure has no such surfaces.
 
 - ...:
 
@@ -161,6 +160,20 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     CMD BATCH commandArgs (covers Domino + Linux batch + CI), knitr
     current_input, fallback `"<interactive>"`.
 
+  - **`fonts`**, **`colors`**, **`padding`**, **`alignment`** — the look
+    of one part of the table. The parts are those of
+    [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md):
+    `body`, `header`, `group`, `subgroup`, `title`, `footnote`,
+    `pagehead` and `pagefoot`. Padding exists for the first four,
+    `valign` for `body` and `header`.
+
+        preset(
+          fonts     = list(title = c(size = 12, weight = "bold")),
+          colors    = list(header = c(text = "white", background = "navy")),
+          padding   = list(body = c(top = 2, bottom = 2), header = 4),
+          alignment = list(title_align = "left", header_valign = "middle")
+        )
+
   - **`rules`** — the single border vocabulary (replaces the old
     `borders` knob). String sugar `"booktabs"` (default, the clinical
     baseline), `"grid"`, `"frame"`, `"none"`; a single
@@ -172,18 +185,12 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     drops one. `rules = list(rowrule = brdr())` reproduces the old
     `hlines = "all"`.
 
-    **`bottomrule` vs `footnoterule`.** These are mutually exclusive:
-    exactly one rule sits at the data -\> footnote boundary. The default
-    is `bottomrule` (the table's bottom edge); `footnoterule` (a
-    table-width rule opening the footnote section) is OFF by default. As
-    a distinct footnote-section rule, `footnoterule` is drawn only by
-    the paginated backends — **RTF, LaTeX / PDF, and DOCX**. The
-    **HTML** backend is continuous (non-paginated) and has no separate
-    footnote section, so it folds both into one rule: whichever of
-    `bottomrule` / `footnoterule` is active becomes the table's bottom
-    edge (`bottomrule` wins when both are set). Setting `footnoterule`
-    therefore still draws a closing rule on HTML — rendered as the
-    `bottomrule`.
+    **`bottomrule` vs `footnoterule`.** One rule is enough between the
+    data and the footnotes, so set the other to `"none"`. The default is
+    `bottomrule` (the table's bottom edge); `footnoterule` (a
+    table-width rule above the footnotes) is off. HTML has no page foot,
+    so with `bottomrule = "none"` it draws the `footnoterule` as the
+    bottom edge of the table.
 
   - **`spacing`** — region-keyed blank-line control. A named list keyed
     by `title` / `body` / `subgroup` / `footnote`, each a named numeric
@@ -201,11 +208,7 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     indent prefix entirely. Backends with native padding-left semantics
     (HTML / LaTeX / RTF / DOCX / PDF) emit this as cell padding so
     wrapped continuation lines align with the indented baseline;
-    Markdown carries the literal space-prefix. Block alignment for the
-    title / footnote / header / subgroup / body surfaces is set via the
-    `alignment` named-list knob
-    (`alignment = list(title_halign = "left", ...)`), not a scalar knob;
-    blank-line spacing is set via `spacing` (above).
+    Markdown carries the literal space-prefix.
 
   - **`na_text`** — global NA fallback. `<character(1)>`.
 
@@ -223,7 +226,7 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     medium.
 
   - **`decimal_markers`** — missing-value tokens recognised by
-    `col_spec(align = "decimal")`. `<character>`. Default
+    `define_cols(align = "decimal")`. `<character>`. Default
     `c("NR", "NE", "NC", "ND", "BLQ")`. A cell whose trimmed value is
     one of these is treated as a non-numeric *marker*: it is shown and
     right-aligned in the column rather than parsed as a number, and a
@@ -232,6 +235,19 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     `"NA"`, and `"INF"`/`"-INF"` by default: `"-"` collides with range
     separators, `"NA"` is handled by `na_text`, and infinities are real
     values. Set to `character(0)` to disable marker handling.
+
+  - **`decimal_mark`** — what separates decimals in
+    `define_cols(align = "decimal")`: `"."`, `","` or `"auto"`
+    (default). The other mark groups thousands. `"auto"` reads it from
+    each column, so `1,5` lines up on its comma, but a column that holds
+    only values such as `1,234` is read as thousands: set `","` when it
+    means 1.234. It never changes the text of a cell.
+
+  - **`big_n_fmt`** — how the number of subjects prints in a header.
+    `<character(1)>`, with `{n}` where the number goes, such as
+    `"(N={n})"`. It applies to `define_cols(big_n = )` and to
+    `subgroup(big_n = )` alike, on its own line under the label. By
+    default the first prints `N=86` and the second `(N=86)`.
 
   - **`width_mode`** — table-level column-sizing policy. Mirrors Word's
     Table Layout menu. `<character(1)>`. One of:
@@ -248,14 +264,14 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
       Auto-sized columns collapse to a minimum sliver. Word's "Fixed
       Column Width".
 
-    **Interaction:** Pair with `col_spec(width = ...)` pins to drive the
-    layout under `"window"` / `"fixed"`. Under `"content"`, pins still
-    take priority over auto columns.
+    **Interaction:** Pair with `define_cols(width = ...)` pins to drive
+    the layout under `"window"` / `"fixed"`. Under `"content"`, pins
+    still take priority over auto columns.
 
     **HTML backend.** `width_mode` drives paper backends (LaTeX / RTF /
     PDF / DOCX) only. HTML is unconditionally responsive — the table
     always fills its parent and columns wrap when the viewport narrows,
-    regardless of `width_mode`. Per-column widths (`col_spec(width)`)
+    regardless of `width_mode`. Per-column widths (`define_cols(width)`)
     emit verbatim into the HTML colgroup per the gt convention.
 
   - **`empty_text`** — house-style *wording* for the empty-state message
@@ -265,11 +281,11 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     (set once via
     [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
     for a whole house style), else the built-in
-    `"No data available to report"`. Glue
-    [`{}`](https://rdrr.io/r/base/Paren.html) and
-    [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
-    [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
-    inline formatting are honoured, exactly like a title line.
+    `"No data available to report"`.
+    [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+    /
+    [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
+    inline formatting is honoured, exactly like a title line.
 
   - **`whitespace`** — how significant ASCII spaces in labels and cells
     render. `<character(1)>`. One of:
@@ -277,15 +293,15 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     - **`"preserve"`** *(default)* — leading, trailing, and interior
       runs of 2+ spaces become the backend non-breaking token (`&nbsp;`
       / `~` / `\~`; DOCX preserves via `xml:space`), so a hand-built
-      indent like `col_spec(label = " Placebo")` renders verbatim across
-      every backend. A single interior space stays breakable, so cells
-      still wrap.
+      indent like `define_cols(label = " Placebo")` renders verbatim
+      across every backend. A single interior space stays breakable, so
+      cells still wrap.
 
     - **`"collapse"`** — leave the backend's native run-folding in place
       (HTML / md / LaTeX collapse runs to one space).
 
-    **Note:** never affects `col_spec(align = "decimal")` padding, which
-    uses U+00A0 and is preserved unconditionally.
+    **Note:** never affects `define_cols(align = "decimal")` padding,
+    which uses U+00A0 and is preserved unconditionally.
 
   - **`chrome_onscreen`** — whether the on-screen running header /
     footer bands render in HTML output. `<character(1)>`. One of:
@@ -334,9 +350,8 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
     measured and rendered widths agree.
 
     **Interaction:** A body per-side padding override
-    (`preset(padding = list(body = ...))` or
-    `style(.at = cells_body(), padding = ...)`) takes precedence at both
-    measurement and render.
+    (`preset(padding = list(body = ...))` or `style(padding = ...)`)
+    takes precedence at both measurement and render.
 
     **Note:** DOCX and LaTeX render left / right exactly; RTF
     (`\\trgaph` is one symmetric gap) renders the average, so the total
@@ -349,28 +364,6 @@ preset(.spec, ..., .template = NULL, .style = NULL, .reset = FALSE)
         font_size   = 8,
         margins     = c(0.75, 0.5, 0.75, 0.5)
       )
-
-- .template:
-
-  *A `preset_spec` to bulk-apply before `...`.*
-  `<preset_spec | NULL>: default NULL`. When supplied, every knob the
-  template has set away from its factory default feeds in as the base
-  layer; user-supplied `...` knobs then merge on top. List-valued knobs
-  (`rules`, `fonts`, `colors`, `padding`, `alignment`) shallow-merge per
-  key; scalars replace. Use this to layer a house-style `preset_spec`
-  onto a chain without restating its knobs.
-
-- .style:
-
-  *A
-  [`style_template()`](https://vthanik.github.io/tabular/dev/reference/style_template.md)
-  to layer onto the cascade.* `<style_template | NULL>: default NULL`.
-  When supplied, every layer the template has accumulated via
-  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  is replayed in order at engine time, after the per-spec
-  [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  layers on `.spec`. Use this to attach a sponsor's reusable house style
-  to a chain without restating every per-region rule.
 
 - .reset:
 
@@ -400,7 +393,8 @@ resolve without I/O via
 
 **Per-spec, chained.** `preset()` is the per-spec override — a verb that
 returns a modified spec, composable on the pipe alongside
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+/
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
 /
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md).
@@ -418,11 +412,11 @@ layer order is precedence within the engine cascade, so a later
 cell. Pass `.reset = TRUE` to discard the existing knobs and start from
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
 defaults. `preset(.spec, .reset = TRUE)` with no knobs clears the
-per-spec override entirely (the spec then falls through to
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-or
+table's preset entirely, including what it took from
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
+and leaves the
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
-defaults at render time).
+defaults.
 
 **Direct
 [`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
@@ -436,19 +430,19 @@ layers land on `@style`.
 
 **Cascade with
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md).**
-The engine resolves the active preset in this order: (1) the spec's
-per-call preset (this verb), (2) the session default attached via
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
-(3)
-[`preset_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_classes.md)
-factory defaults. The first non-NULL layer wins; layers are not
-field-merged across the cascade.
+[`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
+and
+[`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+copy the session preset when the table is built. This verb then changes
+only the knobs you name, so the rest of your session preset stays. A
+later
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
+does not change a table already built.
 
 ## See also
 
-**Session-scope partners:**
-[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md),
-[`get_preset()`](https://vthanik.github.io/tabular/dev/reference/get_preset.md).
+**For the whole session:**
+[`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md).
 
 **Render-geometry consumer:**
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
@@ -456,8 +450,7 @@ derives the per-page row budget from the active preset's paper,
 orientation, margins, and font size.
 
 **Sibling build verbs:**
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md).
@@ -477,9 +470,17 @@ orientation, margins, and font size.
 # 8pt for visual breathing room. `preset()` attaches the geometry;
 # `paginate()` reads it later to size the per-page row budget.
 bor_levels <- c(
-  "CR", "PR", "SD", "NON-CR/NON-PD", "PD", "NE", "MISSING",
-  "ORR (CR + PR)", "CBR (CR + PR + SD)",
-  "DCR (CR + PR + SD + NON-CR/NON-PD)", "95% CI (Clopper-Pearson)"
+  "CR",
+  "PR",
+  "SD",
+  "NON-CR/NON-PD",
+  "PD",
+  "NE",
+  "MISSING",
+  "ORR (CR + PR)",
+  "CBR (CR + PR + SD)",
+  "DCR (CR + PR + SD + NON-CR/NON-PD)",
+  "95% CI (Clopper-Pearson)"
 )
 eff <- cdisc_eff_resp
 eff$stat_label <- factor(eff$stat_label, levels = bor_levels)
@@ -494,20 +495,21 @@ tabular(
   ),
   footnotes = "Response per RECIST 1.1, investigator assessment."
 ) |>
-  cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo    = col_spec(label = "Placebo\nN={ne['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={ne['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={ne['drug_100']}")
+  define_cols(
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
   ) |>
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, big_n = ne[names(ne) != "Total"]) |>
   sort_rows(by = c("groupid", "stat_label")) |>
   preset(
     orientation = "landscape",
-    paper_size  = "a4",
-    font_size   = 8
+    paper_size = "a4",
+    font_size = 8
   ) |>
   paginate()
 
@@ -548,9 +550,9 @@ tabular(
 #tabular-da34745d33 .tabular-table td.text-left { text-align: left; }
 #tabular-da34745d33 .tabular-table td.text-center { text-align: center; }
 #tabular-da34745d33 .tabular-table td.text-right { text-align: right; }
-#tabular-da34745d33 .valign-top { vertical-align: top; }
-#tabular-da34745d33 .valign-middle { vertical-align: middle; }
-#tabular-da34745d33 .valign-bottom { vertical-align: bottom; }
+#tabular-da34745d33 .valign-top, #tabular-da34745d33 .tabular-table td.valign-top, #tabular-da34745d33 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-da34745d33 .valign-middle, #tabular-da34745d33 .tabular-table td.valign-middle, #tabular-da34745d33 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-da34745d33 .valign-bottom, #tabular-da34745d33 .tabular-table td.valign-bottom, #tabular-da34745d33 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-da34745d33 .tabular-footnote { font-size: 8pt; color: #495057; margin: .25rem 0; }
 #tabular-da34745d33 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-da34745d33 .tabular-page-break-row { display: none; }

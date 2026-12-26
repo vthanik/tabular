@@ -1,4 +1,4 @@
-# Render a `tabular_spec` to a file
+# Save tables and figures to a file
 
 Resolve `spec` through the engine pipeline, dispatch to the backend
 registered for the chosen format, and (optionally) write a QC data file
@@ -23,11 +23,11 @@ emit(
 
 - .spec:
 
-  *The `tabular_spec` to render.* `<tabular_spec>: required`. The full
-  verb chain
+  *The table or figure to save, or a list of them.*
+  `<tabular_spec | figure_spec | list>: required`. The full verb chain
   ([`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
   -\>
-  [`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md)
+  [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   -\>
   [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md)
   -\>
@@ -73,7 +73,8 @@ emit(
   sponsor-flexible naming).
 
   **Restriction:** Returned-path extension must be `.csv`, `.tsv` /
-  `.txt`, or `.rds`. **Tip:** The data frame the lambda governs is
+  `.txt`, or `.rds`. **Restriction:** For one table at a time, not for a
+  figure or a list. **Tip:** The data frame the lambda governs is
   pre-backend — the same CSV is emitted regardless of whether `file` is
   RTF, PDF, or DOCX.
 
@@ -95,6 +96,8 @@ emit(
   verbatim CDISC ARS LDM v1.0 Output keys; see the **`manifest = TRUE`**
   invariant in the Details section for what the file contains and the
   determinism contract it satisfies.
+
+  **Restriction:** For one table or figure at a time, not for a list.
 
 - create_dir:
 
@@ -132,7 +135,7 @@ file and self-registers at package load time.
 | `.html`, `.htm`    | `html`   | self-contained Bootstrap 5       |
 | `.tex`, `.latex`   | `latex`  | tabularray                       |
 | `.typ`             | `typst`  | Typst native `#table`            |
-| `.pdf`             | (probed) | LaTeX (tinytex) or Typst compile |
+| `.pdf`             | (probed) | Typst or LaTeX (tinytex) compile |
 | `.rtf`             | `rtf`    | RTF 1.9.1, native                |
 | `.docx`            | `docx`   | OOXML native, no JVM             |
 
@@ -141,19 +144,19 @@ backend all raise `tabular_error_input`. The error message lists the
 currently registered formats so the failure is actionable.
 
 **PDF engines.** A `.pdf` target compiles through one of two engines:
-**LaTeX** (via
+**Typst** (via the standalone `typst` binary or the copy bundled inside
+Quarto \>= 1.4; needs no TeX at all) or **LaTeX** (via
 [`tinytex::latexmk()`](https://rdrr.io/pkg/tinytex/man/latexmk.html);
-needs a TeX installation) or **Typst** (via the standalone `typst`
-binary or the copy bundled inside Quarto \>= 1.4; needs no TeX at all).
-Pass `format = "latex"` or `format = "typst"` to pick one explicitly.
-With no `format`, `emit()` probes the machine LaTeX-first: a usable TeX
-(found the way the compile finds it, preferring a standard-root TinyTeX,
-and not frozen on a pre-2023 TeX Live kernel) keeps the historical LaTeX
-path; otherwise a discoverable typst binary takes over; with neither,
-`emit()` aborts up front naming both remedies. Audit the toolchains with
-[`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
-and
-[`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md).
+needs a TeX installation). Pass `format = "typst"` or `format = "latex"`
+to pick one explicitly. With no `format`, `emit()` uses Typst when it
+finds version 0.11 or later, and otherwise a TeX that is not frozen on a
+pre-2023 TeX Live kernel. With neither, `emit()` stops before it starts
+and names both remedies. Every PDF save prints a message that names the
+engine, because the two can break pages at slightly different rows. Name
+the engine in `format` when a file must come out the same on another
+computer.
+[`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
+shows which engines you have.
 
 **Typst capability notes.** The Typst output matches the LaTeX layout
 contract, including the engine's keep-with-next mask
@@ -170,6 +173,14 @@ ends (the HTML tier), where LaTeX keeps the table's outer edges flush.
 Conversely, Typst renders per-cell body borders that the LaTeX backend
 cannot (see
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)).
+
+**Several tables in one file.** Pass a list to save tables and figures
+together, in the order of the list. Each item starts a new page and
+keeps its own paper, orientation, margins, fonts, and running header and
+footer. `{page}` and `{npages}` count through the whole file. HTML and
+Markdown have no pages, so there the items stack one below the other. A
+LaTeX file with items in different fonts needs XeLaTeX or LuaLaTeX,
+because pdfLaTeX uses the font of the first item throughout.
 
 **`data_file` is sponsor-neutral.** Pass an explicit path
 (`"out/qc.csv"`) for a fixed location, or a lambda
@@ -216,8 +227,7 @@ development to inspect what `emit()` would hand a backend.
 
 **Build verbs the pipeline feeds from:**
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md),
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 [`headers()`](https://vthanik.github.io/tabular/dev/reference/headers.md),
 [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md),
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md),
@@ -225,8 +235,8 @@ development to inspect what `emit()` would hand a backend.
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md).
 
 **Inline formatting helpers:**
-[`md()`](https://vthanik.github.io/tabular/dev/reference/md.md),
-[`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
+[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md),
+[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
 (titles, footnotes, labels, cell text).
 
 ## Examples
@@ -250,15 +260,18 @@ demo <- tabular(
   ),
   footnotes = "Source: ADSL."
 ) |>
-  cols(
-    variable   = col_spec(label = "Characteristic"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+  define_cols(
+    label = c(
+      variable = "Characteristic",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  group_rows(by = "variable") |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
+  row_groups(by = "variable") |>
   sort_rows(by = c("variable", "stat_label"))
 
 demo_md <- tempfile(fileext = ".md")
@@ -282,17 +295,18 @@ ae_spec <- tabular(
   ),
   footnotes = "Subjects counted once per SOC and once per PT."
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}",  align = "decimal"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}",  align = "decimal"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}", align = "decimal"),
-    Total    = col_spec(label = "Total\nN={n['Total']}",    align = "decimal")
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal", big_n = n) |>
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE))
 
 ae_md <- tempfile(fileext = ".md")
@@ -300,7 +314,7 @@ emit(
   ae_spec,
   ae_md,
   data_file = \(f) paste0(tools::file_path_sans_ext(f), "_qc.csv"),
-  manifest  = TRUE
+  manifest = TRUE
 )
 
 # ---- Example 3: Same spec, every text backend — one-loop fan-out ----
@@ -311,15 +325,16 @@ emit(
 # artefact set (RTF for submission, HTML for review, PDF for the
 # CSR appendix).
 eff_spec <- tabular(cdisc_eff_resp, titles = "Best Overall Response") |>
-  cols(
-    stat_label  = col_spec(label = "Response"),
-    row_type    = col_spec(visible = FALSE),
-    groupid     = col_spec(visible = FALSE),
-    group_label = col_spec(visible = FALSE),
-    placebo     = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50     = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100    = col_spec(label = "Drug 100", align = "decimal")
-  )
+  define_cols(
+    label = c(
+      stat_label = "Response",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
+    )
+  ) |>
+  define_cols(c(row_type, groupid, group_label), visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal")
 
 out_dir <- tempfile()
 dir.create(out_dir)
@@ -335,7 +350,7 @@ list.files(out_dir)
 # data frame alongside the rendered table. The sponsor's QC
 # programmer picks up the side-car .csv (or .rds) and validates
 # cell values without parsing the rendered RTF.
-rtf_out  <- tempfile(fileext = ".rtf")
+rtf_out <- tempfile(fileext = ".rtf")
 data_out <- tempfile(fileext = ".csv")
 emit(eff_spec, rtf_out, data_file = data_out)
 file.exists(rtf_out)
@@ -351,5 +366,29 @@ file.exists(data_out)
 nested <- file.path(tempfile(), "tables", "safety", "eff.md")
 emit(eff_spec, nested, create_dir = TRUE)
 file.exists(nested)
+#> [1] TRUE
+
+# ---- Example 6: Tables and a figure in one file ----
+#
+# A list goes into one file, in order. The adverse event table turns its
+# own pages to landscape; the other items stay portrait, and the page
+# numbers run through all of them.
+band <- list(right = "Page {page} of {npages}")
+all_in_one <- tempfile(fileext = ".rtf")
+emit(
+  list(
+    demo |>
+      preset(orientation = "portrait", font_size = 8, pagehead = band),
+    ae_spec |> preset(orientation = "landscape", pagehead = band),
+    figure(
+      \() plot(pressure),
+      titles = "Figure 14.2.1",
+      footnotes = "Vapour pressure of mercury."
+    ) |>
+      preset(orientation = "portrait", pagehead = band)
+  ),
+  all_in_one
+)
+file.exists(all_in_one)
 #> [1] TRUE
 ```

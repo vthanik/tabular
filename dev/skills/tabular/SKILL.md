@@ -12,9 +12,9 @@ compatibility: Requires R >=4.3.
 
 Render tables, listings, and figures for clinical submissions, natively to
 RTF, HTML, DOCX, PDF, LaTeX, Typst, and Markdown from a single immutable
-spec, with no Java, SAS, or Office dependency. PDF compiles through LaTeX
-when a TeX is installed, or through the typst engine (bundled with
-Quarto ≥ 1.4) on TeX-less machines.
+spec, with no Java, SAS, or Office dependency. PDF compiles through the
+typst engine (bundled with Quarto ≥ 1.4), or through LaTeX on machines
+without it.
 
 ## Installation
 
@@ -31,16 +31,19 @@ statistics. You bring a **pre-summarised, wide data frame** (one input row = one
 display row) and pipe a `tabular()` object through verbs; each verb returns a
 new immutable spec. Nothing renders until `emit()`, which picks the backend from
 the file extension (`.rtf` `.html` `.docx` `.tex` `.typ` `.pdf` `.md`) or an
-explicit `format=`. A `.pdf` target probes LaTeX first and falls back to the
-typst engine; force one with `format = "latex"` or `format = "typst"`.
+explicit `format=`. A `.pdf` target uses the typst engine first and falls
+back to LaTeX; force one with `format = "typst"` or `format = "latex"`. Every
+PDF save prints a message that names the engine.
+`emit(list(table1, table2, figure1), "all.rtf")` saves several items in one
+file: each keeps its own orientation, and page numbers run through the file.
 
 ```r
 library(tabular)
 data(cdisc_saf_demo, package = "tabular")
 
 tabular(cdisc_saf_demo, titles = c("Table 14-2.01", "Demographics", "ITT")) |>
-  cols(variable = "", stat_label = "") |>
-  group_rows(by = "variable") |>
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  row_groups(by = "variable") |>
   emit("table.rtf")
 ```
 
@@ -52,17 +55,15 @@ Wrap a pre-summarised wide data frame, a cards ARD, a plot, or an image into a
 spec.
 
 - `tabular`: Wrap a wide data frame into a `tabular_spec`
-- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape
+- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`)
 - `figure`: Wrap a ggplot, base plot, drawing function, or image into a `figure_spec`
 
 ### Column specification
 
 Describe each column's role, label, width, alignment, and visibility.
 
-- `cols`: Assign a `col_spec` to one or more columns (a bare string is label shorthand; `.hide` hides columns)
-- `col_spec`: Build a per-column specification (`label`, `width`, `align`, `visible`, `indent`)
-- `cols_apply`: Apply one `col_spec` across many columns by predicate
-- `group_rows`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
+- `define_cols`: Choose columns (`a`, `a:d`, `c(a, b)`, `-a`, or a character vector), then set `label`, `align`, `width`, `format`, `visible`, `na_text`, `indent` or `big_n`. One value goes to every chosen column; a named vector sets one per column
+- `row_groups`: Declare the table-level row grouping (`by` keys outer to inner; scalar `display` = `"section"` / `"collapse"` / `"repeat"`; `skip` = TRUE / FALSE / a subset of `by`)
 
 ### Column headers
 
@@ -88,53 +89,33 @@ Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 Cosmetic control. `preset()` is pipe-scoped; `set_preset()` is session-scoped
 (the ggplot2 `theme()` / `theme_set()` split).
 
-- `style`: Apply styling to predicate-targeted locations (via `.at = cells_*()`)
-- `style_template`: Build a reusable named style template
-- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, ...)
-- `preset_minimal`: The one bundled minimal theme helper
-- `set_preset`: Set session-wide cosmetic defaults
-- `get_preset`: Read the active preset
+- `style`: Choose `rows` (condition or row numbers of the input data), `cols` and `part` (`"body"` by default, or `"header"`, `"group"`, `"subgroup"`, `"title"`, `"footnote"`, `"pagehead"`, `"pagefoot"`, `"table"`), then set named properties such as `bold`, `color`, `background`, `align`, `padding`, `border_top`. Header rows count up from the column labels, or name a spanner: `rows = "Active", part = "header"`
+- `preset`: Set cosmetic defaults on a spec (`alignment`, `rules`, `fonts`, `colors`, `padding`, `decimal_mark`, `big_n_fmt`, ...). `big_n_fmt = "(N={n})"` sets how every header N prints; `define_cols(big_n = FALSE)` takes N off
+- `set_preset`: Set session-wide cosmetic defaults; returns the previous ones, so `set_preset(old)` restores them
 - `brdr`: Build a border / rule line spec
-
-### Location targeting
-
-Select precise table regions for `style(.at = ...)`.
-
-- `cells_body`
-- `cells_headers`
-- `cells_title`
-- `cells_footnotes`
-- `cells_group_headers`
-- `cells_subgroup_labels`
-- `cells_pagehead`
-- `cells_pagefoot`
-- `cells_table`
 
 ### Inline text and footnotes
 
-- `md`: Interpret label text as Markdown
-- `html`: Interpret label text as HTML
-- `footnote`: Attach a footnote (with an optional reference marker) to a location
+- `text_md`: Interpret label text as Markdown
+- `text_html`: Interpret label text as HTML
+- `footnote`: Add a note and mark what it is about: `cols` alone marks the column header, `rows` the first visible column, both mark cells, `part` marks a spanner, group heading, subgroup banner or title; text alone is a plain line
 
 ### Rendering and export
 
 - `emit`: Render the spec to a file (backend chosen by extension or `format=`)
 - `as_grid`: Resolve a spec to its finalized `tabular_grid` (the pre-backend IR)
 
+### For package authors
+
+- `new_tabular`: Build a table from cells that are already formatted (text pieces, merged cells, images, one style table); only `preset()`, `paginate()`, `footnote()`, `as_grid()` and `emit()` work on it
+
 ### Toolchain and font diagnostics
 
-- `check_fonts`: Verify the fonts a spec needs are available for decimal alignment
-- `check_latex`: Verify the LaTeX toolchain for `.pdf` (LaTeX engine) / `.tex` output
-- `check_typst`: Verify the Typst toolchain for `.pdf` (typst engine) / `.typ` output — binary, version floor, and the font chain PDFs render in (no TeX needed)
+- `check_setup`: Report whether this computer can make PDFs (Typst, LaTeX) and which fonts it has; pass a table to check the fonts of that table
 
-### Predicates
+### Checking input
 
-Class checks for the spec types.
-
-- `is_tabular_spec`, `is_figure_spec`, `is_col_spec`, `is_header_node`
-- `is_row_group_spec`, `is_sort_spec`, `is_subgroup_spec`, `is_pagination_spec`
-- `is_preset_spec`, `is_style_spec`, `is_style_layer`, `is_style_node`, `is_style_template`
-- `is_brdr`, `is_inline_ast`, `is_tabular_grid`, `is_tabular_location`
+- `is_tabular_spec`: Test whether an object is a table built with `tabular()`
 
 ### Built-in datasets
 
@@ -150,14 +131,20 @@ of inventing toy data.
 ## Conventions (don't fight these)
 
 - **Sort on a hidden numeric key, never display text** — `"217 (85.4)"` sorts
-  lexically; derive an integer key, hide it with `col_spec(visible = FALSE)`,
+  lexically; derive an integer key, hide it with `define_cols(visible = FALSE)`,
   then `sort_rows(by = key)`.
-- **BigN goes inline in the label string**, not a field.
-- **`group_rows()` sections auto-indent their child rows** — don't
-  also add `col_spec(indent = )` on the stub (double indent).
+- **BigN goes in `define_cols(big_n = n)`**, a vector named by column, never in the
+  label text.
+- **Text is used as typed.** Titles, notes and labels are not templates: build
+  them with `paste0()`. A single `{` or `}` is an error; double it to print one.
+  Only `subgroup(label = )`, `figure(meta = )` and the page bands fill in
+  `{name}`.
+- **`row_groups()` sections auto-indent their child rows** — don't
+  also add `define_cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
-- Cosmetic knobs are named lists keyed by surface; per-surface specs are flat
-  `c(...)` vectors, validated strictly at call time.
+- Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
+  as in `fonts = list(title = c(size = 12))`; `alignment` keys are
+  `title_align`, `header_valign` and so on.
 
 ## Resources
 

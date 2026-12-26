@@ -6,19 +6,14 @@ style, and colour. A `brdr()` value is the stroke you hand to the
 `rules` knob (one entry per rule name, e.g.
 `rules = list(midrule = brdr(width = 0.75))`) or to
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)'s
-border arguments
-(`style(border_top = brdr(...), .at = cells_table(side = "rows"))`).
-Successive
+border arguments (`style(part = "table", border = brdr())`). Successive
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
-calls layer cleanly, so a one-off override composes onto a house-style
-template without disturbing the other rules.
+calls add up, so a one-off rule leaves the others alone.
 
 ## Usage
 
 ``` r
 brdr(width = "thin", style = "solid", color = "ink")
-
-is_brdr(x)
 ```
 
 ## Arguments
@@ -39,11 +34,6 @@ is_brdr(x)
   (resolves to \`#212529\`), a hex (\`"#RRGGBB"\`), a CSS colour name,
   or \`"currentColor"\` to inherit the surrounding text colour.
 
-- x:
-
-  *Any R object* — tested by `is_brdr()` for membership in the
-  `tabular_brdr` S3 class.
-
 ## Value
 
 *A `tabular_brdr` S3 object* — a length-3 named list suitable for
@@ -56,8 +46,7 @@ class `"tabular_brdr"`: `list(style, width, color)`. The shape is
 identical to the bare triple
 [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)'s
 per-side scalars accept, so the resolver in `R/borders.R` can ingest
-either form transparently. Construct with `brdr()`; test with
-`is_brdr()`.
+either form transparently. Construct with `brdr()`.
 
 **Width keywords.** `width` accepts either a numeric in points (typical
 clinical values: 0.25, 0.5, 1, 1.5) or one of the four named keywords:
@@ -73,6 +62,10 @@ clinical values: 0.25, 0.5, 1, 1.5) or one of the four named keywords:
 Keywords resolve to numeric points immediately; the constructed value
 carries a numeric `width`. Numeric inputs pass through unchanged after a
 non-negative check.
+
+For `"double"`, `width` is that of each of the two lines, as in Word;
+the gap between them is as wide. PDF files made with LaTeX draw a
+vertical double rule as a single line.
 
 **Style enum.** `style` is one of `"solid"` (default), `"dashed"`,
 `"dotted"`, `"double"`, `"dashdot"`, `"none"`. `"none"` is the explicit
@@ -125,17 +118,20 @@ tabular(
   ),
   footnotes = "Subjects counted once per category."
 ) |>
-  cols(
-    stat_label = col_spec(label = "Category"),
-    placebo    = col_spec(label = "Placebo\nN={demo_n['placebo']}"),
-    drug_50    = col_spec(label = "Drug 50\nN={demo_n['drug_50']}"),
-    drug_100   = col_spec(label = "Drug 100\nN={demo_n['drug_100']}"),
-    Total      = col_spec(label = "Total\nN={demo_n['Total']}")
+  define_cols(
+    label = c(
+      stat_label = "Category",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(placebo:Total, big_n = demo_n) |>
   preset(
     rules = list(
-      midrule  = brdr(width = "thick"),
-      rowrule  = brdr(width = "hairline", style = "dotted"),
+      midrule = brdr(width = "thick"),
+      rowrule = brdr(width = "hairline", style = "dotted"),
       spanrule = "none"
     )
   )
@@ -173,9 +169,9 @@ tabular(
 #tabular-d7214c217f .tabular-table td.text-left { text-align: left; }
 #tabular-d7214c217f .tabular-table td.text-center { text-align: center; }
 #tabular-d7214c217f .tabular-table td.text-right { text-align: right; }
-#tabular-d7214c217f .valign-top { vertical-align: top; }
-#tabular-d7214c217f .valign-middle { vertical-align: middle; }
-#tabular-d7214c217f .valign-bottom { vertical-align: bottom; }
+#tabular-d7214c217f .valign-top, #tabular-d7214c217f .tabular-table td.valign-top, #tabular-d7214c217f .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-d7214c217f .valign-middle, #tabular-d7214c217f .tabular-table td.valign-middle, #tabular-d7214c217f .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-d7214c217f .valign-bottom, #tabular-d7214c217f .tabular-table td.valign-bottom, #tabular-d7214c217f .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-d7214c217f .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-d7214c217f .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-d7214c217f .tabular-page-break-row { display: none; }

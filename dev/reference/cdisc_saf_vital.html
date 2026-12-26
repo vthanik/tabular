@@ -34,6 +34,7 @@ a single page under typical clinical row-per-page settings."><meta property="og:
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -70,7 +71,7 @@ a single page under typical clinical row-per-page settings.</p>
     <p>A data frame with 64 rows and 7 columns:</p><dl><dt><code>paramcd</code></dt>
 <dd><p>CDISC parameter code (<code>SYSBP</code> / <code>DIABP</code> /
 <code>PULSE</code> / <code>TEMP</code>). Repeats across visit and statistic; use
-<code><a href="group_rows.html">group_rows()</a></code> to collapse.</p></dd>
+<code><a href="row_groups.html">row_groups()</a></code> to collapse.</p></dd>
 
 <dt><code>param</code></dt>
 <dd><p>Decoded parameter name.</p></dd>
@@ -108,24 +109,18 @@ a single page under typical clinical row-per-page settings.</p>
 <span class="r-in"><span>    <span class="st">"Safety Population"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="cols.html">cols</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    paramcd    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    param      <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Parameter"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    visit      <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Visit"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    stat_label <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Statistic"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    placebo    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Placebo\nN={n['placebo']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
-<span class="r-in"><span>    <span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_50    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Drug 50\nN={n['drug_50']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
-<span class="r-in"><span>    <span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_100   <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Drug 100\nN={n['drug_100']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      param <span class="op">=</span> <span class="st">"Parameter"</span>,</span></span>
+<span class="r-in"><span>      visit <span class="op">=</span> <span class="st">"Visit"</span>,</span></span>
+<span class="r-in"><span>      stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span></span>
+<span class="r-in"><span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span></span>
+<span class="r-in"><span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span></span>
+<span class="r-in"><span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">paramcd</span>, visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">drug_100</span>, align <span class="op">=</span> <span class="st">"decimal"</span>, big_n <span class="op">=</span> <span class="va">n</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"Total"</span><span class="op">]</span><span class="op">)</span></span></span>
 <style>
 #tabular-b13c054115 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-b13c054115 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -164,9 +159,9 @@ a single page under typical clinical row-per-page settings.</p>
 #tabular-b13c054115 .tabular-table td.text-left { text-align: left; }
 #tabular-b13c054115 .tabular-table td.text-center { text-align: center; }
 #tabular-b13c054115 .tabular-table td.text-right { text-align: right; }
-#tabular-b13c054115 .valign-top { vertical-align: top; }
-#tabular-b13c054115 .valign-middle { vertical-align: middle; }
-#tabular-b13c054115 .valign-bottom { vertical-align: bottom; }
+#tabular-b13c054115 .valign-top, #tabular-b13c054115 .tabular-table td.valign-top, #tabular-b13c054115 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-b13c054115 .valign-middle, #tabular-b13c054115 .tabular-table td.valign-middle, #tabular-b13c054115 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-b13c054115 .valign-bottom, #tabular-b13c054115 .tabular-table td.valign-bottom, #tabular-b13c054115 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-b13c054115 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-b13c054115 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-b13c054115 .tabular-page-break-row { display: none; }

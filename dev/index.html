@@ -52,6 +52,7 @@
     <li><a class="dropdown-item" href="articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="articles/migration.html">Moving to the new functions</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -114,26 +115,26 @@
 </tr>
 <tr>
 <td>PDF</td>
-<td align="left">one of two engines: a TeX install (xelatex), <strong>or</strong> a typst binary — Quarto ≥ 1.4 bundles one, so most machines already qualify</td>
+<td align="left">one of two engines: a typst binary (Quarto ≥ 1.4 bundles one, so most machines already qualify) <strong>or</strong> a TeX install (xelatex)</td>
 </tr>
 </tbody>
 </table>
 <p>PDF is the only backend that shells out, and it has <strong>two engines</strong>:</p>
 <ul>
 <li>
-<strong>LaTeX</strong> — <code>emit(spec, "out.pdf")</code> compiles via <code>xelatex</code> when a usable TeX is found. <code>tabularray</code> + <code>ninecolors</code> ship with <code>tabular</code>, so no <code>tlmgr_install()</code> step is needed even on locked-down servers (Domino, Posit Workbench) where <code>tlmgr install</code> is impossible.</li>
+<strong>Typst</strong>: <code>emit(spec, "out.pdf")</code> uses the <code>typst</code> compiler when it finds one (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). It needs no TeX installation and compiles in well under a second.</li>
 <li>
-<strong>Typst</strong> — with no usable TeX, <code><a href="reference/emit.html">emit()</a></code> falls back to the <code>typst</code> compiler (the standalone binary, or the copy bundled inside Quarto, which ships with RStudio / Posit Workbench). No TeX installation at all, and compiles in well under a second.</li>
+<strong>LaTeX</strong>: with no usable typst, <code><a href="reference/emit.html">emit()</a></code> compiles via <code>xelatex</code>. <code>tabularray</code> + <code>ninecolors</code> ship with <code>tabular</code>, so no <code>tlmgr_install()</code> step is needed even on locked-down servers (Domino, Posit Workbench) where <code>tlmgr install</code> is impossible.</li>
 </ul>
-<p>Pass <code>format = "latex"</code> or <code>format = "typst"</code> to pick an engine explicitly; with neither engine present, install one:</p>
+<p>Every PDF save prints which engine it used. The two can break pages at slightly different rows, so pass <code>format = "typst"</code> or <code>format = "latex"</code> when a file must come out the same on another computer. With neither engine present, install one:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tinytex"</span><span class="op">)</span></span>
-<span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span>bundle <span class="op">=</span> <span class="st">"TinyTeX"</span><span class="op">)</span> <span class="co"># one-time TeX setup</span></span>
-<span><span class="co"># or: install Quarto (https://quarto.org) — it bundles the typst engine</span></span></code></pre></div>
-<p><code><a href="reference/check_latex.html">check_latex()</a></code> reports which LaTeX packages resolve (probed through <code>kpsewhich</code>, the same resolver <code>xelatex</code> uses) and prints the remedy for anything genuinely missing; <code><a href="reference/check_typst.html">check_typst()</a></code> does the same for the typst engine (binary, version floor, and the font chain PDFs render in); <code>check_fonts(spec)</code> audits the fonts a spec asks for, per backend.</p>
+<code class="sourceCode R"><span><span class="co"># install Quarto (https://quarto.org): it bundles the typst engine</span></span>
+<span><span class="co"># or set up TeX once:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"tinytex"</span><span class="op">)</span></span>
+<span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span>bundle <span class="op">=</span> <span class="st">"TinyTeX"</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/check_setup.html">check_setup()</a></code> says which of the two engines this computer has, what is missing and how to get it, and which font the PDFs will use. Give it a table to check the fonts of that table.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_latex.html">check_latex</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># LaTeX-PDF readiness, with the install remedy</span></span>
-<span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_typst.html">check_typst</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># Typst-PDF readiness (no TeX needed)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">tabular</span><span class="fu">::</span><span class="fu"><a href="reference/check_setup.html">check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <blockquote>
 <p><strong>TeX Live on a managed OS.</strong> If TeX Live came from the system package manager (RHEL <code>dnf</code>, Debian/Ubuntu <code>apt</code>), its <code>tlmgr</code> is usually locked and <code>tlmgr_install()</code> fails on permissions. Install user-space TinyTeX alongside it rather than fighting the system copy — and never reach for <code>--ignore-warning</code> to force it.</p>
 </blockquote>
@@ -165,24 +166,17 @@
 <span>  <span class="op">)</span>,</span>
 <span>  footnotes <span class="op">=</span> <span class="st">"Percentages are based on the number of subjects per treatment group."</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/cols.html">cols</a></span><span class="op">(</span></span>
-<span>    variable <span class="op">=</span> <span class="st">"Characteristic"</span>,</span>
-<span>    stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span>
-<span>    placebo <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Placebo (N={n['placebo']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    drug_50 <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Drug 50 (N={n['drug_50']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    drug_100 <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span></span>
-<span>      label <span class="op">=</span> <span class="st">"Drug 100 (N={n['drug_100']})"</span>,</span>
-<span>      align <span class="op">=</span> <span class="st">"decimal"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    Total <span class="op">=</span> <span class="fu"><a href="reference/col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Total (N={n['Total']})"</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/define_cols.html">define_cols</a></span><span class="op">(</span></span>
+<span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>      variable <span class="op">=</span> <span class="st">"Characteristic"</span>,</span>
+<span>      stat_label <span class="op">=</span> <span class="st">"Statistic"</span>,</span>
+<span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span>
+<span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span>
+<span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/group_rows.html">group_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">Total</span>, align <span class="op">=</span> <span class="st">"decimal"</span>, big_n <span class="op">=</span> <span class="va">n</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/row_groups.html">row_groups</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># render to any backend by file extension (or format = "...")</span></span>
 <span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/emit.html">emit</a></span><span class="op">(</span><span class="va">tab</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".rtf"</span><span class="op">)</span><span class="op">)</span> <span class="co"># submission deliverable</span></span></code></pre></div>
@@ -196,7 +190,7 @@
 </h2>
 <ul>
 <li>
-<strong>Every native backend, one spec.</strong> <code><a href="reference/emit.html">emit()</a></code> dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, <code>tabularray</code> LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through LaTeX when a TeX is installed, or through the typst engine (bundled with Quarto) on TeX-less machines. No JVM, no Office round-trip.</li>
+<strong>Every native backend, one spec.</strong> <code><a href="reference/emit.html">emit()</a></code> dispatches on the file extension to RTF 1.9.1, self-contained Bootstrap HTML, <code>tabularray</code> LaTeX, native Typst, native OOXML DOCX, and PDF — compiled through the typst engine (bundled with Quarto), or through LaTeX on machines without it. No JVM, no Office round-trip.</li>
 <li>
 <strong>Decimal alignment that survives the page.</strong> Numbers align on the decimal using the backend’s real font metrics, not guessed padding — so columns stay aligned in print, not just on screen.</li>
 <li>

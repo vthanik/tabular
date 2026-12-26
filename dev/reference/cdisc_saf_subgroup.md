@@ -79,18 +79,21 @@ for the verb this dataset is designed for.
 # nesting visit inside each sex page. `sex` and `sex_n` auto-hide
 # from the body: `sex` because it is the partition `by` column;
 # `sex_n` because the banner template references it. No explicit
-# `col_spec(visible = FALSE)` needed.
+# `define_cols(visible = FALSE)` needed.
 tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
-  cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+  define_cols(
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
   subgroup(by = "sex", label = "Sex: {sex} (N = {sex_n})")
 
 #tabular-bde4edb2c1 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
@@ -130,9 +133,9 @@ tabular(cdisc_saf_subgroup, titles = "Vital Signs by Visit") |>
 #tabular-bde4edb2c1 .tabular-table td.text-left { text-align: left; }
 #tabular-bde4edb2c1 .tabular-table td.text-center { text-align: center; }
 #tabular-bde4edb2c1 .tabular-table td.text-right { text-align: right; }
-#tabular-bde4edb2c1 .valign-top { vertical-align: top; }
-#tabular-bde4edb2c1 .valign-middle { vertical-align: middle; }
-#tabular-bde4edb2c1 .valign-bottom { vertical-align: bottom; }
+#tabular-bde4edb2c1 .valign-top, #tabular-bde4edb2c1 .tabular-table td.valign-top, #tabular-bde4edb2c1 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-bde4edb2c1 .valign-middle, #tabular-bde4edb2c1 .tabular-table td.valign-middle, #tabular-bde4edb2c1 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-bde4edb2c1 .valign-bottom, #tabular-bde4edb2c1 .tabular-table td.valign-bottom, #tabular-bde4edb2c1 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-bde4edb2c1 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-bde4edb2c1 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-bde4edb2c1 .tabular-page-break-row { display: none; }

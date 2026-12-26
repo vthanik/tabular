@@ -22,7 +22,7 @@ A data frame with 64 rows and 7 columns:
 
   CDISC parameter code (`SYSBP` / `DIABP` / `PULSE` / `TEMP`). Repeats
   across visit and statistic; use
-  [`group_rows()`](https://vthanik.github.io/tabular/dev/reference/group_rows.md)
+  [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   to collapse.
 
 - `param`:
@@ -63,24 +63,18 @@ tabular(
     "Safety Population"
   )
 ) |>
-  cols(
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(
-      label = "Placebo\nN={n['placebo']}",
-      align = "decimal"
-    ),
-    drug_50    = col_spec(
-      label = "Drug 50\nN={n['drug_50']}",
-      align = "decimal"
-    ),
-    drug_100   = col_spec(
-      label = "Drug 100\nN={n['drug_100']}",
-      align = "decimal"
+  define_cols(
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100"
     )
-  )
+  ) |>
+  define_cols(paramcd, visible = FALSE) |>
+  define_cols(placebo:drug_100, align = "decimal", big_n = n[names(n) != "Total"])
 
 #tabular-b13c054115 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-b13c054115 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -119,9 +113,9 @@ tabular(
 #tabular-b13c054115 .tabular-table td.text-left { text-align: left; }
 #tabular-b13c054115 .tabular-table td.text-center { text-align: center; }
 #tabular-b13c054115 .tabular-table td.text-right { text-align: right; }
-#tabular-b13c054115 .valign-top { vertical-align: top; }
-#tabular-b13c054115 .valign-middle { vertical-align: middle; }
-#tabular-b13c054115 .valign-bottom { vertical-align: bottom; }
+#tabular-b13c054115 .valign-top, #tabular-b13c054115 .tabular-table td.valign-top, #tabular-b13c054115 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-b13c054115 .valign-middle, #tabular-b13c054115 .tabular-table td.valign-middle, #tabular-b13c054115 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-b13c054115 .valign-bottom, #tabular-b13c054115 .tabular-table td.valign-bottom, #tabular-b13c054115 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-b13c054115 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-b13c054115 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-b13c054115 .tabular-page-break-row { display: none; }

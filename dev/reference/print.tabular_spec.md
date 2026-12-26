@@ -162,9 +162,9 @@ tabular(
 #tabular-dc6b2f85cd .tabular-table td.text-left { text-align: left; }
 #tabular-dc6b2f85cd .tabular-table td.text-center { text-align: center; }
 #tabular-dc6b2f85cd .tabular-table td.text-right { text-align: right; }
-#tabular-dc6b2f85cd .valign-top { vertical-align: top; }
-#tabular-dc6b2f85cd .valign-middle { vertical-align: middle; }
-#tabular-dc6b2f85cd .valign-bottom { vertical-align: bottom; }
+#tabular-dc6b2f85cd .valign-top, #tabular-dc6b2f85cd .tabular-table td.valign-top, #tabular-dc6b2f85cd .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-dc6b2f85cd .valign-middle, #tabular-dc6b2f85cd .tabular-table td.valign-middle, #tabular-dc6b2f85cd .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-dc6b2f85cd .valign-bottom, #tabular-dc6b2f85cd .tabular-table td.valign-bottom, #tabular-dc6b2f85cd .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-dc6b2f85cd .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-dc6b2f85cd .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-dc6b2f85cd .tabular-page-break-row { display: none; }

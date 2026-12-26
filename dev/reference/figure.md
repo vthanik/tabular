@@ -17,7 +17,7 @@ figure(
   footnotes = NULL,
   width = NULL,
   height = NULL,
-  halign = "center",
+  align = "center",
   valign = "middle",
   dpi = 300,
   meta = NULL
@@ -41,9 +41,10 @@ figure(
 - titles:
 
   *Title lines above the figure.* `<character> | NULL`. One element per
-  line, up to four; same `{glue}` interpolation and
-  [`md()`](https://vthanik.github.io/tabular/dev/reference/md.md) /
-  [`html()`](https://vthanik.github.io/tabular/dev/reference/html.md)
+  line, up to four; same `{name}` placeholders and
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  /
+  [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
   inline formatting as
   [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
   `NULL` draws no titles.
@@ -51,7 +52,7 @@ figure(
 - footnotes:
 
   *Footnote lines below the figure.* `<character> | NULL`. One element
-  per line; same interpolation and inline formatting as `titles`. `NULL`
+  per line; same placeholders and inline formatting as `titles`. `NULL`
   draws no footnotes.
 
 - width:
@@ -66,7 +67,7 @@ figure(
   chrome). Set a smaller value to leave vertical slack for `valign` to
   place the image within.
 
-- halign:
+- align:
 
   *Horizontal placement in the content box.* `<character(1)>`. One of:
 
@@ -108,8 +109,8 @@ figure(
 
   *Per-page token data frame.* `<data.frame> | NULL`. Multi-page only:
   one row per plot, whose columns become `{token}` values in that page's
-  `titles` / `footnotes`. Ignored (with a warning) for a single-plot
-  figure.
+  `titles` / `footnotes`. A `{token}` that is not a column is an error.
+  Ignored (with a warning) for a single-plot figure.
 
 ## Value
 
@@ -122,19 +123,22 @@ write a file, or print it to preview the figure inline.
 **Two-axis placement.** By default the image FILLS the body content box
 — the full printable width by the box height (the printable height minus
 the title / footnote chrome). Pass an explicit `width` / `height`
-smaller than the box and `halign` / `valign` place the image within the
+smaller than the box and `align` / `valign` place the image within the
 resulting slack, independently — horizontally (`left` / `center` /
 `right`) and vertically (`top` / `middle` / `bottom`), both defaulting
 to centred. Paged backends (RTF / PDF / DOCX) honour `valign` exactly
 against the content-box height; with the box-filling default there is no
 vertical slack, so `valign` only bites once you set a shorter `height`.
 The continuous backends (HTML / Markdown) render the figure
-responsively, contained to the viewport, so `halign` still applies but
+responsively, contained to the viewport, so `align` still applies but
 `valign` is a no-op there.
 
 **Format-aware rasterisation.** Plot inputs render to vector PDF for
-`.pdf` / `.tex` targets and to PNG at `dpi` for every other backend;
-file inputs pass through byte-for-byte. No raster work happens until
+`.pdf`, `.tex` and `.typ` targets and to PNG at `dpi` for every other
+backend; file inputs pass through byte-for-byte. Vector plots in Typst
+need Typst 0.14 or later; with an older one the plot is a PNG and a
+message says so. The plot's fonts are embedded on macOS and wherever R's
+cairo device works. No raster work happens until
 [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md).
 
 **Styling the chrome.** A figure carries the same chrome surfaces as a
@@ -143,8 +147,8 @@ table, so
 and the
 [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
 cosmetic knobs reach its titles, footnotes, and page header / footer —
-e.g. `style(fig, font_size = 14, .at = cells_title())` or
-`preset(fig, colors = list(footnotes = c(text = "grey40")))`. A figure
+e.g. `style(fig, part = "title", font_size = 14)` or
+`preset(fig, colors = list(footnote = c(text = "grey40")))`. A figure
 has no body, column headers, or subgroup banner, so styling those
 surfaces is an error. Inter-section spacing follows the preset `spacing`
 knob (`title`, `footnote`), exactly like a table.
@@ -164,9 +168,6 @@ knob (`title`, `footnote`), exactly like a table.
 (per-figure title / footnote / page-chrome styling),
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 (the table sibling).
-
-**Class predicate:**
-[`is_figure_spec()`](https://vthanik.github.io/tabular/dev/reference/tabular_predicates.md).
 
 ## Examples
 
@@ -235,9 +236,9 @@ fig
 #tabular-8bb4526c39 .tabular-table td.text-left { text-align: left; }
 #tabular-8bb4526c39 .tabular-table td.text-center { text-align: center; }
 #tabular-8bb4526c39 .tabular-table td.text-right { text-align: right; }
-#tabular-8bb4526c39 .valign-top { vertical-align: top; }
-#tabular-8bb4526c39 .valign-middle { vertical-align: middle; }
-#tabular-8bb4526c39 .valign-bottom { vertical-align: bottom; }
+#tabular-8bb4526c39 .valign-top, #tabular-8bb4526c39 .tabular-table td.valign-top, #tabular-8bb4526c39 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-8bb4526c39 .valign-middle, #tabular-8bb4526c39 .tabular-table td.valign-middle, #tabular-8bb4526c39 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-8bb4526c39 .valign-bottom, #tabular-8bb4526c39 .tabular-table td.valign-bottom, #tabular-8bb4526c39 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-8bb4526c39 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-8bb4526c39 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-8bb4526c39 .tabular-page-break-row { display: none; }
@@ -318,9 +319,9 @@ per_arm
 #tabular-fdbcbb0f1c .tabular-table td.text-left { text-align: left; }
 #tabular-fdbcbb0f1c .tabular-table td.text-center { text-align: center; }
 #tabular-fdbcbb0f1c .tabular-table td.text-right { text-align: right; }
-#tabular-fdbcbb0f1c .valign-top { vertical-align: top; }
-#tabular-fdbcbb0f1c .valign-middle { vertical-align: middle; }
-#tabular-fdbcbb0f1c .valign-bottom { vertical-align: bottom; }
+#tabular-fdbcbb0f1c .valign-top, #tabular-fdbcbb0f1c .tabular-table td.valign-top, #tabular-fdbcbb0f1c .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-fdbcbb0f1c .valign-middle, #tabular-fdbcbb0f1c .tabular-table td.valign-middle, #tabular-fdbcbb0f1c .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-fdbcbb0f1c .valign-bottom, #tabular-fdbcbb0f1c .tabular-table td.valign-bottom, #tabular-fdbcbb0f1c .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-fdbcbb0f1c .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-fdbcbb0f1c .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-fdbcbb0f1c .tabular-page-break-row { display: none; }

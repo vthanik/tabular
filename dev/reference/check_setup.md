@@ -83,50 +83,65 @@ check_setup()
 #> 
 #> ── Fonts for `font_family = mono` 
 #> html
-#> v Courier New
+#> x Courier New (not on this machine)
 #> x Courier (not on this machine)
-#> x Nimbus Mono PS (not on this machine)
-#> x Liberation Mono (not on this machine)
+#> v Nimbus Mono PS
+#> v Liberation Mono
 #> o monospace (generic, always available)
 #> latex
-#> v Courier New
+#> x Courier New (not on this machine)
 #> x Courier (not on this machine)
-#> x Nimbus Mono PS (not on this machine)
-#> x Liberation Mono (not on this machine)
+#> v Nimbus Mono PS
+#> v Liberation Mono
 #> x TeX Gyre Cursor (not on this machine)
 #> x Latin Modern Mono (not on this machine)
 #> rtf
-#> v Courier New
+#> x Courier New (not on this machine)
 #> x Courier (not on this machine)
-#> x Nimbus Mono PS (not on this machine)
-#> x Liberation Mono (not on this machine)
+#> v Nimbus Mono PS
+#> v Liberation Mono
 #> 
 #> ── Typst toolchain for PDF output 
-#> v quarto typst 0.14.2
-#> v font Courier New
-#> v font Courier
-#> x font Nimbus Mono PS
-#> x font Liberation Mono
+#> v quarto typst 0.15.1
+#> x font Courier New
+#> x font Courier
+#> v font Nimbus Mono PS
+#> v font Liberation Mono
 #> v font DejaVu Sans Mono
-#> ✔ Typst is ready; PDFs render in "Courier New" (the first available family of the chain).
+#> ✔ Typst is ready; PDFs render in "Nimbus Mono PS" (the first available family of the chain).
 #> 
 #> ── LaTeX packages for PDF output 
-#> v TeX Live 2026
-#> v tabularray
-#> v ninecolors
-#> v xcolor
-#> v graphics
-#> v siunitx
-#> v geometry
-#> v hyperref
-#> v iftex
-#> v base
-#> v fancyhdr
-#> v lastpage
-#> v fontspec
-#> v tex-gyre
-#> v psnfss
-#> ✔ All required LaTeX packages are available.
+#> ? TeX Live version (xelatex missing, or a non-TeX-Live distribution
+#> such as MiKTeX)
+#> v tabularray (not found, bundled copy used)
+#> v ninecolors (not found, bundled copy used)
+#> ? xcolor
+#> ? graphics
+#> ? siunitx
+#> ? geometry
+#> ? hyperref
+#> ? iftex
+#> ? base
+#> ? fancyhdr
+#> ? lastpage
+#> ? fontspec
+#> ? tex-gyre
+#> ? psnfss
+#> ! Missing 12 LaTeX packages: "xcolor", "graphics", "siunitx", "geometry", "hyperref", "iftex", "base", "fancyhdr", "lastpage", "fontspec", "tex-gyre", and "psnfss".
+#> Install with `tinytex::tlmgr_install(c('xcolor', 'graphics',
+#> 'siunitx', 'geometry', 'hyperref', 'iftex', 'base', 'fancyhdr',
+#> 'lastpage', 'fontspec', 'tex-gyre', 'psnfss'))`.
+#> If the install stalls (commonly on Windows, where the default CTAN
+#> mirror redirects on every call), pin a concrete mirror once with
+#> `tinytex::tlmgr_repo("auto")` then retry.
+#> On an OS-managed TeX Live (RHEL/dnf, Debian/apt) or wherever tlmgr is
+#> locked: install a user-space TinyTeX with
+#> `tinytex::install_tinytex(bundle = "TinyTeX")` instead (the community
+#> bundle covers every package above). Never force a locked tlmgr with
+#> `--ignore-warning`.
+#> Where no TeX install is possible at all: download each missing `.sty`
+#> from CTAN into ~/texmf/tex/latex/<package>/ and set `TEXMFHOME` to
+#> ~/texmf; xelatex resolves it from there without tlmgr.
 
 # ---- Example 2: The fonts of one table ----
 #
@@ -142,10 +157,8 @@ demo <- tabular(
   preset(font_family = c("Inter", "Arial", "sans"))
 found <- check_setup(demo, quiet = TRUE)
 found$typst
-#>              font available
-#> 1           Inter     FALSE
-#> 2           Arial      TRUE
-#> 3       Helvetica      TRUE
-#> 4     Nimbus Sans     FALSE
-#> 5 Liberation Sans     FALSE
+#>    font available
+#> 1 Inter     FALSE
+#> 2 Arial     FALSE
+#> 3  sans     FALSE
 ```

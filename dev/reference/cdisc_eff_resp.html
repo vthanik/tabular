@@ -5,7 +5,7 @@ rate rows each followed by an exact (Clopper-Pearson) 95% CI row.
 Four sections (Best Overall Response, Objective Response Rate,
 Clinical Benefit Rate, Disease Control Rate) are encoded via the
 groupid + group_label pair so a single
-group_rows(by = &quot;group_label&quot;) synthesises one
+row_groups(by = &quot;group_label&quot;) synthesises one
 bold section band per groupid block; the body rows render below
 each band, auto-indented one level by the &quot;section&quot; display
 itself (the stub needs no indent — the section supplies it)."><meta property="og:description" content="Pre-summarised efficacy table. Per-arm counts of best overall
@@ -14,7 +14,7 @@ rate rows each followed by an exact (Clopper-Pearson) 95% CI row.
 Four sections (Best Overall Response, Objective Response Rate,
 Clinical Benefit Rate, Disease Control Rate) are encoded via the
 groupid + group_label pair so a single
-group_rows(by = &quot;group_label&quot;) synthesises one
+row_groups(by = &quot;group_label&quot;) synthesises one
 bold section band per groupid block; the body rows render below
 each band, auto-indented one level by the &quot;section&quot; display
 itself (the stub needs no indent — the section supplies it)."><meta property="og:image" content="https://vthanik.github.io/tabular/reference/figures/README-hero.png"><meta property="og:image:alt" content="A demographic and baseline characteristics table rendered by tabular, with decimal-aligned arm columns."><meta name="robots" content="noindex"><!-- dependencies from examples --></head><body>
@@ -42,6 +42,7 @@ itself (the stub needs no indent — the section supplies it)."><meta property="
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -66,7 +67,7 @@ rate rows each followed by an exact (Clopper-Pearson) 95% CI row.
 Four sections (Best Overall Response, Objective Response Rate,
 Clinical Benefit Rate, Disease Control Rate) are encoded via the
 <code>groupid</code> + <code>group_label</code> pair so a single
-<code>group_rows(by = "group_label")</code> synthesises one
+<code>row_groups(by = "group_label")</code> synthesises one
 bold section band per groupid block; the body rows render below
 each band, auto-indented one level by the <code>"section"</code> display
 itself (the stub needs no <code>indent</code> — the section supplies it).</p>
@@ -91,7 +92,7 @@ itself (the stub needs no <code>indent</code> — the section supplies it).</p>
 <dd><p><code>"category"</code> for BOR categorical rows,
 <code>"derived"</code> for ORR / CBR / DCR rate rows, <code>"ci"</code> for the
 paired confidence-interval rows. Hide via
-<code>col_spec(visible = FALSE)</code>.</p></dd>
+<code>define_cols(visible = FALSE)</code>.</p></dd>
 
 <dt><code>placebo</code>, <code>drug_50</code>, <code>drug_100</code></dt>
 <dd><p>Per-arm cell text
@@ -100,14 +101,14 @@ paired confidence-interval rows. Hide via
 <dt><code>groupid</code></dt>
 <dd><p>Integer section id (1 = Best Overall Response,
 2 = Objective Response Rate, 3 = Clinical Benefit Rate,
-4 = Disease Control Rate). Hide via <code>col_spec(visible = FALSE)</code>;
+4 = Disease Control Rate). Hide via <code>define_cols(visible = FALSE)</code>;
 used as the section sort / partition key.</p></dd>
 
 <dt><code>group_label</code></dt>
 <dd><p>Character section label, repeating across
 every row of its groupid block ("Best Overall Response" x7,
 "Objective Response Rate" x2, ...). Drives the engine's
-<code><a href="group_rows.html">group_rows()</a></code> section-header synthesis.</p></dd>
+<code><a href="row_groups.html">row_groups()</a></code> section-header synthesis.</p></dd>
 
 
 </dl></div>
@@ -139,24 +140,17 @@ every row of its groupid block ("Best Overall Response" x7,
 <span class="r-in"><span>    <span class="st">"Efficacy Evaluable Population"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="cols.html">cols</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    stat_label  <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Response"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    groupid     <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    row_type    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    placebo     <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Placebo\nN={ne['placebo']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
-<span class="r-in"><span>    <span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_50     <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Drug 50\nN={ne['drug_50']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
-<span class="r-in"><span>    <span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_100    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      label <span class="op">=</span> <span class="st">"Drug 100\nN={ne['drug_100']}"</span>,</span></span>
-<span class="r-in"><span>      align <span class="op">=</span> <span class="st">"decimal"</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      stat_label <span class="op">=</span> <span class="st">"Response"</span>,</span></span>
+<span class="r-in"><span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span></span>
+<span class="r-in"><span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span></span>
+<span class="r-in"><span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="group_rows.html">group_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"group_label"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">groupid</span>, <span class="va">row_type</span><span class="op">)</span>, visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">drug_100</span>, align <span class="op">=</span> <span class="st">"decimal"</span>, big_n <span class="op">=</span> <span class="va">ne</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"Total"</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="row_groups.html">row_groups</a></span><span class="op">(</span>by <span class="op">=</span> <span class="st">"group_label"</span><span class="op">)</span></span></span>
 <style>
 #tabular-8024c4df67 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
 #tabular-8024c4df67 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -195,9 +189,9 @@ every row of its groupid block ("Best Overall Response" x7,
 #tabular-8024c4df67 .tabular-table td.text-left { text-align: left; }
 #tabular-8024c4df67 .tabular-table td.text-center { text-align: center; }
 #tabular-8024c4df67 .tabular-table td.text-right { text-align: right; }
-#tabular-8024c4df67 .valign-top { vertical-align: top; }
-#tabular-8024c4df67 .valign-middle { vertical-align: middle; }
-#tabular-8024c4df67 .valign-bottom { vertical-align: bottom; }
+#tabular-8024c4df67 .valign-top, #tabular-8024c4df67 .tabular-table td.valign-top, #tabular-8024c4df67 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-8024c4df67 .valign-middle, #tabular-8024c4df67 .tabular-table td.valign-middle, #tabular-8024c4df67 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-8024c4df67 .valign-bottom, #tabular-8024c4df67 .tabular-table td.valign-bottom, #tabular-8024c4df67 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-8024c4df67 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-8024c4df67 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-8024c4df67 .tabular-page-break-row { display: none; }

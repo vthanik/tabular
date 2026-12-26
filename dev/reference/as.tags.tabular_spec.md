@@ -127,9 +127,9 @@ s1
 #tabular-763eb95427 .tabular-table td.text-left { text-align: left; }
 #tabular-763eb95427 .tabular-table td.text-center { text-align: center; }
 #tabular-763eb95427 .tabular-table td.text-right { text-align: right; }
-#tabular-763eb95427 .valign-top { vertical-align: top; }
-#tabular-763eb95427 .valign-middle { vertical-align: middle; }
-#tabular-763eb95427 .valign-bottom { vertical-align: bottom; }
+#tabular-763eb95427 .valign-top, #tabular-763eb95427 .tabular-table td.valign-top, #tabular-763eb95427 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-763eb95427 .valign-middle, #tabular-763eb95427 .tabular-table td.valign-middle, #tabular-763eb95427 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-763eb95427 .valign-bottom, #tabular-763eb95427 .tabular-table td.valign-bottom, #tabular-763eb95427 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-763eb95427 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-763eb95427 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-763eb95427 .tabular-page-break-row { display: none; }

@@ -16,18 +16,19 @@ emit(spec, "table.html") # HTML
 emit(spec, "table.docx") # Word
 emit(spec, "table.tex") # LaTeX source
 emit(spec, "table.typ") # Typst source
-emit(spec, "table.pdf") # PDF (LaTeX engine, or typst without a TeX)
+emit(spec, "table.pdf") # PDF (Typst engine, or LaTeX without a typst)
 emit(spec, "table.md") # Markdown
 ```
 
 A `.pdf` target compiles through one of **two engines**. With no
 `format =`,
-[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
-probes the machine LaTeX-first: a usable TeX keeps the LaTeX path;
-otherwise a discoverable typst binary (standalone `typst`, or the copy
-bundled inside Quarto ≥ 1.4) takes over; with neither, the call aborts
-up front naming both remedies. Pick an engine explicitly with
-`format = "latex"` or `format = "typst"`:
+[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) uses
+a typst binary (standalone `typst`, or the copy bundled inside Quarto ≥
+1.4) when it finds one, and otherwise a usable TeX. With neither, the
+call stops before it starts and names both remedies. Every PDF save
+prints which engine it used, because the two can break pages at slightly
+different rows. When a file must come out the same on another computer,
+name the engine with `format = "typst"` or `format = "latex"`:
 
 ``` r
 
@@ -42,16 +43,26 @@ scripted batch runs. One spec, any backend:
 
 data(cdisc_saf_demo, package = "tabular")
 spec <- tabular(cdisc_saf_demo, titles = "Demographics") |>
-  cols(
-    variable = col_spec(label = ""),
-    stat_label = col_spec(label = "")
-  ) |>
-  group_rows(by = "variable")
+  define_cols(label = c(variable = "", stat_label = "")) |>
+  row_groups(by = "variable")
 
 path <- emit(spec, tempfile(fileext = ".rtf"))
 file.exists(path)
 #> [1] TRUE
 ```
+
+To put several tables and figures in one file, give
+[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md) a
+list. Each item starts a new page and keeps its own orientation, fonts
+and running header, and `{page}` and `{npages}` count through the whole
+file:
+
+``` r
+
+emit(list(demographics, adverse_events, survival_plot), "section_14.rtf")
+```
+
+HTML and Markdown have no pages, so there the items stack in order.
 
 `as_grid(spec)` resolves the fully-laid-out grid **without** writing a
 file — useful for testing or programmatic inspection. The grid carries
@@ -113,15 +124,14 @@ and either engine satisfies it:
   family substitutes silently — so
   [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   warns when a family you explicitly named cannot be found, and
-  [`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
+  [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
   names the face PDFs actually render in.
 
 Check readiness and, on a fresh machine, install an engine once:
 
 ``` r
 
-check_latex() # LaTeX engine: probes via kpsewhich — what a compile will find
-check_typst() # Typst engine: binary, version floor, font chain
+check_setup() # Typst, LaTeX and fonts: what is here, what is missing
 tinytex::install_tinytex(bundle = "TinyTeX") # one-time, fresh machines only
 # or install Quarto (https://quarto.org), which bundles the typst engine
 ```
@@ -130,7 +140,7 @@ tinytex::install_tinytex(bundle = "TinyTeX") # one-time, fresh machines only
 > refuses to install (“will likely destroy the … TeXLive install”). Do
 > **not** force it with `--ignore-warning`. Usually nothing is needed
 > anyway — the bundled copies cover the gap; if
-> [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)
+> [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
 > still reports a missing package, install a user-space TinyTeX you
 > control: `tinytex::install_tinytex(bundle = "TinyTeX")`, then restart
 > R. On images whose TeX Live is frozen on a pre-2023 kernel (too old
@@ -139,7 +149,7 @@ tinytex::install_tinytex(bundle = "TinyTeX") # one-time, fresh machines only
 > skips LaTeX automatically and compiles through typst instead.
 
 For decimal alignment in paper backends, metric-compatible fonts matter
-— check with `check_fonts(spec)`.
+— check with `check_setup(spec)`.
 
 ## Troubleshooting
 
@@ -150,12 +160,12 @@ For decimal alignment in paper backends, metric-compatible fonts matter
   is needed.
 - **If a PDF build appears to hang,** it is the LaTeX engine stopping at
   an interactive error prompt — fix the underlying LaTeX dependency (run
-  [`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md)),
+  [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)),
   or sidestep TeX entirely with
   `emit(spec, "out.pdf", format = "typst")`; render RTF/HTML to keep
   working in the meantime.
 - **If a typst-compiled PDF renders in an unexpected font,** run
-  [`check_typst()`](https://vthanik.github.io/tabular/dev/reference/check_typst.md)
+  [`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md)
   — it names the first available family of the chain, i.e. the face
   typst actually uses. Missing *later* members of the built-in fallback
   chain are normal cross-OS variance and are not warned about; only a
@@ -183,7 +193,7 @@ across all four file backends give a 16/16 PASS matrix:
 
 ¹ The PDF column is verified **manually in a local environment** with a
 LaTeX engine
-([`check_latex()`](https://vthanik.github.io/tabular/dev/reference/check_latex.md))
+([`check_setup()`](https://vthanik.github.io/tabular/dev/reference/check_setup.md))
 and `pdftotext` for the text-parity check. It is **not run in continuous
 integration**, which carries no TeX install; CI exercises the RTF, HTML,
 and DOCX backends.

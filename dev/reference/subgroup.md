@@ -16,7 +16,7 @@ subgroup(
   by,
   label = NULL,
   big_n = NULL,
-  big_n_fmt = "\n(N={n})",
+  big_n_fmt = NULL,
   keep_empty = FALSE
 )
 ```
@@ -41,10 +41,10 @@ subgroup(
 
 - label:
 
-  *Banner template.* `<character(1) | NULL>: default NULL`. Glue-style
-  template with `{column_name}` placeholders. `NULL` derives a default
-  from the partition variable's `attr(data[[by]], "label")` (falling
-  back to the column name).
+  *Banner template.* `<character(1) | NULL>: default NULL`. Template
+  with `{column_name}` placeholders. `NULL` derives a default from the
+  partition variable's `attr(data[[by]], "label")` (falling back to the
+  column name).
 
   **Tip:** reference auxiliary columns to inline the BigN or any
   qualifier that is constant within group — e.g.
@@ -105,10 +105,12 @@ subgroup(
 
 - big_n_fmt:
 
-  *Per-page BigN template.* `<character(1)>: default "\n(N={n})"`.
-  Appended to each arm's header label, with `{n}` substituted by that
-  page/column's integer N. Only the `{n}` token is allowed; the default
-  puts the N on its own line under the arm name.
+  *Per-page BigN template.* `<character(1)> | NULL: default NULL`.
+  `NULL` follows `preset(big_n_fmt = )`, or prints `(N=86)` on its own
+  line when that is not set. A text of your own is appended to each
+  arm's header label, with `{n}` substituted by that page/column's
+  integer N. Only the `{n}` token is allowed; start it with `\n` to put
+  the N on its own line under the arm name.
 
 - keep_empty:
 
@@ -132,12 +134,12 @@ subgroup(
 
 ## Details
 
-**Label is a glue-style template.** When `label` carries `{col}`
-placeholders, the engine substitutes each placeholder against the FIRST
-ROW of the group's filtered data — so any column whose value is constant
-within group (BigN, cohort descriptor, qualifier text) can ride into the
-banner. Columns that vary within group also resolve, but always to the
-first row's value; pre-compute aggregates upstream.
+**Label is a template.** When `label` carries `{col}` placeholders, the
+engine substitutes each placeholder against the FIRST ROW of the group's
+filtered data — so any column whose value is constant within group
+(BigN, cohort descriptor, qualifier text) can ride into the banner.
+Columns that vary within group also resolve, but always to the first
+row's value; pre-compute aggregates upstream.
 
 **Default label** (when `label = NULL`, single var): the engine
 generates `"<attr(data[[by]], 'label') %||% by>: {<by>}"`, so
@@ -164,10 +166,10 @@ generalise; raise `tabular_error_subgroup_label_required` otherwise.
 **Auto-hide of partition + template columns.** Every column named in
 `by`, plus every column referenced via a `{col}` placeholder in `label`,
 automatically flips to `visible = FALSE` at engine time. Users do not
-restate `col_spec(visible = FALSE)` inside
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) for
-these columns — mirroring the
-[`col_spec(indent = ...)`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
+restate `define_cols(visible = FALSE)` inside
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
+for these columns — mirroring the
+[`define_cols(indent = ...)`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 auto-hide ergonomic.
 
 ## See also
@@ -204,18 +206,20 @@ tabular(
   ),
   footnotes = "Descriptive statistics by treatment arm."
 ) |>
-  cols(
-    sex_n      = col_spec(visible = FALSE),
-    paramcd    = col_spec(visible = FALSE),
-    param      = col_spec(label = "Parameter"),
-    visit      = col_spec(label = "Visit"),
-    stat_label = col_spec(label = "Statistic"),
-    placebo    = col_spec(label = "Placebo",  align = "decimal"),
-    drug_50    = col_spec(label = "Drug 50",  align = "decimal"),
-    drug_100   = col_spec(label = "Drug 100", align = "decimal"),
-    Total      = col_spec(label = "Total",    align = "decimal")
+  define_cols(
+    label = c(
+      param = "Parameter",
+      visit = "Visit",
+      stat_label = "Statistic",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
-  group_rows(by = c("param", "visit")) |>
+  define_cols(c(sex_n, paramcd), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
+  row_groups(by = c("param", "visit")) |>
   subgroup(by = "sex")
 
 #tabular-12edd6302c { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
@@ -255,9 +259,9 @@ tabular(
 #tabular-12edd6302c .tabular-table td.text-left { text-align: left; }
 #tabular-12edd6302c .tabular-table td.text-center { text-align: center; }
 #tabular-12edd6302c .tabular-table td.text-right { text-align: right; }
-#tabular-12edd6302c .valign-top { vertical-align: top; }
-#tabular-12edd6302c .valign-middle { vertical-align: middle; }
-#tabular-12edd6302c .valign-bottom { vertical-align: bottom; }
+#tabular-12edd6302c .valign-top, #tabular-12edd6302c .tabular-table td.valign-top, #tabular-12edd6302c .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-12edd6302c .valign-middle, #tabular-12edd6302c .tabular-table td.valign-middle, #tabular-12edd6302c .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-12edd6302c .valign-bottom, #tabular-12edd6302c .tabular-table td.valign-bottom, #tabular-12edd6302c .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-12edd6302c .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-12edd6302c .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-12edd6302c .tabular-page-break-row { display: none; }

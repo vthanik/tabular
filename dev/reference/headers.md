@@ -37,11 +37,8 @@ headers(.spec, ...)
   **Restriction:** Every column referenced must exist in `.spec@data`. A
   column may appear under at most one leaf. Names must be unique within
   one `headers()` call. **Tip:** Pass `headers()` with no arguments to
-  clear the tree. **Interaction:** Band labels support glue-style
-  `{expr}` interpolation, evaluated as R code in the calling environment
-  at build time (double a brace for a literal one). The non-blank and
-  uniqueness checks apply to the raw author-typed name, before
-  interpolation.
+  clear the tree. **Tip:** For a label held in a variable, write
+  `!!my_label := c("a", "b")`.
 
 ## Value
 
@@ -58,15 +55,15 @@ with no arguments to clear the tree.
 **Strict label rule.** Every declared band label must carry visible text
 — empty strings, NA, and whitespace-only labels are rejected at every
 nesting level. This is stricter than
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md),
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md),
 which DOES accept empty labels (a row-label column with no header text
 is a legitimate clinical case). A silently-blank band would be a layout
 artefact.
 
 **Uncovered columns render naked.** Columns not referenced under any
-band render with their `col_spec.label` only — no extra band row above
-them. This is the canonical pattern for row-label columns (`variable`,
-`soc`, `stat_label`).
+band render with their column label only — no extra band row above them.
+This is the canonical pattern for row-label columns (`variable`, `soc`,
+`stat_label`).
 
 **Multi-line band labels.** Embed `\n` in a band label for a two-line
 band cell (arm name on row 1, BigN on row 2).
@@ -93,8 +90,7 @@ this column."
 ## See also
 
 **Companion verb:**
-[`cols()`](https://vthanik.github.io/tabular/dev/reference/cols.md) /
-[`col_spec()`](https://vthanik.github.io/tabular/dev/reference/col_spec.md)
+[`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
 sets per-column labels — the leaf-row header text that sits below the
 band rows this verb builds.
 
@@ -110,8 +106,8 @@ band rows this verb builds.
 [`as_grid()`](https://vthanik.github.io/tabular/dev/reference/as_grid.md).
 
 **Inline label formatting:**
-[`md()`](https://vthanik.github.io/tabular/dev/reference/md.md),
-[`html()`](https://vthanik.github.io/tabular/dev/reference/html.md).
+[`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md),
+[`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md).
 
 ## Examples
 
@@ -133,17 +129,18 @@ tabular(
   ),
   footnotes = "Subjects are counted once per SOC and once per PT."
 ) |>
-  cols(
-    label    = col_spec(label = "SOC / PT", indent = "indent_level"),
-    soc      = col_spec(visible = FALSE),
-    row_type = col_spec(visible = FALSE),
-    soc_n    = col_spec(visible = FALSE),
-    n_total  = col_spec(visible = FALSE),
-    placebo  = col_spec(label = "Placebo\nN={n['placebo']}"),
-    drug_50  = col_spec(label = "Drug 50\nN={n['drug_50']}"),
-    drug_100 = col_spec(label = "Drug 100\nN={n['drug_100']}"),
-    Total    = col_spec(label = "Total\nN={n['Total']}")
+  define_cols(
+    label = c(
+      term = "SOC / PT",
+      placebo = "Placebo",
+      drug_50 = "Drug 50",
+      drug_100 = "Drug 100",
+      Total = "Total"
+    )
   ) |>
+  define_cols(term, indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, big_n = n) |>
   headers(
     "Treatment Group" = c("placebo", "drug_50", "drug_100", "Total")
   ) |>
@@ -186,9 +183,9 @@ tabular(
 #tabular-b46407910e .tabular-table td.text-left { text-align: left; }
 #tabular-b46407910e .tabular-table td.text-center { text-align: center; }
 #tabular-b46407910e .tabular-table td.text-right { text-align: right; }
-#tabular-b46407910e .valign-top { vertical-align: top; }
-#tabular-b46407910e .valign-middle { vertical-align: middle; }
-#tabular-b46407910e .valign-bottom { vertical-align: bottom; }
+#tabular-b46407910e .valign-top, #tabular-b46407910e .tabular-table td.valign-top, #tabular-b46407910e .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-b46407910e .valign-middle, #tabular-b46407910e .tabular-table td.valign-middle, #tabular-b46407910e .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-b46407910e .valign-bottom, #tabular-b46407910e .tabular-table td.valign-bottom, #tabular-b46407910e .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-b46407910e .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
 #tabular-b46407910e .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-b46407910e .tabular-page-break-row { display: none; }

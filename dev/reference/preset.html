@@ -34,6 +34,7 @@ renders around the body grid."><meta property="og:image" content="https://vthani
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
     <li><a class="dropdown-item" href="../articles/recipes.html">Recipes: the CDISC-pilot tables, end to end</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
+    <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -62,7 +63,7 @@ renders around the body grid.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">preset</span><span class="op">(</span><span class="va">.spec</span>, <span class="va">...</span>, .template <span class="op">=</span> <span class="cn">NULL</span>, .style <span class="op">=</span> <span class="cn">NULL</span>, .reset <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">preset</span><span class="op">(</span><span class="va">.spec</span>, <span class="va">...</span>, .reset <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -79,11 +80,10 @@ partial argument matching cannot accidentally bind a knob name in
 <code>pagehead</code>, <code>pagefoot</code>, ...) plus the cosmetic surface knobs
 (<code>alignment</code> / <code>fonts</code> / <code>colors</code> / <code>padding</code>) that target its chrome
 surfaces, the titles and footnotes, e.g.
-<code>fonts = list(titles = c(size = 14))</code>. A cosmetic knob that targets a
-table-only surface (<code>body</code> / <code>header</code> / <code>subgroup</code>), a <code>rules</code> knob
-(the rules sit on the header band a figure lacks), and the
-<code>.template</code> / <code>.style</code> style templates are rejected, since a figure
-has no such surfaces.</p></dd>
+<code>fonts = list(title = c(size = 14))</code>. A cosmetic knob that targets a
+table-only surface (<code>body</code> / <code>header</code> / <code>subgroup</code>) and a <code>rules</code> knob
+(the rules sit on the header band a figure lacks) are rejected,
+since a figure has no such surfaces.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -185,6 +185,17 @@ program tokens walk a 5-mode detection chain — RStudio
 API, <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> frame, Rscript / R CMD BATCH commandArgs
 (covers Domino + Linux batch + CI), knitr current_input,
 fallback <code>"&lt;interactive&gt;"</code>.</p></li>
+<li><p><strong><code>fonts</code></strong>, <strong><code>colors</code></strong>, <strong><code>padding</code></strong>, <strong><code>alignment</code></strong> — the
+look of one part of the table. The parts are those of
+<code><a href="style.html">style()</a></code>: <code>body</code>, <code>header</code>, <code>group</code>, <code>subgroup</code>, <code>title</code>,
+<code>footnote</code>, <code>pagehead</code> and <code>pagefoot</code>. Padding exists for the
+first four, <code>valign</code> for <code>body</code> and <code>header</code>.</p>
+<p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/preset.html">preset</a></span><span class="op">(</span></span>
+<span>  fonts     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">12</span>, weight <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  colors    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>header <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>text <span class="op">=</span> <span class="st">"white"</span>, background <span class="op">=</span> <span class="st">"navy"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  padding   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>body <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>top <span class="op">=</span> <span class="fl">2</span>, bottom <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, header <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  alignment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>title_align <span class="op">=</span> <span class="st">"left"</span>, header_valign <span class="op">=</span> <span class="st">"middle"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre><p></p></div></li>
 <li><p><strong><code>rules</code></strong> — the single border vocabulary (replaces the old
 <code>borders</code> knob). String sugar <code>"booktabs"</code> (default, the
 clinical baseline), <code>"grid"</code>, <code>"frame"</code>, <code>"none"</code>; a single
@@ -195,19 +206,13 @@ keyed by the nine rule names (<code>toprule</code>, <code>midrule</code>,
 their default, and the bare string <code>"none"</code> drops one.
 <code>rules = list(rowrule = brdr())</code> reproduces the old
 <code>hlines = "all"</code>.</p>
-<p><strong><code>bottomrule</code> vs <code>footnoterule</code>.</strong> These are mutually
-exclusive: exactly one rule sits at the data -&gt; footnote
-boundary. The default is <code>bottomrule</code> (the table's bottom
-edge); <code>footnoterule</code> (a table-width rule opening the
-footnote section) is OFF by default. As a distinct
-footnote-section rule, <code>footnoterule</code> is drawn only by the
-paginated backends — <strong>RTF, LaTeX / PDF, and DOCX</strong>. The
-<strong>HTML</strong> backend is continuous (non-paginated) and has no
-separate footnote section, so it folds both into one rule:
-whichever of <code>bottomrule</code> / <code>footnoterule</code> is active becomes
-the table's bottom edge (<code>bottomrule</code> wins when both are
-set). Setting <code>footnoterule</code> therefore still draws a closing
-rule on HTML — rendered as the <code>bottomrule</code>.</p></li>
+<p><strong><code>bottomrule</code> vs <code>footnoterule</code>.</strong> One rule is enough
+between the data and the footnotes, so set the other to
+<code>"none"</code>. The default is <code>bottomrule</code> (the table's bottom
+edge); <code>footnoterule</code> (a table-width rule above the
+footnotes) is off. HTML has no page foot, so with
+<code>bottomrule = "none"</code> it draws the <code>footnoterule</code> as the
+bottom edge of the table.</p></li>
 <li><p><strong><code>spacing</code></strong> — region-keyed blank-line control. A named list
 keyed by <code>title</code> / <code>body</code> / <code>subgroup</code> / <code>footnote</code>, each a
 named numeric <code>c(above = , below = )</code> (footnote: <code>above</code>
@@ -225,11 +230,7 @@ adds this many space-widths of left padding to the cell.
 native padding-left semantics (HTML / LaTeX / RTF / DOCX /
 PDF) emit this as cell padding so wrapped continuation lines
 align with the indented baseline; Markdown carries the literal
-space-prefix.
-Block alignment for the title / footnote / header / subgroup /
-body surfaces is set via the <code>alignment</code> named-list knob
-(<code>alignment = list(title_halign = "left", ...)</code>), not a scalar
-knob; blank-line spacing is set via <code>spacing</code> (above).</p></li>
+space-prefix.</p></li>
 <li><p><strong><code>na_text</code></strong> — global NA fallback. <code>&lt;character(1)&gt;</code>.</p></li>
 <li><p><strong><code>decimal_metrics</code></strong> — decimal-padding metric.
 <code>&lt;character(1)&gt;</code>. <code>"afm"</code> (default) measures glyphs with the
@@ -245,7 +246,7 @@ engine fall back to Times metrics with a fidelity warning.
 only. Markdown output always pads by character count, the
 correct geometry for a text medium.</p></li>
 <li><p><strong><code>decimal_markers</code></strong> — missing-value tokens recognised by
-<code>col_spec(align = "decimal")</code>. <code>&lt;character&gt;</code>. Default
+<code>define_cols(align = "decimal")</code>. <code>&lt;character&gt;</code>. Default
 <code>c("NR", "NE", "NC", "ND", "BLQ")</code>. A cell whose trimmed
 value is one of these is treated as a non-numeric <em>marker</em>:
 it is shown and right-aligned in the column rather than
@@ -256,6 +257,17 @@ preserved and slot-aligned. Excludes <code>"-"</code>, <code>"NA"</code>, and
 separators, <code>"NA"</code> is handled by <code>na_text</code>, and infinities
 are real values. Set to <code>character(0)</code> to disable marker
 handling.</p></li>
+<li><p><strong><code>decimal_mark</code></strong> — what separates decimals in
+<code>define_cols(align = "decimal")</code>: <code>"."</code>, <code>","</code> or <code>"auto"</code> (default).
+The other mark groups thousands. <code>"auto"</code> reads it from each
+column, so <code>1,5</code> lines up on its comma, but a column that holds
+only values such as <code>1,234</code> is read as thousands: set <code>","</code> when
+it means 1.234. It never changes the text of a cell.</p></li>
+<li><p><strong><code>big_n_fmt</code></strong> — how the number of subjects prints in a header.
+<code>&lt;character(1)&gt;</code>, with <code>{n}</code> where the number goes, such as
+<code>"(N={n})"</code>. It applies to <code>define_cols(big_n = )</code> and to
+<code>subgroup(big_n = )</code> alike, on its own line under the label. By
+default the first prints <code>N=86</code> and the second <code>(N=86)</code>.</p></li>
 <li><p><strong><code>width_mode</code></strong> — table-level column-sizing policy. Mirrors
 Word's Table Layout menu. <code>&lt;character(1)&gt;</code>. One of:</p><ul><li><p><strong><code>"content"</code></strong> <em>(default)</em> — Each column auto-sized to
 <code>max(body, header)</code>. The table doesn't fill the page.
@@ -267,14 +279,14 @@ Word's "Auto-fit Window".</p></li>
 <li><p><strong><code>"fixed"</code></strong> — Only explicit per-column widths drive
 the layout. Auto-sized columns collapse to a minimum
 sliver. Word's "Fixed Column Width".</p></li>
-</ul><p><strong>Interaction:</strong> Pair with <code>col_spec(width = ...)</code> pins to
+</ul><p><strong>Interaction:</strong> Pair with <code>define_cols(width = ...)</code> pins to
 drive the layout under <code>"window"</code> / <code>"fixed"</code>. Under
 <code>"content"</code>, pins still take priority over auto columns.</p>
 <p><strong>HTML backend.</strong> <code>width_mode</code> drives paper backends
 (LaTeX / RTF / PDF / DOCX) only. HTML is unconditionally
 responsive — the table always fills its parent and
 columns wrap when the viewport narrows, regardless of
-<code>width_mode</code>. Per-column widths (<code>col_spec(width)</code>) emit
+<code>width_mode</code>. Per-column widths (<code>define_cols(width)</code>) emit
 verbatim into the HTML colgroup per the gt convention.</p></li>
 <li><p><strong><code>empty_text</code></strong> — house-style <em>wording</em> for the empty-state
 message shown when a spec resolves to zero data rows.
@@ -282,19 +294,19 @@ message shown when a spec resolves to zero data rows.
 built-in default: a per-table <code>tabular(empty_text = ...)</code> wins,
 else this preset knob (set once via <code><a href="set_preset.html">set_preset()</a></code> for a whole
 house style), else the built-in <code>"No data available to report"</code>.
-Glue <code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code> and <code><a href="md.html">md()</a></code> / <code><a href="html.html">html()</a></code> inline formatting are
-honoured, exactly like a title line.</p></li>
+<code><a href="text_md.html">text_md()</a></code> / <code><a href="text_html.html">text_html()</a></code> inline formatting is honoured, exactly like a
+title line.</p></li>
 <li><p><strong><code>whitespace</code></strong> — how significant ASCII spaces in labels and
 cells render. <code>&lt;character(1)&gt;</code>. One of:</p><ul><li><p><strong><code>"preserve"</code></strong> <em>(default)</em> — leading, trailing, and
 interior runs of 2+ spaces become the backend
 non-breaking token (<code>&amp;nbsp;</code> / <code>~</code> / <code>\~</code>; DOCX preserves
 via <code>xml:space</code>), so a hand-built indent like
-<code>col_spec(label = "    Placebo")</code> renders verbatim across
+<code>define_cols(label = "    Placebo")</code> renders verbatim across
 every backend. A single interior space stays breakable, so
 cells still wrap.</p></li>
 <li><p><strong><code>"collapse"</code></strong> — leave the backend's native run-folding
 in place (HTML / md / LaTeX collapse runs to one space).</p></li>
-</ul><p><strong>Note:</strong> never affects <code>col_spec(align = "decimal")</code> padding,
+</ul><p><strong>Note:</strong> never affects <code>define_cols(align = "decimal")</code> padding,
 which uses U+00A0 and is preserved unconditionally.</p></li>
 <li><p><strong><code>chrome_onscreen</code></strong> — whether the on-screen running header /
 footer bands render in HTML output. <code>&lt;character(1)&gt;</code>. One of:</p><ul><li><p><strong><code>"auto"</code></strong> <em>(default)</em> — the <code>pagehead</code> / <code>pagefoot</code>
@@ -329,7 +341,7 @@ column-width measurement (left + right) and every backend's
 cell margin, so measured and rendered widths agree.</p>
 <p><strong>Interaction:</strong> A body per-side padding override
 (<code>preset(padding = list(body = ...))</code> or
-<code>style(.at = cells_body(), padding = ...)</code>) takes precedence at
+<code>style(padding = ...)</code>) takes precedence at
 both measurement and render.</p>
 <p><strong>Note:</strong> DOCX and LaTeX render left / right exactly; RTF
 (<code>\\trgaph</code> is one symmetric gap) renders the average, so the
@@ -341,26 +353,6 @@ total width still matches but the two sides look equal.</p></li>
 <span>  font_size   <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  margins     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre><p></p></div></dd>
-
-
-<dt id="arg--template">.template<a class="anchor" aria-label="anchor" href="#arg--template"></a></dt>
-<dd><p><em>A <code>preset_spec</code> to bulk-apply before <code>...</code>.</em>
-<code>&lt;preset_spec | NULL&gt;: default NULL</code>. When supplied, every knob
-the template has set away from its factory default feeds in as
-the base layer; user-supplied <code>...</code> knobs then merge on top.
-List-valued knobs (<code>rules</code>, <code>fonts</code>, <code>colors</code>, <code>padding</code>,
-<code>alignment</code>) shallow-merge per key; scalars replace. Use this
-to layer a house-style <code>preset_spec</code> onto a chain without
-restating its knobs.</p></dd>
-
-
-<dt id="arg--style">.style<a class="anchor" aria-label="anchor" href="#arg--style"></a></dt>
-<dd><p><em>A <code><a href="style_template.html">style_template()</a></code> to layer onto the cascade.</em>
-<code>&lt;style_template | NULL&gt;: default NULL</code>. When supplied, every
-layer the template has accumulated via <code><a href="style.html">style()</a></code> is replayed
-in order at engine time, after the per-spec <code><a href="style.html">style()</a></code> layers
-on <code>.spec</code>. Use this to attach a sponsor's reusable house style
-to a chain without restating every per-region rule.</p></dd>
 
 
 <dt id="arg--reset">.reset<a class="anchor" aria-label="anchor" href="#arg--reset"></a></dt>
@@ -382,7 +374,7 @@ resolve without I/O via <code><a href="as_grid.html">as_grid()</a></code>).</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Per-spec, chained.</strong> <code>preset()</code> is the per-spec override — a
 verb that returns a modified spec, composable on the pipe alongside
-<code><a href="cols.html">cols()</a></code> / <code><a href="headers.html">headers()</a></code> / <code><a href="paginate.html">paginate()</a></code>. Use it when a single
+<code><a href="define_cols.html">define_cols()</a></code> / <code><a href="headers.html">headers()</a></code> / <code><a href="paginate.html">paginate()</a></code>. Use it when a single
 table needs a one-off geometry (e.g. landscape A4 for one wide
 efficacy summary inside a portfolio of portrait letter tables).</p>
 <p><strong>Merge, not replace.</strong> A second <code>preset()</code> call merges its scalar
@@ -395,8 +387,8 @@ within the engine cascade, so a later <code>preset()</code> call's lowered
 attribute wins over an earlier one at the cell. Pass <code>.reset = TRUE</code>
 to discard the existing knobs and start from <code><a href="tabular_classes.html">preset_spec()</a></code>
 defaults. <code>preset(.spec, .reset = TRUE)</code> with no knobs clears the
-per-spec override entirely (the spec then falls through to
-<code><a href="set_preset.html">set_preset()</a></code> or <code><a href="tabular_classes.html">preset_spec()</a></code> defaults at render time).</p>
+table's preset entirely, including what it took from
+<code><a href="set_preset.html">set_preset()</a></code>, and leaves the <code><a href="tabular_classes.html">preset_spec()</a></code> defaults.</p>
 <p><strong>Direct <code><a href="tabular_classes.html">preset_spec()</a></code> calls bypass lowering.</strong> The five
 named-list knobs are no longer slots on the <code>preset_spec</code> S7
 class — they exist only as <code>preset()</code> / <code><a href="set_preset.html">set_preset()</a></code> arguments
@@ -404,19 +396,18 @@ that lower into <code>@style</code>. <code>preset_spec(rules = list(...))</code>
 (and analogous direct calls) raise "unused argument". Wrap such
 calls in <code>tabular(...) |&gt; preset(...)</code> so the lowering helper
 fires and the layers land on <code>@style</code>.</p>
-<p><strong>Cascade with <code><a href="set_preset.html">set_preset()</a></code>.</strong> The engine resolves the active
-preset in this order: (1) the spec's per-call preset (this verb),
-(2) the session default attached via <code><a href="set_preset.html">set_preset()</a></code>,
-(3) <code><a href="tabular_classes.html">preset_spec()</a></code> factory defaults. The first non-NULL layer
-wins; layers are not field-merged across the cascade.</p>
+<p><strong>Cascade with <code><a href="set_preset.html">set_preset()</a></code>.</strong> <code><a href="tabular.html">tabular()</a></code> and <code><a href="figure.html">figure()</a></code> copy
+the session preset when the table is built. This verb then changes
+only the knobs you name, so the rest of your session preset stays.
+A later <code><a href="set_preset.html">set_preset()</a></code> does not change a table already built.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><strong>Session-scope partners:</strong> <code><a href="set_preset.html">set_preset()</a></code>, <code><a href="get_preset.html">get_preset()</a></code>.</p>
+    <div class="dont-index"><p><strong>For the whole session:</strong> <code><a href="set_preset.html">set_preset()</a></code>.</p>
 <p><strong>Render-geometry consumer:</strong> <code><a href="paginate.html">paginate()</a></code> derives the per-page
 row budget from the active preset's paper, orientation, margins,
 and font size.</p>
-<p><strong>Sibling build verbs:</strong> <code><a href="cols.html">cols()</a></code> / <code><a href="col_spec.html">col_spec()</a></code>,
+<p><strong>Sibling build verbs:</strong> <code><a href="define_cols.html">define_cols()</a></code>,
 <code><a href="headers.html">headers()</a></code>, <code><a href="sort_rows.html">sort_rows()</a></code>, <code><a href="style.html">style()</a></code>.</p>
 <p><strong>Entry / terminal verbs:</strong> <code><a href="tabular.html">tabular()</a></code>, <code><a href="emit.html">emit()</a></code>,
 <code><a href="as_grid.html">as_grid()</a></code>.</p></div>
@@ -431,9 +422,17 @@ and font size.</p>
 <span class="r-in"><span><span class="co"># 8pt for visual breathing room. `preset()` attaches the geometry;</span></span></span>
 <span class="r-in"><span><span class="co"># `paginate()` reads it later to size the per-page row budget.</span></span></span>
 <span class="r-in"><span><span class="va">bor_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="st">"CR"</span>, <span class="st">"PR"</span>, <span class="st">"SD"</span>, <span class="st">"NON-CR/NON-PD"</span>, <span class="st">"PD"</span>, <span class="st">"NE"</span>, <span class="st">"MISSING"</span>,</span></span>
-<span class="r-in"><span>  <span class="st">"ORR (CR + PR)"</span>, <span class="st">"CBR (CR + PR + SD)"</span>,</span></span>
-<span class="r-in"><span>  <span class="st">"DCR (CR + PR + SD + NON-CR/NON-PD)"</span>, <span class="st">"95% CI (Clopper-Pearson)"</span></span></span>
+<span class="r-in"><span>  <span class="st">"CR"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"PR"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"SD"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"NON-CR/NON-PD"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"PD"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"NE"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"MISSING"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"ORR (CR + PR)"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"CBR (CR + PR + SD)"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"DCR (CR + PR + SD + NON-CR/NON-PD)"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"95% CI (Clopper-Pearson)"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">eff</span> <span class="op">&lt;-</span> <span class="va">cdisc_eff_resp</span></span></span>
 <span class="r-in"><span><span class="va">eff</span><span class="op">$</span><span class="va">stat_label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">eff</span><span class="op">$</span><span class="va">stat_label</span>, levels <span class="op">=</span> <span class="va">bor_levels</span><span class="op">)</span></span></span>
@@ -448,20 +447,21 @@ and font size.</p>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  footnotes <span class="op">=</span> <span class="st">"Response per RECIST 1.1, investigator assessment."</span></span></span>
 <span class="r-in"><span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="cols.html">cols</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    stat_label  <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Response"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    row_type    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    groupid     <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    group_label <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    placebo    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Placebo\nN={ne['placebo']}"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_50    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Drug 50\nN={ne['drug_50']}"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_100   <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Drug 100\nN={ne['drug_100']}"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      stat_label <span class="op">=</span> <span class="st">"Response"</span>,</span></span>
+<span class="r-in"><span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span></span>
+<span class="r-in"><span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span></span>
+<span class="r-in"><span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">row_type</span>, <span class="va">groupid</span>, <span class="va">group_label</span><span class="op">)</span>, visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">drug_100</span>, big_n <span class="op">=</span> <span class="va">ne</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span> <span class="op">!=</span> <span class="st">"Total"</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="sort_rows.html">sort_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"groupid"</span>, <span class="st">"stat_label"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">preset</span><span class="op">(</span></span></span>
 <span class="r-in"><span>    orientation <span class="op">=</span> <span class="st">"landscape"</span>,</span></span>
-<span class="r-in"><span>    paper_size  <span class="op">=</span> <span class="st">"a4"</span>,</span></span>
-<span class="r-in"><span>    font_size   <span class="op">=</span> <span class="fl">8</span></span></span>
+<span class="r-in"><span>    paper_size <span class="op">=</span> <span class="st">"a4"</span>,</span></span>
+<span class="r-in"><span>    font_size <span class="op">=</span> <span class="fl">8</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="paginate.html">paginate</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <style>
@@ -502,9 +502,9 @@ and font size.</p>
 #tabular-da34745d33 .tabular-table td.text-left { text-align: left; }
 #tabular-da34745d33 .tabular-table td.text-center { text-align: center; }
 #tabular-da34745d33 .tabular-table td.text-right { text-align: right; }
-#tabular-da34745d33 .valign-top { vertical-align: top; }
-#tabular-da34745d33 .valign-middle { vertical-align: middle; }
-#tabular-da34745d33 .valign-bottom { vertical-align: bottom; }
+#tabular-da34745d33 .valign-top, #tabular-da34745d33 .tabular-table td.valign-top, #tabular-da34745d33 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-da34745d33 .valign-middle, #tabular-da34745d33 .tabular-table td.valign-middle, #tabular-da34745d33 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-da34745d33 .valign-bottom, #tabular-da34745d33 .tabular-table td.valign-bottom, #tabular-da34745d33 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
 #tabular-da34745d33 .tabular-footnote { font-size: 8pt; color: #495057; margin: .25rem 0; }
 #tabular-da34745d33 .tabular-empty { font-style: italic; color: #6c757d; }
 #tabular-da34745d33 .tabular-page-break-row { display: none; }
@@ -549,94 +549,95 @@ and font size.</p>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  footnotes <span class="op">=</span> <span class="st">"Subjects are counted once per SOC and once per PT."</span></span></span>
 <span class="r-in"><span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="cols.html">cols</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    label    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"SOC / PT"</span>, indent <span class="op">=</span> <span class="st">"indent_level"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    .hide    <span class="op">=</span> <span class="st">"soc"</span>,</span></span>
-<span class="r-in"><span>    row_type <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    soc_n    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    n_total  <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    placebo  <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Placebo\nN={n['placebo']}"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_50  <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Drug 50\nN={n['drug_50']}"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    drug_100 <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Drug 100\nN={n['drug_100']}"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    Total    <span class="op">=</span> <span class="fu"><a href="col_spec.html">col_spec</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Total\nN={n['Total']}"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      term <span class="op">=</span> <span class="st">"SOC / PT"</span>,</span></span>
+<span class="r-in"><span>      placebo <span class="op">=</span> <span class="st">"Placebo"</span>,</span></span>
+<span class="r-in"><span>      drug_50 <span class="op">=</span> <span class="st">"Drug 50"</span>,</span></span>
+<span class="r-in"><span>      drug_100 <span class="op">=</span> <span class="st">"Drug 100"</span>,</span></span>
+<span class="r-in"><span>      Total <span class="op">=</span> <span class="st">"Total"</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">term</span>, indent <span class="op">=</span> <span class="st">"indent_level"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">soc</span>, <span class="va">row_type</span>, <span class="va">soc_n</span>, <span class="va">n_total</span><span class="op">)</span>, visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">:</span><span class="va">Total</span>, big_n <span class="op">=</span> <span class="va">n</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="headers.html">headers</a></span><span class="op">(</span><span class="st">"Treatment Group"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"placebo"</span>, <span class="st">"drug_50"</span>, <span class="st">"drug_100"</span>, <span class="st">"Total"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="sort_rows.html">sort_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soc_n"</span>, <span class="st">"n_total"</span><span class="op">)</span>, descending <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">preset</span><span class="op">(</span></span></span>
 <span class="r-in"><span>    orientation <span class="op">=</span> <span class="st">"landscape"</span>,</span></span>
 <span class="r-in"><span>    pagehead <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      left  <span class="op">=</span> <span class="st">"Protocol: ABC-123"</span>,</span></span>
+<span class="r-in"><span>      left <span class="op">=</span> <span class="st">"Protocol: ABC-123"</span>,</span></span>
 <span class="r-in"><span>      right <span class="op">=</span> <span class="st">"Page {page} of {npages}"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span>,</span></span>
 <span class="r-in"><span>    pagefoot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      left  <span class="op">=</span> <span class="st">"{program}"</span>,</span></span>
+<span class="r-in"><span>      left <span class="op">=</span> <span class="st">"{program}"</span>,</span></span>
 <span class="r-in"><span>      right <span class="op">=</span> <span class="st">"{datetime}"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="paginate.html">paginate</a></span><span class="op">(</span>keep_together <span class="op">=</span> <span class="st">"soc"</span><span class="op">)</span></span></span>
 <style>
-#tabular-e838232525 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-e838232525 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-e838232525 p { line-height: inherit; }
-#tabular-e838232525 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: .2rem 0; }
-#tabular-e838232525 .tabular-caption { margin: 0; padding: 0; }
-#tabular-e838232525 .tabular-pad { margin: 0; line-height: 1; }
-#tabular-e838232525 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-e838232525 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-e838232525 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-e838232525 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-e838232525 .tabular-table th, #tabular-e838232525 .tabular-table td { padding: .18rem .6rem; }
-#tabular-e838232525 .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-e838232525 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
-#tabular-e838232525 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-e838232525 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-e838232525 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e838232525 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e838232525 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e838232525 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-e838232525 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-e838232525 .tabular-table tbody tr td { border-top: none; }
-#tabular-e838232525 .tabular-band { text-align: center; }
-#tabular-e838232525 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-e838232525 .tabular-subgroup-label { font-weight: 600; }
-#tabular-e838232525 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-e838232525 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-e838232525 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
-#tabular-e838232525 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
-#tabular-e838232525 .text-left { text-align: left; }
-#tabular-e838232525 .text-center { text-align: center; }
-#tabular-e838232525 .text-right { text-align: right; }
-#tabular-e838232525 .tabular-table thead th.text-left { text-align: left; }
-#tabular-e838232525 .tabular-table thead th.text-center { text-align: center; }
-#tabular-e838232525 .tabular-table thead th.text-right { text-align: right; }
-#tabular-e838232525 .tabular-table td.text-left { text-align: left; }
-#tabular-e838232525 .tabular-table td.text-center { text-align: center; }
-#tabular-e838232525 .tabular-table td.text-right { text-align: right; }
-#tabular-e838232525 .valign-top { vertical-align: top; }
-#tabular-e838232525 .valign-middle { vertical-align: middle; }
-#tabular-e838232525 .valign-bottom { vertical-align: bottom; }
-#tabular-e838232525 .tabular-footnote { font-size: 10pt; color: #495057; margin: .25rem 0; }
-#tabular-e838232525 .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-e838232525 .tabular-page-break-row { display: none; }
-#tabular-e838232525 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-e838232525 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-e838232525 .tabular-page-header, #tabular-e838232525 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-e838232525 .tabular-page-header { margin-bottom: 1rem; }
-#tabular-e838232525 .tabular-page-footer { margin-top: 1rem; }
-#tabular-e838232525 .tabular-page-header-left, #tabular-e838232525 .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-e838232525 .tabular-page-header-center, #tabular-e838232525 .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-e838232525 .tabular-page-header-right, #tabular-e838232525 .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-e838232525 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-e838232525 .tabular-table tr { page-break-inside: avoid; } #tabular-e838232525 .tabular-page-header, #tabular-e838232525 .tabular-page-footer { display: none; } #tabular-e838232525 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-e838232525 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-e838232525 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+#tabular-3f582bcae0 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 9pt; line-height: 1.3; }
+#tabular-3f582bcae0 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-3f582bcae0 p { line-height: inherit; }
+#tabular-3f582bcae0 .tabular-title { font-size: 9pt; font-weight: 600; text-align: center; margin: .2rem 0; }
+#tabular-3f582bcae0 .tabular-caption { margin: 0; padding: 0; }
+#tabular-3f582bcae0 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-3f582bcae0 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-3f582bcae0 .tabular-table { border-collapse: collapse; font-size: 9pt; margin: 0 auto; }
+#tabular-3f582bcae0 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-3f582bcae0 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-3f582bcae0 .tabular-table th, #tabular-3f582bcae0 .tabular-table td { padding: .18rem .6rem; }
+#tabular-3f582bcae0 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-3f582bcae0 .tabular-table thead th { font-weight: 600; text-align: center; vertical-align: bottom; }
+#tabular-3f582bcae0 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-3f582bcae0 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-3f582bcae0 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-3f582bcae0 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-3f582bcae0 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-3f582bcae0 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-3f582bcae0 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-3f582bcae0 .tabular-table tbody tr td { border-top: none; }
+#tabular-3f582bcae0 .tabular-band { text-align: center; }
+#tabular-3f582bcae0 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-3f582bcae0 .tabular-subgroup-label { font-weight: 600; }
+#tabular-3f582bcae0 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-3f582bcae0 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-3f582bcae0 .tabular-group-header td { font-weight: 600; text-align: left; padding-top: .55rem; }
+#tabular-3f582bcae0 .tabular-blank-row td { padding: 0; border: none; height: 1em; line-height: 1em; }
+#tabular-3f582bcae0 .text-left { text-align: left; }
+#tabular-3f582bcae0 .text-center { text-align: center; }
+#tabular-3f582bcae0 .text-right { text-align: right; }
+#tabular-3f582bcae0 .tabular-table thead th.text-left { text-align: left; }
+#tabular-3f582bcae0 .tabular-table thead th.text-center { text-align: center; }
+#tabular-3f582bcae0 .tabular-table thead th.text-right { text-align: right; }
+#tabular-3f582bcae0 .tabular-table td.text-left { text-align: left; }
+#tabular-3f582bcae0 .tabular-table td.text-center { text-align: center; }
+#tabular-3f582bcae0 .tabular-table td.text-right { text-align: right; }
+#tabular-3f582bcae0 .valign-top, #tabular-3f582bcae0 .tabular-table td.valign-top, #tabular-3f582bcae0 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-3f582bcae0 .valign-middle, #tabular-3f582bcae0 .tabular-table td.valign-middle, #tabular-3f582bcae0 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-3f582bcae0 .valign-bottom, #tabular-3f582bcae0 .tabular-table td.valign-bottom, #tabular-3f582bcae0 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-3f582bcae0 .tabular-footnote { font-size: 9pt; color: #495057; margin: .25rem 0; }
+#tabular-3f582bcae0 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-3f582bcae0 .tabular-page-break-row { display: none; }
+#tabular-3f582bcae0 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-3f582bcae0 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-3f582bcae0 .tabular-page-header, #tabular-3f582bcae0 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 8pt; color: var(--tabular-chrome-color); }
+#tabular-3f582bcae0 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-3f582bcae0 .tabular-page-footer { margin-top: 1rem; }
+#tabular-3f582bcae0 .tabular-page-header-left, #tabular-3f582bcae0 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-3f582bcae0 .tabular-page-header-center, #tabular-3f582bcae0 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-3f582bcae0 .tabular-page-header-right, #tabular-3f582bcae0 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-3f582bcae0 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-3f582bcae0 .tabular-table tr { page-break-inside: avoid; } #tabular-3f582bcae0 .tabular-page-header, #tabular-3f582bcae0 .tabular-page-footer { display: none; } #tabular-3f582bcae0 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-3f582bcae0 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-3f582bcae0 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
 @page {
   white-space: pre-line;
   @top-left { content: "Protocol: ABC-123"; }
   @top-center { content: ""; }
   @top-right { content: "Page " counter(page) " of " counter(pages); }
-  @bottom-left { content: "75f04a6b-1d2b-4bbd-b681-568f13206764"; }
+  @bottom-left { content: "f5219ac0-a83a-4af5-ae38-04c15ad61376"; }
   @bottom-center { content: ""; }
-  @bottom-right { content: "26DEC2026 11:35:43"; }
+  @bottom-right { content: "26DEC2026 11:38:55"; }
 }
-</style><div id="tabular-e838232525" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><div class="tabular-chrome-wrap">
+</style><div id="tabular-3f582bcae0" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><div class="tabular-chrome-wrap">
 <header class="tabular-page-header"><div class="tabular-page-header-left">Protocol: ABC-123</div>
   <div class="tabular-page-header-right">Page 1 of 3</div>
 </header><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
@@ -647,8 +648,8 @@ and font size.</p>
 </figcaption><div class="tabular-table-wrap">
 <table class="table tabular-table"><thead><tr><th colspan="1"></th><th colspan="4" class="tabular-band tabular-band-flush-right">Treatment Group</th></tr><tr><th>SOC / PT</th><th>Placebo<br>N=86</th><th>Drug 50<br>N=96</th><th>Drug 100<br>N=72</th><th>Total<br>N=254</th></tr></thead><tbody><tr><td>TOTAL SUBJECTS WITH AN EVENT</td><td>52 (60.5)</td><td>81 (84.4)</td><td>66 (91.7)</td><td>199 (78.3)</td></tr><tr><td>SKIN AND SUBCUTANEOUS TISSUE DISORDERS</td><td>19 (22.1)</td><td>36 (37.5)</td><td>35 (48.6)</td><td>90 (35.4)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">PRURITUS</td><td>8 (9.3)</td><td>21 (21.9)</td><td>25 (34.7)</td><td>54 (21.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ERYTHEMA</td><td>8 (9.3)</td><td>14 (14.6)</td><td>14 (19.4)</td><td>36 (14.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">RASH</td><td>5 (5.8)</td><td>13 (13.5)</td><td>8 (11.1)</td><td>26 (10.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">HYPERHIDROSIS</td><td>2 (2.3)</td><td>4 (4.2)</td><td>8 (11.1)</td><td>14 (5.5)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SKIN IRRITATION</td><td>3 (3.5)</td><td>6 (6.2)</td><td>5 (6.9)</td><td>14 (5.5)</td></tr><tr><td>GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</td><td>15 (17.4)</td><td>36 (37.5)</td><td>30 (41.7)</td><td>81 (31.9)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">APPLICATION SITE PRURITUS</td><td>6 (7.0)</td><td>23 (24.0)</td><td>21 (29.2)</td><td>50 (19.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">APPLICATION SITE ERYTHEMA</td><td>3 (3.5)</td><td>13 (13.5)</td><td>14 (19.4)</td><td>30 (11.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">APPLICATION SITE DERMATITIS</td><td>5 (5.8)</td><td>9 (9.4)</td><td>7 (9.7)</td><td>21 (8.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">APPLICATION SITE IRRITATION</td><td>3 (3.5)</td><td>9 (9.4)</td><td>9 (12.5)</td><td>21 (8.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">APPLICATION SITE VESICLES</td><td>1 (1.2)</td><td>5 (5.2)</td><td>5 (6.9)</td><td>11 (4.3)</td></tr><tr><td>GASTROINTESTINAL DISORDERS</td><td>13 (15.1)</td><td>12 (12.5)</td><td>17 (23.6)</td><td>42 (16.5)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">DIARRHOEA</td><td>9 (10.5)</td><td>5 (5.2)</td><td>3 (4.2)</td><td>17 (6.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">VOMITING</td><td>3 (3.5)</td><td>4 (4.2)</td><td>6 (8.3)</td><td>13 (5.1)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">NAUSEA</td><td>3 (3.5)</td><td>3 (3.1)</td><td>6 (8.3)</td><td>12 (4.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ABDOMINAL PAIN</td><td>1 (1.2)</td><td>3 (3.1)</td><td>1 (1.4)</td><td>5 (2.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SALIVARY HYPERSECRETION</td><td>0 (0.0)</td><td>0 (0.0)</td><td>4 (5.6)</td><td>4 (1.6)</td></tr><tr><td>NERVOUS SYSTEM DISORDERS</td><td>6 (7.0)</td><td>18 (18.8)</td><td>17 (23.6)</td><td>41 (16.1)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">DIZZINESS</td><td>2 (2.3)</td><td>9 (9.4)</td><td>10 (13.9)</td><td>21 (8.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">HEADACHE</td><td>3 (3.5)</td><td>3 (3.1)</td><td>5 (6.9)</td><td>11 (4.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SYNCOPE</td><td>0 (0.0)</td><td>5 (5.2)</td><td>2 (2.8)</td><td>7 (2.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SOMNOLENCE</td><td>2 (2.3)</td><td>3 (3.1)</td><td>1 (1.4)</td><td>6 (2.4)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">TRANSIENT ISCHAEMIC ATTACK</td><td>0 (0.0)</td><td>2 (2.1)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr class="tabular-page-break-row" aria-hidden="true"><td colspan="5"></td></tr><tr><td>CARDIAC DISORDERS</td><td>7 (8.1)</td><td>12 (12.5)</td><td>14 (19.4)</td><td>33 (13.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SINUS BRADYCARDIA</td><td>2 (2.3)</td><td>7 (7.3)</td><td>8 (11.1)</td><td>17 (6.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">MYOCARDIAL INFARCTION</td><td>4 (4.7)</td><td>2 (2.1)</td><td>4 (5.6)</td><td>10 (3.9)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ATRIAL FIBRILLATION</td><td>1 (1.2)</td><td>2 (2.1)</td><td>2 (2.8)</td><td>5 (2.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SUPRAVENTRICULAR EXTRASYSTOLES</td><td>1 (1.2)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">VENTRICULAR EXTRASYSTOLES</td><td>0 (0.0)</td><td>2 (2.1)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr><td>INFECTIONS AND INFESTATIONS</td><td>12 (14.0)</td><td>6 (6.2)</td><td>11 (15.3)</td><td>29 (11.4)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">NASOPHARYNGITIS</td><td>2 (2.3)</td><td>4 (4.2)</td><td>6 (8.3)</td><td>12 (4.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">UPPER RESPIRATORY TRACT INFECTION</td><td>6 (7.0)</td><td>1 (1.0)</td><td>3 (4.2)</td><td>10 (3.9)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">INFLUENZA</td><td>1 (1.2)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">URINARY TRACT INFECTION</td><td>2 (2.3)</td><td>0 (0.0)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">CYSTITIS</td><td>1 (1.2)</td><td>0 (0.0)</td><td>1 (1.4)</td><td>2 (0.8)</td></tr><tr><td>RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS</td><td>5 (5.8)</td><td>8 (8.3)</td><td>9 (12.5)</td><td>22 (8.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">COUGH</td><td>1 (1.2)</td><td>5 (5.2)</td><td>5 (6.9)</td><td>11 (4.3)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">NASAL CONGESTION</td><td>3 (3.5)</td><td>1 (1.0)</td><td>3 (4.2)</td><td>7 (2.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">DYSPNOEA</td><td>1 (1.2)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">EPISTAXIS</td><td>0 (0.0)</td><td>1 (1.0)</td><td>2 (2.8)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">PHARYNGOLARYNGEAL PAIN</td><td>0 (0.0)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>2 (0.8)</td></tr><tr><td>PSYCHIATRIC DISORDERS</td><td>7 (8.1)</td><td>9 (9.4)</td><td>3 (4.2)</td><td>19 (7.5)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">CONFUSIONAL STATE</td><td>2 (2.3)</td><td>3 (3.1)</td><td>1 (1.4)</td><td>6 (2.4)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">AGITATION</td><td>2 (2.3)</td><td>3 (3.1)</td><td>0 (0.0)</td><td>5 (2.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">INSOMNIA</td><td>2 (2.3)</td><td>0 (0.0)</td><td>2 (2.8)</td><td>4 (1.6)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ANXIETY</td><td>0 (0.0)</td><td>3 (3.1)</td><td>0 (0.0)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">DELUSION</td><td>1 (1.2)</td><td>0 (0.0)</td><td>1 (1.4)</td><td>2 (0.8)</td></tr><tr class="tabular-page-break-row" aria-hidden="true"><td colspan="5"></td></tr><tr><td>MUSCULOSKELETAL AND CONNECTIVE TISSUE DISORDERS</td><td>3 (3.5)</td><td>6 (6.2)</td><td>5 (6.9)</td><td>14 (5.5)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">BACK PAIN</td><td>1 (1.2)</td><td>1 (1.0)</td><td>3 (4.2)</td><td>5 (2.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ARTHRALGIA</td><td>1 (1.2)</td><td>2 (2.1)</td><td>1 (1.4)</td><td>4 (1.6)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">SHOULDER PAIN</td><td>1 (1.2)</td><td>2 (2.1)</td><td>0 (0.0)</td><td>3 (1.2)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">MUSCLE SPASMS</td><td>0 (0.0)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>2 (0.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ARTHRITIS</td><td>0 (0.0)</td><td>0 (0.0)</td><td>1 (1.4)</td><td>1 (0.4)</td></tr><tr><td>INVESTIGATIONS</td><td>5 (5.8)</td><td>4 (4.2)</td><td>3 (4.2)</td><td>12 (4.7)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ELECTROCARDIOGRAM ST SEGMENT DEPRESSION</td><td>4 (4.7)</td><td>1 (1.0)</td><td>0 (0.0)</td><td>5 (2.0)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ELECTROCARDIOGRAM T WAVE INVERSION</td><td>2 (2.3)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>4 (1.6)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">BLOOD GLUCOSE INCREASED</td><td>0 (0.0)</td><td>1 (1.0)</td><td>1 (1.4)</td><td>2 (0.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em);">ELECTROCARDIOGRAM T WAVE AMPLITUDE DECREASED</td><td>1 (1.2)</td><td>1 (1.0)</td><td>0 (0.0)</td><td>2 (0.8)</td></tr><tr><td style="padding-left: calc(.6rem + 1.2em); border-bottom: 0.5pt solid #212529;">BIOPSY</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">1 (1.4)</td><td style="border-bottom: 0.5pt solid #212529;">1 (0.4)</td></tr></tbody></table></div>
 <p class="tabular-footnote">Subjects are counted once per SOC and once per PT.</p>
-</figure><footer class="tabular-page-footer"><div class="tabular-page-footer-left">75f04a6b-1d2b-4bbd-b681-568f13206764</div>
-  <div class="tabular-page-footer-right">26DEC2026 11:35:43</div>
+</figure><footer class="tabular-page-footer"><div class="tabular-page-footer-left">f5219ac0-a83a-4af5-ae38-04c15ad61376</div>
+  <div class="tabular-page-footer-right">26DEC2026 11:38:55</div>
 </footer></div></div><span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Reset the session default so subsequent examples / R sessions</span></span></span>
 <span class="r-in"><span><span class="co"># are not affected.</span></span></span>
