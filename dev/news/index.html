@@ -138,7 +138,12 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li><p>HTML output and the preview put the heading of a column without an <code>align</code> on the left, as RTF, DOCX and PDF do. It was centred.</p></li>
+<ul><li><p><code>brdr(style = "double")</code> on the cells of a table ends at the edge of the table in PDFs made with Typst. The two lines ran on past it.</p></li>
+<li><p><code>paginate(panels = )</code> marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. “Panel 1” looked like a heading of the table.</p></li>
+<li><p><code>paginate(panels = )</code> repeats the first column of a table made with <code><a href="../reference/new_tabular.html">new_tabular()</a></code> on every page. The other pages had no row names.</p></li>
+<li><p>HTML output and the preview put the heading of a column without an <code>align</code> on the left, as RTF, DOCX and PDF do. It was centred.</p></li>
+<li><p>A border that a row sets for itself with <code>style(border_top = )</code> is no longer hidden by the line between rows, such as that of <code>preset(rules = "grid")</code>, in PDFs made with Typst.</p></li>
+<li><p>The column header has 3 points of room above and below its labels in every format, and page breaks allow for it. <code>preset(padding = list(header = c(top = 0, bottom = 0)))</code> takes it away.</p></li>
 <li><p>Table rows are single-spaced in every format. PDF rows were a quarter higher than RTF and DOCX rows and than the page breaks allowed for, and HTML added space around rows, group headings and title lines. <code>preset(padding = list(body = c(top = 2, bottom = 2)))</code> gives the earlier PDF spacing.</p></li>
 <li><p>HTML output and the preview keep a decimal-aligned value such as <code>45 (52.3)</code> on one line.</p></li>
 <li><p>Tables shown in a Quarto document keep their own column widths. Quarto made all columns equally wide and added stripes.</p></li>

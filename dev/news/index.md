@@ -234,8 +234,28 @@
 
 ### Bug fixes
 
+- `brdr(style = "double")` on the cells of a table ends at the edge of
+  the table in PDFs made with Typst. The two lines ran on past it.
+
+- `paginate(panels = )` marks the panels in HTML with a small grey tag
+  above the table, and in Markdown in italics. “Panel 1” looked like a
+  heading of the table.
+
+- `paginate(panels = )` repeats the first column of a table made with
+  [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md)
+  on every page. The other pages had no row names.
+
 - HTML output and the preview put the heading of a column without an
   `align` on the left, as RTF, DOCX and PDF do. It was centred.
+
+- A border that a row sets for itself with `style(border_top = )` is no
+  longer hidden by the line between rows, such as that of
+  `preset(rules = "grid")`, in PDFs made with Typst.
+
+- The column header has 3 points of room above and below its labels in
+  every format, and page breaks allow for it.
+  `preset(padding = list(header = c(top = 0, bottom = 0)))` takes it
+  away.
 
 - Table rows are single-spaced in every format. PDF rows were a quarter
   higher than RTF and DOCX rows and than the page breaks allowed for,

@@ -142,8 +142,8 @@ tabular(cdisc_saf_vital, titles = "Vital Signs Listing") |>
 |  |  | Mean (SD) |  71.4 (10.1) |  71.0 ( 9.9) |  70.7 ( 9.1) |
 |  |  | Median |  71.0        |  72.0        |  71.0        |
 |  |  | Min, Max |  51,   96    |  50,   90    |  53,   88    |
-| Systolic Blood Pressure (mmHg) | Baseline | n |  85          |  96          |  72          |
 |  |  |  |  |  |  |
+| Systolic Blood Pressure (mmHg) | Baseline | n |  85          |  96          |  72          |
 |  |  | Mean (SD) | 138.6 (16.8) | 139.8 (17.6) | 139.0 (16.7) |
 |  |  | Median | 140.0        | 138.5        | 140.0        |
 |  |  | Min, Max |  90,   180   | 100,   188   | 100,   180   |
@@ -245,11 +245,11 @@ tabular(cdisc_saf_vital, titles = "Vital Signs by Parameter and Visit") |>
 | Mean (SD)                           |  71.4 (10.1) |  71.0 ( 9.9) |  70.7 (9.1)  |
 | Median                              |  71.0        |  72.0        |  71.0        |
 | Min, Max                            |  51,   96    |  50,   90    |  53,   88    |
+|                                     |              |              |              |
 |                                     |              |              |              |
 | **Systolic Blood Pressure (mmHg)**  |              |              |              |
 | **Baseline**                        |              |              |              |
 | n                                   |  85          |  96          |  72          |
-|                                     |              |              |              |
 | Mean (SD)                           | 138.6 (16.8) | 139.8 (17.6) | 139.0 (16.7) |
 | Median                              | 140.0        | 138.5        | 140.0        |
 | Min, Max                            |  90,   180   | 100,   188   | 100,   180   |
@@ -438,8 +438,8 @@ tabular(
 | SUPRAVENTRICULAR EXTRASYSTOLES |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
 | VENTRICULAR EXTRASYSTOLES |  0 ( 0.0) |  2 ( 2.1) |  1 ( 1.4) |   3 ( 1.2) |
 | INFECTIONS AND INFESTATIONS | 12 (14.0) |  6 ( 6.2) | 11 (15.3) |  29 (11.4) |
-| NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 |  |  |  |  |  |
+| NASOPHARYNGITIS |  2 ( 2.3) |  4 ( 4.2) |  6 ( 8.3) |  12 ( 4.7) |
 | UPPER RESPIRATORY TRACT INFECTION |  6 ( 7.0) |  1 ( 1.0) |  3 ( 4.2) |  10 ( 3.9) |
 | INFLUENZA |  1 ( 1.2) |  1 ( 1.0) |  1 ( 1.4) |   3 ( 1.2) |
 | URINARY TRACT INFECTION |  2 ( 2.3) |  0 ( 0.0) |  1 ( 1.4) |   3 ( 1.2) |

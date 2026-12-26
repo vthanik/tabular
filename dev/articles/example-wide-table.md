@@ -41,7 +41,8 @@ Safety Population
 
  
 
-The preview above is one web page, so it keeps all columns together.
+The preview above is one web page, so it keeps all columns together. The
+grey tags show which columns go on which printed page.
 
 ## On the page
 

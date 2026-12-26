@@ -184,8 +184,10 @@ new_tabular(
 #tabular-48086fa1b7 .tabular-table th, #tabular-48086fa1b7 .tabular-table td { padding: 0 .6rem; }
 #tabular-48086fa1b7 .tabular-table td { text-align: left; vertical-align: top; }
 #tabular-48086fa1b7 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-48086fa1b7 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
 #tabular-48086fa1b7 .tabular-table tbody tr td { border-top: none; }
 #tabular-48086fa1b7 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-48086fa1b7 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
 #tabular-48086fa1b7 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
 #tabular-48086fa1b7 .tabular-subgroup-label { font-weight: 600; }
 #tabular-48086fa1b7 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }

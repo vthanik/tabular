@@ -199,65 +199,68 @@ to a <code>tabular_grid</code> without I/O.</p></div>
 <span class="r-in"><span>  footnotes <span class="op">=</span> <span class="st">"Safety Population."</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <style>
-#tabular-dc6b2f85cd { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
-#tabular-dc6b2f85cd .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-dc6b2f85cd p { line-height: inherit; }
-#tabular-dc6b2f85cd .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
-#tabular-dc6b2f85cd .tabular-caption { margin: 0; padding: 0; color: inherit; }
-#tabular-dc6b2f85cd .tabular-pad { margin: 0; line-height: 1; }
-#tabular-dc6b2f85cd .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
-#tabular-dc6b2f85cd .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
-#tabular-dc6b2f85cd .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
-#tabular-dc6b2f85cd .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
-#tabular-dc6b2f85cd .tabular-table th, #tabular-dc6b2f85cd .tabular-table td { padding: 0 .6rem; }
-#tabular-dc6b2f85cd .tabular-table td { text-align: left; vertical-align: top; }
-#tabular-dc6b2f85cd .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
-#tabular-dc6b2f85cd .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
-#tabular-dc6b2f85cd .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
-#tabular-dc6b2f85cd .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-dc6b2f85cd .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-dc6b2f85cd .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-dc6b2f85cd .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
-#tabular-dc6b2f85cd .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
-#tabular-dc6b2f85cd .tabular-table tbody tr td { border-top: none; }
-#tabular-dc6b2f85cd .tabular-table thead th.tabular-band { text-align: center; }
-#tabular-dc6b2f85cd .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
-#tabular-dc6b2f85cd .tabular-subgroup-label { font-weight: 600; }
-#tabular-dc6b2f85cd .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
-#tabular-dc6b2f85cd .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
-#tabular-dc6b2f85cd .tabular-group-header td { font-weight: 600; text-align: left; }
-#tabular-dc6b2f85cd .tabular-blank-row td { padding: 0; border: none; }
-#tabular-dc6b2f85cd .tabular-value { white-space: nowrap; }
-#tabular-dc6b2f85cd .text-left { text-align: left; }
-#tabular-dc6b2f85cd .text-center { text-align: center; }
-#tabular-dc6b2f85cd .text-right { text-align: right; }
-#tabular-dc6b2f85cd .tabular-table thead th.text-left { text-align: left; }
-#tabular-dc6b2f85cd .tabular-table thead th.text-center { text-align: center; }
-#tabular-dc6b2f85cd .tabular-table thead th.text-right { text-align: right; }
-#tabular-dc6b2f85cd .tabular-table td.text-left { text-align: left; }
-#tabular-dc6b2f85cd .tabular-table td.text-center { text-align: center; }
-#tabular-dc6b2f85cd .tabular-table td.text-right { text-align: right; }
-#tabular-dc6b2f85cd .valign-top, #tabular-dc6b2f85cd .tabular-table td.valign-top, #tabular-dc6b2f85cd .tabular-table thead th.valign-top { vertical-align: top; }
-#tabular-dc6b2f85cd .valign-middle, #tabular-dc6b2f85cd .tabular-table td.valign-middle, #tabular-dc6b2f85cd .tabular-table thead th.valign-middle { vertical-align: middle; }
-#tabular-dc6b2f85cd .valign-bottom, #tabular-dc6b2f85cd .tabular-table td.valign-bottom, #tabular-dc6b2f85cd .tabular-table thead th.valign-bottom { vertical-align: bottom; }
-#tabular-dc6b2f85cd .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
-#tabular-dc6b2f85cd .tabular-empty { font-style: italic; color: #6c757d; }
-#tabular-dc6b2f85cd .tabular-page-break-row { display: none; }
-#tabular-dc6b2f85cd { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
-#tabular-dc6b2f85cd .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
-#tabular-dc6b2f85cd .tabular-page-header, #tabular-dc6b2f85cd .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
-#tabular-dc6b2f85cd .tabular-page-header { margin-bottom: 1rem; }
-#tabular-dc6b2f85cd .tabular-page-footer { margin-top: 1rem; }
-#tabular-dc6b2f85cd .tabular-page-header-left, #tabular-dc6b2f85cd .tabular-page-footer-left { flex: 1; text-align: left; }
-#tabular-dc6b2f85cd .tabular-page-header-center, #tabular-dc6b2f85cd .tabular-page-footer-center { flex: 1; text-align: center; }
-#tabular-dc6b2f85cd .tabular-page-header-right, #tabular-dc6b2f85cd .tabular-page-footer-right { flex: 1; text-align: right; }
-@media print { #tabular-dc6b2f85cd .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-dc6b2f85cd .tabular-table tr { page-break-inside: avoid; } #tabular-dc6b2f85cd .tabular-page-header, #tabular-dc6b2f85cd .tabular-page-footer { display: none; } #tabular-dc6b2f85cd .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-dc6b2f85cd .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-dc6b2f85cd .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
-</style><div id="tabular-dc6b2f85cd" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
+#tabular-379fd91718 { font-family: "Courier New", Courier, "Nimbus Mono PS", "Liberation Mono", monospace; color: #212529; margin: 1.5rem; font-size: 10pt; line-height: 1.3; }
+#tabular-379fd91718 .tabular-content { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-379fd91718 p { line-height: inherit; }
+#tabular-379fd91718 .tabular-title { font-size: 10pt; font-weight: 600; text-align: center; margin: 0; }
+#tabular-379fd91718 .tabular-caption { margin: 0; padding: 0; color: inherit; }
+#tabular-379fd91718 .tabular-pad { margin: 0; line-height: 1; }
+#tabular-379fd91718 .tabular-table-wrap { overflow-x: auto; margin: .2rem 0; }
+#tabular-379fd91718 .tabular-table { border-collapse: collapse; font-size: 10pt; margin: 0 auto; }
+#tabular-379fd91718 .tabular-table { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-border-color: transparent; width: auto; }
+#tabular-379fd91718 .tabular-table > :not(caption) > * > * { border-bottom-width: 0; box-shadow: none; }
+#tabular-379fd91718 .tabular-table th, #tabular-379fd91718 .tabular-table td { padding: 0 .6rem; }
+#tabular-379fd91718 .tabular-table td { text-align: left; vertical-align: top; }
+#tabular-379fd91718 .tabular-table thead th { font-weight: 600; text-align: left; vertical-align: bottom; }
+#tabular-379fd91718 .tabular-table thead tr:first-child th { border-top: 0.5pt solid #212529; }
+#tabular-379fd91718 .tabular-table thead tr.tabular-panel-row th { border-top: none; padding: 0 0 .3rem; }
+#tabular-379fd91718 .tabular-table thead tr.tabular-panel-row + tr th { border-top: 0.5pt solid #212529; }
+#tabular-379fd91718 .tabular-table thead tr:last-child th { border-bottom: 0.5pt solid #212529; }
+#tabular-379fd91718 .tabular-table thead .tabular-band { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-379fd91718 .tabular-table thead .tabular-band.tabular-band-flush-left { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0.5em), transparent calc(100% - 0.5em)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-379fd91718 .tabular-table thead .tabular-band.tabular-band-flush-right { background-image: linear-gradient(to right, transparent 0.5em, #adb5bd 0.5em, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-379fd91718 .tabular-table thead .tabular-band.tabular-band-flush-both { background-image: linear-gradient(to right, transparent 0px, #adb5bd 0px, #adb5bd calc(100% - 0px), transparent calc(100% - 0px)); background-repeat: no-repeat; background-position: left bottom; background-size: 100% 0.5pt; }
+#tabular-379fd91718 .tabular-table tbody tr:last-child td { border-bottom: 0.5pt solid #212529; }
+#tabular-379fd91718 .tabular-table tbody tr td { border-top: none; }
+#tabular-379fd91718 .tabular-table thead th.tabular-band { text-align: center; }
+#tabular-379fd91718 .tabular-panel-note span { display: block; margin: 0 .3rem; border-radius: 3px; background: #eceff1; color: #495057; font: 400 .8em/1.6 system-ui, sans-serif; text-align: center; }
+#tabular-379fd91718 .tabular-subgroup td { text-align: center; vertical-align: middle; padding: .15rem .6rem; }
+#tabular-379fd91718 .tabular-subgroup-label { font-weight: 600; }
+#tabular-379fd91718 .tabular-subgroup-bign td { text-align: center; border-bottom: 1px solid #adb5bd; }
+#tabular-379fd91718 .tabular-subgroup-closed td { border-bottom: 1px solid #adb5bd; }
+#tabular-379fd91718 .tabular-group-header td { font-weight: 600; text-align: left; }
+#tabular-379fd91718 .tabular-blank-row td { padding: 0; border: none; }
+#tabular-379fd91718 .tabular-value { white-space: nowrap; }
+#tabular-379fd91718 .text-left { text-align: left; }
+#tabular-379fd91718 .text-center { text-align: center; }
+#tabular-379fd91718 .text-right { text-align: right; }
+#tabular-379fd91718 .tabular-table thead th.text-left { text-align: left; }
+#tabular-379fd91718 .tabular-table thead th.text-center { text-align: center; }
+#tabular-379fd91718 .tabular-table thead th.text-right { text-align: right; }
+#tabular-379fd91718 .tabular-table td.text-left { text-align: left; }
+#tabular-379fd91718 .tabular-table td.text-center { text-align: center; }
+#tabular-379fd91718 .tabular-table td.text-right { text-align: right; }
+#tabular-379fd91718 .valign-top, #tabular-379fd91718 .tabular-table td.valign-top, #tabular-379fd91718 .tabular-table thead th.valign-top { vertical-align: top; }
+#tabular-379fd91718 .valign-middle, #tabular-379fd91718 .tabular-table td.valign-middle, #tabular-379fd91718 .tabular-table thead th.valign-middle { vertical-align: middle; }
+#tabular-379fd91718 .valign-bottom, #tabular-379fd91718 .tabular-table td.valign-bottom, #tabular-379fd91718 .tabular-table thead th.valign-bottom { vertical-align: bottom; }
+#tabular-379fd91718 .tabular-footnote { font-size: 10pt; color: #495057; margin: 0; }
+#tabular-379fd91718 .tabular-empty { font-style: italic; color: #6c757d; }
+#tabular-379fd91718 .tabular-page-break-row { display: none; }
+#tabular-379fd91718 { --tabular-border-color: #212529; --tabular-border-color-muted: #adb5bd; --tabular-chrome-color: #495057; }
+#tabular-379fd91718 .tabular-chrome-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+#tabular-379fd91718 .tabular-page-header, #tabular-379fd91718 .tabular-page-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .5rem 0; font-size: 9pt; color: var(--tabular-chrome-color); }
+#tabular-379fd91718 .tabular-page-header { margin-bottom: 1rem; }
+#tabular-379fd91718 .tabular-page-footer { margin-top: 1rem; }
+#tabular-379fd91718 .tabular-page-header-left, #tabular-379fd91718 .tabular-page-footer-left { flex: 1; text-align: left; }
+#tabular-379fd91718 .tabular-page-header-center, #tabular-379fd91718 .tabular-page-footer-center { flex: 1; text-align: center; }
+#tabular-379fd91718 .tabular-page-header-right, #tabular-379fd91718 .tabular-page-footer-right { flex: 1; text-align: right; }
+@media print { #tabular-379fd91718 .tabular-table-wrap { overflow-x: visible; margin: 0; } #tabular-379fd91718 .tabular-table tr { page-break-inside: avoid; } #tabular-379fd91718 .tabular-page-header, #tabular-379fd91718 .tabular-page-footer { display: none; } #tabular-379fd91718 .tabular-page-break-row { display: table-row; page-break-before: always; break-before: page; } #tabular-379fd91718 .tabular-page-break-row td { border: none; padding: 0; height: 0; line-height: 0; font-size: 0; } #tabular-379fd91718 .tabular-table + .tabular-table { page-break-before: always; break-before: page; } }
+</style><div id="tabular-379fd91718" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><figcaption class="tabular-caption"><p class="tabular-pad"> </p>
 <p class="tabular-title">Table 14.1.1</p>
 <p class="tabular-title">Demographics</p>
 <p class="tabular-pad"> </p>
 </figcaption><div class="tabular-table-wrap">
-<table class="table tabular-table"><thead><tr><th>variable</th><th>stat_label</th><th>placebo</th><th>drug_50</th><th>drug_100</th><th>Total</th></tr></thead><tbody><tr><td>Age (years)</td><td>n</td><td>86</td><td>96</td><td>72</td><td>254</td></tr><tr><td>Age (years)</td><td>Mean (SD)</td><td>75.2 (8.59)</td><td>76.0 (8.11)</td><td>73.8 (7.94)</td><td>75.1 (8.25)</td></tr><tr><td>Age (years)</td><td>Median</td><td>76.0</td><td>78.0</td><td>75.5</td><td>77.0</td></tr><tr><td>Age (years)</td><td>Q1, Q3</td><td>69.2, 81.8</td><td>71.0, 82.0</td><td>70.5, 79.0</td><td>70.0, 81.0</td></tr><tr><td>Age (years)</td><td>Min, Max</td><td>52, 89</td><td>51, 88</td><td>56, 88</td><td>51, 89</td></tr><tr><td>Sex, n (%)</td><td>F</td><td>53 (61.6)</td><td>55 (57.3)</td><td>35 (48.6)</td><td>143 (56.3)</td></tr><tr><td>Sex, n (%)</td><td>M</td><td>33 (38.4)</td><td>41 (42.7)</td><td>37 (51.4)</td><td>111 (43.7)</td></tr><tr><td>Race, n (%)</td><td>WHITE</td><td>78 (90.7)</td><td>90 (93.8)</td><td>62 (86.1)</td><td>230 (90.6)</td></tr><tr><td>Race, n (%)</td><td>BLACK OR AFRICAN AMERICAN</td><td>8 (9.3)</td><td>6 (6.2)</td><td>9 (12.5)</td><td>23 (9.1)</td></tr><tr><td>Race, n (%)</td><td>ASIAN</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td></tr><tr><td style="border-bottom: 0.5pt solid #212529;">Race, n (%)</td><td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">1 (1.4)</td><td style="border-bottom: 0.5pt solid #212529;">1 (0.4)</td></tr></tbody></table></div>
+<table class="table tabular-table"><thead><tr><th style="padding-top: 3pt; padding-bottom: 3pt">variable</th><th style="padding-top: 3pt; padding-bottom: 3pt">stat_label</th><th style="padding-top: 3pt; padding-bottom: 3pt">placebo</th><th style="padding-top: 3pt; padding-bottom: 3pt">drug_50</th><th style="padding-top: 3pt; padding-bottom: 3pt">drug_100</th><th style="padding-top: 3pt; padding-bottom: 3pt">Total</th></tr></thead><tbody><tr><td>Age (years)</td><td>n</td><td>86</td><td>96</td><td>72</td><td>254</td></tr><tr><td>Age (years)</td><td>Mean (SD)</td><td>75.2 (8.59)</td><td>76.0 (8.11)</td><td>73.8 (7.94)</td><td>75.1 (8.25)</td></tr><tr><td>Age (years)</td><td>Median</td><td>76.0</td><td>78.0</td><td>75.5</td><td>77.0</td></tr><tr><td>Age (years)</td><td>Q1, Q3</td><td>69.2, 81.8</td><td>71.0, 82.0</td><td>70.5, 79.0</td><td>70.0, 81.0</td></tr><tr><td>Age (years)</td><td>Min, Max</td><td>52, 89</td><td>51, 88</td><td>56, 88</td><td>51, 89</td></tr><tr><td>Sex, n (%)</td><td>F</td><td>53 (61.6)</td><td>55 (57.3)</td><td>35 (48.6)</td><td>143 (56.3)</td></tr><tr><td>Sex, n (%)</td><td>M</td><td>33 (38.4)</td><td>41 (42.7)</td><td>37 (51.4)</td><td>111 (43.7)</td></tr><tr><td>Race, n (%)</td><td>WHITE</td><td>78 (90.7)</td><td>90 (93.8)</td><td>62 (86.1)</td><td>230 (90.6)</td></tr><tr><td>Race, n (%)</td><td>BLACK OR AFRICAN AMERICAN</td><td>8 (9.3)</td><td>6 (6.2)</td><td>9 (12.5)</td><td>23 (9.1)</td></tr><tr><td>Race, n (%)</td><td>ASIAN</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td></tr><tr><td style="border-bottom: 0.5pt solid #212529;">Race, n (%)</td><td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">1 (1.4)</td><td style="border-bottom: 0.5pt solid #212529;">1 (0.4)</td></tr></tbody></table></div>
 <p class="tabular-footnote">Safety Population.</p>
 </figure></div><span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># ---- Example 2: Force the cli-tree structural view ----</span></span></span>
