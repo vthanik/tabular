@@ -2133,7 +2133,7 @@ backend_latex <- function(grid, file) {
         label <- .latex_brace_lines(label)
         label <- .latex_indent_wrap(label, indent_pt_per_level * first$depth)
         padding <- if (is.na(host_idx)) {
-          .node_padding(.blank_style())
+          .node_padding(style_node())
         } else {
           own_padding(i, col_names_vis[[host_idx]])
         }

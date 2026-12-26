@@ -1865,7 +1865,7 @@ backend_html <- function(grid, file) {
   for (cn in colnames(mat)) {
     sn <- mat[[r, cn]]
     if (!is_style_node(sn)) {
-      sn <- .blank_style()
+      sn <- style_node()
     }
     sn <- S7::set_props(
       sn,

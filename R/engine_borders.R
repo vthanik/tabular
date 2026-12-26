@@ -313,7 +313,7 @@
   triple
 ) {
   if (!is_style_node(node)) {
-    node <- .blank_style()
+    node <- style_node()
   }
   args <- list(node)
   if (!is.null(triple$style) && !is.na(triple$style)) {
@@ -491,14 +491,14 @@ engine_chrome_borders <- function(spec, call = rlang::caller_env()) {
     for (s in slots) {
       existing <- cs$surfaces[[surface_key]][[s]]
       if (!is_style_node(existing)) {
-        existing <- .blank_style()
+        existing <- style_node()
       }
       cs$surfaces[[surface_key]][[s]] <- .merge_style_node(existing, node)
     }
   } else {
     existing <- cs$surfaces[[surface_key]]
     if (!is_style_node(existing)) {
-      existing <- .blank_style()
+      existing <- style_node()
     }
     cs$surfaces[[surface_key]] <- .merge_style_node(existing, node)
   }
