@@ -19,11 +19,7 @@ S7 1.0.1 or later is now required.
 * local macOS (arm64), R release, `R CMD check --as-cran`
 * GitHub Actions: Windows and macOS (R release), Ubuntu (R devel, release and
   oldrel-1)
-* win-builder: R devel and R release (4.6.2)
-
-TO DO before submission: run win-builder again on the final build. The run of
-2026-12-26 gave 1 NOTE on both versions (the `check_setup()` example took just
-over 10 seconds). That example now does the slow step once, not twice.
+* win-builder: R devel (2026-12-26 r91163) and R release (4.6.2), no NOTEs
 
 ## Notes for the reviewer
 
