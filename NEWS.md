@@ -46,7 +46,7 @@
 
 * `style()`, `footnote()` and the lists of `preset()` take the part `spanner`. In the first two, `rows` is the label of a spanner or its level, where 1 is just above the column labels, and `cols` tells two spanners with the same label apart (#71).
 
-* The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
+* The website has an Examples menu with 36 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 

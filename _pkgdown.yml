@@ -102,6 +102,8 @@ navbar:
         href: articles/example-footnotes-symbols.html
       - text: "Fonts, colours and borders"
         href: articles/example-fonts-borders.html
+      - text: "One line under the column headers"
+        href: articles/example-header-line.html
       - text: "Page header and footer"
         href: articles/example-page-header.html
       - text: "One page for each group"
@@ -283,6 +285,7 @@ articles:
   - articles/example-spanning-headers
   - articles/example-footnotes-symbols
   - articles/example-fonts-borders
+  - articles/example-header-line
   - articles/example-page-header
   - articles/example-page-by
   - articles/example-wide-table
