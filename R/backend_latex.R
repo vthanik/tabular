@@ -1914,7 +1914,7 @@ backend_latex <- function(grid, file) {
       if (run$down == 0L) {
         return(rest)
       }
-      ast <- run$ast
+      ast <- .break_label(run, cols, preset)
       raw <- if (is.null(ast)) {
         .latex_escape(nm)
       } else {
@@ -2121,6 +2121,7 @@ backend_latex <- function(grid, file) {
     preset,
     whole = TRUE
   )
+  .latex_warn_tall(cells_text, cols, col_names_vis, preset)
   own_padding <- .own_padding(cells_style, preset)
   table_pad <- if (is_preset_spec(preset)) {
     .resolve_cell_padding_lr(cells_style, preset)
@@ -2278,6 +2279,43 @@ backend_latex <- function(grid, file) {
     },
     character(1L)
   )
+}
+
+# A LaTeX table row cannot run over a page break: what does not fit on one
+# page falls off its end. Say so, as nothing else does.
+.latex_warn_tall <- function(cells_text, cols, col_names, preset) {
+  if (!is_preset_spec(preset)) {
+    return(invisible())
+  }
+  margins <- .margin_top_bottom_twips(preset@margins)
+  paper <- .paper_dims_twips(preset@paper_size, preset@orientation)
+  room <- (paper[["height"]] - sum(unlist(margins))) %/%
+    .row_height_twips(preset@font_size)
+  # A line holds more than one letter, so shorter texts always fit.
+  long <- which(nchar(cells_text) > room & !is.na(cells_text))
+  width <- vapply(col_names, \(nm) .text_track_pt(cols[[nm]]), 0)
+  width <- (width - sum(.cell_padding_lr(preset))) / 72
+  column <- (long - 1L) %/% nrow(cells_text) + 1L
+  tall <- vapply(
+    seq_along(long),
+    function(k) {
+      wide <- width[[column[[k]]]]
+      text <- .fn_width_text(cells_text[[long[[k]]]])
+      is.finite(wide) && .wrapped_line_count(text, preset, wide) > room
+    },
+    NA
+  )
+  if (any(tall)) {
+    cli::cli_warn(
+      c(
+        "A row is taller than the page, and LaTeX cuts off its end.",
+        "x" = "Column {.val {unique(col_names[column[tall]])}} needs more than {room} lines.",
+        "i" = "Use {.code format = \"typst\"}, RTF or DOCX, which carry such a row on to the next page, or make the column wider."
+      ),
+      class = "tabular_warning_layout"
+    )
+  }
+  invisible()
 }
 
 # Wrap one cell's escaped text with LaTeX macros for the seven text
@@ -2718,6 +2756,8 @@ backend_latex <- function(grid, file) {
   # the line from breaking inside the pair.
   text <- gsub("\"", "\\textquotedbl{}", text, fixed = TRUE)
   text <- gsub("'", "\\textquotesingle{}", text, fixed = TRUE)
+  # A zero-width space, where a long word may break.
+  text <- gsub("\u200b", "\\hspace{0pt}", text, fixed = TRUE)
   text <- gsub("`", "\\textasciigrave{}", text, fixed = TRUE)
   gsub("(?<=([-<>,]))\\1", "\\\\mbox{\\1}", text, perl = TRUE)
 }

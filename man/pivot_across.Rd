@@ -14,7 +14,8 @@ pivot_across(
   decimals = NULL,
   fmt = NULL,
   shorten_zero = FALSE,
-  aux = NULL
+  aux = NULL,
+  half_up = FALSE
 )
 }
 \arguments{
@@ -254,6 +255,13 @@ fmt = list(
   \}
 )
 }\if{html}{\out{</div>}}}
+
+\item{half_up}{\emph{Round halves away from zero, as SAS does.}
+\verb{<logical(1)>: default FALSE}. R rounds the number that the computer
+holds, and it holds 0.15 as a little less than that: one decimal
+gives \code{"0.1"}, and \code{"0.2"} with \code{TRUE}. Use \code{TRUE} to match numbers
+from the SAS \code{ROUND()} function. Your own \code{fmt} functions round for
+themselves.}
 }
 \value{
 \emph{A wide \code{data.frame} ready for \code{\link[=tabular]{tabular()}}.} Schema:

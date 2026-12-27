@@ -205,3 +205,51 @@ test_that("underline, strike and highlight leave the padding alone", {
   expect_match(emitted(spec, ".rtf"), "\\ul 1.25}", fixed = TRUE)
   expect_no_match(emitted(spec, ".html"), "underline;\">&nbsp;", fixed = TRUE)
 })
+
+test_that("a word wider than its column breaks inside it in a PDF (#83)", {
+  long <- "Supercalifragilisticexpialidocious"
+  data <- data.frame(
+    a = c(long, paste("see", long), "x"),
+    Averyveryverylongname = c("1", "2", "3"),
+    c = "end"
+  )
+  x <- tabular(data) |>
+    define_cols(a, width = 1) |>
+    define_cols(2, width = 0.6) |>
+    footnote("Note.", rows = 1, cols = "a") |>
+    style(rows = 2, cols = "a", bold = TRUE)
+  for (format in c("typst", "latex")) {
+    source <- withr::local_tempfile(fileext = ".txt")
+    emit(x, source, format = format)
+    text <- paste(readLines(source), collapse = "\n")
+    expect_no_match(text, long, fixed = TRUE)
+    expect_no_match(text, "Averyveryverylongname", fixed = TRUE)
+    expect_match(text, "see S", fixed = TRUE)
+  }
+  # Word breaks such a word by itself.
+  rtf <- withr::local_tempfile(fileext = ".rtf")
+  emit(x, rtf)
+  expect_match(paste(readLines(rtf), collapse = ""), long, fixed = TRUE)
+
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  suppressMessages(emit(x, pdf, format = "typst"))
+  words <- pdftools::pdf_data(pdf)[[1L]]
+  first <- words$x[words$text == "1"]
+  parts <- words[words$x < first - 5, ]
+  expect_true(all(parts$x + parts$width <= first))
+})
+
+test_that("a long word breaks at a hyphen or a slash first (#83)", {
+  break_words <- \(x, room) {
+    out <- tabular:::.break_words(x, room * 600, "Courier")
+    gsub("\u200b", "|", out, fixed = TRUE)
+  }
+  expect_identical(break_words("one two", 5), "one two")
+  expect_identical(break_words("a-very/long-word", 6), "a-|very/|long-|word")
+  expect_identical(break_words("abcdefg/hi j", 4), "a|b|c|d|e|f|g|/|hi j")
+  # An accent stays on its letter.
+  expect_identical(break_words("abe\u0301d", 3), "a|b|e\u0301|d")
+})

@@ -700,8 +700,18 @@
           total <- total + if (is.na(w)) symbol_default else unname(w)
           next
         }
-        # CJK, anything else outside the curated bridges: space-width.
-        total <- total + default_w
+        # No width table holds the character. An East Asian one is a full
+        # em wide, a combining mark takes no room, and any other letter is
+        # taken to be as wide as a digit.
+        cells <- nchar(intToUtf8(cp), type = "width")
+        total <- total +
+          if (cells == 2L) {
+            1000L
+          } else if (cells == 0L) {
+            0L
+          } else {
+            lut[[48L]]
+          }
       }
       total
     },

@@ -147,12 +147,13 @@ test_that(".text_width_em routes math operators through Symbol", {
   expect_false(math_w == space_w + rest_w)
 })
 
-test_that(".text_width_em falls back to space-width for unmapped codepoints", {
-  # CJK codepoint (U+4E2D, Chinese "middle") — not in any AGL bridge.
-  # Falls back to the primary font's space width.
-  space_w <- tabular:::.text_width_em(" ", "Times-Roman")
-  cjk_w <- tabular:::.text_width_em("中", "Times-Roman")
-  expect_identical(cjk_w, space_w)
+test_that("characters without a width table have a sensible width (#83)", {
+  width <- \(x) tabular:::.text_width_em(x, "Times-Roman")
+  # A Chinese character is a full em wide, a combining accent has no width,
+  # and a Cyrillic letter is about as wide as a digit.
+  expect_identical(width("\u4e2d"), 1000L)
+  expect_identical(width("e\u0301"), width("e"))
+  expect_identical(width("\u0436"), width("0"))
 })
 
 test_that(".text_width_em uses the Latin-1 AGL bridge for accented Latin glyphs", {

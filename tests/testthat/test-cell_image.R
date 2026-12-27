@@ -215,3 +215,40 @@ test_that("a row with a picture is as tall as the picture in Typst", {
   expect_lte(abs(gap(list(picture)) - tall), 1)
   expect_lte(abs(gap(list(picture, list(text = " beside"))) - tall), 1)
 })
+
+test_that("a picture under its text adds nothing to the column width (#83)", {
+  width <- function(cell) {
+    x <- new_tabular(rbind(list(cell), list("x")))
+    as.numeric(as_grid(x)@metadata$cols[[1L]]@width)
+  }
+  picture <- list(image = .red, width = 0.5)
+  label <- "A label over its picture"
+  expect_equal(
+    width(list(list(text = paste0(label, "\n")), picture)),
+    width(label)
+  )
+  expect_equal(width(list(list(text = label), picture)), width(label) + 0.5)
+  # Of several lines the widest counts, with its own picture.
+  expect_equal(
+    width(list(picture, list(text = "\nab"), picture)),
+    width("ab") + 0.5
+  )
+})
+
+test_that("a small picture stands on the line of its text in Typst (#83)", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if_not_installed("png")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  x <- new_tabular(rbind(list(list(
+    list(image = .red, height = 0.1),
+    list(text = "H")
+  ))))
+  file <- file.path(.save_in(x, ".pdf"), "t.pdf")
+  page <- pdftools::pdf_render_page(file, dpi = 288, numeric = TRUE)
+  red <- page[,, 1L] - page[,, 2L] > 0.4
+  black <- page[,, 1L] < 0.3
+  bottom <- \(x) max(which(rowSums(x) > 0))
+  # Four pixels are one point.
+  expect_lte(abs(bottom(red) - bottom(black)), 3)
+})

@@ -335,6 +335,13 @@
 #'   Pass the result straight into [`tabular()`] to start the
 #'   render pipeline.
 #'
+#' @param half_up *Round halves away from zero, as SAS does.*
+#'   `<logical(1)>: default FALSE`. R rounds the number that the computer
+#'   holds, and it holds 0.15 as a little less than that: one decimal
+#'   gives `"0.1"`, and `"0.2"` with `TRUE`. Use `TRUE` to match numbers
+#'   from the SAS `ROUND()` function. Your own `fmt` functions round for
+#'   themselves.
+#'
 #' @examples
 #' # ---- Example 1: Demographics — long ARD to rendered spec ----
 #' #
@@ -618,7 +625,8 @@ pivot_across <- function(
   decimals = NULL,
   fmt = NULL,
   shorten_zero = FALSE,
-  aux = NULL
+  aux = NULL,
+  half_up = FALSE
 ) {
   call <- rlang::caller_env()
   # Captured before `statistic` is reassigned: the unmatched-context
@@ -631,6 +639,7 @@ pivot_across <- function(
   statistic <- .resolve_statistic_arg(statistic, call = call)
   .check_fmt_arg(fmt, call = call)
   .check_scalar_lgl(shorten_zero, arg = "shorten_zero", call = call)
+  .check_scalar_lgl(half_up, arg = "half_up", call = call)
   col_spec <- .parse_column_spec(column, call = call)
   aux <- .check_aux_arg(aux, call = call)
 
@@ -646,7 +655,8 @@ pivot_across <- function(
       fmt = fmt,
       shorten_zero = shorten_zero,
       stat_explicit = stat_explicit,
-      call = call
+      call = call,
+      half_up = half_up
     )
   } else {
     wide <- .pivot_core(
@@ -661,7 +671,8 @@ pivot_across <- function(
       shorten_zero = shorten_zero,
       stat_explicit = stat_explicit,
       warn = TRUE,
-      call = call
+      call = call,
+      half_up = half_up
     )
   }
 
@@ -672,7 +683,8 @@ pivot_across <- function(
       row_group = row_group,
       label = label,
       fmt = fmt,
-      call = call
+      call = call,
+      half_up = half_up
     )
   }
   wide
@@ -697,7 +709,8 @@ pivot_across <- function(
   shorten_zero = FALSE,
   stat_explicit = TRUE,
   warn = TRUE,
-  call = rlang::caller_env()
+  call = rlang::caller_env(),
+  half_up = FALSE
 ) {
   norm <- .normalise_ard_input(data, column = column, call = call)
   df <- norm$df
@@ -823,7 +836,8 @@ pivot_across <- function(
     fmt = fmt,
     pct_threshold = TRUE,
     call = call,
-    row_group = row_group
+    row_group = row_group,
+    half_up = half_up
   )
 
   if (hierarchy$is_hierarchical) {
@@ -887,7 +901,8 @@ pivot_across <- function(
   fmt,
   shorten_zero,
   stat_explicit,
-  call
+  call,
+  half_up
 ) {
   if (!("variable" %in% names(data))) {
     cli::cli_abort(
@@ -953,7 +968,8 @@ pivot_across <- function(
       shorten_zero = shorten_zero,
       stat_explicit = FALSE,
       warn = FALSE,
-      call = call
+      call = call,
+      half_up = half_up
     )
     val_cols <- attr(wide_v, "across_cols")
 
@@ -1082,7 +1098,7 @@ pivot_across <- function(
   aux
 }
 
-.bind_aux <- function(wide, aux, row_group, label, fmt, call) {
+.bind_aux <- function(wide, aux, row_group, label, fmt, call, half_up) {
   # The rows of a hierarchy are known by their own columns (soc, term, ...).
   is_hierarchy <- "row_type" %in% names(wide)
   if (is.null(row_group) && !is_hierarchy) {
@@ -1115,7 +1131,8 @@ pivot_across <- function(
         decimals = entry[["decimals"]],
         fmt = entry[["fmt"]] %||% fmt,
         warn = FALSE,
-        call = call
+        call = call,
+        half_up = half_up
       )
       if (!setequal(names(add), c(keys, nm))) {
         cli::cli_abort(
@@ -1147,7 +1164,8 @@ pivot_across <- function(
       fmt = entry[["fmt"]] %||% fmt,
       stat_explicit = TRUE,
       warn = FALSE,
-      call = call
+      call = call,
+      half_up = half_up
     )
     levels <- attr(inner, "across_cols")
     add <- do.call(
@@ -2126,7 +2144,8 @@ pivot_across <- function(
   fmt,
   pct_threshold,
   call,
-  row_group = NULL
+  row_group = NULL,
+  half_up = FALSE
 ) {
   # Vectorised by stat_name group (fixes galley B1: per-row vapply).
   out <- character(nrow(df))
@@ -2157,7 +2176,8 @@ pivot_across <- function(
       fmt = fmt,
       pct_threshold = pct_threshold,
       call = call,
-      groups = if (is.null(groups)) NULL else groups[idx]
+      groups = if (is.null(groups)) NULL else groups[idx],
+      half_up = half_up
     )
   }
   out
@@ -2172,7 +2192,8 @@ pivot_across <- function(
   fmt,
   pct_threshold,
   call,
-  groups = NULL
+  groups = NULL,
+  half_up = FALSE
 ) {
   n <- length(values)
   out <- character(n)
@@ -2224,10 +2245,11 @@ pivot_across <- function(
           values[sel],
           stat_name,
           as.integer(d),
-          pct_threshold
+          pct_threshold,
+          half_up
         )
       } else {
-        out[sel] <- .format_stat_default(values[sel], stat_name)
+        out[sel] <- .format_stat_default(values[sel], stat_name, half_up)
       }
     }
     return(out)
@@ -2254,7 +2276,8 @@ pivot_across <- function(
           values[sel],
           stat_name,
           d,
-          pct_threshold
+          pct_threshold,
+          half_up
         )
       } else if (!is.null(global) && stat_name %in% names(global)) {
         d <- as.integer(global[[stat_name]])
@@ -2262,10 +2285,11 @@ pivot_across <- function(
           values[sel],
           stat_name,
           d,
-          pct_threshold
+          pct_threshold,
+          half_up
         )
       } else {
-        out[sel] <- .format_stat_default(values[sel], stat_name)
+        out[sel] <- .format_stat_default(values[sel], stat_name, half_up)
       }
     }
     return(out)
@@ -2277,16 +2301,18 @@ pivot_across <- function(
       values[todo],
       stat_name,
       d,
-      pct_threshold
+      pct_threshold,
+      half_up
     )
     return(out)
   }
 
-  out[todo] <- .format_stat_default(values[todo], stat_name)
+  out[todo] <- .format_stat_default(values[todo], stat_name, half_up)
   out
 }
 
-.format_stat_default <- function(values, stat_name) {
+.format_stat_default <- function(values, stat_name, half_up = FALSE) {
+  fixed <- \(x, d) .fixed(x, d, half_up)
   switch(
     stat_name,
     n = ,
@@ -2301,54 +2327,72 @@ pivot_across <- function(
     N_unweighted = ,
     n.risk = sprintf("%d", as.integer(round(values))),
     p = ,
-    p_unweighted = sprintf("%.0f", values * 100),
+    p_unweighted = fixed(values * 100, 0),
     p_miss = ,
     p_nonmiss = ,
-    p_cum = sprintf("%.1f", values * 100),
-    mean = sprintf("%.1f", values),
-    sd = sprintf("%.2f", values),
-    median = sprintf("%.1f", values),
+    p_cum = fixed(values * 100, 1),
+    mean = fixed(values, 1),
+    sd = fixed(values, 2),
+    median = fixed(values, 1),
     min = ,
-    max = sprintf("%.1f", values),
+    max = fixed(values, 1),
     p25 = ,
-    p75 = sprintf("%.1f", values),
-    p.value = .format_p_value(values),
+    p75 = fixed(values, 1),
+    p.value = .format_p_value(values, half_up),
     estimate = ,
-    std.error = sprintf("%.4f", values),
-    statistic = sprintf("%.2f", values),
-    parameter = sprintf("%.1f", values),
+    std.error = fixed(values, 4),
+    statistic = fixed(values, 2),
+    parameter = fixed(values, 1),
     conf.low = ,
     conf.high = ,
-    conf.level = sprintf("%.2f", values),
-    sprintf("%.1f", values)
+    conf.level = fixed(values, 2),
+    fixed(values, 1)
   )
 }
 
-.format_stat_with_decimals <- function(values, stat_name, d, pct_threshold) {
+# `x` with `d` decimals, and no minus before a zero. sprintf() rounds the
+# number the computer holds, which for 0.15 is a little under it. `half_up`
+# rounds what a reader sees, 0.15 to 0.2, as SAS does: what lies within
+# 1e-9 of a half counts as one.
+.fixed <- function(x, d, half_up = FALSE) {
+  if (half_up) {
+    by <- 10^d
+    scaled <- abs(x) * by
+    x <- sign(x) * floor(scaled + 0.5 + pmax(1e-9, 1e-12 * scaled)) / by
+  }
+  sub("^-(0(\\.0+)?)$", "\\1", sprintf(paste0("%.", d, "f"), x))
+}
+
+.format_stat_with_decimals <- function(
+  values,
+  stat_name,
+  d,
+  pct_threshold,
+  half_up = FALSE
+) {
   is_pct <- stat_name %in%
     c("p", "p_miss", "p_nonmiss", "p_cum", "p_unweighted")
   v <- if (is_pct) values * 100 else values
-  fmt <- paste0("%.", d, "f")
-  out <- sprintf(fmt, v)
+  out <- .fixed(v, d, half_up)
   if (is_pct && isTRUE(pct_threshold)) {
     lo <- 10^(-d)
     hi <- 100 - lo
     below <- !is.na(v) & v > 0 & v < lo
     above <- !is.na(v) & v > hi & v < 100
-    out[below] <- paste0("<", sprintf(fmt, lo))
-    out[above] <- paste0(">", sprintf(fmt, hi))
+    out[below] <- paste0("<", .fixed(lo, d))
+    out[above] <- paste0(">", .fixed(hi, d))
   }
   out
 }
 
-.format_p_value <- function(values) {
+.format_p_value <- function(values, half_up = FALSE) {
   out <- character(length(values))
   out[is.na(values)] <- ""
   ok <- !is.na(values)
   small <- ok & values < 0.001
   out[small] <- "<0.001"
   rest <- ok & !small
-  out[rest] <- sprintf("%.3f", values[rest])
+  out[rest] <- .fixed(values[rest], 3L, half_up)
   out
 }
 

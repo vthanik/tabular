@@ -2384,3 +2384,90 @@ test_that("event counts and unweighted counts print as whole numbers (#80)", {
   )
   expect_identical(out$A, "58 12/20 60%")
 })
+
+test_that("a mean that rounds to zero prints without a minus (#82)", {
+  expect_identical(
+    tabular:::.fixed(c(-0.04, -0.4, -1.04, 0), 1),
+    c("0.0", "-0.4", "-1.0", "0.0")
+  )
+  expect_identical(tabular:::.fixed(-0.4, 0), "0")
+})
+
+test_that("half_up rounds halves as SAS does, in every part (#82)", {
+  up <- \(x, d) tabular:::.fixed(x, d, half_up = TRUE)
+  expect_identical(
+    up(c(0.15, 0.25, -0.25, NA), 1),
+    c("0.2", "0.3", "-0.3", "NA")
+  )
+  expect_identical(up(c(1.005, 2.675), 2), c("1.01", "2.68"))
+  # What is really below a half stays below it, in large numbers too.
+  expect_identical(up(c(0.2499, 123456.4499), 1), c("0.2", "123456.4"))
+
+  ard <- data.frame(
+    group1 = "ARM",
+    group1_level = c("A", "A", "A", "B", "B", "B"),
+    variable = "AVAL",
+    context = "summary",
+    stat_name = c("mean", "sd", "p.value"),
+    stat = c(0.15, 1.005, 0.0125)
+  )
+  cell <- function(..., format = "{mean} ({sd}) {p.value}") {
+    pivot_across(ard, statistic = format, overall = NULL, ...)$A
+  }
+  expect_identical(cell(), "0.1 (1.00) 0.013")
+  expect_identical(cell(half_up = TRUE), "0.2 (1.01) 0.013")
+  expect_identical(
+    cell(half_up = TRUE, decimals = c(mean = 1, sd = 2, p.value = 2)),
+    "0.2 (1.01) 0.01"
+  )
+  expect_identical(
+    cell(
+      half_up = TRUE,
+      decimals = list(AVAL = c(sd = 2), .default = c(mean = 1))
+    ),
+    "0.2 (1.01) 0.013"
+  )
+  expect_snapshot(error = TRUE, pivot_across(ard, half_up = NA))
+  expect_error(pivot_across(ard, half_up = NA), class = "tabular_error_input")
+})
+
+test_that("half_up reaches variables side by side and aux columns (#82)", {
+  one <- function(variable, arm) {
+    data.frame(
+      group1 = "ARM",
+      group1_level = arm,
+      variable = variable,
+      context = "summary",
+      stat_name = "mean",
+      stat = 0.15
+    )
+  }
+  ard <- rbind(one("AVAL", c("A", "B")), one("CHG", c("A", "B")))
+  for (column in list(c(".variable", "ARM"), c(".variable", ".stat"))) {
+    band <- pivot_across(
+      ard,
+      statistic = list(continuous = c(Mean = "{mean}")),
+      column = column,
+      overall = NULL,
+      half_up = TRUE
+    )
+    cells <- unlist(band[attr(band, "across_cols")])
+    expect_identical(unique(cells[!is.na(cells)]), "0.2")
+  }
+
+  wide <- pivot_across(
+    mk_keyed_main(),
+    column = "TRTA",
+    row_group = "PARAM",
+    statistic = list(continuous = "{mean}"),
+    aux = list(
+      Diff = list(
+        ard = mk_keyed_single("d", c(ORR = 0.15, DCR = 0.35)),
+        statistic = "{mean}"
+      )
+    ),
+    half_up = TRUE
+  )
+  expect_identical(wide$Diff[wide$PARAM == "ORR"], "0.2")
+  expect_identical(wide$Diff[wide$PARAM == "DCR"], "0.4")
+})

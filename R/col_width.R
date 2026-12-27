@@ -444,7 +444,7 @@
   if (styled) {
     cells_text[.over_columns(cells_style, full_cols)] <- ""
   }
-  # An image stands beside the text of its cell.
+  # An image stands beside the text on its own line of the cell.
   images <- if (is.null(cells_ast)) 0 else .image_width(cells_ast)
   with_image <- which(matrix(images > 0, nrow(cells_text), ncol(cells_text)))
   image_col <- colnames(cells_text)[
@@ -457,12 +457,13 @@
         id <- if (styled) unclass(cells_style)[[k]] else 1L
         pad <- max(pads[[id]], pad_h)
         text <- .fn_width_text(cells_text[[k]])
-        words <- if (nzchar(text)) {
-          .text_width_em(text, fonts[[id]]$afm)
-        } else {
-          0
-        }
-        images[[k]] + (words / 1000 * fonts[[id]]$pt + pad) / 72
+        lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+        words <- .text_width_em(lines, fonts[[id]]$afm)
+        own <- .image_line_widths(cells_ast[[k]])
+        length(words) <- length(own) <- max(length(words), length(own))
+        words[is.na(words)] <- 0
+        own[is.na(own)] <- 0
+        max(own + words / 1000 * fonts[[id]]$pt / 72) + pad / 72
       },
       0
     )

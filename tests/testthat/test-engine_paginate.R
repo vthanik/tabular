@@ -698,3 +698,29 @@ test_that("the padding of the column header counts towards the page height", {
   # Two header rows, 10pt more on each.
   expect_equal(height(0) - height(10), 2 * 10 * 20)
 })
+
+test_that("titles and notes that fill the page give a warning (#83)", {
+  data <- data.frame(a = 1:3)
+  x <- tabular(data, titles = "T", footnotes = rep("A note.", 60))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  expect_snapshot(emit(x, file))
+  expect_warning(emit(x, file), class = "tabular_warning_layout")
+  # Printed once, or on a page without an end, they do no harm.
+  once <- paginate(x, repeat_content = c("titles", "headers"))
+  expect_no_warning(emit(once, file))
+  # It used to be an error there.
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".html")))
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".md")))
+})
+
+test_that("a row taller than the page gives a warning in LaTeX (#83)", {
+  x <- tabular(data.frame(a = c(strrep("word ", 3000), "b"))) |>
+    define_cols(a, width = 5)
+  tex <- withr::local_tempfile(fileext = ".tex")
+  expect_snapshot(emit(x, tex))
+  expect_warning(emit(x, tex), class = "tabular_warning_layout")
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".typ")))
+  short <- tabular(data.frame(a = strrep("word ", 100))) |>
+    define_cols(a, width = 5)
+  expect_no_warning(emit(short, tex))
+})

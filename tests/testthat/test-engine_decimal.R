@@ -1747,3 +1747,15 @@ test_that("a comma stays with its number beside another pattern", {
   )
   expect_identical(trimws(out[[3L]]), "100,   184")
 })
+
+test_that("a number may end in its mark or start with a plus (#82)", {
+  align <- \(x) tabular:::.align_decimal_column(x, pad = "_")
+  expect_identical(
+    align(c("21.", "5.5", "-0.3", "+1.5", "120")),
+    c("_21._", "__5.5", "_-0.3", "_+1.5", "120__")
+  )
+  expect_identical(
+    align(c("21. (5.)", "5. (12.)")),
+    c("21. (_5.)", "_5. (12.)")
+  )
+})

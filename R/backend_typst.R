@@ -1248,7 +1248,7 @@ backend_typst <- function(grid, file) {
     function(run) {
       nm <- run$col
       surface_node <- run$node
-      ast <- run$ast
+      ast <- .break_label(run, cols, preset)
       raw <- if (is.null(ast)) {
         .typst_escape(nm)
       } else {
@@ -2333,9 +2333,13 @@ backend_typst <- function(grid, file) {
       run$node
     ),
     image = sprintf(
-      # The picture hangs to the bottom edge of the line, see .typst_box_line().
-      "#box(baseline: %sem, image(\"%s\", width: %sin, height: %sin, alt: \"%s\"))",
+      # As in Word, a picture stands on the line of the text. One that is
+      # taller than the letters uses the room below them too, down to the
+      # bottom edge of the line, so that it does not make the row taller.
+      "#context box(baseline: calc.max(0pt, calc.min(%sem.to-absolute(), %sin - %sem.to-absolute())), image(\"%s\", width: %sin, height: %sin, alt: \"%s\"))",
       .typst_num(round(0.3 * .tabular_baseline_ratio, 4L)),
+      .typst_num(round(run$height, 3L)),
+      .typst_num(round(0.7 * .tabular_baseline_ratio, 4L)),
       run$name,
       .typst_num(round(run$width, 3L)),
       .typst_num(round(run$height, 3L)),
@@ -2409,6 +2413,10 @@ backend_typst <- function(grid, file) {
     perl = TRUE
   )
   text <- gsub("...", "\\.\\.\\.", text, fixed = TRUE)
+  # A long word may break at a zero-width space. Typst counts the letter
+  # before such a space as part of it and lets it stick out of the line, so
+  # an empty box stands between the two.
+  text <- gsub("\u200b", "#box[];\u200b", text, fixed = TRUE)
   sub("^(\\s*\\d+)\\.(?=\\s|$)", "\\1\\\\.", text, perl = TRUE)
 }
 

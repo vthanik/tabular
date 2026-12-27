@@ -113,7 +113,11 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   cont <- if (pag_set) pag@continuation else character()
   kt <- if (pag_set) pag@keep_together else character()
 
-  rpp <- .compute_rows_per_page(spec, native = native)
+  # HTML and Markdown have no page that titles and notes could overfill.
+  rpp <- .compute_rows_per_page(spec, native = native || continuous)
+  if (native && !continuous && rep_titles && rep_footnotes) {
+    .warn_no_room(spec)
+  }
 
   kt_idx <- if (length(kt) > 0L) match(kt, col_names) else integer()
   # Compute the per-row keep_together key vector ONCE; both the
@@ -387,6 +391,23 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
     numeric(1L)
   )
   .pt_to_twips(sum(most))
+}
+
+# The titles and notes stand on every page. Where they leave no room between
+# them, each page still prints one row, over more pages than anyone wants.
+.warn_no_room <- function(spec) {
+  box <- .content_box(spec)
+  if (box$height_twips >= .min_rows_per_page * box$one_row_twips) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "Titles and footnotes leave almost no room for the rows of the table.",
+      "x" = "With the header they need {box$chrome_rows} lines; the page holds {box$usable_twips %/% box$one_row_twips}.",
+      "i" = "Shorten them, or print the footnotes once with {.code paginate(repeat_content = c(\"titles\", \"headers\"))}."
+    ),
+    class = "tabular_warning_layout"
+  )
 }
 
 .compute_rows_per_page <- function(spec, native = FALSE) {

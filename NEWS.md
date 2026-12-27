@@ -72,6 +72,8 @@
 
 * `pivot_across(aux = )` also works for a hierarchical ARD, so the rate differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0, fit next to an adverse event table (#80).
 
+* `pivot_across(half_up = TRUE)` rounds halves away from zero, as the SAS `ROUND()` function does: 0.15 prints as `0.2`. Without it, `sprintf()` rounds the stored number and prints `0.1` (#82).
+
 * `preset()` and `set_preset()` gain `big_n_fmt`, how the number of subjects prints in a header, such as `"(N={n})"`. `define_cols(big_n = )` and `subgroup(big_n = )` both follow it.
 
 * `preset()` gains `decimal_mark`, `"."` or `","`, for columns that do not show which mark separates decimals, such as `1,234`.
@@ -102,6 +104,16 @@
 
 * Dashes, curly quotes and wide spaces such as the em space count with their own width when a column is sized. Such a column was too narrow, and in a PDF its longest label could lose its indent (#79).
 
+* Chinese, Japanese and Korean characters count with their full width when a column is sized, and other letters without a width table, such as Cyrillic ones, count as wide as a digit. Both were measured too narrow (#83).
+
+* PDF files break a word that is wider than its column, in the cells and in the column labels. It used to print over the next column (#83).
+
+* A picture under the text of a cell no longer makes the column as wide as both together, and a small picture beside text stands on the line of that text in a PDF made with Typst (#83).
+
+* `define_cols(align = "decimal")` keeps a plus sign and a last decimal mark with their number. `+1.5` and `21.` were printed with a gap inside (#82).
+
+* `emit()` warns when titles and notes leave almost no room for the rows of the table, and when a row is taller than the page in a PDF made with LaTeX, which cuts off its end. To HTML and Markdown, which have no pages, it now saves a table with any number of notes (#83).
+
 * `brdr(style = "double")` on the cells of a table ends at the edge of the table in PDFs made with Typst. The two lines ran on past it (#64).
 
 * `paginate(panels = )` marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. "Panel 1" looked like a heading of the table (#64).
@@ -111,6 +123,8 @@
 * `pivot_across()` fits the results of the current cards and cardx functions. The default formats failed for `cards::ard_summary()`; now the `statistic` key `continuous` also covers `summary`, and `categorical` also covers `tabulate`, `tabulate_value` and `categorical_max`. The row of `cards::ard_tabulate_rows()` is no longer dropped (#80).
 
 * `pivot_across()` fills the Total column for preferred terms. It was blank on those rows for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)` (#80).
+
+* `pivot_across()` prints `0.0`, not `-0.0`, for a small negative number that rounds to zero (#82).
 
 * `spanners()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
 

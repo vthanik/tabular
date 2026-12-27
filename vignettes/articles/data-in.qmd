@@ -87,7 +87,8 @@ head(wide, 8)
 ```
 
 `decimals = c(p = 0)` gives integer percent with the pharma `<1` / `>99`
-thresholds; `shorten_zero = TRUE` prints a cell with `n = 0` as a bare `"0"`. The widened
+thresholds; `shorten_zero = TRUE` prints a cell with `n = 0` as a bare `"0"`;
+`half_up = TRUE` rounds 0.15 to 0.2, as SAS does. The widened
 frame is now ready for `tabular()` — see [Structure](structure.html).
 
 ## Confidence-interval cells (and hand-built ARDs)
