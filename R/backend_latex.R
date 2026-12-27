@@ -2779,15 +2779,15 @@ backend_latex <- function(grid, file) {
   # following `[...]` (e.g. a footnote marker like `[1]`) from being read
   # as the optional `\\[<dimen>]` argument, which would raise "Illegal
   # unit of measure". Mirrors the newline run in `.render_latex_run`.
-  text <- gsub("\r\n", " \\\\{} ", text, fixed = TRUE)
-  text <- gsub("\n", " \\\\{} ", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST, after the indent strip
-  # at the call site and the `\n` -> `\\{}` conversion. The `~` active
-  # tie is non-breaking; inserted post-escape so it is not rewritten to
-  # `\textasciitilde{}`. Single interior spaces stay breakable.
+  # The `~` active tie is non-breaking; inserted post-escape so it is not
+  # rewritten to `\textasciitilde{}`. Single interior spaces stay breakable.
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "~")
   }
+  # TeX stops at two breaks with nothing between them.
+  text <- gsub("\n(?=\n)", "\n\\\\mbox{}", text, perl = TRUE)
+  text <- gsub("\n", " \\\\{} ", text, fixed = TRUE)
   # TeX drops a space that ends a paragraph, which would shift a number
   # that was padded by hand; an empty box ends it instead.
   text <- sub("~$", "~\\\\mbox{}", text)

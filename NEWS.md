@@ -104,6 +104,8 @@
 
 * PDF files can be saved when bold, italic, raised or linked text is followed at once by a bracket or a dot, as in `text_md("*n*(%)")`. Typst stopped with an error (#85).
 
+* PDF files made with Typst no longer print a `~` beside a line break in a cell when the text ends in that break, when the next line starts with a space, or with `style(wrap = FALSE)`. In every format, a space at the start of a later line of a cell is now kept once (#86).
+
 * PDF files no longer warn about a missing font that stands behind one that was found (#84).
 
 * `pivot_across()` prints a value close to a half with the same digits on every system. On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013` (#84).

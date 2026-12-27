@@ -1553,8 +1553,12 @@ backend_typst <- function(grid, file) {
         # the AFM's 600/1000) cannot re-wrap it. Typst breaks on strict
         # overflow where TeX absorbs it.
         text <- if (is.null(rich)) {
-          out <- .typst_escape_cell(raw, preserve = ws_preserve)
-          if (no_wrap) gsub(" ", "~", out, fixed = TRUE) else out
+          # Before the escape, so the spaces of a line break stay (#86).
+          if (no_wrap) {
+            raw <- if (ws_preserve) raw else gsub(" {2,}", " ", raw)
+            raw <- gsub(" ", .nbsp, raw, fixed = TRUE)
+          }
+          .typst_escape_cell(raw, preserve = ws_preserve)
         } else {
           if (no_wrap) {
             rich <- .ast_map_text(rich, \(x) {
@@ -2489,17 +2493,16 @@ backend_typst <- function(grid, file) {
   text[is.na(text)] <- ""
   peeled <- .fn_peel(text)
   text <- .typst_escape(peeled$base)
-  text <- gsub("\r\n", " \\ ", text, fixed = TRUE)
-  text <- gsub("\n", " \\ ", text, fixed = TRUE)
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
   # Any remaining U+00A0 (interior decimal gaps; the edge runs were
   # split off at the call site) becomes the `~` shorthand: typst's
   # lexer treats a literal NBSP run in markup as collapsible source
   # whitespace, but `~` always renders one non-breaking space.
   text <- gsub(.nbsp, "~", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST, after the indent strip
-  # at the call site and the newline conversion. `~` is typst's
-  # non-breaking space; inserted post-escape so it is not rewritten to
-  # `\~`. Single interior spaces stay breakable.
+  # `~` is typst's non-breaking space; inserted post-escape so it is not
+  # rewritten to `\~`. Single interior spaces stay breakable. The line
+  # break comes after it: a space of its own turned into `~` would read
+  # as an escaped tilde and print (#86).
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "~")
   } else {
@@ -2510,6 +2513,7 @@ backend_typst <- function(grid, file) {
     # the same thing it does on the RTF / HTML / LaTeX / MD paths.
     text <- gsub(" {2,}", " ", text)
   }
+  text <- gsub("\n", " \\ ", text, fixed = TRUE)
   if (any(peeled$has)) {
     text[peeled$has] <- paste0(
       text[peeled$has],

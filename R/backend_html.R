@@ -2233,14 +2233,13 @@ backend_html <- function(grid, file) {
   text <- gsub(">", "&gt;", text, fixed = TRUE)
   text <- gsub("\"", "&quot;", text, fixed = TRUE)
   text <- gsub("'", "&#39;", text, fixed = TRUE)
-  text <- gsub("\r\n", "<br/>", text, fixed = TRUE)
-  text <- gsub("\n", "<br/>", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST -- after the indent
-  # strip at the call site and after `\n` -> `<br/>` -- so only
-  # residual user spaces become `&nbsp;`, never the engine indent.
+  # After the indent strip at the call site, so only the user's own
+  # spaces become `&nbsp;`, never the engine indent.
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "&nbsp;")
   }
+  text <- gsub("\n", "<br/>", text, fixed = TRUE)
   if (any(peeled$has)) {
     text[peeled$has] <- paste0(
       text[peeled$has],

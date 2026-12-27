@@ -2754,14 +2754,13 @@ backend_rtf <- function(grid, file) {
   # escaping; re-attach it as a `{\super ...}` run afterwards.
   peeled <- .fn_peel(text)
   out <- .rtf_escape(peeled$base)
-  out <- gsub("\r\n", "\\line ", out, fixed = TRUE)
-  out <- gsub("\n", "\\line ", out, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST, after the indent strip
-  # at the call site and the `\n` -> `\line` conversion. `\~` is the RTF
-  # non-breaking space; inserted post-escape so it is not re-escaped.
+  # `\~` is the RTF non-breaking space; inserted post-escape so it is not
+  # re-escaped.
+  out <- gsub("\r\n", "\n", out, fixed = TRUE)
   if (isTRUE(preserve)) {
     out <- .preserve_ws(out, "\\~")
   }
+  out <- gsub("\n", "\\line ", out, fixed = TRUE)
   if (any(peeled$has)) {
     out[peeled$has] <- paste0(
       out[peeled$has],

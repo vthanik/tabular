@@ -1053,15 +1053,15 @@ backend_md <- function(grid, file) {
   sp <- .fn_peel(text)
   text <- sp$base
   text <- .md_escape_inline(text)
-  text <- gsub("\r\n", "<br/>", text, fixed = TRUE)
-  text <- gsub("\n", "<br/>", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST. md has no CSS / twips
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
+  # md has no CSS / twips
   # indent channel, so the engine indent rides verbatim in `cells_text`;
   # rewriting runs to `&nbsp;` is what makes that indent survive the
   # GFM -> HTML render instead of collapsing.
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "&nbsp;")
   }
+  text <- gsub("\n", "<br/>", text, fixed = TRUE)
   if (isTRUE(sp$has)) {
     text <- paste0(text, "^", .md_escape_inline(sp$marker), "^")
   }
