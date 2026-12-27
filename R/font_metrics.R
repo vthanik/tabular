@@ -447,7 +447,36 @@
   "252" = "udieresis", # U+00FC
   "253" = "yacute", # U+00FD
   "254" = "thorn", # U+00FE
-  "255" = "ydieresis" # U+00FF
+  "255" = "ydieresis", # U+00FF
+  # Dashes, quotes and marks beyond Latin-1.
+  "8208" = "hyphen", # U+2010
+  "8209" = "hyphen", # U+2011 no-break hyphen
+  "8211" = "endash", # U+2013
+  "8212" = "emdash", # U+2014
+  "8216" = "quoteleft", # U+2018
+  "8217" = "quoteright", # U+2019
+  "8220" = "quotedblleft", # U+201C
+  "8221" = "quotedblright", # U+201D
+  "8224" = "dagger", # U+2020
+  "8225" = "daggerdbl", # U+2021
+  "8226" = "bullet", # U+2022
+  "8230" = "ellipsis", # U+2026
+  "8722" = "minus" # U+2212
+)
+
+# Spaces that Unicode gives a width of their own, in 1/1000 em. The figure
+# space (as wide as a digit) is worked out in `.text_width_em()`.
+.space_widths <- c(
+  "8194" = 500L, # U+2002 en space
+  "8195" = 1000L, # U+2003 em space
+  "8196" = 333L, # U+2004 a third of an em
+  "8197" = 250L, # U+2005 a quarter
+  "8198" = 167L, # U+2006 a sixth
+  "8201" = 200L, # U+2009 thin space
+  "8202" = 100L, # U+200A hair space
+  "8203" = 0L, # U+200B zero width space
+  "8239" = 200L, # U+202F narrow no-break space
+  "8288" = 0L # U+2060 word joiner
 )
 
 # Look up a Unicode codepoint's glyph name via the AGL bridge.
@@ -639,11 +668,20 @@
           total <- total + lut[[cp]]
           next
         }
+        space <- if (cp == 8199L) {
+          lut[[48L]]
+        } else {
+          .space_widths[as.character(cp)]
+        }
+        if (!is.na(space)) {
+          total <- total + unname(space)
+          next
+        }
         # Latin-1 supplement via AGL bridge: codepoint -> glyph
         # name (e.g. "eacute") -> width in the primary font. Every
         # Core-14 AFM ships these glyphs at `C -1` unencoded slots
         # with their canonical AGL names.
-        if (cp >= 160L && cp <= 255L && !is.null(primary_glyph_widths)) {
+        if (!is.null(primary_glyph_widths)) {
           glyph_name <- .unicode_to_glyph_name(cp)
           if (!is.na(glyph_name)) {
             w <- primary_glyph_widths[glyph_name]

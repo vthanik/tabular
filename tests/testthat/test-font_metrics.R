@@ -426,3 +426,29 @@ test_that("a successful probe caches the measured table", {
   expect_named(cached, c("chars", "glyphs"))
   expect_true(all(cached$chars == 600L))
 })
+
+test_that("dashes, quotes and wide spaces have their own width (#79)", {
+  width <- \(x, font = "Helvetica") tabular:::.text_width_em(x, font)
+  # En dash, em dash, right quote, minus sign.
+  expect_identical(width("\u2013"), 556L)
+  expect_identical(width("\u2014"), 1000L)
+  expect_identical(width("\u2019", "Times-Roman"), 333L)
+  expect_identical(width("\u2212"), 584L)
+  # An em space is as wide as the font size, a figure space as a digit.
+  expect_identical(width("\u2003"), 1000L)
+  expect_identical(width("\u2002"), 500L)
+  expect_identical(width("\u2007"), width("0"))
+  expect_identical(width("\u200b"), 0L)
+})
+
+test_that("a column is wide enough for a label indented with an em space (#79)", {
+  auto <- function(label) {
+    grid <- as_grid(tabular(data.frame(term = c(label, "x"), n = 1:2)))
+    as.numeric(grid@metadata$cols$term@width)
+  }
+  size <- preset_spec()@font_size
+  expect_gte(
+    auto("\u2003UNDIFFERENTIATED") - auto("UNDIFFERENTIATED"),
+    0.99 * size / 72
+  )
+})

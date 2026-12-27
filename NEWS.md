@@ -98,6 +98,8 @@
 
 ## Bug fixes
 
+* Dashes, curly quotes and wide spaces such as the em space count with their own width when a column is sized. Such a column was too narrow, and in a PDF its longest label could lose its indent (#79).
+
 * `brdr(style = "double")` on the cells of a table ends at the edge of the table in PDFs made with Typst. The two lines ran on past it (#64).
 
 * `paginate(panels = )` marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. "Panel 1" looked like a heading of the table (#64).
