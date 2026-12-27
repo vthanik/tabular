@@ -2413,6 +2413,9 @@ backend_typst <- function(grid, file) {
     perl = TRUE
   )
   text <- gsub("...", "\\.\\.\\.", text, fixed = TRUE)
+  # Right after a command such as `#text(style: "italic")[n]`, a bracket or a
+  # dot would go on with that command instead of being printed.
+  text <- sub("^([(.])", "\\\\\\1", text)
   # A long word may break at a zero-width space. Typst counts the letter
   # before such a space as part of it and lets it stick out of the line, so
   # an empty box stands between the two.

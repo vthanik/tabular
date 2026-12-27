@@ -1241,3 +1241,29 @@ test_that("a row's own top border is not hidden by the rule between rows", {
   expect_match(lines[[third]], "#FF0000", fixed = TRUE)
   expect_no_match(lines[[third - 1L]], "table.hline", fixed = TRUE)
 })
+
+test_that("a bracket or a dot after marked text prints (#85)", {
+  skip_on_cran()
+  skip_if(is.null(tabular:::.typst_bin()))
+  skip_if_not_installed("pdftools")
+  marked <- c(
+    "*n*(%)",
+    "**n**.x",
+    "`c`(d)",
+    "x^2^(3)",
+    "H~2~.f",
+    "~~s~~(2)",
+    "[a](https://example.org)(b)"
+  )
+  spec <- Reduce(
+    \(spec, text) footnote(spec, text_md(text)),
+    marked,
+    tabular(data.frame(a = "x"))
+  )
+  out <- withr::local_tempfile(fileext = ".pdf")
+  suppressMessages(emit(spec, out))
+  text <- pdftools::pdf_text(out)
+  for (want in c("n(%)", "n.x", "c(d)", "x2(3)", "H2.f", "s(2)", "a(b)")) {
+    expect_match(gsub("[ \n]", "", text), want, fixed = TRUE)
+  }
+})

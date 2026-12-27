@@ -2355,10 +2355,24 @@ pivot_across <- function(
 # rounds what a reader sees, 0.15 to 0.2, as SAS does: what lies within
 # 1e-9 of a half counts as one.
 .fixed <- function(x, d, half_up = FALSE) {
+  by <- 10^d
+  scaled <- abs(x) * by
+  fuzz <- pmax(1e-9, 1e-12 * scaled)
   if (half_up) {
-    by <- 10^d
-    scaled <- abs(x) * by
-    x <- sign(x) * floor(scaled + 0.5 + pmax(1e-9, 1e-12 * scaled)) / by
+    x <- sign(x) * floor(scaled + 0.5 + fuzz) / by
+  } else {
+    # Windows prints 0.0125 as 0.012 where other systems print 0.013. All
+    # agree on many decimals, so those decide what is close to a half.
+    near <- which(abs(scaled - floor(scaled) - 0.5) <= fuzz)
+    if (length(near) > 0L) {
+      down <- floor(scaled[near])
+      rest <- sub("^.*[.]", "", sprintf("%.40f", abs(x[near])))
+      rest <- substring(rest, d + 1L)
+      half <- paste0("5", strrep("0", 39L - d))
+      up <- substr(rest, 1L, 1L) == "5" & rest != half
+      up[rest == half] <- down[rest == half] %% 2 == 1
+      x[near] <- sign(x[near]) * (down + up) / by
+    }
   }
   sub("^-(0(\\.0+)?)$", "\\1", sprintf(paste0("%.", d, "f"), x))
 }

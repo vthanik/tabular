@@ -2393,6 +2393,30 @@ test_that("a mean that rounds to zero prints without a minus (#82)", {
   expect_identical(tabular:::.fixed(-0.4, 0), "0")
 })
 
+test_that("a half rounds the same on every system (#84)", {
+  # The computer holds 0.0125 a little above the half and 0.15 a little under
+  # it; 0.5 and 2.5 are halves, and go to the even digit.
+  expect_identical(
+    tabular:::.fixed(c(0.0125, 0.0025, -0.0125), 3),
+    c("0.013", "0.003", "-0.013")
+  )
+  expect_identical(
+    tabular:::.fixed(c(0.15, 0.25, 0.35, NA, Inf), 1),
+    c("0.1", "0.2", "0.3", "NA", "Inf")
+  )
+  expect_identical(tabular:::.fixed(c(0.5, 1.5, 2.5), 0), c("0", "2", "2"))
+  # Everywhere but on Windows sprintf() is right.
+  skip_on_os("windows")
+  for (d in 0:4) {
+    x <- as.numeric(paste0(0:20000, "5e-", d + 1))
+    x <- c(x, -x, 123456 + x)
+    expect_identical(
+      tabular:::.fixed(x, d),
+      sub("^-(0([.]0+)?)$", "\\1", sprintf(paste0("%.", d, "f"), x))
+    )
+  }
+})
+
 test_that("half_up rounds halves as SAS does, in every part (#82)", {
   up <- \(x, d) tabular:::.fixed(x, d, half_up = TRUE)
   expect_identical(

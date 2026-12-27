@@ -135,6 +135,31 @@ test_that("backend_typst_pdf warns only for user-named unknown fonts", {
   )
 })
 
+test_that("a font behind one that typst found is not named as missing (#84)", {
+  skip_if(is.null(tabular:::.typst_bin()))
+  pdf <- function(fonts, missing) {
+    spec <- tabular(cdisc_saf_demo) |> preset(font_family = fonts)
+    compile <- function(typ_file, file) {
+      writeLines("%PDF-fake", file)
+      paste("warning: unknown font family:", missing)
+    }
+    out <- withr::local_tempfile(fileext = ".pdf")
+    tabular:::backend_typst_pdf(as_grid(spec), out, .compile = compile)
+  }
+  expect_no_warning(pdf(c("Present", "Absent One"), "absent one"))
+  # Both are missing, or the first is: another font was used.
+  expect_warning(
+    pdf(c("Absent One", "Present"), "absent one"),
+    "absent one",
+    class = "tabular_warning_backend"
+  )
+  expect_warning(
+    pdf(c("Absent One", "Absent Two"), c("absent one", "absent two")),
+    "absent two",
+    class = "tabular_warning_backend"
+  )
+})
+
 test_that("a failing compile aborts with tabular_error_backend", {
   skip_if(is.null(tabular:::.typst_bin()))
   grid <- mk_typst_grid()

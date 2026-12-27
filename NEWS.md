@@ -102,6 +102,12 @@
 
 ## Bug fixes
 
+* PDF files can be saved when bold, italic, raised or linked text is followed at once by a bracket or a dot, as in `text_md("*n*(%)")`. Typst stopped with an error (#85).
+
+* PDF files no longer warn about a missing font that stands behind one that was found (#84).
+
+* `pivot_across()` prints a value close to a half with the same digits on every system. On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013` (#84).
+
 * Dashes, curly quotes and wide spaces such as the em space count with their own width when a column is sized. Such a column was too narrow, and in a PDF its longest label could lose its indent (#79).
 
 * Chinese, Japanese and Korean characters count with their full width when a column is sized, and other letters without a width table, such as Cyrillic ones, count as wide as a digit. Both were measured too narrow (#83).
