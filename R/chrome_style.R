@@ -225,6 +225,16 @@ chrome_style <- function() {
   )
 }
 
+# The lines beside title or note line `i`. Only an imported table has them:
+# style() has no `border_left` for a title or note.
+.chrome_line_sides <- function(cs, surface, i) {
+  node <- .chrome_line_node(cs, surface, i)
+  list(
+    left = .effective_border("left", node),
+    right = .effective_border("right", node)
+  )
+}
+
 # Note lines are counted with the marked notes, so only the finished block
 # can tell whether a line exists.
 .check_note_lines <- function(cs, n, call) {

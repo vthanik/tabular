@@ -398,6 +398,113 @@ test_that("each title and note line has its own fill and borders", {
   expect_match(tex, "\\definecolor{tabularrule0000FF}", fixed = TRUE)
 })
 
+.boxed <- function(style = "solid", background = NA) {
+  new_tabular(
+    list(text = matrix("a"), style = matrix(1)),
+    titles = list(text = c("Title one", "Title two"), style = c(1, 1)),
+    footnotes = list(text = "Note", style = 1),
+    styles = data.frame(
+      background = background,
+      border_left_style = style,
+      border_left_width = 1.5,
+      border_left_color = "#12AB34",
+      border_right_style = style,
+      border_right_width = 2,
+      border_right_color = "#12AB34"
+    )
+  )
+}
+
+test_that("lines beside titles and notes are drawn in every format (#81)", {
+  typ <- .saved(.boxed(), ".typ")
+  for (what in c("Title one", "Note")) {
+    # The box around the words, and not a cell of the body.
+    expect_match(
+      typ,
+      paste0(
+        "#block\\(width: 100%, stroke: \\(left: 1.5pt \\+ rgb\\(\"#12AB34\"\\), ",
+        "right: 2pt \\+ rgb\\(\"#12AB34\"\\)\\)\\)\\[\n[^\n]*",
+        what
+      )
+    )
+  }
+
+  tex <- .saved(.boxed(), ".tex")
+  for (what in c("Title one", "Title two", "Note")) {
+    line <- regmatches(tex, regexpr(paste0("[^\n]*", what, "[^\n]*"), tex))
+    expect_match(line, "\\kern-\\linewidth{\\color{", fixed = TRUE)
+    expect_match(line, "\\vrule width1.5pt}", fixed = TRUE)
+    expect_match(line, "\\kern-2pt{\\color{", fixed = TRUE)
+    expect_match(line, "\\vrule width2pt}", fixed = TRUE)
+  }
+  double <- .boxed("double")
+  expect_match(
+    .saved(double, ".tex"),
+    "\\vrule width1.5pt\\kern1.5pt\\vrule width1.5pt}",
+    fixed = TRUE
+  )
+  typ <- .saved(double, ".typ")
+  expect_match(
+    typ,
+    "outset: (left: 1.5pt, right: 2pt), stroke:",
+    fixed = TRUE
+  )
+  expect_match(
+    typ,
+    "outset: (left: -1.5pt, right: -2pt), stroke:",
+    fixed = TRUE
+  )
+
+  html <- .saved(.boxed(), ".html")
+  expect_match(html, "<p[^>]*border-left: [^>]*#12AB34[^>]*>Title one")
+  rtf <- .saved(.boxed(), ".rtf")
+  expect_match(rtf, "\\clbrdrl\\brdrs\\brdrw30", fixed = TRUE)
+})
+
+test_that("a fill does not cover the rule above it in Typst (#81)", {
+  x <- function(style) {
+    new_tabular(
+      matrix("a"),
+      titles = list(text = "Title", style = 1),
+      styles = data.frame(
+        background = "#EEEEEE",
+        border_top_style = style,
+        border_top_width = 1,
+        border_top_color = "#12AB34"
+      )
+    )
+  }
+  solid <- .saved(x("solid"), ".typ")
+  expect_match(
+    solid,
+    "stroke: (top: 1pt + rgb(\"#12AB34\"))",
+    fixed = TRUE
+  )
+  expect_no_match(solid, "#line(length: 100%", fixed = TRUE)
+  # A double rule is made for a line and stays one.
+  expect_match(
+    .saved(x("double"), ".typ"),
+    "#line(length: 100%",
+    fixed = TRUE
+  )
+})
+
+test_that("a box around titles and notes compiles with both engines (#81)", {
+  skip_on_cran()
+  file <- withr::local_tempfile(fileext = ".pdf")
+  if (nzchar(Sys.which("xelatex"))) {
+    suppressMessages(emit(
+      .boxed(background = "#EEEEEE"),
+      file,
+      format = "latex"
+    ))
+    expect_gt(file.size(file), 1000)
+  }
+  skip_if(is.null(tabular:::.typst_bin()))
+  suppressMessages(emit(.boxed("double"), file, format = "typst"))
+  expect_gt(file.size(file), 1000)
+})
+
 test_that("a coloured note rule compiles though no cell uses the colour", {
   skip_on_cran()
   skip_if_not(nzchar(Sys.which("xelatex")))

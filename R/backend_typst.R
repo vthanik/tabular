@@ -406,6 +406,12 @@ backend_typst <- function(grid, file) {
   rules <- lapply(seq_len(n), function(i) {
     lapply(.chrome_line_borders(cs, surface, i, n), .typst_rule_line)
   })
+  pairs <- lapply(seq_len(n), \(i) .chrome_line_sides(cs, surface, i))
+  is_pair <- \(side) identical(side$style, "double")
+  sides <- lapply(pairs, \(p) {
+    lapply(p[!vapply(p, is_pair, NA)], .typst_stroke)
+  })
+  pairs <- vapply(pairs, \(p) .typst_side_pairs(Filter(is_pair, p)), "")
   haligns <- character(n)
   bodies <- character(n)
   fills <- rep(NA_character_, n)
@@ -437,7 +443,19 @@ backend_typst <- function(grid, file) {
   part <- cumsum(
     has("top") | c(FALSE, has("bottom")[-n]) | padded | c(FALSE, padded[-n])
   )
-  runs <- rle(paste(part, fills))
+  # A fill is drawn after the rule above it and would hide half of that rule,
+  # so a filled line has its rules on the box itself.
+  for (i in which(!is.na(fills))) {
+    edges <- lapply(.chrome_line_borders(cs, surface, i, n), .typst_stroke)
+    for (side in names(Filter(Negate(is.null), edges))) {
+      if (!startsWith(edges[[side]], "tabular-double")) {
+        sides[[i]][[side]] <- edges[[side]]
+        rules[[i]][[side]] <- character()
+      }
+    }
+  }
+  beside <- vapply(sides, .typst_sides, "")
+  runs <- rle(paste(part, fills, beside, pairs))
   ends <- cumsum(runs$lengths)
   unlist(Map(
     function(from, to) {
@@ -445,7 +463,8 @@ backend_typst <- function(grid, file) {
       fill <- fills[[from]]
       box <- c(
         if (!is.na(fill)) paste("fill:", fill),
-        if (padded[[from]]) paste("inset:", insets[[from]])
+        if (padded[[from]]) paste("inset:", insets[[from]]),
+        if (nzchar(beside[[from]])) paste("stroke:", beside[[from]])
       )
       if (length(box) > 0L) {
         lines <- c(
@@ -454,12 +473,48 @@ backend_typst <- function(grid, file) {
           "]"
         )
       }
+      if (nzchar(pairs[[from]])) {
+        lines <- c(pairs[[from]], lines, "]]")
+      }
       c(rules[[from]]$top, lines, rules[[to]]$bottom)
     },
     ends - runs$lengths + 1L,
     ends,
     USE.NAMES = FALSE
   ))
+}
+
+# Strokes named by side as a Typst dictionary, or "" when there are none.
+.typst_sides <- function(strokes) {
+  strokes <- Filter(Negate(is.null), strokes)
+  if (length(strokes) == 0L) {
+    return("")
+  }
+  paste0("(", paste0(names(strokes), ": ", strokes, collapse = ", "), ")")
+}
+
+# The start of two boxes, one a line width outside the edge and one inside it,
+# that draw double side lines; `]]` closes them. The tile of
+# `tabular-double()` starts at the page and misses the edge of a box.
+.typst_side_pairs <- function(sides) {
+  if (length(sides) == 0L) {
+    return("")
+  }
+  one <- function(sign) {
+    out <- lapply(sides, \(s) {
+      paste0(sign, .typst_num(s$width %||% .tabular_rule_width), "pt")
+    })
+    line <- lapply(sides, \(s) {
+      s$style <- "solid"
+      .typst_stroke(s)
+    })
+    sprintf(
+      "#block(width: 100%%, outset: %s, stroke: %s)[",
+      .typst_sides(out),
+      .typst_sides(line)
+    )
+  }
+  paste0(one(""), one("-"))
 }
 
 # Group consecutive same-alignment lines into single `#align()` blocks

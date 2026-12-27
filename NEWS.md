@@ -130,6 +130,8 @@
 
 * A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
 
+* PDF files draw the lines at the left and right of the titles and notes of a table made with `new_tabular()`, as RTF and DOCX do. A box around the whole table was open there, and with Typst a filled title hid half of the line above it (#81).
+
 * RTF titles, headers and page bands with a style of their own no longer start with an extra space.
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.

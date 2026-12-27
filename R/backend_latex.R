@@ -623,15 +623,23 @@ backend_latex <- function(grid, file) {
           sprintf("\\vspace*{%spt}", format(pad[["bottom"]]))
         )
       }
-      if (is.na(surface_node@background)) {
+      sides <- .latex_side_rules(.chrome_line_sides(cs, surface, i))
+      if (is.na(surface_node@background) && !nzchar(sides)) {
         body <- par(body, box = FALSE)
       } else {
-        # The fill runs behind the whole line, not only its words.
         body <- sprintf(
-          "\\noindent{\\fboxsep0pt\\colorbox[HTML]{%s}{\\parbox{\\linewidth}{%s}}\\par}",
-          .latex_hex6(surface_node@background),
+          "\\parbox{\\linewidth}{%s}",
           par(paste0("\\strut ", body, "\\strut"), box = TRUE)
         )
+        if (!is.na(surface_node@background)) {
+          # The fill runs behind the whole line, not only its words.
+          body <- sprintf(
+            "\\colorbox[HTML]{%s}{%s}",
+            .latex_hex6(surface_node@background),
+            body
+          )
+        }
+        body <- sprintf("\\noindent{\\fboxsep0pt%s%s\\par}", body, sides)
       }
       edges <- .chrome_line_borders(cs, surface, i, length(ast))
       # The rules touch the line they belong to.
@@ -854,6 +862,43 @@ backend_latex <- function(grid, file) {
     rule <- sprintf("{\\color{%s}%s}", color, rule)
   }
   sprintf("\\noindent%s\\par", rule)
+}
+
+# The lines beside a box as wide as the text, drawn over its two edges. A
+# `\vrule` is as high as the line it stands in, here the height of the box.
+.latex_side_rules <- function(sides) {
+  sides <- Filter(
+    \(s) !is.null(s) && !identical(s$style, "none"),
+    sides
+  )
+  if (length(sides) == 0L) {
+    return("")
+  }
+  rule <- function(side) {
+    width <- side$width %||% .tabular_rule_width
+    line <- sprintf("\\vrule width%gpt", width)
+    double <- identical(side$style, "double")
+    if (double) {
+      line <- sprintf("%s\\kern%gpt%s", line, width, line)
+    }
+    color <- .latex_border_color_token(side$color %||% .tabular_ink)
+    list(
+      width = if (double) 3 * width else width,
+      tex = sprintf("{\\color{%s}%s}", color, line)
+    )
+  }
+  left <- if (!is.null(sides$left)) rule(sides$left)
+  right <- if (!is.null(sides$right)) rule(sides$right)
+  paste0(
+    if (!is.null(left)) {
+      sprintf(
+        "\\kern-\\linewidth%s\\kern\\dimexpr\\linewidth-%gpt\\relax",
+        left$tex,
+        left$width
+      )
+    },
+    if (!is.null(right)) sprintf("\\kern-%gpt%s", right$width, right$tex)
+  )
 }
 
 # Rendered table width in inches: the sum of resolved column widths
