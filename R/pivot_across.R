@@ -72,19 +72,12 @@
 #'   form because demographics mix continuous and categorical
 #'   variables.
 #'
-#'   **The list names must match the values in the ARD's `context`
-#'   column verbatim.** Which strings appear there depends on how the
-#'   ARD was built:
-#'
-#'   - `cards::ard_continuous()` / `ard_categorical()` emit
-#'     `"continuous"` / `"categorical"`.
-#'   - `cards::ard_summary()` / `ard_tabulate()` emit `"summary"` /
-#'     `"tabulate"`.
-#'
-#'   So an ARD assembled with `ard_stack(ard_summary(...),
-#'   ard_tabulate(...))` is keyed `summary` / `tabulate`, not
-#'   `continuous` / `categorical`. Inspect `unique(ard$context)` when
-#'   unsure.
+#'   The list names are the values in the ARD's `context` column.
+#'   `continuous` also covers `summary`, and `categorical` also covers
+#'   `tabulate`, so the same list fits an ARD from
+#'   `cards::ard_summary()` and `ard_tabulate()` and one from the older
+#'   `ard_continuous()` and `ard_categorical()`. See the table in
+#'   Details, and inspect `unique(ard$context)` when unsure.
 #'
 #'   ```r
 #'   # AGE (continuous) -> "75.2 (8.59)"; SEX (categorical) -> "53 (62%)"
@@ -191,6 +184,8 @@
 #'   by default; map the sentinel key to override, e.g.
 #'   `label = c("..ard_hierarchical_overall.." = "TOTAL SUBJECTS WITH AN EVENT")`.
 #'   The raw sentinel never reaches the output at any hierarchy depth.
+#'   In the same way the row of `cards::ard_tabulate_rows()` is labelled
+#'   `"Number of rows"`, and its key is `..row_count..`.
 #'
 #' @param overall *Column name for `NA`-arm (overall / total) rows.*
 #'   `<character(1) | NULL>: default "Total"`. Pass `NULL` to drop
@@ -248,10 +243,13 @@
 #'   `<named list | NULL>: default NULL`. Each entry is a between-arm
 #'   statistic (difference, hazard ratio, p-value, ...) computed in its
 #'   own ARD and bound on as a trailing column, aligned 1:1 on the
-#'   `row_group` key. The entry name is the column name; reference it in
+#'   `row_group` key, or on the rows of a hierarchy. The entry name is the column name; reference it in
 #'   a manual [`spanners()`] call. Each entry is a list:
 #'
 #'   *   `ard` — the auxiliary ARD (required), one row per `row_group`.
+#'       For a hierarchical table, an ARD with the same levels and no
+#'       arms, such as the rate differences of
+#'       `cards::diff_ard_hierarchical()`.
 #'   *   `statistic` — its format string (e.g.
 #'       `"{estimate} ({conf.low}, {conf.high})"`); defaults to `"{n}"`.
 #'   *   `decimals` / `fmt` — optional, as for the main pivot.
@@ -259,7 +257,7 @@
 #'   Entries append left to right. One entry is one column; for several
 #'   comparison columns (estimate then p-value) pass several entries.
 #'
-#'   **Requirement:** needs a `row_group`; the auxiliary rows align to
+#'   **Requirement:** a flat table needs a `row_group`; the auxiliary rows align to
 #'   the main table on it, which must be unique 1:1 on both sides (a
 #'   many-to-many key would silently fabricate rows, so it aborts).
 #'
@@ -275,23 +273,26 @@
 #'
 #' ## Key `statistic` by the ARD `context`
 #'
-#' `statistic` (and `fmt`) are matched against the ARD's `context`
-#' column verbatim, and that value differs per generating function.
-#' Keying by the wrong name silently drops the format. Inspect
-#' `unique(ard$context)` first and key to match (or pass a single
-#' format string / `default =` to cover everything). When an
+#' `statistic` is matched against the ARD's `context` column, and that
+#' value differs per generating function. In each of the first two rows
+#' of this table, any of the contexts works as the key for all of them,
+#' and the exact one wins. For the other functions, inspect
+#' `unique(ard$context)` and key to match. A single format string or
+#' `default =` covers everything. When an
 #' explicitly-supplied `statistic` matches no context at all,
 #' `pivot_across()` warns rather than silently emitting `{n}`.
 #'
 #' | Generating function | `context` to key on |
 #' |---|---|
-#' | `cards::ard_summary()` | `summary` |
-#' | `cards::ard_tabulate()` | `tabulate` |
-#' | `cards::ard_continuous()` | `continuous` |
-#' | `cards::ard_categorical()` | `categorical` |
-#' | `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
+#' | `cards::ard_summary()`, `ard_continuous()` | `summary`, `continuous` |
+#' | `cards::ard_tabulate()`, `ard_tabulate_value()`, `ard_categorical()`, `ard_dichotomous()`, `cardx::ard_tabulate_max()`, `ard_tabulate_abnormal()` | `tabulate`, `tabulate_value`, `categorical`, `dichotomous`, `categorical_max`, `categorical_abnormal` |
+#' | `cards::ard_missing()` | `missing` |
+#' | `cards::ard_stack_hierarchical()` | `hierarchical` |
+#' | `cards::ard_stack_hierarchical_count()` | `hierarchical_count` |
+#' | `cards::diff_ard_hierarchical()` | `diff_hierarchical` |
 #' | `cardx::ard_categorical_ci()` | `proportion_ci` |
 #' | `cardx::ard_continuous_ci()` | `continuous_ci` |
+#' | `cardx::ard_incidence_rate()` | `incidence_rate` |
 #'
 #' ## Pharma rounding (always-on default)
 #'
@@ -455,17 +456,12 @@
 #'     )
 #'   )
 #'
-#' # ---- Example 5: ARD keyed by summary / tabulate contexts ----
+#' # ---- Example 5: ARD with summary / tabulate contexts ----
 #' #
-#' # The `statistic` list names must match the ARD's `context` column
-#' # verbatim. `cards::ard_summary()` / `ard_tabulate()` emit `"summary"` /
-#' # `"tabulate"` (not the `"continuous"` / `"categorical"` of
-#' # `ard_continuous()` / `ard_categorical()`), so a list keyed
-#' # `continuous`/`categorical` would silently match nothing. Always check
-#' # `unique(ard$context)` first. Here the bundled `cdisc_saf_demo_ard` is
-#' # relabelled to mimic `ard_summary()` + `ard_tabulate()` output; the
-#' # by-variable's own row drops automatically and both the summary and
-#' # the tabulate variables survive.
+#' # `cards::ard_summary()` and `ard_tabulate()` write the contexts
+#' # `"summary"` and `"tabulate"`. Both these names and the older
+#' # `"continuous"` and `"categorical"` work as keys. Here the bundled
+#' # `cdisc_saf_demo_ard` is relabelled to mimic such an ARD.
 #' card_st <- cdisc_saf_demo_ard
 #' card_st$context[card_st$context == "continuous"] <- "summary"
 #' card_st$context[card_st$context == "categorical"] <- "tabulate"
@@ -674,6 +670,7 @@ pivot_across <- function(
       wide,
       aux = aux,
       row_group = row_group,
+      label = label,
       fmt = fmt,
       call = call
     )
@@ -733,8 +730,8 @@ pivot_across <- function(
     # the hierarchical-overall sentinel; `row_group` is for a crossing
     # factor, not a hierarchy level. Refuse rather than silently flatten.
     if (
-      any(df$ctx == "hierarchical", na.rm = TRUE) ||
-        any(df$variable %in% .tabular_ard_const$keep_sentinels)
+      any(df$ctx %in% .tabular_ard_const$hierarchical_contexts) ||
+        any(df$variable %in% "..ard_hierarchical_overall..")
     ) {
       cli::cli_abort(
         c(
@@ -902,7 +899,7 @@ pivot_across <- function(
       call = call
     )
   }
-  if (any(data$context == "hierarchical", na.rm = TRUE)) {
+  if (any(data$context %in% .tabular_ard_const$hierarchical_contexts)) {
     cli::cli_abort(
       c(
         "A {.val .variable} band cannot be combined with a hierarchical (SOC/PT) ARD.",
@@ -1085,8 +1082,10 @@ pivot_across <- function(
   aux
 }
 
-.bind_aux <- function(wide, aux, row_group, fmt, call) {
-  if (is.null(row_group)) {
+.bind_aux <- function(wide, aux, row_group, label, fmt, call) {
+  # The rows of a hierarchy are known by their own columns (soc, term, ...).
+  is_hierarchy <- "row_type" %in% names(wide)
+  if (is.null(row_group) && !is_hierarchy) {
     cli::cli_abort(
       c(
         "{.arg aux} columns require a {.arg row_group}.",
@@ -1105,6 +1104,34 @@ pivot_across <- function(
       entry[["statistic"]] %||% "{n}",
       call = call
     )
+
+    if (is_hierarchy) {
+      keys <- setdiff(names(wide), across)
+      add <- .pivot_core(
+        ard,
+        statistic = stat,
+        label = label,
+        overall = nm,
+        decimals = entry[["decimals"]],
+        fmt = entry[["fmt"]] %||% fmt,
+        warn = FALSE,
+        call = call
+      )
+      if (!setequal(names(add), c(keys, nm))) {
+        cli::cli_abort(
+          c(
+            "{.arg aux} entry {.val {nm}} does not line up with the hierarchy.",
+            "x" = "It needs one value for each row, by {.val {keys}}.",
+            "i" = "{.fn cards::diff_ard_hierarchical} makes such an ARD."
+          ),
+          class = "tabular_error_input",
+          call = call
+        )
+      }
+      wide <- .bind_on_keys(wide, add, keys = keys, what = nm, call = call)
+      across <- c(across, nm)
+      next
+    }
 
     # The comparison is keyed by the row_group dimension with no arm of its
     # own. Pivot it ON the row_group (levels become columns), then melt
@@ -1450,6 +1477,13 @@ pivot_across <- function(
   .normalise_shape_b_or_c(data, column = column, call = call)
 }
 
+# The variables counted in the hierarchical rows of an ARD, such as SOC and PT.
+.hierarchical_vars <- function(df) {
+  rows <- as.character(df$context) %in%
+    .tabular_ard_const$hierarchical_contexts
+  unique(.normalise_ard_chr(df$variable)[rows])
+}
+
 .normalise_shape_a <- function(data, column) {
   df <- data
   df$stat_val <- .normalise_ard_num(df$stat)
@@ -1489,9 +1523,14 @@ pivot_across <- function(
   if (length(group_pairs) >= arm_group_idx) {
     gp <- group_pairs[[arm_group_idx]]
     df$arm <- .normalise_ard_chr(df[[gp$level_col]])
+    # A hierarchical row without an arm has the level above it (the SOC of a
+    # PT) in the first group. That is no arm: the row is an overall one.
+    group_names <- .normalise_ard_chr(df[[gp$name_col]])
+    above <- setdiff(.hierarchical_vars(df), column)
+    df$arm[group_names %in% above] <- NA_character_
     if (is.null(column)) {
-      col_vals <- .normalise_ard_chr(df[[gp$name_col]])
-      column <- col_vals[!is.na(col_vals)][1L]
+      arm_names <- setdiff(group_names[!is.na(group_names)], above)
+      column <- if (length(arm_names) > 0L) arm_names[[1L]]
     }
   } else {
     df$arm <- NA_character_
@@ -1690,29 +1729,37 @@ pivot_across <- function(
   if (!all(c("group1", "variable") %in% names(df))) {
     return(result)
   }
-  if (!("group2" %in% names(df) && "group2_level" %in% names(df))) {
+  # Without arms, as from `cards::diff_ard_hierarchical()`, the levels above
+  # start at the first group.
+  g1 <- .normalise_ard_chr(df$group1)
+  g1_vals <- unique(g1[!is.na(g1)])
+  no_arm <- length(g1_vals) > 0L && all(g1_vals %in% .hierarchical_vars(df))
+  first <- if (no_arm) 1L else 2L
+
+  first_cols <- paste0("group", first, c("", "_level"))
+  if (!all(first_cols %in% names(df))) {
     return(result)
   }
-  g2 <- .normalise_ard_chr(df$group2)
-  g2_vals <- unique(g2[!is.na(g2)])
+  above <- .normalise_ard_chr(df[[first_cols[[1L]]]])
+  above_vals <- unique(above[!is.na(above)])
   var_vals <- unique(df$variable)
-  if (length(g2_vals) == 0L || length(var_vals) == 0L) {
+  if (length(above_vals) == 0L || length(var_vals) == 0L) {
     return(result)
   }
-  if (!all(g2_vals %in% var_vals)) {
+  if (!all(above_vals %in% var_vals)) {
     return(result)
   }
 
   result$is_hierarchical <- TRUE
   result$column_group <- "group1"
 
-  max_group <- 2L
+  max_group <- first
   while (paste0("group", max_group + 1L) %in% names(df)) {
     max_group <- max_group + 1L
   }
 
   all_group_vals <- character()
-  for (g in 2:max_group) {
+  for (g in first:max_group) {
     gcol <- paste0("group", g)
     if (gcol %in% names(df)) {
       g_norm <- .normalise_ard_chr(df[[gcol]])
@@ -1720,8 +1767,6 @@ pivot_across <- function(
       all_group_vals <- c(all_group_vals, intersect(gvals, var_vals))
     }
   }
-  g1 <- .normalise_ard_chr(df$group1)
-  g1_vals <- unique(g1[!is.na(g1)])
 
   leaf_vars <- setdiff(
     var_vals,
@@ -1737,7 +1782,7 @@ pivot_across <- function(
         return(0L)
       }
       n_parents <- 0L
-      for (g in 2:max_group) {
+      for (g in first:max_group) {
         gcol <- paste0("group", g)
         if (gcol %in% names(hv_rows)) {
           gv <- .normalise_ard_chr(hv_rows[[gcol]])
@@ -1789,6 +1834,8 @@ pivot_across <- function(
   # `overall =` relabels to "Total") with NA arm and the SAME tabulate
   # context, so a blanket structural mask would blank the entire Total
   # column for every categorical variable.
+  # The only level of a row count is TRUE, which would become its label.
+  df$var_level[df$variable %in% "..row_count.."] <- NA_character_
   keep <- !(is_dot_var | is_internal_ctx | is_column_var)
   df[keep, , drop = FALSE]
 }
@@ -1845,10 +1892,22 @@ pivot_across <- function(
 # ---------------------------------------------------------------------
 
 .resolve_ard_statistic <- function(var_name, context, statistic) {
-  statistic[[var_name]] %||%
-    statistic[[context]] %||%
-    statistic[["default"]] %||%
-    "{n}"
+  # `cards::ard_tabulate_rows()` has a count and nothing else.
+  if (identical(var_name, "..row_count..")) {
+    return(statistic[[var_name]] %||% "{n}")
+  }
+  for (key in c(var_name, .same_contexts(context), "default")) {
+    if (!is.null(statistic[[key]])) {
+      return(statistic[[key]])
+    }
+  }
+  "{n}"
+}
+
+# A context and its other names, itself first.
+.same_contexts <- function(context) {
+  same <- Filter(\(set) context %in% set, .tabular_ard_const$same_contexts)
+  unique(c(context, unlist(same)))
 }
 
 # Emit one warning when NONE of the `statistic` keys match any context
@@ -1886,7 +1945,10 @@ pivot_across <- function(
     return(invisible(NULL))
   }
   # nocov end
-  present <- unique(c(rows$ctx, rows$variable))
+  present <- c(
+    unlist(lapply(unique(rows$ctx), .same_contexts)),
+    rows$variable
+  )
   if (any(keys %in% present)) {
     return(invisible(NULL))
   }
@@ -2234,8 +2296,12 @@ pivot_across <- function(
     N_nonmiss = ,
     n_cum = ,
     n_event = ,
+    n_events = ,
+    n_unweighted = ,
+    N_unweighted = ,
     n.risk = sprintf("%d", as.integer(round(values))),
-    p = sprintf("%.0f", values * 100),
+    p = ,
+    p_unweighted = sprintf("%.0f", values * 100),
     p_miss = ,
     p_nonmiss = ,
     p_cum = sprintf("%.1f", values * 100),
@@ -2259,7 +2325,8 @@ pivot_across <- function(
 }
 
 .format_stat_with_decimals <- function(values, stat_name, d, pct_threshold) {
-  is_pct <- stat_name %in% c("p", "p_miss", "p_nonmiss", "p_cum")
+  is_pct <- stat_name %in%
+    c("p", "p_miss", "p_nonmiss", "p_cum", "p_unweighted")
   v <- if (is_pct) values * 100 else values
   fmt <- paste0("%.", d, "f")
   out <- sprintf(fmt, v)
@@ -2508,13 +2575,9 @@ pivot_across <- function(
     df[[gval_col(1L)]] <- .normalise_ard_chr(df$group1_level)
   }
 
-  if (
-    !is.null(column) && gval_col(1L) %in% names(df) && "group1" %in% names(df)
-  ) {
+  if (gval_col(1L) %in% names(df) && "group1" %in% names(df)) {
     g1_names <- .normalise_ard_chr(df$group1)
-    is_shifted <- !is.na(g1_names) &
-      g1_names != column &
-      g1_names %in% hier_vars
+    is_shifted <- g1_names %in% setdiff(hier_vars, column)
     if (any(is_shifted)) {
       needed <- gval_col(seq(2L, max_g + 1L))
       for (nc in setdiff(needed, names(df))) {
@@ -2780,6 +2843,8 @@ pivot_across <- function(
       wide[[col]][hit] <- label_to[m[hit]]
     }
   }
+  is_count <- wide$stat_label %in% "..row_count.."
+  wide$stat_label[is_count] <- wide$variable[is_count]
   wide
 }
 
@@ -2790,13 +2855,39 @@ pivot_across <- function(
 
 .tabular_ard_const <- list(
   # Sentinels that represent real display rows; never filter.
-  keep_sentinels = c("..ard_hierarchical_overall.."),
+  keep_sentinels = c("..ard_hierarchical_overall..", "..row_count.."),
 
   # Default display label for each kept sentinel, applied by
   # `.apply_label_map()` unless the user's `label` overrides the same key.
   # INVARIANT: names(sentinel_labels) == keep_sentinels (pinned by a test) so
   # no kept sentinel can ever reach output carrying its raw `..` name.
-  sentinel_labels = c("..ard_hierarchical_overall.." = "Overall"),
+  sentinel_labels = c(
+    "..ard_hierarchical_overall.." = "Overall",
+    "..row_count.." = "Number of rows"
+  ),
+
+  # Contexts that share a `statistic` key: cards renamed its functions, and
+  # with them the contexts, in 0.7.0. The first name of each set is the one
+  # the default `statistic` uses.
+  same_contexts = list(
+    c("continuous", "summary"),
+    c(
+      "categorical",
+      "tabulate",
+      "dichotomous",
+      "tabulate_value",
+      "categorical_max",
+      "categorical_abnormal"
+    )
+  ),
+
+  # Contexts whose groups after the arm are the levels above, such as the SOC
+  # of a PT.
+  hierarchical_contexts = c(
+    "hierarchical",
+    "hierarchical_count",
+    "diff_hierarchical"
+  ),
 
   # Internal contexts to filter out. `tabulate` is NOT here: it is a
   # genuine categorical context from `cards::ard_tabulate()`. The

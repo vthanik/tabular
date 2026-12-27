@@ -2174,3 +2174,213 @@ test_that("aux requires a row_group (#aux)", {
     class = "tabular_error_input"
   )
 })
+
+# ---------------------------------------------------------------------
+# Shapes written by cards 0.9.0 and cardx 0.3.5
+# ---------------------------------------------------------------------
+
+# Rows of an ARD from "group1|level|group2|level|variable|level|context" keys,
+# with "" for the empty (NULL) cells of cards, and one stat column per name.
+mk_ard <- function(keys, ...) {
+  stats <- list(...)
+  parts <- strsplit(paste0(keys, "|"), "|", fixed = TRUE)
+  field <- \(i) vapply(parts, \(p) p[[i]], "")
+  level <- \(i) I(lapply(field(i), \(x) if (nzchar(x)) x))
+  blank <- \(x) ifelse(nzchar(x), x, NA_character_)
+  rows <- lapply(names(stats), \(s) {
+    data.frame(
+      group1 = blank(field(1)),
+      group1_level = level(2),
+      group2 = blank(field(3)),
+      group2_level = level(4),
+      variable = field(5),
+      variable_level = level(6),
+      context = field(7),
+      stat_name = s,
+      stat_label = s,
+      stat = I(as.list(stats[[s]]))
+    )
+  })
+  out <- do.call(rbind, rows)
+  out[!vapply(out$stat, \(x) is.na(x), NA), ]
+}
+
+# ard_stack_hierarchical(variables = c(SOC, PT), by = ARM, overall = TRUE)
+mk_ae <- function() {
+  mk_ard(
+    c(
+      "||||ARM|A|tabulate",
+      "||||ARM|B|tabulate",
+      "ARM|A|||SOC|Gut|hierarchical",
+      "ARM|B|||SOC|Gut|hierarchical",
+      "||||SOC|Gut|hierarchical",
+      "ARM|A|SOC|Gut|PT|Nausea|hierarchical",
+      "ARM|B|SOC|Gut|PT|Nausea|hierarchical",
+      "SOC|Gut|||PT|Nausea|hierarchical"
+    ),
+    n = c(10, 10, 4, 6, 10, 3, 5, 8),
+    p = c(.5, .5, .4, .6, .5, .3, .5, .4)
+  )
+}
+
+# diff_ard_hierarchical() of the above
+mk_ae_diff <- function() {
+  mk_ard(
+    c(
+      "||||SOC|Gut|diff_hierarchical",
+      "SOC|Gut|||PT|Nausea|diff_hierarchical"
+    ),
+    estimate = c(-.2, -.1)
+  )
+}
+
+test_that("the default formats fit ard_summary() and ard_tabulate() (#80)", {
+  new <- cdisc_saf_demo_ard
+  new$context[new$context == "continuous"] <- "summary"
+  new$context[new$context == "categorical"] <- "tabulate"
+  expect_identical(pivot_across(new), pivot_across(cdisc_saf_demo_ard))
+})
+
+test_that("old and new context names both work as `statistic` keys (#80)", {
+  new <- cdisc_saf_demo_ard
+  new$context[new$context == "continuous"] <- "summary"
+  new$context[new$context == "categorical"] <- "tabulate"
+  old_keys <- list(continuous = "{mean}", categorical = "{n}/{N}")
+  new_keys <- list(summary = "{mean}", tabulate = "{n}/{N}")
+  want <- pivot_across(cdisc_saf_demo_ard, statistic = old_keys)
+  expect_no_warning(out <- pivot_across(new, statistic = old_keys))
+  expect_identical(out, want)
+  expect_no_warning(
+    out <- pivot_across(cdisc_saf_demo_ard, statistic = new_keys)
+  )
+  expect_identical(out, want)
+
+  # The exact name wins over its other name, and that wins over `default`.
+  get <- tabular:::.resolve_ard_statistic
+  expect_identical(
+    get("X", "summary", list(continuous = "a", summary = "b")),
+    "b"
+  )
+  expect_identical(
+    get("X", "summary", list(default = "a", continuous = "b")),
+    "b"
+  )
+  expect_identical(
+    get("X", "missing", list(continuous = "b", default = "a")),
+    "a"
+  )
+})
+
+test_that("counts of one value or of the worst level keep their percent (#80)", {
+  for (context in c("tabulate_value", "dichotomous", "categorical_max")) {
+    ard <- mk_ard(
+      paste0(c("ARM|A", "ARM|B"), "|||AESEV|SEVERE|", context),
+      n = c(1, 2),
+      p = c(.1, .2)
+    )
+    expect_identical(pivot_across(ard)$A, "1 (10%)")
+  }
+})
+
+test_that("preferred terms have a Total next to the arms (#80)", {
+  out <- pivot_across(mk_ae(), statistic = "{n} ({p}%)")
+  expect_identical(
+    names(out),
+    c("soc", "term", "row_type", "A", "B", "Total")
+  )
+  expect_identical(out$row_type, c("soc", "pt"))
+  expect_identical(out$Total, c("10 (50%)", "8 (40%)"))
+  expect_identical(out$B, c("6 (60%)", "5 (50%)"))
+  expect_named(
+    pivot_across(mk_ae(), statistic = "{n}", overall = NULL),
+    c("soc", "term", "row_type", "A", "B")
+  )
+})
+
+test_that("a hierarchy without arms keeps its rows (#80)", {
+  out <- pivot_across(
+    mk_ae_diff(),
+    statistic = "{estimate}",
+    decimals = c(estimate = 2),
+    overall = "Difference"
+  )
+  expect_identical(
+    as.list(out),
+    list(
+      soc = c("Gut", "Gut"),
+      term = c("Gut", "Nausea"),
+      row_type = c("soc", "pt"),
+      Difference = c("-0.20", "-0.10")
+    ),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("aux puts a rate difference next to an adverse event table (#80)", {
+  # The difference has no row for the second term, which stays empty.
+  ae <- rbind(
+    mk_ae(),
+    mk_ard("ARM|A|SOC|Gut|PT|Vomiting|hierarchical", n = 1, p = .1)
+  )
+  percent <- list(estimate = \(x) sprintf("%.1f", 100 * x))
+  out <- pivot_across(
+    ae,
+    statistic = "{n}",
+    label = c(Gut = "Gastrointestinal"),
+    aux = list(
+      Difference = list(
+        ard = mk_ae_diff(),
+        statistic = "{estimate}",
+        fmt = percent
+      )
+    )
+  )
+  expect_identical(out$term, c("Gastrointestinal", "Nausea", "Vomiting"))
+  expect_identical(out$Difference, c("-20.0", "-10.0", NA))
+  expect_identical(
+    attr(out, "across_cols"),
+    c("A", "B", "Total", "Difference")
+  )
+
+  # A comparison without the hierarchy cannot be lined up with it.
+  expect_error(
+    pivot_across(
+      ae,
+      statistic = "{n}",
+      aux = list(X = list(ard = cdisc_saf_demo_ard, statistic = "{N}"))
+    ),
+    class = "tabular_error_input"
+  )
+})
+
+test_that("the row of ard_tabulate_rows() is kept, with a readable name (#80)", {
+  rows <- mk_ard(
+    paste0(c("ARM|A", "ARM|B", "|"), "|||..row_count..|TRUE|tabulate_value"),
+    n = c(86, 84, 170)
+  )
+  out <- pivot_across(rows)
+  expect_identical(out$variable, "Number of rows")
+  expect_identical(out$stat_label, "Number of rows")
+  expect_identical(out$Total, "170")
+  out <- pivot_across(rows, label = c("..row_count.." = "Records"))
+  expect_identical(out$variable, "Records")
+  expect_identical(
+    pivot_across(rows, statistic = list("..row_count.." = "N={n}"))$A,
+    "N=86"
+  )
+})
+
+test_that("event counts and unweighted counts print as whole numbers (#80)", {
+  ard <- mk_ard(
+    "ARM|A|||tm||incidence_rate",
+    n_events = 58,
+    n_unweighted = 12,
+    N_unweighted = 20,
+    p_unweighted = .6
+  )
+  out <- pivot_across(
+    ard,
+    statistic = "{n_events} {n_unweighted}/{N_unweighted} {p_unweighted}%"
+  )
+  expect_identical(out$A, "58 12/20 60%")
+})

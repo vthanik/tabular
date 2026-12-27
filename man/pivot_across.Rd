@@ -55,19 +55,12 @@ Different formats per context. This is the typical clinical-table
 form because demographics mix continuous and categorical
 variables.
 
-\strong{The list names must match the values in the ARD's \code{context}
-column verbatim.} Which strings appear there depends on how the
-ARD was built:
-\itemize{
-\item \code{cards::ard_continuous()} / \code{ard_categorical()} emit
-\code{"continuous"} / \code{"categorical"}.
-\item \code{cards::ard_summary()} / \code{ard_tabulate()} emit \code{"summary"} /
-\code{"tabulate"}.
-}
-
-So an ARD assembled with \code{ard_stack(ard_summary(...), ard_tabulate(...))} is keyed \code{summary} / \code{tabulate}, not
-\code{continuous} / \code{categorical}. Inspect \code{unique(ard$context)} when
-unsure.
+The list names are the values in the ARD's \code{context} column.
+\code{continuous} also covers \code{summary}, and \code{categorical} also covers
+\code{tabulate}, so the same list fits an ARD from
+\code{cards::ard_summary()} and \code{ard_tabulate()} and one from the older
+\code{ard_continuous()} and \code{ard_categorical()}. See the table in
+Details, and inspect \code{unique(ard$context)} when unsure.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{# AGE (continuous) -> "75.2 (8.59)"; SEX (categorical) -> "53 (62\%)"
 pivot_across(
@@ -175,7 +168,9 @@ internal \code{..ard_hierarchical_overall..} sentinel for the
 grand-total ("any event") row. It is relabelled to \code{"Overall"}
 by default; map the sentinel key to override, e.g.
 \code{label = c("..ard_hierarchical_overall.." = "TOTAL SUBJECTS WITH AN EVENT")}.
-The raw sentinel never reaches the output at any hierarchy depth.}
+The raw sentinel never reaches the output at any hierarchy depth.
+In the same way the row of \code{cards::ard_tabulate_rows()} is labelled
+\code{"Number of rows"}, and its key is \code{..row_count..}.}
 
 \item{overall}{\emph{Column name for \code{NA}-arm (overall / total) rows.}
 \verb{<character(1) | NULL>: default "Total"}. Pass \code{NULL} to drop
@@ -233,10 +228,13 @@ formats that use \code{{n}}.}
 \verb{<named list | NULL>: default NULL}. Each entry is a between-arm
 statistic (difference, hazard ratio, p-value, ...) computed in its
 own ARD and bound on as a trailing column, aligned 1:1 on the
-\code{row_group} key. The entry name is the column name; reference it in
+\code{row_group} key, or on the rows of a hierarchy. The entry name is the column name; reference it in
 a manual \code{\link[=spanners]{spanners()}} call. Each entry is a list:
 \itemize{
 \item \code{ard} — the auxiliary ARD (required), one row per \code{row_group}.
+For a hierarchical table, an ARD with the same levels and no
+arms, such as the rate differences of
+\code{cards::diff_ard_hierarchical()}.
 \item \code{statistic} — its format string (e.g.
 \code{"{estimate} ({conf.low}, {conf.high})"}); defaults to \code{"{n}"}.
 \item \code{decimals} / \code{fmt} — optional, as for the main pivot.
@@ -245,7 +243,7 @@ a manual \code{\link[=spanners]{spanners()}} call. Each entry is a list:
 Entries append left to right. One entry is one column; for several
 comparison columns (estimate then p-value) pass several entries.
 
-\strong{Requirement:} needs a \code{row_group}; the auxiliary rows align to
+\strong{Requirement:} a flat table needs a \code{row_group}; the auxiliary rows align to
 the main table on it, which must be unique 1:1 on both sides (a
 many-to-many key would silently fabricate rows, so it aborts).
 
@@ -290,21 +288,24 @@ decimal precision. Filtering, weighting, and aggregation happen
 upstream in cards or your own data-prep step.
 \subsection{Key \code{statistic} by the ARD \code{context}}{
 
-\code{statistic} (and \code{fmt}) are matched against the ARD's \code{context}
-column verbatim, and that value differs per generating function.
-Keying by the wrong name silently drops the format. Inspect
-\code{unique(ard$context)} first and key to match (or pass a single
-format string / \verb{default =} to cover everything). When an
+\code{statistic} is matched against the ARD's \code{context} column, and that
+value differs per generating function. In each of the first two rows
+of this table, any of the contexts works as the key for all of them,
+and the exact one wins. For the other functions, inspect
+\code{unique(ard$context)} and key to match. A single format string or
+\verb{default =} covers everything. When an
 explicitly-supplied \code{statistic} matches no context at all,
 \code{pivot_across()} warns rather than silently emitting \code{{n}}.\tabular{ll}{
    Generating function \tab \code{context} to key on \cr
-   \code{cards::ard_summary()} \tab \code{summary} \cr
-   \code{cards::ard_tabulate()} \tab \code{tabulate} \cr
-   \code{cards::ard_continuous()} \tab \code{continuous} \cr
-   \code{cards::ard_categorical()} \tab \code{categorical} \cr
-   \code{cards::ard_stack_hierarchical()} \tab \code{tabulate} + \code{hierarchical} \cr
+   \code{cards::ard_summary()}, \code{ard_continuous()} \tab \code{summary}, \code{continuous} \cr
+   \code{cards::ard_tabulate()}, \code{ard_tabulate_value()}, \code{ard_categorical()}, \code{ard_dichotomous()}, \code{cardx::ard_tabulate_max()}, \code{ard_tabulate_abnormal()} \tab \code{tabulate}, \code{tabulate_value}, \code{categorical}, \code{dichotomous}, \code{categorical_max}, \code{categorical_abnormal} \cr
+   \code{cards::ard_missing()} \tab \code{missing} \cr
+   \code{cards::ard_stack_hierarchical()} \tab \code{hierarchical} \cr
+   \code{cards::ard_stack_hierarchical_count()} \tab \code{hierarchical_count} \cr
+   \code{cards::diff_ard_hierarchical()} \tab \code{diff_hierarchical} \cr
    \code{cardx::ard_categorical_ci()} \tab \code{proportion_ci} \cr
    \code{cardx::ard_continuous_ci()} \tab \code{continuous_ci} \cr
+   \code{cardx::ard_incidence_rate()} \tab \code{incidence_rate} \cr
 }
 
 }
@@ -457,17 +458,12 @@ cdisc_saf_demo_ard |>
     )
   )
 
-# ---- Example 5: ARD keyed by summary / tabulate contexts ----
+# ---- Example 5: ARD with summary / tabulate contexts ----
 #
-# The `statistic` list names must match the ARD's `context` column
-# verbatim. `cards::ard_summary()` / `ard_tabulate()` emit `"summary"` /
-# `"tabulate"` (not the `"continuous"` / `"categorical"` of
-# `ard_continuous()` / `ard_categorical()`), so a list keyed
-# `continuous`/`categorical` would silently match nothing. Always check
-# `unique(ard$context)` first. Here the bundled `cdisc_saf_demo_ard` is
-# relabelled to mimic `ard_summary()` + `ard_tabulate()` output; the
-# by-variable's own row drops automatically and both the summary and
-# the tabulate variables survive.
+# `cards::ard_summary()` and `ard_tabulate()` write the contexts
+# `"summary"` and `"tabulate"`. Both these names and the older
+# `"continuous"` and `"categorical"` work as keys. Here the bundled
+# `cdisc_saf_demo_ard` is relabelled to mimic such an ARD.
 card_st <- cdisc_saf_demo_ard
 card_st$context[card_st$context == "continuous"] <- "summary"
 card_st$context[card_st$context == "categorical"] <- "tabulate"

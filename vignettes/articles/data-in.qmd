@@ -16,20 +16,20 @@ into the frame `tabular()` consumes.
 The ARDs used below ship with the package, so these examples run without
 cards/cardx installed; each is shown next to the code that produced it.
 
-## The one rule: key `statistic` by the ARD's `context`
+## Key `statistic` by the ARD's `context`
 
 `pivot_across(statistic = list(...))` matches its list names against the ARD's
-`context` column **verbatim**. That value depends on which function built the
-ARD — use the wrong key and those rows are dropped **silently**. Always check
+`context` column. That value depends on which function built the ARD, so check
 `unique(ard$context)` first.
 
-| Generating function | `context` |
+| Generating function | Keys that work |
 |---|---|
-| `cards::ard_summary()` | `summary` |
-| `cards::ard_tabulate()` | `tabulate` |
-| `cards::ard_continuous()` | `continuous` |
-| `cards::ard_categorical()` | `categorical` |
-| `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
+| `cards::ard_summary()`, `ard_continuous()` | `summary` or `continuous` |
+| `cards::ard_tabulate()`, `ard_tabulate_value()`, `ard_categorical()`, `ard_dichotomous()` | `tabulate` or `categorical` |
+| `cardx::ard_tabulate_max()`, `ard_tabulate_abnormal()` | `tabulate` or `categorical` |
+| `cards::ard_missing()` | `missing` |
+| `cards::ard_stack_hierarchical()` | `hierarchical` |
+| `cards::diff_ard_hierarchical()` | `diff_hierarchical` |
 | `cardx::ard_categorical_ci()` | `proportion_ci` |
 | `cardx::ard_continuous_ci()` | `continuous_ci` |
 
@@ -39,7 +39,9 @@ every context.
 ## Mixed continuous + categorical
 
 `cdisc_saf_demo_ard` was stacked from a continuous and a categorical block, so it
-carries the `continuous` and `categorical` contexts:
+carries the `continuous` and `categorical` contexts. cards now calls these two
+functions `ard_summary()` and `ard_tabulate()`; the same `pivot_across()` call
+works for both:
 
 ```{r eval = FALSE}
 # how it was built (data-raw):
@@ -85,7 +87,7 @@ head(wide, 8)
 ```
 
 `decimals = c(p = 0)` gives integer percent with the pharma `<1` / `>99`
-thresholds; `n = 0` cells collapse to a bare `"0"` automatically. The widened
+thresholds; `shorten_zero = TRUE` prints a cell with `n = 0` as a bare `"0"`. The widened
 frame is now ready for `tabular()` — see [Structure](structure.html).
 
 ## Confidence-interval cells (and hand-built ARDs)
@@ -292,9 +294,39 @@ One `aux` entry is one column; add more entries (estimate then p-value) for
 several comparison columns. The auxiliary ARD must reduce to one row per
 `row_group` key — a many-to-many alignment aborts rather than fabricate rows.
 
-## Key `statistic` by the context
+An adverse event table needs no `row_group`: the comparison lines up by system
+organ class and preferred term. cards 0.9.0 has `diff_ard_hierarchical()` for the
+difference in event rates between two arms:
 
-The one thing to get right: key `statistic` by the ARD's `context`. Inspect
-`unique(ard$context)` and key the list to match (or pass a single string /
-`default =`). If an explicitly-supplied `statistic` matches **no** context,
+```{r eval = FALSE}
+ae_ard <- cards::ard_stack_hierarchical(
+  adae,
+  variables = c(AEBODSYS, AEDECOD),
+  by = TRT01A,
+  id = USUBJID,
+  denominator = adsl,
+  overall = TRUE
+)
+diff_ard <- cards::diff_ard_hierarchical(
+  ae_ard,
+  levels = list(TRT01A = "Xanomeline High Dose", TRT01A = "Placebo")
+)
+
+pivot_across(
+  ae_ard,
+  statistic = "{n} ({p}%)",
+  aux = list(
+    "Difference (%)" = list(
+      ard = diff_ard,
+      statistic = "{estimate}",
+      # The estimate is a proportion, such as 0.052.
+      fmt = list(estimate = \(x) sprintf("%.1f", 100 * x))
+    )
+  )
+)
+```
+
+## When no key matches
+
+If an explicitly-supplied `statistic` matches **no** context,
 `pivot_across()` warns rather than silently falling back to `{n}`.

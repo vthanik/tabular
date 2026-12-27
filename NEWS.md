@@ -70,6 +70,8 @@
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
+* `pivot_across(aux = )` also works for a hierarchical ARD, so the rate differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0, fit next to an adverse event table (#80).
+
 * `preset()` and `set_preset()` gain `big_n_fmt`, how the number of subjects prints in a header, such as `"(N={n})"`. `define_cols(big_n = )` and `subgroup(big_n = )` both follow it.
 
 * `preset()` gains `decimal_mark`, `"."` or `","`, for columns that do not show which mark separates decimals, such as `1,234`.
@@ -105,6 +107,10 @@
 * `paginate(panels = )` marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. "Panel 1" looked like a heading of the table (#64).
 
 * `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
+
+* `pivot_across()` fits the results of the current cards and cardx functions. The default formats failed for `cards::ard_summary()`; now the `statistic` key `continuous` also covers `summary`, and `categorical` also covers `tabulate`, `tabulate_value` and `categorical_max`. The row of `cards::ard_tabulate_rows()` is no longer dropped (#80).
+
+* `pivot_across()` fills the Total column for preferred terms. It was blank on those rows for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)` (#80).
 
 * `spanners()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
 
