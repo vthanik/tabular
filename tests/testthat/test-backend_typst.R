@@ -580,7 +580,7 @@ test_that("continuation marker appears on continuation panels", {
     define_cols(c(a, b, c, d), width = 3) |>
     paginate(panels = 2, repeat_cols = "a", continuation = "(cont.)")
   txt <- render_typ(spec)
-  expect_match(txt, "#text(style: \"italic\")[(cont.)]", fixed = TRUE)
+  expect_match(txt, "#text(style: \"italic\")[\\(cont.)]", fixed = TRUE)
 })
 
 test_that("inline sup, sub, and unknown runs render", {

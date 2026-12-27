@@ -246,7 +246,7 @@ test_that("a rich group header prints its formatting", {
   expect_match(render(s, "tex"), "\\textit{(both)}", fixed = TRUE)
   expect_match(
     render(s, "typ"),
-    "#text(style: \"italic\")[(both)]",
+    "#text(style: \"italic\")[\\(both)]",
     fixed = TRUE
   )
 })
