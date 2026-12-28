@@ -17,7 +17,7 @@ drive \code{\link[=sort_rows]{sort_rows()}}).
 unique. Zero rows is accepted (engine renders a "No data" stub).
 \strong{Interaction:} The \code{cards}-format counterparts
 (\code{cdisc_saf_demo_ard}, \code{cdisc_saf_aesocpt_ard}) are NOT accepted directly;
-pipe through \code{\link[=pivot_across]{pivot_across()}} first.}
+pipe through \code{\link[=pivot_ard]{pivot_ard()}} first.}
 
 \item{titles}{\emph{Page-title block, one element per row.}
 \verb{<character> | NULL: default NULL}. Each element renders on
@@ -91,7 +91,7 @@ file) or \code{\link[=as_grid]{as_grid()}} (resolve without writing).
 row of the final table. \code{tabular()} does not aggregate, filter,
 weight, or generate subtotal rows — those happen upstream in
 \code{cards}, \code{dplyr}, or SAS. If the upstream is a long
-\code{cards::ard_stack()} ARD, pipe through \code{\link[=pivot_across]{pivot_across()}} first
+\code{cards::ard_stack()} ARD, pipe through \code{\link[=pivot_ard]{pivot_ard()}} first
 to land in the wide shape \code{tabular()} accepts.
 
 \strong{Multi-line titles and footnotes by contract.} Clinical tables
@@ -268,7 +268,7 @@ tabular(
 \strong{Terminal verbs:} \code{\link[=emit]{emit()}} (write), \code{\link[=as_grid]{as_grid()}} (resolve
 without I/O).
 
-\strong{Input helper:} \code{\link[=pivot_across]{pivot_across()}} (cards ARD -> wide).
+\strong{Input helper:} \code{\link[=pivot_ard]{pivot_ard()}} (cards ARD -> wide).
 
 \strong{Demo data:} \code{cdisc_saf_demo}, \code{cdisc_saf_aesocpt}, \code{cdisc_eff_resp}, \code{cdisc_saf_n},
 \code{cdisc_eff_n}.

@@ -1124,7 +1124,7 @@ tabular_spec <- S7::new_class(
 # plot or image instead of @data. Built by figure(); resolved by
 # .resolve_figure_to_grid() into a one-page-per-plot tabular_grid whose
 # metadata$content_type is "figure". The table build verbs (cols /
-# headers / sort_rows / style / subgroup / pivot_across) do not apply and
+# headers / sort_rows / style / subgroup / pivot_ard) do not apply and
 # reject a figure_spec through their check_tabular_spec() guard.
 
 # Recognised figure input kinds. "multi" is a list whose elements are

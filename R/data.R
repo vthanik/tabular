@@ -443,7 +443,7 @@
 #' `cards::ard_stack()`. One row per (treatment arm, variable,
 #' statistic). Shipped as a teaching dataset that shows the upstream
 #' shape users typically have when they start from `cards`. Convert
-#' it to the wide form `tabular()` accepts via [pivot_across()] —
+#' it to the wide form `tabular()` accepts via [pivot_ard()] —
 #' tabular itself does **not** consume the long ARD format, since
 #' pre-summarised wide data is the package boundary.
 #'
@@ -454,7 +454,7 @@
 #'
 #' This is the package's canonical **flat ARD** demo. Its hierarchical
 #' counterpart is [cdisc_saf_aesocpt_ard]; together they cover both shapes
-#' [pivot_across()] must handle.
+#' [pivot_ard()] must handle.
 #'
 #' @format A `card`-classed tibble with columns `group1`,
 #'   `group1_level`, `variable`, `variable_level`, `context`,
@@ -462,21 +462,21 @@
 #'   `group1_level` carries the original pharmaverseadam arm labels
 #'   (`"Placebo"`, `"Xanomeline Low Dose"`, `"Xanomeline High Dose"`).
 #'   `cards::ard_stack(.overall = TRUE)` adds overall rows with
-#'   `group1_level = NA`; [pivot_across()] renders those into a
+#'   `group1_level = NA`; [pivot_ard()] renders those into a
 #'   `Total` column.
 #'
 #' @source Derived in `data-raw/bundle-demo.R` via
 #'   `cards::ard_stack(.by = "TRT01A", .overall = TRUE)` over
 #'   `pharmaverseadam::adsl`.
 #'
-#' @seealso [pivot_across()] for the long-to-wide bridge;
+#' @seealso [pivot_ard()] for the long-to-wide bridge;
 #'   [cdisc_saf_demo] for the wide companion.
 #'
 #' @examples
 #' # 95% demographics pattern: cards ARD -> wide -> rendered table.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' cdisc_saf_demo_ard |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     statistic = list(
 #'       continuous  = "{mean} ({sd})",
 #'       categorical = "{n} ({p}%)"
@@ -503,12 +503,12 @@
 #'
 #' This is the package's canonical **hierarchical ARD** demo
 #' (two grouping variables nested SOC -> PT). Its flat counterpart is
-#' [cdisc_saf_demo_ard]; together they cover both shapes [pivot_across()]
+#' [cdisc_saf_demo_ard]; together they cover both shapes [pivot_ard()]
 #' must handle.
 #'
 #' @format A `card`-classed tibble. Carries a hierarchical "overall"
 #'   row (cards' internal `..ard_hierarchical_overall..` marker) that
-#'   [pivot_across()] relabels to `"Overall"` (overridable via its
+#'   [pivot_ard()] relabels to `"Overall"` (overridable via its
 #'   `label` argument) and emits as the table's top
 #'   `row_type = "overall"` row.
 #'
@@ -516,15 +516,15 @@
 #'   `cards::ard_stack_hierarchical()` over
 #'   `pharmaverseadam::adae` filtered to the top SOC / PT subset.
 #'
-#' @seealso [pivot_across()] for the long-to-wide bridge;
+#' @seealso [pivot_ard()] for the long-to-wide bridge;
 #'   [cdisc_saf_aesocpt] for the wide companion.
 #'
 #' @examples
-#' # Hierarchical ARD pivot. pivot_across() recognises the
+#' # Hierarchical ARD pivot. pivot_ard() recognises the
 #' # ard_stack_hierarchical shape and emits soc / term / row_type.
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' cdisc_saf_aesocpt_ard |>
-#'   pivot_across(statistic = "{n} ({p}%)") |>
+#'   pivot_ard(statistic = "{n} ({p}%)") |>
 #'   tabular(
 #'     titles = c(
 #'       "Table 14.3.1",
@@ -577,10 +577,10 @@
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 #' tabular(cdisc_saf_demo) |> define_cols(placebo:Total, big_n = n)
 #'
-#' # Use cdisc_saf_n$arm when joining into pivot_across() output
+#' # Use cdisc_saf_n$arm when joining into pivot_ard() output
 #' # (column names match the raw pharmaverseadam arm labels).
 #' n_arm <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
-#' pivot_across(cdisc_saf_demo_ard) |>
+#' pivot_ard(cdisc_saf_demo_ard) |>
 #'   tabular() |>
 #'   define_cols(-variable, width = "1.4in") |>
 #'   define_cols(names(n_arm), big_n = n_arm)

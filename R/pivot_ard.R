@@ -1,4 +1,4 @@
-# pivot_across.R — cards ARD long → wide display data.frame.
+# pivot_ard.R — cards ARD long → wide display data.frame.
 #
 # Input helper that bridges the cards::ard_stack() output into the
 # wide pre-summarised data tabular() consumes. No dependency on
@@ -11,7 +11,7 @@
 # row filter (fixes galley B4). 25 edge cases enumerated in
 # plan section 2.5.
 #
-# Layout: the exported pivot_across() comes first. All internal
+# Layout: the exported pivot_ard() comes first. All internal
 # helpers (validation, shape detection, hierarchy, formatting, wide
 # assembly) and the .tabular_ard_const lookup table follow below.
 
@@ -21,13 +21,13 @@
 
 #' Convert a cards ARD to a wide display data.frame
 #'
-#' `pivot_across()` is tabular's input-side helper: it consumes a
+#' `pivot_ard()` is tabular's input-side helper: it consumes a
 #' long Analysis Results Data (ARD) data frame (typically produced by
 #' `cards::ard_stack()` or `cards::ard_stack_hierarchical()`) and
 #' returns a wide display data.frame ready to pass to `tabular()`.
 #'
 #' tabular's package boundary is **display-only**: pre-summarised
-#' data in, rendered file out. `pivot_across()` is the canonical
+#' data in, rendered file out. `pivot_ard()` is the canonical
 #' bridge between the cards aggregation backend and that boundary.
 #' It does not aggregate — it pivots arms to columns, interpolates
 #' per-cell display strings from the stat values, and applies
@@ -60,7 +60,7 @@
 #'   ```r
 #'   # Every variable rendered as "n (p%)" — categorical-only slice.
 #'   cat_only <- cdisc_saf_demo_ard[cdisc_saf_demo_ard$context == "categorical", ]
-#'   pivot_across(
+#'   pivot_ard(
 #'     cat_only,
 #'     statistic = "{n} ({p}%)"
 #'   )
@@ -81,7 +81,7 @@
 #'
 #'   ```r
 #'   # AGE (continuous) -> "75.2 (8.59)"; SEX (categorical) -> "53 (62%)"
-#'   pivot_across(
+#'   pivot_ard(
 #'     cdisc_saf_demo_ard,
 #'     statistic = list(
 #'       continuous  = "{mean} ({sd})",
@@ -97,7 +97,7 @@
 #'
 #'   ```r
 #'   # AGE shows just the mean; SEX / RACE keep the categorical default.
-#'   pivot_across(
+#'   pivot_ard(
 #'     cdisc_saf_demo_ard,
 #'     statistic = list(
 #'       AGE         = "{mean}",
@@ -114,7 +114,7 @@
 #'   label. Use for `N / Mean (SD) / Median / Min, Max`-style blocks.
 #'
 #'   ```r
-#'   pivot_across(
+#'   pivot_ard(
 #'     cdisc_saf_demo_ard,
 #'     statistic = list(
 #'       continuous = c(
@@ -149,7 +149,7 @@
 #'   different-length) stat lists; ragged bands pad with `NA`.
 #'
 #'   **Tip:** you reference the emitted column names verbatim in a
-#'   manual [`spanners()`] call to build the band spanners; pivot_across
+#'   manual [`spanners()`] call to build the band spanners; pivot_ard
 #'   does not build spanners itself.
 #'
 #' @param row_group *Second, non-column grouping dimension.*
@@ -225,7 +225,7 @@
 #'   token falls back group token, then the per-group `.default` token, then
 #'   the built-in default. A group present in the data but absent from the
 #'   list (and NA / ungrouped rows) uses `.default`. If `row_group` is `NULL`
-#'   but the keys match no variable, `pivot_across()` errors and asks for a
+#'   but the keys match no variable, `pivot_ard()` errors and asks for a
 #'   `row_group`.
 #'
 #' @param fmt *Per-stat custom formatter functions.*
@@ -280,7 +280,7 @@
 #' `unique(ard$context)` and key to match. A single format string or
 #' `default =` covers everything. When an
 #' explicitly-supplied `statistic` matches no context at all,
-#' `pivot_across()` warns rather than silently emitting `{n}`.
+#' `pivot_ard()` warns rather than silently emitting `{n}`.
 #'
 #' | Generating function | `context` to key on |
 #' |---|---|
@@ -308,7 +308,7 @@
 #'
 #' ```r
 #' # Show exact rounded percentages even at the extremes
-#' pivot_across(
+#' pivot_ard(
 #'   data,
 #'   statistic = "{n} ({p}%)",
 #'   decimals  = c(p = 1),
@@ -353,7 +353,7 @@
 #' n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
 #'
 #' cdisc_saf_demo_ard |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     statistic = list(
 #'       continuous = c(
 #'         N = "{N}",
@@ -389,14 +389,14 @@
 #' # ---- Example 2: Hierarchical SOC/PT AE table ----
 #' #
 #' # Hierarchical `cards::ard_stack_hierarchical()` output threaded
-#' # through `pivot_across()`. The hierarchical ARD emits a
+#' # through `pivot_ard()`. The hierarchical ARD emits a
 #' # (soc, term, row_type) triple plus one stat row per (arm, SOC, PT);
-#' # `pivot_across()` folds the arm dimension to columns and preserves
+#' # `pivot_ard()` folds the arm dimension to columns and preserves
 #' # the hierarchy markers. Derive `indent_level` from `row_type` so
 #' # `define_cols(indent = "indent_level")` drives the SOC -> PT
 #' # indent on the `term` column.
 #' wide <- cdisc_saf_aesocpt_ard |>
-#'   pivot_across(statistic = "{n} ({p}%)")
+#'   pivot_ard(statistic = "{n} ({p}%)")
 #' wide$indent_level <- as.integer(wide$row_type == "pt")
 #'
 #' tabular(
@@ -427,14 +427,14 @@
 #' # ---- Example 3: Hierarchical ARD (SOC / PT) ----
 #' #
 #' # `cdisc_saf_aesocpt_ard` carries an `ard_stack_hierarchical` shape with
-#' # two grouping variables (AEBODSYS / AEDECOD). `pivot_across()`
+#' # two grouping variables (AEBODSYS / AEDECOD). `pivot_ard()`
 #' # recognises the hierarchical structure and emits dedicated `soc`,
 #' # `term`, and `row_type` columns so the SOC -> PT nesting survives
 #' # the pivot. The result is ready for `tabular()` plus `sort_rows()`.
 #' head(cdisc_saf_aesocpt_ard, 3)
 #'
 #' wide <- cdisc_saf_aesocpt_ard |>
-#'   pivot_across(statistic = "{n} ({p}%)")
+#'   pivot_ard(statistic = "{n} ({p}%)")
 #' head(wide, 3)
 #'
 #' # ---- Example 4: Multi-row continuous spec + label re-labelling ----
@@ -444,7 +444,7 @@
 #' # Min, Max" block for continuous variables. `label = c(...)`
 #' # renames the variable headings emitted into the wide output.
 #' cdisc_saf_demo_ard |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     statistic = list(
 #'       continuous = c(
 #'         N = "{N}",
@@ -472,7 +472,7 @@
 #' card_st <- cdisc_saf_demo_ard
 #' card_st$context[card_st$context == "continuous"] <- "summary"
 #' card_st$context[card_st$context == "categorical"] <- "tabulate"
-#' pivot_across(
+#' pivot_ard(
 #'   card_st,
 #'   statistic = list(
 #'     summary = "{mean} ({sd})",
@@ -487,12 +487,12 @@
 #' # shape), with statistics stacked as rows. Per-variable `statistic` /
 #' # `decimals` resolve inside each band. Emitted columns are named
 #' # "<variable>..<arm>"; reference them verbatim in a manual `spanners()`
-#' # call to draw the band spanners (pivot_across never builds spanners).
+#' # call to draw the band spanners (pivot_ard never builds spanners).
 #' vitals <- cdisc_saf_demo_ard[
 #'   cdisc_saf_demo_ard$variable %in% c("AGE", "WEIGHT"),
 #' ]
 #' vitals |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     column = c(".variable", "TRT01A"),
 #'     overall = NULL,
 #'     statistic = list(
@@ -542,7 +542,7 @@
 #' # stub. Emitted columns are named "<variable>..<stat-entry>". Bands may
 #' # carry different stat sets, with no row-alignment needed.
 #' vitals |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     column = c(".variable", ".stat"),
 #'     overall = NULL,
 #'     statistic = list(
@@ -590,7 +590,7 @@
 #'   )
 #' )
 #' vital_ard |>
-#'   pivot_across(
+#'   pivot_ard(
 #'     column = "TRTA",
 #'     row_group = "PARAM",
 #'     overall = NULL,
@@ -612,7 +612,7 @@
 #' **Terminal verbs:** [`emit()`], [`as_grid()`].
 #'
 #' @export
-pivot_across <- function(
+pivot_ard <- function(
   data,
   statistic = list(
     continuous = "{mean} ({sd})",
@@ -692,7 +692,7 @@ pivot_across <- function(
 
 # ---------------------------------------------------------------------
 # Core single-variable / simple pivot: data -> wide display frame.
-# Factored out of pivot_across so the variable-band and aux paths reuse
+# Factored out of pivot_ard so the variable-band and aux paths reuse
 # it per variable / per aux ARD. `column` is the resolved arm group var
 # (or NULL). `warn` gates the unmatched-context warning so band / aux
 # sub-calls do not fire it repeatedly.
@@ -1370,7 +1370,7 @@ pivot_across <- function(
     c(
       "{.arg statistic} must be a single string or a named list.",
       "x" = "You supplied {.obj_type_friendly {statistic}}.",
-      "i" = "See {.help pivot_across} for the three accepted forms."
+      "i" = "See {.help pivot_ard} for the three accepted forms."
     ),
     class = "tabular_error_input",
     call = call
@@ -1646,7 +1646,7 @@ pivot_across <- function(
     c(
       "Multiple potential group columns found: {.val {non_std}}.",
       "i" = "Pass {.arg column} to identify the treatment-arm column.",
-      "i" = "Example: {.code pivot_across(data, column = {.val {non_std[1L]}})}"
+      "i" = "Example: {.code pivot_ard(data, column = {.val {non_std[1L]}})}"
     ),
     class = "tabular_error_input",
     call = call

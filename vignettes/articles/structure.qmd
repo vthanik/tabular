@@ -53,7 +53,7 @@ of arms. A range works too: `define_cols(placebo:Total, align = "decimal")`.
 > indents its child rows one level, so the stub column (here `stat_label`) needs
 > **no** `indent` — the section supplies it. (An explicit `indent` on the host
 > *overrides* that auto-indent rather than stacking, so `indent = 1` there still
-> yields a single level.) The same care applies to labels from `pivot_across()`,
+> yields a single level.) The same care applies to labels from `pivot_ard()`,
 > which come out with a leading indent baked into the string: keep them as-is or
 > `trimws()` them and set `indent` yourself — don't double up.
 

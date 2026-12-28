@@ -150,7 +150,7 @@ reference:
   desc: Wrap a pre-summarised wide data frame into a `tabular_spec`.
   contents:
   - tabular
-  - pivot_across
+  - pivot_ard
 
 - title: Figures
   desc: Wrap a ggplot, base-R plot, drawing function, or image file into a

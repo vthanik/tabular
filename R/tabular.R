@@ -18,7 +18,7 @@
 #' row of the final table. `tabular()` does not aggregate, filter,
 #' weight, or generate subtotal rows — those happen upstream in
 #' `cards`, `dplyr`, or SAS. If the upstream is a long
-#' `cards::ard_stack()` ARD, pipe through [`pivot_across()`] first
+#' `cards::ard_stack()` ARD, pipe through [`pivot_ard()`] first
 #' to land in the wide shape `tabular()` accepts.
 #'
 #' **Multi-line titles and footnotes by contract.** Clinical tables
@@ -37,7 +37,7 @@
 #'   unique. Zero rows is accepted (engine renders a "No data" stub).
 #'   **Interaction:** The `cards`-format counterparts
 #'   (`cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`) are NOT accepted directly;
-#'   pipe through [`pivot_across()`] first.
+#'   pipe through [`pivot_ard()`] first.
 #'
 #' @param titles *Page-title block, one element per row.*
 #'   `<character> | NULL: default NULL`. Each element renders on
@@ -265,7 +265,7 @@
 #' **Terminal verbs:** [`emit()`] (write), [`as_grid()`] (resolve
 #' without I/O).
 #'
-#' **Input helper:** [`pivot_across()`] (cards ARD -> wide).
+#' **Input helper:** [`pivot_ard()`] (cards ARD -> wide).
 #'
 #' **Demo data:** `cdisc_saf_demo`, `cdisc_saf_aesocpt`, `cdisc_eff_resp`, `cdisc_saf_n`,
 #' `cdisc_eff_n`.

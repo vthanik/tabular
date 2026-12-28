@@ -8,17 +8,17 @@ library(tabular)
 ```
 
 tabular displays a **wide** frame; clinical aggregation produces a **long**
-Analysis Results Dataset (ARD). `pivot_across()` is the bridge — it widens an ARD
+Analysis Results Dataset (ARD). `pivot_ard()` is the bridge — it widens an ARD
 into the frame `tabular()` consumes.
 
-![From analysis data to a display-ready frame: aggregate upstream into a long ARD, then `pivot_across()` widens it into the wide frame `tabular()` consumes.](../man/figures/data-pipeline.svg){fig-alt="An ADaM dataset is aggregated into a long ARD, which pivot_across widens into a wide data frame consumed by tabular." width="100%"}
+![From analysis data to a display-ready frame: aggregate upstream into a long ARD, then `pivot_ard()` widens it into the wide frame `tabular()` consumes.](../man/figures/data-pipeline.svg){fig-alt="An ADaM dataset is aggregated into a long ARD, which pivot_ard widens into a wide data frame consumed by tabular." width="100%"}
 
 The ARDs used below ship with the package, so these examples run without
 cards/cardx installed; each is shown next to the code that produced it.
 
 ## Key `statistic` by the ARD's `context`
 
-`pivot_across(statistic = list(...))` matches its list names against the ARD's
+`pivot_ard(statistic = list(...))` matches its list names against the ARD's
 `context` column. That value depends on which function built the ARD, so check
 `unique(ard$context)` first.
 
@@ -40,7 +40,7 @@ every context.
 
 `cdisc_saf_demo_ard` was stacked from a continuous and a categorical block, so it
 carries the `continuous` and `categorical` contexts. cards now calls these two
-functions `ard_summary()` and `ard_tabulate()`; the same `pivot_across()` call
+functions `ard_summary()` and `ard_tabulate()`; the same `pivot_ard()` call
 works for both:
 
 ```{r eval = FALSE}
@@ -67,7 +67,7 @@ cdisc_saf_demo_ard <- cards::ard_stack(
 data(cdisc_saf_demo_ard, package = "tabular")
 unique(cdisc_saf_demo_ard$context)
 
-wide <- pivot_across(
+wide <- pivot_ard(
   cdisc_saf_demo_ard,
   statistic = list(
     continuous = c(
@@ -94,7 +94,7 @@ frame is now ready for `tabular()` — see [Structure](structure.html).
 ## Confidence-interval cells (and hand-built ARDs)
 
 cardx CI functions emit their own contexts (`proportion_ci`, `continuous_ci`)
-with `estimate` / `conf.low` / `conf.high` stats. `pivot_across()` consumes **any
+with `estimate` / `conf.low` / `conf.high` stats. `pivot_ard()` consumes **any
 frame that follows the cards long-format**, so you can feed it a cardx ARD *or*
 build the few rows by hand — useful when a statistic is computed outside cards:
 
@@ -126,7 +126,7 @@ orr_ard <- tibble::tribble(
   "TRT01A", "Xanomeline High Dose", "RESP",    "Responders",    "proportion_ci", "conf.high", 0.60,
 )
 
-pivot_across(
+pivot_ard(
   orr_ard,
   statistic = list(proportion_ci = "{estimate} ({conf.low}, {conf.high})"),
   decimals = c(estimate = 3, conf.low = 3, conf.high = 3)
@@ -140,7 +140,7 @@ A hierarchical ARD widens to a `soc` / `term` / `row_type` triple (not a single
 
 ```{r}
 data(cdisc_saf_aesocpt_ard, package = "tabular")
-ae <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+ae <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
 ae$indent_level <- as.integer(ae$row_type == "pt") # depth for define_cols(indent = "indent_level")
 head(ae, 6)
 ```
@@ -151,7 +151,7 @@ head(ae, 6)
 ## A two-variable `.by`
 
 `ard_stack(.by = c(ARM, SEX))` carries a second grouping variable. Name it with
-`row_group =` and `pivot_across()` widens it into a **leading row column**
+`row_group =` and `pivot_ard()` widens it into a **leading row column**
 (rather than mis-reading it as a SOC/PT hierarchy). Here is the cards long shape
 such a stack produces (RACE by ARM within SEX), built by hand so the example runs
 without cards:
@@ -179,7 +179,7 @@ two_by_ard <- tibble::tribble(
   "ARM",   "Drug",        "SEX",   "M",           "RACE",    "BLACK",         "categorical", "p",        0.25,
 )
 
-pivot_across(
+pivot_ard(
   two_by_ard,
   column = "ARM",
   row_group = "SEX",
@@ -227,7 +227,7 @@ band of arm columns; the statistics stack as rows and cells are combined strings
 The emitted columns are named `"<variable>..<arm>"`:
 
 ```{r}
-pivot_across(
+pivot_ard(
   valchg_ard,
   column = c(".variable", "TRTA"),
   row_group = "AVISIT",
@@ -244,7 +244,7 @@ becomes its own column (the landscape shell) and the arm drops to a leading row
 stub. The emitted columns are named `"<variable>..<stat-entry>"`:
 
 ```{r}
-pivot_across(
+pivot_ard(
   valchg_ard,
   column = c(".variable", ".stat"),
   row_group = "AVISIT",
@@ -257,7 +257,7 @@ pivot_across(
 ```
 
 You reference the emitted `"<variable>..<arm>"` / `"<variable>..<stat>"` names
-verbatim in a manual `spanners()` call to draw the band spanners — `pivot_across()`
+verbatim in a manual `spanners()` call to draw the band spanners — `pivot_ard()`
 never builds spanners itself.
 
 ## Auxiliary comparison columns
@@ -280,7 +280,7 @@ diff_ard <- tibble::tribble(
   "PARAM", "DCR",         "d",       "continuous", "mean",     0.20,
 )
 
-pivot_across(
+pivot_ard(
   resp_main,
   column = "TRTA",
   row_group = "PARAM",
@@ -313,7 +313,7 @@ diff_ard <- cards::diff_ard_hierarchical(
   levels = list(TRT01A = "Xanomeline High Dose", TRT01A = "Placebo")
 )
 
-pivot_across(
+pivot_ard(
   ae_ard,
   statistic = "{n} ({p}%)",
   aux = list(
@@ -330,4 +330,4 @@ pivot_across(
 ## When no key matches
 
 If an explicitly-supplied `statistic` matches **no** context,
-`pivot_across()` warns rather than silently falling back to `{n}`.
+`pivot_ard()` warns rather than silently falling back to `{n}`.

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 300" font-family="'DM Sans', system-ui, sans-serif" role="img" aria-label="tabular pipeline. Upstream zone: patient-level data is aggregated by cards or cardx into a long ARD, then pivot_across widens it to a display-ready data frame. tabular zone: Build, Resolve and Emit turn that frame into RTF, PDF, HTML, LaTeX and DOCX.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 300" font-family="'DM Sans', system-ui, sans-serif" role="img" aria-label="tabular pipeline. Upstream zone: patient-level data is aggregated by cards or cardx into a long ARD, then pivot_ard widens it to a display-ready data frame. tabular zone: Build, Resolve and Emit turn that frame into RTF, PDF, HTML, LaTeX and DOCX.">
   <defs>
     <style>
       .zoneA   { fill: #f9fafb; stroke: #e5e7eb; stroke-width: 1.5; }
@@ -43,7 +43,7 @@
   <text class="datasub" x="242" y="194" text-anchor="middle">(long)</text>
 
   <path class="arrow" d="M 280 180 L 388 180" marker-end="url(#ah)"/>
-  <text class="verb" x="334" y="170" text-anchor="middle">pivot_across()</text>
+  <text class="verb" x="334" y="170" text-anchor="middle">pivot_ard()</text>
 
   <rect class="data" x="392" y="152" width="104" height="56" rx="2"/>
   <text class="datalbl" x="444" y="176" text-anchor="middle">wide</text>

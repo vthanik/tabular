@@ -1,12 +1,12 @@
-# pivot_across(): 25 edge cases from plan section 2.5 plus
+# pivot_ard(): 25 edge cases from plan section 2.5 plus
 # argument-validation cases.
 
 # ---------------------------------------------------------------------
 # Happy paths
 # ---------------------------------------------------------------------
 
-test_that("pivot_across() returns a data.frame", {
-  out <- pivot_across(
+test_that("pivot_ard() returns a data.frame", {
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -17,8 +17,8 @@ test_that("pivot_across() returns a data.frame", {
   expect_true(all(c("variable", "stat_label") %in% names(out)))
 })
 
-test_that("pivot_across() produces one column per group1_level + overall", {
-  out <- pivot_across(cdisc_saf_demo_ard)
+test_that("pivot_ard() produces one column per group1_level + overall", {
+  out <- pivot_ard(cdisc_saf_demo_ard)
   arm_cols <- setdiff(names(out), c("variable", "stat_label"))
   expect_true("Total" %in% arm_cols)
   expect_true("Placebo" %in% arm_cols)
@@ -26,8 +26,8 @@ test_that("pivot_across() produces one column per group1_level + overall", {
   expect_true("Xanomeline High Dose" %in% arm_cols)
 })
 
-test_that("pivot_across() chains into tabular()", {
-  spec <- pivot_across(cdisc_saf_demo_ard) |>
+test_that("pivot_ard() chains into tabular()", {
+  spec <- pivot_ard(cdisc_saf_demo_ard) |>
     tabular(titles = c("Table 14.1.1", "Demographics"))
   expect_true(is_tabular_spec(spec))
   expect_identical(spec@titles, c("Table 14.1.1", "Demographics"))
@@ -38,12 +38,12 @@ test_that("pivot_across() chains into tabular()", {
 # ---------------------------------------------------------------------
 
 test_that("Shape A: raw ard_stack with group1/group1_level is auto-detected", {
-  expect_no_error(pivot_across(cdisc_saf_demo_ard))
+  expect_no_error(pivot_ard(cdisc_saf_demo_ard))
 })
 
 test_that("Shape A normalises list-stat columns", {
   ard <- cdisc_saf_demo_ard
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -64,7 +64,7 @@ test_that("Shape B: renamed arm column is detected automatically", {
   ard$group1 <- NULL
   ard$group1_level <- NULL
   ard <- ard[!is.na(ard$ARM), , drop = FALSE]
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -89,7 +89,7 @@ test_that("Shape C: ungrouped ARD lands rows under the overall column", {
     stat = c(53, 33),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{n}", overall = "Total")
+  out <- pivot_ard(ard, statistic = "{n}", overall = "Total")
   expect_true("Total" %in% names(out))
 })
 
@@ -107,7 +107,7 @@ test_that("Shape D: fully-renamed ARD without `column` errors helpfully", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n} ({p}%)"),
+    pivot_ard(ard, statistic = "{n} ({p}%)"),
     class = "tabular_error_input"
   )
 })
@@ -119,7 +119,7 @@ test_that("Shape D: fully-renamed ARD without `column` errors helpfully", {
 test_that("list-column stat normalises to numeric", {
   ard <- cdisc_saf_demo_ard
   ard$stat <- as.list(ard$stat)
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -134,14 +134,14 @@ test_that("list-column stat normalises to numeric", {
 # ---------------------------------------------------------------------
 
 test_that("Hierarchical ARD: SOC and PT columns appear in output", {
-  out <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  out <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   expect_true("soc" %in% names(out))
   expect_true("term" %in% names(out))
   expect_true("row_type" %in% names(out))
 })
 
 test_that("Hierarchical ARD keeps the ..ard_hierarchical_overall.. sentinel as a row", {
-  out <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  out <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   expect_true(any(out$row_type == "overall"))
 })
 
@@ -151,11 +151,11 @@ test_that("keyed `hierarchical` statistic interpolates {p} on the hierarchical p
   # `hierarchical` context fell through to the bare "{n}" default and
   # silently dropped the percent. A bare string still worked because it is
   # mirrored onto the `default` key. Both forms must now produce n (p%).
-  keyed <- pivot_across(
+  keyed <- pivot_ard(
     cdisc_saf_aesocpt_ard,
     statistic = list(hierarchical = "{n} ({p}%)")
   )
-  bare <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  bare <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   col <- grep("[Pp]lacebo", names(keyed), value = TRUE)[1L]
   pruritus <- which(keyed$term == "PRURITUS")[1L]
   expect_match(keyed[[col]][pruritus], "^[0-9]+ \\([0-9.]+%\\)$")
@@ -173,7 +173,7 @@ test_that("Other ^\\.\\. internal rows are filtered", {
   extra$stat_name <- "n"
   extra$stat <- 0
   ard2 <- rbind(ard, extra)
-  out <- pivot_across(
+  out <- pivot_ard(
     ard2,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -194,7 +194,7 @@ test_that("Single-string statistic applies to all variables", {
     ,
     drop = FALSE
   ]
-  out <- pivot_across(ard, statistic = "{n} ({p}%)")
+  out <- pivot_ard(ard, statistic = "{n} ({p}%)")
   expect_s3_class(out, "data.frame")
   expect_true(nrow(out) >= 1L)
 })
@@ -204,7 +204,7 @@ test_that("Single-string statistic applies to all variables", {
 # ---------------------------------------------------------------------
 
 test_that("Named-list-by-context dispatches per context", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -230,7 +230,7 @@ test_that("Named-list-by-variable: per-variable spec wins, default falls through
     ,
     drop = FALSE
   ]
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       AGE = "{mean}",
@@ -247,7 +247,7 @@ test_that("Named-list-by-variable: per-variable spec wins, default falls through
 # ---------------------------------------------------------------------
 
 test_that("Multi-row continuous spec produces one display row per entry", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = c(
@@ -270,7 +270,7 @@ test_that("Multi-row continuous spec produces one display row per entry", {
 
 test_that("Format string referencing unknown stat raises tabular_error_input", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       statistic = list(
         continuous = "{not_a_stat}",
@@ -280,7 +280,7 @@ test_that("Format string referencing unknown stat raises tabular_error_input", {
     class = "tabular_error_input"
   )
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       statistic = list(
         continuous = "{mean} ({sd})",
@@ -296,7 +296,7 @@ test_that("Format string referencing unknown stat raises tabular_error_input", {
 # ---------------------------------------------------------------------
 
 test_that("Global decimals override built-in defaults", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean}",
@@ -314,7 +314,7 @@ test_that("Global decimals override built-in defaults", {
 # ---------------------------------------------------------------------
 
 test_that("Per-variable decimals + .default fallback", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean}",
@@ -331,7 +331,7 @@ test_that("Per-variable decimals + .default fallback", {
 # ---------------------------------------------------------------------
 
 test_that("Custom fmt function overrides built-in", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(continuous = "{mean}", categorical = "{n} ({p}%)"),
     fmt = list(mean = function(x) paste0("M=", round(x, 0)))
@@ -346,7 +346,7 @@ test_that("Custom fmt function overrides built-in", {
 
 test_that("an empty count prints in full unless shorten_zero = TRUE", {
   cell <- function(statistic, ...) {
-    out <- pivot_across(cdisc_saf_demo_ard, statistic = statistic, ...)
+    out <- pivot_ard(cdisc_saf_demo_ard, statistic = statistic, ...)
     out$Placebo[grepl("AMERICAN INDIAN", out$stat_label)]
   }
   full <- list(continuous = "{mean}", categorical = "{n} ({p}%)")
@@ -389,7 +389,7 @@ test_that("Pharma threshold formats extreme percentages with <x / >y", {
     stat = c(1, 0.0005),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{p}", decimals = c(p = 1))
+  out <- pivot_ard(ard, statistic = "{p}", decimals = c(p = 1))
   expect_match(out$A[[1L]], "^<")
 })
 
@@ -404,7 +404,7 @@ test_that("Custom fmt$p overrides the threshold default", {
     stat = c(0.0005),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{p}",
     fmt = list(p = function(x) sprintf("%.4f", x * 100))
@@ -429,7 +429,7 @@ test_that("@details example: custom fmt$p shows exact rounded percentages", {
     stat = c(0.0008),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{p}",
     decimals = c(p = 1),
@@ -458,7 +458,7 @@ test_that("p-value below 0.001 renders as <0.001", {
     stat = c(0.0001),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{p.value}")
+  out <- pivot_ard(ard, statistic = "{p.value}")
   expect_identical(out$A[[1L]], "<0.001")
 })
 
@@ -477,7 +477,7 @@ test_that("NA stat renders as empty string", {
     stat = c(NA_real_, NA_real_),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{mean} ({sd})")
+  out <- pivot_ard(ard, statistic = "{mean} ({sd})")
   expect_identical(out$A[[1L]], " ()")
 })
 
@@ -486,7 +486,7 @@ test_that("NA stat renders as empty string", {
 # ---------------------------------------------------------------------
 
 test_that("overall = NULL drops rows with NA arm", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -502,7 +502,7 @@ test_that("overall = NULL drops rows with NA arm", {
 # ---------------------------------------------------------------------
 
 test_that("label remaps variable values", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -530,7 +530,7 @@ test_that("Empty result after filtering raises tabular_error_input", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{N}"),
+    pivot_ard(ard, statistic = "{N}"),
     class = "tabular_error_input"
   )
 })
@@ -540,7 +540,7 @@ test_that("Empty result after filtering raises tabular_error_input", {
 # ---------------------------------------------------------------------
 
 test_that("stat_label carries no leading-space indent", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_demo_ard,
     statistic = list(
       continuous = c("Mean (SD)" = "{mean} ({sd})"),
@@ -549,7 +549,7 @@ test_that("stat_label carries no leading-space indent", {
   )
   # No baked-in indent: stat_label matches its trimmed form on every row.
   # Indentation is applied downstream via row_groups() /
-  # group_display, never by pivot_across.
+  # group_display, never by pivot_ard.
   expect_false(any(startsWith(out$stat_label, " "), na.rm = TRUE))
   expect_identical(out$stat_label, trimws(out$stat_label))
 })
@@ -558,26 +558,26 @@ test_that("stat_label carries no leading-space indent", {
 # Argument-validation cases
 # ---------------------------------------------------------------------
 
-test_that("pivot_across() rejects non-data.frame data", {
-  expect_error(pivot_across(list()), class = "tabular_error_input")
-  expect_error(pivot_across(NULL), class = "tabular_error_input")
+test_that("pivot_ard() rejects non-data.frame data", {
+  expect_error(pivot_ard(list()), class = "tabular_error_input")
+  expect_error(pivot_ard(NULL), class = "tabular_error_input")
 })
 
-test_that("pivot_across() rejects ARD without stat_name / stat", {
+test_that("pivot_ard() rejects ARD without stat_name / stat", {
   df <- data.frame(x = 1:3)
-  expect_error(pivot_across(df), class = "tabular_error_input")
+  expect_error(pivot_ard(df), class = "tabular_error_input")
 })
 
-test_that("pivot_across() rejects non-string non-list statistic", {
+test_that("pivot_ard() rejects non-string non-list statistic", {
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, statistic = 42L),
+    pivot_ard(cdisc_saf_demo_ard, statistic = 42L),
     class = "tabular_error_input"
   )
 })
 
-test_that("pivot_across() rejects fmt with non-function entries", {
+test_that("pivot_ard() rejects fmt with non-function entries", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       statistic = "{n} ({p}%)",
       fmt = list(p = "not a function")
@@ -695,8 +695,8 @@ mk_keyed_meansd <- function() {
   )
 }
 
-test_that("pivot_across: decimals vary by row_group", {
-  out <- pivot_across(
+test_that("pivot_ard: decimals vary by row_group", {
+  out <- pivot_ard(
     mk_keyed_meansd(),
     column = "TRTA",
     row_group = "PARAM",
@@ -715,8 +715,8 @@ test_that("pivot_across: decimals vary by row_group", {
   expect_identical(weight$Exp[[1L]], "71.4 (12.77)")
 })
 
-test_that("pivot_across: per-row-group .default covers an unlisted group", {
-  out <- pivot_across(
+test_that("pivot_ard: per-row-group .default covers an unlisted group", {
+  out <- pivot_ard(
     mk_keyed_meansd(),
     column = "TRTA",
     row_group = "PARAM",
@@ -732,8 +732,8 @@ test_that("pivot_across: per-row-group .default covers an unlisted group", {
   expect_identical(weight$Exp[[1L]], "71.43 (12.770)")
 })
 
-test_that("pivot_across: per-group token falls back to group .default then built-in", {
-  out <- pivot_across(
+test_that("pivot_ard: per-group token falls back to group .default then built-in", {
+  out <- pivot_ard(
     mk_keyed_meansd(),
     column = "TRTA",
     row_group = "PARAM",
@@ -749,8 +749,8 @@ test_that("pivot_across: per-group token falls back to group .default then built
   expect_identical(sysbp$Exp[[1L]], "133 (15.8100)")
 })
 
-test_that("pivot_across: per-group token with no spec or .default uses built-in", {
-  out <- pivot_across(
+test_that("pivot_ard: per-group token with no spec or .default uses built-in", {
+  out <- pivot_ard(
     mk_keyed_meansd(),
     column = "TRTA",
     row_group = "PARAM",
@@ -766,8 +766,8 @@ test_that("pivot_across: per-group token with no spec or .default uses built-in"
   expect_identical(weight$Exp[[1L]], "71.4 (12.77)")
 })
 
-test_that("pivot_across: a bare scalar per group applies to every token", {
-  out <- pivot_across(
+test_that("pivot_ard: a bare scalar per group applies to every token", {
+  out <- pivot_ard(
     mk_keyed_meansd(),
     column = "TRTA",
     row_group = "PARAM",
@@ -802,10 +802,10 @@ test_that(".format_stat_group: NA-group rows fall back, not blanked", {
   expect_identical(out, c("133", "71.43"))
 })
 
-test_that("pivot_across: per-row-group decimals with row_group = NULL errors", {
+test_that("pivot_ard: per-row-group decimals with row_group = NULL errors", {
   expect_snapshot(
     error = TRUE,
-    pivot_across(
+    pivot_ard(
       mk_keyed_meansd(),
       column = "TRTA",
       statistic = list(continuous = "{mean} ({sd})"),
@@ -813,7 +813,7 @@ test_that("pivot_across: per-row-group decimals with row_group = NULL errors", {
     )
   )
   expect_error(
-    pivot_across(
+    pivot_ard(
       mk_keyed_meansd(),
       column = "TRTA",
       statistic = list(continuous = "{mean} ({sd})"),
@@ -879,7 +879,7 @@ test_that("Per-variable decimals: AGE overrides mean, BMI falls back to global",
     stat = c(75.123456, 27.456789),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{mean}",
     decimals = list(
@@ -907,7 +907,7 @@ test_that("Per-variable decimals fall through to built-in when per_var + global 
     stat = c(75.123, 27.456),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{mean}",
     # AGE: per_var.mean -> 4 dec.
@@ -929,7 +929,7 @@ test_that("Per-variable decimals fall through to built-in default for unrelated 
     stat = c(75.123, 76.0),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       continuous = c("Mean" = "{mean}", "Median" = "{median}")
@@ -956,8 +956,8 @@ test_that("Shape A and Shape B produce identical wide output on the same data", 
   ard_b <- ard_b[!is.na(ard_b$ARM), , drop = FALSE]
 
   stat <- list(continuous = "{mean} ({sd})", categorical = "{n} ({p}%)")
-  out_a <- pivot_across(ard_a, statistic = stat, overall = NULL)
-  out_b <- pivot_across(ard_b, statistic = stat, overall = NULL)
+  out_a <- pivot_ard(ard_a, statistic = stat, overall = NULL)
+  out_b <- pivot_ard(ard_b, statistic = stat, overall = NULL)
 
   # Column order may differ; compare core columns
   for (col in c("variable", "stat_label", "Placebo")) {
@@ -970,7 +970,7 @@ test_that("Shape A and Shape B produce identical wide output on the same data", 
 # ---------------------------------------------------------------------
 
 test_that("Hierarchical ARD: each SOC has a row + its PTs underneath", {
-  out <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  out <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   expect_true(any(out$row_type == "soc"))
   expect_true(any(out$row_type == "pt"))
   # Within a single SOC the soc value repeats across the PT rows
@@ -980,7 +980,7 @@ test_that("Hierarchical ARD: each SOC has a row + its PTs underneath", {
 })
 
 test_that("Hierarchical ARD respects label remap on soc / pt cols", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_aesocpt_ard,
     statistic = "{n} ({p}%)",
     label = c("SKIN AND SUBCUTANEOUS TISSUE DISORDERS" = "Skin / SC tissue")
@@ -1004,7 +1004,7 @@ test_that("Cell interpolation returns empty string for arm without rows", {
     stat = c(10, 5, 8),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{n}", overall = NULL)
+  out <- pivot_ard(ard, statistic = "{n}", overall = NULL)
   # B has no "M" level -> cell should be NA (from match-and-fill)
   m_row <- out[out$stat_label == "M", ]
   expect_true(is.na(m_row$B) || identical(m_row$B, ""))
@@ -1024,7 +1024,7 @@ test_that("Shape D: fully-renamed ARD reconstructs variable / variable_level", {
     stat = c(75.2, 8.5, 53, 33),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = list(
       continuous = "{mean} ({sd})",
@@ -1046,7 +1046,7 @@ test_that("Shape D: missing column arg errors out", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n}"),
+    pivot_ard(ard, statistic = "{n}"),
     class = "tabular_error_input"
   )
 })
@@ -1060,7 +1060,7 @@ test_that("Shape D: explicit column not in data errors out", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n}", column = "MISSING"),
+    pivot_ard(ard, statistic = "{n}", column = "MISSING"),
     class = "tabular_error_input"
   )
 })
@@ -1081,7 +1081,7 @@ test_that("Shape B with multiple non-standard cols and no column arg errors", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n}"),
+    pivot_ard(ard, statistic = "{n}"),
     class = "tabular_error_input"
   )
 })
@@ -1097,7 +1097,7 @@ test_that("Shape B with explicit column resolves multi-group input", {
     SEX = c("F", "F"),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{n}", column = "ARM")
+  out <- pivot_ard(ard, statistic = "{n}", column = "ARM")
   expect_true("A" %in% names(out))
   expect_true("B" %in% names(out))
 })
@@ -1120,7 +1120,7 @@ test_that("Multi-group .by preserves extra group columns in output", {
     stat = c(70, 72, 75, 77),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{mean}", overall = NULL)
+  out <- pivot_ard(ard, statistic = "{mean}", overall = NULL)
   expect_true("SEX" %in% names(out))
 })
 
@@ -1133,7 +1133,7 @@ test_that("Hierarchical ARD with overall rows handles group-shift", {
   # cards::ard_stack_hierarchical(over_variables = TRUE) path, which
   # uses ..ard_hierarchical_overall.. instead of the group-shift quirk;
   # verifying it renders cleanly is enough to exercise the bypass.
-  out <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  out <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   expect_true(any(out$row_type == "overall"))
   expect_true(any(out$row_type == "soc"))
   expect_true(any(out$row_type == "pt"))
@@ -1214,7 +1214,7 @@ test_that(".format_stat_group routes through built-in defaults for unknown stat"
     stat = c(1.23, 4.56),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{custom_stat}")
+  out <- pivot_ard(ard, statistic = "{custom_stat}")
   expect_match(out$A[[1L]], "\\.[0-9]+$")
 })
 
@@ -1229,7 +1229,7 @@ test_that("Logical stat_names use the character value", {
     stat = c("TRUE"),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(ard, statistic = "{paired}")
+  out <- pivot_ard(ard, statistic = "{paired}")
   expect_identical(out$A[[1L]], "TRUE")
 })
 
@@ -1244,7 +1244,7 @@ test_that("Custom fmt + per-variable decimals interact (fmt wins)", {
     stat = c(75, 27),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{mean}",
     fmt = list(mean = function(x) paste0("[", x, "]")),
@@ -1259,7 +1259,7 @@ test_that("Custom fmt + per-variable decimals interact (fmt wins)", {
 
 test_that(".check_fmt_arg rejects unnamed list", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       statistic = "{n} ({p}%)",
       fmt = list(identity)
@@ -1277,7 +1277,7 @@ test_that(".normalise_ard_input rejects group_level without variable", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n}"),
+    pivot_ard(ard, statistic = "{n}"),
     class = "tabular_error_input"
   )
 })
@@ -1295,7 +1295,7 @@ test_that("Shape A with explicit column matching group2 picks the right arm", {
     stat = c(120, 5, 122, 6),
     stringsAsFactors = FALSE
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{mean} ({sd})",
     column = "ARM",
@@ -1305,7 +1305,7 @@ test_that("Shape A with explicit column matching group2 picks the right arm", {
   expect_true("Drug" %in% names(out))
 })
 
-test_that("pivot_across raises when column filter removes all rows", {
+test_that("pivot_ard raises when column filter removes all rows", {
   # Build an ARD where group1 = "X" but user passes column = "Y"
   # which exists in group1's values for one row -> filter empties.
   ard <- data.frame(
@@ -1319,7 +1319,7 @@ test_that("pivot_across raises when column filter removes all rows", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(ard, statistic = "{n}", column = "Y", overall = NULL),
+    pivot_ard(ard, statistic = "{n}", column = "Y", overall = NULL),
     class = "tabular_error_input"
   )
 })
@@ -1328,17 +1328,17 @@ test_that("pivot_across raises when column filter removes all rows", {
 # End-to-end with all 5 _card datasets
 # ---------------------------------------------------------------------
 
-test_that("pivot_across() works on all bundled _card datasets", {
+test_that("pivot_ard() works on all bundled _card datasets", {
   # Two ARD shapes are shipped: flat (cdisc_saf_demo_ard, mixed continuous +
   # categorical) and hierarchical (cdisc_saf_aesocpt_ard, SOC / PT nested).
   stat <- list(
     continuous = "{mean} ({sd})",
     categorical = "{n} ({p}%)"
   )
-  out <- pivot_across(cdisc_saf_demo_ard, statistic = stat)
+  out <- pivot_ard(cdisc_saf_demo_ard, statistic = stat)
   expect_s3_class(out, "data.frame")
 
-  out_h <- pivot_across(cdisc_saf_aesocpt_ard, statistic = stat)
+  out_h <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = stat)
   expect_s3_class(out_h, "data.frame")
   expect_true("soc" %in% names(out_h))
 })
@@ -1381,7 +1381,7 @@ test_that(".hier_append_chunk fills the leaf with the current value, deeper keys
 # rows; only the .by by-variable's own tabulation is dropped (B1)
 # ---------------------------------------------------------------------
 
-test_that("pivot_across keeps tabulate-context categorical rows (B1)", {
+test_that("pivot_ard keeps tabulate-context categorical rows (B1)", {
   # Relabel the bundled cards-like ARD so its data variables carry the
   # "summary" / "tabulate" contexts that ard_summary() / ard_tabulate()
   # emit, reproducing the B1 shape without a `cards` dependency.
@@ -1389,7 +1389,7 @@ test_that("pivot_across keeps tabulate-context categorical rows (B1)", {
   card_st$context[card_st$context == "continuous"] <- "summary"
   card_st$context[card_st$context == "categorical"] <- "tabulate"
 
-  out <- pivot_across(
+  out <- pivot_ard(
     card_st,
     statistic = list(
       summary = "{mean} ({sd})",
@@ -1410,7 +1410,7 @@ test_that("pivot_across keeps tabulate-context categorical rows (B1)", {
   expect_false("TRT01A" %in% out$variable)
 })
 
-test_that("pivot_across keeps the Total column for tabulate categoricals (B1)", {
+test_that("pivot_ard keeps the Total column for tabulate categoricals (B1)", {
   # Regression for the over-broad is_by_var_selfrow mask: a genuine
   # categorical variable's pooled/overall row (NA arm, tabulate context)
   # is the one `overall =` relabels to "Total". The old structural mask
@@ -1421,7 +1421,7 @@ test_that("pivot_across keeps the Total column for tabulate categoricals (B1)", 
   card_st$context[card_st$context == "continuous"] <- "summary"
   card_st$context[card_st$context == "categorical"] <- "tabulate"
 
-  out <- pivot_across(
+  out <- pivot_ard(
     card_st,
     statistic = list(
       summary = "{mean} ({sd})",
@@ -1438,7 +1438,7 @@ test_that("pivot_across keeps the Total column for tabulate categoricals (B1)", 
   expect_true(all(nzchar(trimws(age_rows$Total))))
 })
 
-test_that("pivot_across renders an arm-less tabulate ARD without aborting (B1)", {
+test_that("pivot_ard renders an arm-less tabulate ARD without aborting (B1)", {
   # Corollary of the same over-broad mask: a single-population ard_tabulate
   # ARD (no treatment split, every arm NA) had ALL rows match the mask and
   # errored with "No displayable rows remain". With no grouping column
@@ -1453,7 +1453,7 @@ test_that("pivot_across renders an arm-less tabulate ARD without aborting (B1)",
   card$group1_level <- NULL
   card$context <- "tabulate"
 
-  out <- pivot_across(card, statistic = list(tabulate = "{n} ({p}%)"))
+  out <- pivot_ard(card, statistic = list(tabulate = "{n} ({p}%)"))
   expect_true(nrow(out) > 0L)
   expect_true("SEX" %in% out$variable)
 })
@@ -1530,7 +1530,7 @@ mk_2by_ard <- function() {
 }
 
 test_that("row_group widens a 2-variable .by cleanly with no phantom Total (#B2)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_2by_ard(),
     column = "ARM",
     row_group = "SEX",
@@ -1548,7 +1548,7 @@ test_that("row_group widens a 2-variable .by cleanly with no phantom Total (#B2)
 
 test_that("row_group factor level order is preserved (#B2)", {
   ard <- mk_2by_ard()
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     column = "ARM",
     row_group = "SEX",
@@ -1558,7 +1558,7 @@ test_that("row_group factor level order is preserved (#B2)", {
 })
 
 test_that("row_group output composes with subgroup() (#B2)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_2by_ard(),
     column = "ARM",
     row_group = "SEX",
@@ -1571,7 +1571,7 @@ test_that("row_group output composes with subgroup() (#B2)", {
 
 test_that("row_group errors when not a second grouping variable (#B2)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       mk_2by_ard(),
       column = "ARM",
       row_group = "NOPE",
@@ -1583,7 +1583,7 @@ test_that("row_group errors when not a second grouping variable (#B2)", {
 
 test_that("row_group errors when equal to column (#B2)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       mk_2by_ard(),
       column = "ARM",
       row_group = "ARM",
@@ -1595,7 +1595,7 @@ test_that("row_group errors when equal to column (#B2)", {
 
 test_that("row_group errors on a non-character value (#B2)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       mk_2by_ard(),
       column = "ARM",
       row_group = 1L,
@@ -1618,7 +1618,7 @@ test_that("row_group errors when the ARD has no second grouping variable (#B2)",
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(
+    pivot_ard(
       single_by,
       column = "ARM",
       row_group = "SEX",
@@ -1629,7 +1629,7 @@ test_that("row_group errors when the ARD has no second grouping variable (#B2)",
 })
 
 test_that("a real SOC/PT hierarchy is still detected with no row_group (#B2 no-regress)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     cdisc_saf_aesocpt_ard,
     statistic = list(continuous = "{mean} ({sd})", categorical = "{n} ({p}%)")
   )
@@ -1641,7 +1641,7 @@ test_that("row_group on a genuine hierarchy errors instead of corrupting (#B2)",
   # guard must catch the misuse before the flat path flattens the SOC/PT
   # nesting and leaks the ..ard_hierarchical_overall.. sentinel row.
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_aesocpt_ard,
       row_group = "AEBODSYS",
       statistic = "{n}"
@@ -1671,7 +1671,7 @@ mk_cat_ard <- function() {
 
 test_that("an explicit statistic matching no context warns (#B1)", {
   expect_warning(
-    pivot_across(
+    pivot_ard(
       mk_cat_ard(),
       column = "ARM",
       statistic = list(continuous = "{mean}")
@@ -1682,7 +1682,7 @@ test_that("an explicit statistic matching no context warns (#B1)", {
 
 test_that("the unmatched-context warning names the keys and contexts (#B1)", {
   w <- tryCatch(
-    pivot_across(
+    pivot_ard(
       mk_cat_ard(),
       column = "ARM",
       statistic = list(summary = "{mean}")
@@ -1697,14 +1697,14 @@ test_that("a default (un-supplied) statistic never warns (#B1)", {
   # The {n} fallback is the correct output for a plain count ARD; a
   # default call must stay silent.
   expect_no_warning(
-    pivot_across(mk_cat_ard(), column = "ARM")
+    pivot_ard(mk_cat_ard(), column = "ARM")
   )
 })
 
 test_that("a partially-matching statistic does not warn (#B1)", {
   # categorical matches; the user is trusted for any other contexts.
   expect_no_warning(
-    pivot_across(
+    pivot_ard(
       mk_cat_ard(),
       column = "ARM",
       statistic = list(categorical = "{n}")
@@ -1714,7 +1714,7 @@ test_that("a partially-matching statistic does not warn (#B1)", {
 
 test_that("a default = key suppresses the unmatched-context warning (#B1)", {
   expect_no_warning(
-    pivot_across(
+    pivot_ard(
       mk_cat_ard(),
       column = "ARM",
       statistic = list(continuous = "{mean}", default = "{n}")
@@ -1724,7 +1724,7 @@ test_that("a default = key suppresses the unmatched-context warning (#B1)", {
 
 test_that("a hierarchical ARD never warns even when keys do not match (#B1)", {
   expect_no_warning(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_aesocpt_ard,
       statistic = list(continuous = "{mean}")
     )
@@ -1732,10 +1732,10 @@ test_that("a hierarchical ARD never warns even when keys do not match (#B1)", {
 })
 
 test_that("hierarchical overall row is relabelled, not the raw sentinel (#ard-overall)", {
-  # Regression: pivot_across() on a cards ard_stack_hierarchical ARD leaked the
+  # Regression: pivot_ard() on a cards ard_stack_hierarchical ARD leaked the
   # internal `..ard_hierarchical_overall..` sentinel into the overall row's
   # soc / label columns instead of giving it a readable label.
-  wide <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+  wide <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
   stub <- unlist(wide[intersect(c("variable", "soc", "term"), names(wide))])
   expect_false(any(grepl("..", stub, fixed = TRUE)))
   ov <- wide[wide$row_type == "overall", , drop = FALSE]
@@ -1746,7 +1746,7 @@ test_that("hierarchical overall row is relabelled, not the raw sentinel (#ard-ov
 test_that("the `label` map overrides the overall sentinel default (#ard-overall)", {
   # The user can rename the sentinel via the same `label` map; the registry
   # default ("Overall") is only the fallback.
-  wide <- pivot_across(
+  wide <- pivot_ard(
     cdisc_saf_aesocpt_ard,
     statistic = "{n} ({p}%)",
     label = c("..ard_hierarchical_overall.." = "TOTAL SUBJECTS WITH AN EVENT")
@@ -1781,7 +1781,7 @@ test_that("flat ARD path is unaffected by the always-run label map (#ard-overall
   # Dropping the `if (!is.null(label))` guard must not perturb the flat path:
   # variable names stay verbatim and nothing leaks. (Default statistic: the
   # demo ARD mixes continuous + categorical variables.)
-  wide <- pivot_across(cdisc_saf_demo_ard)
+  wide <- pivot_ard(cdisc_saf_demo_ard)
   expect_true("AGE" %in% wide$variable)
   expect_false(any(grepl("..", unlist(wide), fixed = TRUE)))
 })
@@ -1789,7 +1789,7 @@ test_that("flat ARD path is unaffected by the always-run label map (#ard-overall
 test_that("overall = NULL still relabels the hierarchical overall row (#ard-overall)", {
   # `overall` is the NA-arm COLUMN control, independent of the hierarchical
   # overall ROW; the sentinel relabel must not depend on it.
-  wide <- pivot_across(
+  wide <- pivot_ard(
     cdisc_saf_aesocpt_ard,
     statistic = "{n} ({p}%)",
     overall = NULL
@@ -1939,25 +1939,25 @@ test_that("column rejects two grouping variables with a classed error (#bands)",
   # Pre-fix this raised a raw `the condition has length > 1` from an
   # unguarded `if`; it must now be a friendly tabular_error_input.
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, column = c("TRT01A", "SEX")),
+    pivot_ard(cdisc_saf_demo_ard, column = c("TRT01A", "SEX")),
     class = "tabular_error_input"
   )
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, column = c("TRT01A", "SEX")),
+    pivot_ard(cdisc_saf_demo_ard, column = c("TRT01A", "SEX")),
     regexp = "single grouping variable"
   )
 })
 
 test_that("column = .stat without .variable errors (#bands)", {
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, column = ".stat"),
+    pivot_ard(cdisc_saf_demo_ard, column = ".stat"),
     class = "tabular_error_input"
   )
 })
 
 test_that("column mixing .stat with a group var errors (#bands)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       column = c(".variable", ".stat", "TRT01A")
     ),
@@ -1967,13 +1967,13 @@ test_that("column mixing .stat with a group var errors (#bands)", {
 
 test_that("duplicate column entries error (#bands)", {
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, column = c(".variable", ".variable")),
+    pivot_ard(cdisc_saf_demo_ard, column = c(".variable", ".variable")),
     class = "tabular_error_input"
   )
 })
 
 test_that("column = c('.variable', arm) bands variables, stats as rows (#bands)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_valchg_ard(),
     column = c(".variable", "TRTA"),
     row_group = "AVISIT",
@@ -1994,7 +1994,7 @@ test_that("column = c('.variable', arm) bands variables, stats as rows (#bands)"
 })
 
 test_that("ragged stat lists across bands stack with NA padding (#bands)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_valchg_ard(),
     column = c(".variable", "TRTA"),
     row_group = "AVISIT",
@@ -2010,7 +2010,7 @@ test_that("ragged stat lists across bands stack with NA padding (#bands)", {
 })
 
 test_that("per-variable decimals resolve inside each band (#bands)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_valchg_ard(),
     column = c(".variable", "TRTA"),
     row_group = "AVISIT",
@@ -2022,7 +2022,7 @@ test_that("per-variable decimals resolve inside each band (#bands)", {
 })
 
 test_that("column = c('.variable', '.stat') spreads stats as columns (#bands)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_valchg_ard(),
     column = c(".variable", ".stat"),
     row_group = "AVISIT",
@@ -2041,13 +2041,13 @@ test_that("column = c('.variable', '.stat') spreads stats as columns (#bands)", 
 
 test_that(".variable band rejects a hierarchical ARD (#bands)", {
   expect_error(
-    pivot_across(cdisc_saf_aesocpt_ard, column = c(".variable", "TRT01A")),
+    pivot_ard(cdisc_saf_aesocpt_ard, column = c(".variable", "TRT01A")),
     class = "tabular_error_input"
   )
 })
 
 test_that("aux binds a comparison column joined on row_group (#aux)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_keyed_main(),
     column = "TRTA",
     row_group = "PARAM",
@@ -2066,7 +2066,7 @@ test_that("aux binds a comparison column joined on row_group (#aux)", {
 })
 
 test_that("aux binds multiple comparison columns left to right (#aux)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_keyed_main(),
     column = "TRTA",
     row_group = "PARAM",
@@ -2088,7 +2088,7 @@ test_that("aux binds multiple comparison columns left to right (#aux)", {
 
 test_that("aux errors when the main table is not 1:1 on the join key (#aux)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       mk_keyed_main_multi(),
       column = "TRTA",
       row_group = "PARAM",
@@ -2106,7 +2106,7 @@ test_that("aux errors when the main table is not 1:1 on the join key (#aux)", {
 
 test_that("aux must be a named list of specs (#aux)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       column = "TRT01A",
       aux = list(list(ard = mk_keyed_single("d", c(ORR = 1))))
@@ -2117,7 +2117,7 @@ test_that("aux must be a named list of specs (#aux)", {
 
 test_that("aux entry must carry an ard (#aux)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       column = "TRT01A",
       aux = list(X = list(statistic = "{n}"))
@@ -2128,14 +2128,14 @@ test_that("aux entry must carry an ard (#aux)", {
 
 test_that("non-character column errors (#bands)", {
   expect_error(
-    pivot_across(cdisc_saf_demo_ard, column = 1L),
+    pivot_ard(cdisc_saf_demo_ard, column = 1L),
     class = "tabular_error_input"
   )
 })
 
 test_that("column = c('.variable', arm1, arm2) errors (#bands)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       column = c(".variable", "TRT01A", "SEX")
     ),
@@ -2154,14 +2154,14 @@ test_that("a variable band needs a variable column (#bands)", {
     stringsAsFactors = FALSE
   )
   expect_error(
-    pivot_across(nv, column = c(".variable", "TRTA")),
+    pivot_ard(nv, column = c(".variable", "TRTA")),
     class = "tabular_error_input"
   )
 })
 
 test_that("aux requires a row_group (#aux)", {
   expect_error(
-    pivot_across(
+    pivot_ard(
       cdisc_saf_demo_ard,
       column = "TRT01A",
       aux = list(
@@ -2238,7 +2238,7 @@ test_that("the default formats fit ard_summary() and ard_tabulate() (#80)", {
   new <- cdisc_saf_demo_ard
   new$context[new$context == "continuous"] <- "summary"
   new$context[new$context == "categorical"] <- "tabulate"
-  expect_identical(pivot_across(new), pivot_across(cdisc_saf_demo_ard))
+  expect_identical(pivot_ard(new), pivot_ard(cdisc_saf_demo_ard))
 })
 
 test_that("old and new context names both work as `statistic` keys (#80)", {
@@ -2247,11 +2247,11 @@ test_that("old and new context names both work as `statistic` keys (#80)", {
   new$context[new$context == "categorical"] <- "tabulate"
   old_keys <- list(continuous = "{mean}", categorical = "{n}/{N}")
   new_keys <- list(summary = "{mean}", tabulate = "{n}/{N}")
-  want <- pivot_across(cdisc_saf_demo_ard, statistic = old_keys)
-  expect_no_warning(out <- pivot_across(new, statistic = old_keys))
+  want <- pivot_ard(cdisc_saf_demo_ard, statistic = old_keys)
+  expect_no_warning(out <- pivot_ard(new, statistic = old_keys))
   expect_identical(out, want)
   expect_no_warning(
-    out <- pivot_across(cdisc_saf_demo_ard, statistic = new_keys)
+    out <- pivot_ard(cdisc_saf_demo_ard, statistic = new_keys)
   )
   expect_identical(out, want)
 
@@ -2278,12 +2278,12 @@ test_that("counts of one value or of the worst level keep their percent (#80)", 
       n = c(1, 2),
       p = c(.1, .2)
     )
-    expect_identical(pivot_across(ard)$A, "1 (10%)")
+    expect_identical(pivot_ard(ard)$A, "1 (10%)")
   }
 })
 
 test_that("preferred terms have a Total next to the arms (#80)", {
-  out <- pivot_across(mk_ae(), statistic = "{n} ({p}%)")
+  out <- pivot_ard(mk_ae(), statistic = "{n} ({p}%)")
   expect_identical(
     names(out),
     c("soc", "term", "row_type", "A", "B", "Total")
@@ -2292,13 +2292,13 @@ test_that("preferred terms have a Total next to the arms (#80)", {
   expect_identical(out$Total, c("10 (50%)", "8 (40%)"))
   expect_identical(out$B, c("6 (60%)", "5 (50%)"))
   expect_named(
-    pivot_across(mk_ae(), statistic = "{n}", overall = NULL),
+    pivot_ard(mk_ae(), statistic = "{n}", overall = NULL),
     c("soc", "term", "row_type", "A", "B")
   )
 })
 
 test_that("a hierarchy without arms keeps its rows (#80)", {
-  out <- pivot_across(
+  out <- pivot_ard(
     mk_ae_diff(),
     statistic = "{estimate}",
     decimals = c(estimate = 2),
@@ -2323,7 +2323,7 @@ test_that("aux puts a rate difference next to an adverse event table (#80)", {
     mk_ard("ARM|A|SOC|Gut|PT|Vomiting|hierarchical", n = 1, p = .1)
   )
   percent <- list(estimate = \(x) sprintf("%.1f", 100 * x))
-  out <- pivot_across(
+  out <- pivot_ard(
     ae,
     statistic = "{n}",
     label = c(Gut = "Gastrointestinal"),
@@ -2344,7 +2344,7 @@ test_that("aux puts a rate difference next to an adverse event table (#80)", {
 
   # A comparison without the hierarchy cannot be lined up with it.
   expect_error(
-    pivot_across(
+    pivot_ard(
       ae,
       statistic = "{n}",
       aux = list(X = list(ard = cdisc_saf_demo_ard, statistic = "{N}"))
@@ -2358,14 +2358,14 @@ test_that("the row of ard_tabulate_rows() is kept, with a readable name (#80)", 
     paste0(c("ARM|A", "ARM|B", "|"), "|||..row_count..|TRUE|tabulate_value"),
     n = c(86, 84, 170)
   )
-  out <- pivot_across(rows)
+  out <- pivot_ard(rows)
   expect_identical(out$variable, "Number of rows")
   expect_identical(out$stat_label, "Number of rows")
   expect_identical(out$Total, "170")
-  out <- pivot_across(rows, label = c("..row_count.." = "Records"))
+  out <- pivot_ard(rows, label = c("..row_count.." = "Records"))
   expect_identical(out$variable, "Records")
   expect_identical(
-    pivot_across(rows, statistic = list("..row_count.." = "N={n}"))$A,
+    pivot_ard(rows, statistic = list("..row_count.." = "N={n}"))$A,
     "N=86"
   )
 })
@@ -2378,7 +2378,7 @@ test_that("event counts and unweighted counts print as whole numbers (#80)", {
     N_unweighted = 20,
     p_unweighted = .6
   )
-  out <- pivot_across(
+  out <- pivot_ard(
     ard,
     statistic = "{n_events} {n_unweighted}/{N_unweighted} {p_unweighted}%"
   )
@@ -2436,7 +2436,7 @@ test_that("half_up rounds halves as SAS does, in every part (#82)", {
     stat = c(0.15, 1.005, 0.0125)
   )
   cell <- function(..., format = "{mean} ({sd}) {p.value}") {
-    pivot_across(ard, statistic = format, overall = NULL, ...)$A
+    pivot_ard(ard, statistic = format, overall = NULL, ...)$A
   }
   expect_identical(cell(), "0.1 (1.00) 0.013")
   expect_identical(cell(half_up = TRUE), "0.2 (1.01) 0.013")
@@ -2451,8 +2451,8 @@ test_that("half_up rounds halves as SAS does, in every part (#82)", {
     ),
     "0.2 (1.01) 0.013"
   )
-  expect_snapshot(error = TRUE, pivot_across(ard, half_up = NA))
-  expect_error(pivot_across(ard, half_up = NA), class = "tabular_error_input")
+  expect_snapshot(error = TRUE, pivot_ard(ard, half_up = NA))
+  expect_error(pivot_ard(ard, half_up = NA), class = "tabular_error_input")
 })
 
 test_that("half_up reaches variables side by side and aux columns (#82)", {
@@ -2468,7 +2468,7 @@ test_that("half_up reaches variables side by side and aux columns (#82)", {
   }
   ard <- rbind(one("AVAL", c("A", "B")), one("CHG", c("A", "B")))
   for (column in list(c(".variable", "ARM"), c(".variable", ".stat"))) {
-    band <- pivot_across(
+    band <- pivot_ard(
       ard,
       statistic = list(continuous = c(Mean = "{mean}")),
       column = column,
@@ -2479,7 +2479,7 @@ test_that("half_up reaches variables side by side and aux columns (#82)", {
     expect_identical(unique(cells[!is.na(cells)]), "0.2")
   }
 
-  wide <- pivot_across(
+  wide <- pivot_ard(
     mk_keyed_main(),
     column = "TRTA",
     row_group = "PARAM",
@@ -2494,4 +2494,10 @@ test_that("half_up reaches variables side by side and aux columns (#82)", {
   )
   expect_identical(wide$Diff[wide$PARAM == "ORR"], "0.2")
   expect_identical(wide$Diff[wide$PARAM == "DCR"], "0.4")
+})
+
+test_that("the old name pivot_across() is gone (#93)", {
+  exports <- getNamespaceExports("tabular")
+  expect_true("pivot_ard" %in% exports)
+  expect_false("pivot_across" %in% exports)
 })

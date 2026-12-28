@@ -14,7 +14,7 @@
 #   cdisc_saf_vital          — vital-signs summary, 4 visits × 4 parameters
 #   cdisc_eff_resp           — best overall response + ORR / DCR / CBR + 95% CI
 #
-# Two long Analysis Results Data (ARD) companions for pivot_across() —
+# Two long Analysis Results Data (ARD) companions for pivot_ard() —
 # one flat (continuous + categorical mix), one hierarchical (SOC / PT):
 #   cdisc_saf_demo_ard      — flat ARD: continuous + categorical mix
 #   cdisc_saf_aesocpt_ard   — hierarchical ARD: SOC / PT nested
@@ -505,7 +505,7 @@ cdisc_saf_aesocpt <- cdisc_saf_aesocpt[, c(
 # ────────────────────────────────────────────────────────────────────────
 # cdisc_saf_vital — vital-signs continuous summary at 4 visits × 4 parameters.
 # Richer than the v0 2-visit × 4-param shape; supports paginate() and
-# pivot_across() examples that need a multi-panel structure.
+# pivot_ard() examples that need a multi-panel structure.
 # ────────────────────────────────────────────────────────────────────────
 # ADVS holds several records per subject and visit: blood pressure and pulse at
 # three time points, their average, and repeats. Keep the one that is flagged
@@ -840,7 +840,7 @@ cdisc_eff_estimates <- data.frame(
 # Cards Analysis Results Data (ARD) companions
 #
 # Two long-format datasets covering the two distinct ARD shapes that
-# pivot_across() must handle: a flat ARD (cdisc_saf_demo_ard) and a
+# pivot_ard() must handle: a flat ARD (cdisc_saf_demo_ard) and a
 # hierarchical ARD (cdisc_saf_aesocpt_ard). Other clinical patterns
 # (overall AE flags, vital signs, BOR) reduce to one of these two
 # shapes once pivoted, so we don't ship redundant per-domain ARDs.
@@ -882,7 +882,7 @@ cdisc_saf_demo_ard <- ard_stack(
 
 # cdisc_saf_aesocpt_ard — hierarchical ARD (SOC / PT) matching the
 # top-10 SOC × top-5 PT slice in cdisc_saf_aesocpt. Covers the harder
-# pivot case where pivot_across() must emit soc / label / row_type
+# pivot case where pivot_ard() must emit soc / label / row_type
 # columns and preserve the SOC -> PT nesting under sort.
 cdisc_saf_aesocpt_ard <- ard_stack_hierarchical(
   data = adae_trim,

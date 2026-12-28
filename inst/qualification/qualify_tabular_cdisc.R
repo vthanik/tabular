@@ -156,7 +156,7 @@ local({
     RACE = "Race"
   )
   vord <- setNames(seq_along(vlab), names(vlab))
-  wide <- pivot_across(
+  wide <- pivot_ard(
     ard,
     statistic = list(
       summary = c(
@@ -573,7 +573,7 @@ md <- c(
   "Legend: PASS = emitted + structurally valid + the independent spot-check value was found in the rendered text of that backend (RTF control words / HTML+DOCX XML stripped) = cross-backend content parity; WARN(token) = rendered but the spot-check string was not located; FAIL(emit/struct) = error or invalid file.",
   "",
   "## Tables",
-  "- **14-2.01** Demographics & Baseline (ITT) - continuous + categorical via `ard_stack` + `pivot_across`.",
+  "- **14-2.01** Demographics & Baseline (ITT) - continuous + categorical via `ard_stack` + `pivot_ard`.",
   "- **14-1.01** Analysis Populations - categorical n(%).",
   "- **14-3.01** TEAE overview - subjects with >=1 TEAE by maximum severity.",
   "- **14-3.04** TEAE by SOC & PT - 2-level hierarchy via header_row sections, sorted by Total frequency.",

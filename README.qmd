@@ -226,7 +226,7 @@ Two notes on the marks:
 ## Documentation
 
 - [Get started](https://vthanik.github.io/tabular/articles/tabular.html) — the mental model and your first table
-- [Data in](https://vthanik.github.io/tabular/articles/data-in.html) — turn a cards/cardx ARD into the wide frame with `pivot_across()`
+- [Data in](https://vthanik.github.io/tabular/articles/data-in.html) — turn a cards/cardx ARD into the wide frame with `pivot_ard()`
 - [Structure](https://vthanik.github.io/tabular/articles/structure.html) — columns, headers, BigN, and pagination
 - [Presentation](https://vthanik.github.io/tabular/articles/presentation.html) — titles, footnotes, page chrome, and styling
 - [Output & qualification](https://vthanik.github.io/tabular/articles/output.html) — backends, requirements, and the CDISC-pilot validation

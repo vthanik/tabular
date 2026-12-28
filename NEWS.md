@@ -6,7 +6,7 @@
 
 * Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `define_cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `text_md()` and `text_html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
-* The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_across()` returns for a hierarchical ARD. `define_cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
+* The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_ard()` returns for a hierarchical ARD. `define_cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
 
 * `text_md()` and `text_html()` are the new names of `md()` and `html()`, which other table packages also export: with one of those loaded last, a title printed its `**` marks. One title, note or label marked by such a package now prints correctly too, but inside `c()` use `text_md()`.
 
@@ -24,6 +24,8 @@
 
 * `is_*()` functions are gone, except `is_tabular_spec()`.
 
+* `pivot_ard()` is the new name of `pivot_across()`. It says what goes in, an ARD from cards, and no longer reads like `dplyr::across()` (#93).
+
 * `row_groups()` is the new name of `group_rows()`, which dplyr also has: loading dplyr after tabular hid ours.
 
 * `spanners()` is the new name of `headers()`, for the labels over several columns. `headers()` suggested the column labels or the title, and httr has a function of that name (#71).
@@ -36,7 +38,7 @@
 
 * Decimal alignment (`define_cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only.
 
-* `pivot_across()` no longer shortens an empty count such as `0 (0.0%)` to `0` unless you pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off and no longer has a say.
+* `pivot_ard()` no longer shortens an empty count such as `0 (0.0%)` to `0` unless you pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off and no longer has a say.
 
 * `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
 
@@ -72,9 +74,9 @@
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
-* `pivot_across(aux = )` also works for a hierarchical ARD, so the rate differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0, fit next to an adverse event table (#80).
+* `pivot_ard(aux = )` also works for a hierarchical ARD, so the rate differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0, fit next to an adverse event table (#80).
 
-* `pivot_across(half_up = TRUE)` rounds halves away from zero, as the SAS `ROUND()` function does: 0.15 prints as `0.2`. Without it, `sprintf()` rounds the stored number and prints `0.1` (#82).
+* `pivot_ard(half_up = TRUE)` rounds halves away from zero, as the SAS `ROUND()` function does: 0.15 prints as `0.2`. Without it, `sprintf()` rounds the stored number and prints `0.1` (#82).
 
 * `preset()` and `set_preset()` gain `big_n_fmt`, how the number of subjects prints in a header, such as `"(N={n})"`. `define_cols(big_n = )` and `subgroup(big_n = )` both follow it.
 
@@ -120,7 +122,7 @@
 
 * PDF files no longer warn about a missing font that stands behind one that was found (#84).
 
-* `pivot_across()` prints a value close to a half with the same digits on every system. On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013` (#84).
+* `pivot_ard()` prints a value close to a half with the same digits on every system. On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013` (#84).
 
 * Dashes, curly quotes and wide spaces such as the em space count with their own width when a column is sized. Such a column was too narrow, and in a PDF its longest label could lose its indent (#79).
 
@@ -140,11 +142,11 @@
 
 * `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
 
-* `pivot_across()` fits the results of the current cards and cardx functions. The default formats failed for `cards::ard_summary()`; now the `statistic` key `continuous` also covers `summary`, and `categorical` also covers `tabulate`, `tabulate_value` and `categorical_max`. The row of `cards::ard_tabulate_rows()` is no longer dropped (#80).
+* `pivot_ard()` fits the results of the current cards and cardx functions. The default formats failed for `cards::ard_summary()`; now the `statistic` key `continuous` also covers `summary`, and `categorical` also covers `tabulate`, `tabulate_value` and `categorical_max`. The row of `cards::ard_tabulate_rows()` is no longer dropped (#80).
 
-* `pivot_across()` fills the Total column for preferred terms. It was blank on those rows for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)` (#80).
+* `pivot_ard()` fills the Total column for preferred terms. It was blank on those rows for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)` (#80).
 
-* `pivot_across()` prints `0.0`, not `-0.0`, for a small negative number that rounds to zero (#82).
+* `pivot_ard()` prints `0.0`, not `-0.0`, for a small negative number that rounds to zero (#82).
 
 * `spanners()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
 

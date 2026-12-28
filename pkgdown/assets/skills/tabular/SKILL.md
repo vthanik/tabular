@@ -55,7 +55,7 @@ Wrap a pre-summarised wide data frame, a cards ARD, a plot, or an image into a
 spec.
 
 - `tabular`: Wrap a wide data frame into a `tabular_spec`
-- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`, `half_up = TRUE` rounds as SAS does). `statistic` keys `continuous`/`summary` and `categorical`/`tabulate` are interchangeable; `aux` adds a comparison column, also from `cards::diff_ard_hierarchical()`
+- `pivot_ard`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`, `half_up = TRUE` rounds as SAS does). `statistic` keys `continuous`/`summary` and `categorical`/`tabulate` are interchangeable; `aux` adds a comparison column, also from `cards::diff_ard_hierarchical()`
 - `figure`: Wrap a ggplot, base plot, drawing function, or image into a `figure_spec`
 
 ### Column specification
@@ -126,7 +126,7 @@ of inventing toy data.
 - `cdisc_saf_ae`, `cdisc_saf_aesocpt`: adverse events overall / by SOC and PT
 - `cdisc_saf_vital`, `cdisc_saf_subgroup`: vitals by visit, subgroup split
 - `cdisc_eff_resp`, `cdisc_eff_n`, `cdisc_eff_estimates`: efficacy response, BigN, estimates
-- `cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`: cards ARD variants for `pivot_across()`
+- `cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`: cards ARD variants for `pivot_ard()`
 
 ## Conventions (don't fight these)
 

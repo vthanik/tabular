@@ -26,7 +26,7 @@ A few words used below:
 ## What changes without an error
 
 1. Zero counts keep their percentage. `0 (0.0)` used to print as `0`. Pass
-   `shorten_zero = TRUE` to `pivot_across()` for the short form.
+   `shorten_zero = TRUE` to `pivot_ard()` for the short form.
 2. PDF files are made with Typst first, and with LaTeX if Typst is missing.
    Page breaks can move by a row. Pass `format = "latex"` to `emit()` to keep
    the old engine.
@@ -143,6 +143,7 @@ so there is no `id` any more.
 |---|---|
 | `cols()` | `define_cols()` |
 | `headers()` | `spanners()` |
+| `pivot_across()` | `pivot_ard()` |
 | `md()`, `html()` | `text_md()`, `text_html()` |
 | `group_rows()` | `row_groups()` |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |
