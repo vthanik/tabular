@@ -252,6 +252,8 @@
 
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
 
+* `style()` and `preset()` padding for the whole body now also moves the column labels, spanners, group headings and the subgroup line in RTF, DOCX and HTML, so labels stay above their columns, as they did in PDF. A subgroup line with its own padding now stands at the same place in PDF as in DOCX (#104).
+
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
 
 * `style(font_family = )` now reaches LaTeX files, which printed every such cell in the default font, and generic names such as `"mono"` now give a real font in DOCX and HTML. It takes one name.

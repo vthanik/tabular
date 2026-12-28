@@ -593,6 +593,10 @@ as_grid <- function(.spec) {
   continuous <- isTRUE(format %in% .continuous_formats)
   pag <- engine_paginate(spec, native = native, continuous = continuous)
 
+  # Labels keep standing above their columns when the whole body is padded.
+  sides <- .node_padding(.grid_default(style_mat))[c("left", "right")]
+  chrome_style_mat <- .pad_chrome(chrome_style_mat, sides)
+
   # Resolve col widths via AFM Core 13 metrics (auto sizing).
   # Runs AFTER engine_decimal so prefix-padded values contribute
   # their actual rendered width. `resolved_cols` is the full
@@ -637,10 +641,9 @@ as_grid <- function(.spec) {
         first
       )
       if (!is.null(chrome_style_mat$lines$subgroup)) {
-        page$subgroup_node <- .chrome_line_node(
-          chrome_style_mat,
-          "subgroup",
-          first
+        page$subgroup_node <- .pad_sides(
+          .chrome_line_node(chrome_style_mat, "subgroup", first),
+          sides
         )
       }
       page
@@ -700,6 +703,7 @@ as_grid <- function(.spec) {
   # a `style(part = "group", background = )` is set first and
   # the stripe's `is.na(bg)` guard then leaves it alone (explicit wins).
   # `bold = FALSE` here renders section labels in normal weight.
+  pages <- .pad_group_rows(pages, sides)
   pages <- .stamp_group_headers(
     pages,
     .collect_group_header_layers(spec),
@@ -1368,6 +1372,23 @@ as_grid <- function(.spec) {
       !is.null(loc) && identical(loc$surface, "group_headers")
     }
   )
+}
+
+# The left and right padding `sides` of the body as a whole, for the added
+# group headings.
+.pad_group_rows <- function(pages, sides) {
+  if (all(is.na(sides))) {
+    return(pages)
+  }
+  lapply(pages, function(page) {
+    page$cells_style <- .restyle(
+      .as_style_grid(page$cells_style),
+      which(page$is_header_row),
+      seq_len(ncol(page$cells_text)),
+      \(node) .pad_sides(node, sides)
+    )
+    page
+  })
 }
 
 # Stamp the resolved `group` cascade onto the synthetic

@@ -666,7 +666,8 @@ test_that("group rows, headers and banners take borders in every writer", {
 
 test_that("group rows, headers and banners take padding in every writer", {
   plain <- style_all("bold", rep(list(NA), length(all_parts)))
-  # Twips in RTF and Word, points elsewhere. LaTeX adds to the 5.4pt margin.
+  # Twips in RTF and Word, points elsewhere. LaTeX adds to the 5.4pt margin,
+  # and so does Typst for the banner, a block inside its cell.
   shown <- c(
     rtf = "\\\\clpadt740",
     docx = "<w:left w:w=\"740\"",
@@ -679,14 +680,91 @@ test_that("group rows, headers and banners take padding in every writer", {
       style,
       c(list(plain), all_parts[[part]], list(padding = c(left = 37)))
     )
-    for (ext in names(shown)) {
-      expect_match(
-        emit_text(spec, ext),
-        shown[[ext]],
-        info = paste(part, ext)
-      )
+    want <- shown
+    if (part == "subgroup") {
+      want[["typ"]] <- "inset: \\(left: 31.6pt"
+    }
+    for (ext in names(want)) {
+      expect_match(emit_text(spec, ext), want[[ext]], info = paste(part, ext))
     }
   }
+})
+
+test_that("labels stay above their columns when the body is padded (#104)", {
+  demo <- cdisc_saf_demo[1:4, c("variable", "stat_label", "placebo")]
+  demo$sex <- "F"
+  spec <- tabular(demo) |>
+    define_cols(c(stat_label, placebo), align = "left") |>
+    spanners(Arms = "placebo") |>
+    row_groups("variable") |>
+    subgroup("sex", label = "Sex: {sex}")
+  # The side paddings of each row that holds the text, one set per text.
+  words <- c("Sex: F", "Arms", "stat_label", "Age", "Median")
+  wide <- style(spec, padding = c(left = 20, right = 30))
+
+  f <- withr::local_tempfile(fileext = ".docx")
+  sides <- function(spec) {
+    emit(spec, f)
+    xml <- paste(
+      readLines(unz(f, "word/document.xml"), warn = FALSE),
+      collapse = ""
+    )
+    cells <- strsplit(xml, "<w:tc>", fixed = TRUE)[[1L]]
+    vapply(
+      words,
+      function(word) {
+        cell <- grep(paste0(">", word), cells, value = TRUE)[[1L]]
+        cell <- sub(".*<w:tcMar>", "", sub("</w:tcMar>.*", "", cell))
+        found <- regmatches(cell, gregexpr("(left|right) w:w=\"\\d+", cell))[[
+          1L
+        ]]
+        paste(gsub("\\D", "", found), collapse = " ")
+      },
+      ""
+    )
+  }
+  expect_identical(unname(sides(spec)), rep("108 108", 5L))
+  expect_identical(unname(sides(wide)), rep("400 600", 5L))
+  own <- style(wide, part = "header", padding = c(left = 0))
+  expect_identical(
+    unname(sides(own)),
+    c("400 600", "0 600", "0 600", "400 600", "400 600")
+  )
+
+  # In RTF `t` is the left side.
+  rtf <- strsplit(emit_text(wide, "rtf"), "\\trowd", fixed = TRUE)[[1L]]
+  html <- strsplit(emit_text(wide, "html"), "<tr", fixed = TRUE)[[1L]]
+  for (word in words) {
+    row <- grep(word, rtf, fixed = TRUE, value = TRUE)[[1L]]
+    expect_match(row, "\\clpadt400\\clpadft3", fixed = TRUE, info = word)
+    expect_match(row, "\\clpadr600\\clpadfr3", fixed = TRUE, info = word)
+    row <- grep(paste0(">", word), html, value = TRUE)[[1L]]
+    expect_match(row, "padding-left: 20pt", fixed = TRUE, info = word)
+    expect_match(row, "padding-right: 30pt", fixed = TRUE, info = word)
+  }
+
+  # The PDF writers give the table's margin to every cell already.
+  expect_match(emit_text(wide, "tex"), "leftsep=20pt", fixed = TRUE)
+  expect_no_match(
+    emit_text(wide, "tex"),
+    "leftskip by -?[^ ]*pt.relax[^&]*Sex: F"
+  )
+  typ <- strsplit(emit_text(wide, "typ"), "\n", fixed = TRUE)[[1L]]
+  banner <- grep("Sex: F", typ, fixed = TRUE, value = TRUE)
+  expect_no_match(banner, "inset", fixed = TRUE)
+})
+
+test_that("a banner's own padding is all of its margin in every format (#104)", {
+  spec <- tabular(cdisc_saf_demo[
+    1:4,
+    c("variable", "stat_label", "placebo")
+  ]) |>
+    subgroup("variable", label = "{variable}") |>
+    style(padding = c(left = 20)) |>
+    style(part = "subgroup", padding = c(left = 26))
+  expect_match(emit_text(spec, "docx"), "<w:left w:w=\"520\"", fixed = TRUE)
+  expect_match(emit_text(spec, "typ"), "inset: (left: 6pt)", fixed = TRUE)
+  expect_match(emit_text(spec, "tex"), "leftskip by 6pt", fixed = TRUE)
 })
 
 test_that("column rules run through header and blank rows in every format", {
