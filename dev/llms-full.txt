@@ -1922,7 +1922,7 @@ Summary of Demographic Characteristics
 
  
 
-rmd.R 28DEC2026 18:32:09
+rmd.R 28DEC2026 18:57:23
 
 A label over several columns keeps its own short line. To take that off
 too, add `spanrule = "none"` to `rules`.
@@ -6322,6 +6322,15 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   now keeps a group heading on the page of its first row in Word;
   before, the heading could be left alone at the bottom of a page.
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  and
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  padding for the whole body now also moves the column labels, spanners,
+  group headings and the subgroup line in RTF, DOCX and HTML, so labels
+  stay above their columns, as they did in PDF. A subgroup line with its
+  own padding now stands at the same place in PDF as in DOCX
+  ([\#104](https://github.com/vthanik/tabular/issues/104)).
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   and

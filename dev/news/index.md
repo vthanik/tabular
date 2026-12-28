@@ -639,6 +639,15 @@
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   and
   [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
+  padding for the whole body now also moves the column labels, spanners,
+  group headings and the subgroup line in RTF, DOCX and HTML, so labels
+  stay above their columns, as they did in PDF. A subgroup line with its
+  own padding now stands at the same place in PDF as in DOCX
+  ([\#104](https://github.com/vthanik/tabular/issues/104)).
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  and
+  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
   cell padding in RTF now lands on the side it names; Word showed left
   padding as top padding and top padding as left.
 
