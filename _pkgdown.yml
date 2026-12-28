@@ -243,6 +243,7 @@ articles:
   - articles/data-in
   - articles/structure
   - articles/presentation
+  - articles/placeholders
   - articles/output
   - articles/migration
 - title: "Examples: subjects"
