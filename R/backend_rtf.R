@@ -3015,17 +3015,7 @@ backend_rtf <- function(grid, file) {
         if (!is_style_node(sn)) {
           return(NULL)
         }
-        # Border colours equal to the default ink are NOT registered: the
-        # engine stamps the ink on every default rule, and emitting it would
-        # churn the colour table on every table. Only a genuinely custom
-        # border colour earns a colortbl slot (and a `\brdrcf` token).
-        border_cols <- c(
-          sn@border_top_color,
-          sn@border_bottom_color,
-          sn@border_left_color,
-          sn@border_right_color
-        )
-        c(sn@color, sn@background, sn@highlight, .rtf_custom_ink(border_cols))
+        .rtf_node_colors(sn)
       }
     ))
   })
@@ -3036,7 +3026,7 @@ backend_rtf <- function(grid, file) {
     )
     buf[[length(buf) + 1L]] <- .rtf_valid_props(lapply(
       nodes,
-      function(node) c(node@color, node@background, node@highlight)
+      .rtf_node_colors
     ))
   }
   buf[[length(buf) + 1L]] <- .rtf_valid_props(
@@ -3047,6 +3037,20 @@ backend_rtf <- function(grid, file) {
     \(brd) if (is.list(brd)) .rtf_custom_ink(brd$color)
   ))
   .rtf_color_lookup(unique(unlist(buf, use.names = FALSE)))
+}
+
+# Border colours equal to the default ink are NOT registered: the
+# engine stamps the ink on every default rule, and emitting it would
+# churn the colour table on every table. Only a genuinely custom
+# border colour earns a colortbl slot (and a `\brdrcf` token).
+.rtf_node_colors <- function(node) {
+  border_cols <- c(
+    node@border_top_color,
+    node@border_bottom_color,
+    node@border_left_color,
+    node@border_right_color
+  )
+  c(node@color, node@background, node@highlight, .rtf_custom_ink(border_cols))
 }
 
 # Colour values with a lookup for their place in the table.

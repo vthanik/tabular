@@ -1701,3 +1701,26 @@ test_that("a styled heading, title or note prints without a space before it", {
     }
   }
 })
+
+test_that("the lines of titles and page bands keep their colour (#96)", {
+  line <- \(color) brdr("medium", "solid", color)
+  spec <- tabular(cdisc_saf_demo, titles = "Table 1") |>
+    preset(pagehead = list(left = "Draft"), pagefoot = list(left = "End")) |>
+    style(part = "title", border_bottom = line("red")) |>
+    style(part = "pagehead", border_bottom = line("blue")) |>
+    style(part = "pagefoot", border_top = line("green"))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  emit(preset(spec, width_mode = "window"), file)
+  rtf <- paste(readLines(file), collapse = "\n")
+  table <- regmatches(rtf, regexpr("\\\\colortbl;[^}]*", rtf))
+  colors <- strsplit(sub(".*tbl;", "", table), ";")[[1L]]
+  used <- regmatches(rtf, gregexpr("(?<=brdrcf)[0-9]+", rtf, perl = TRUE))
+  expect_setequal(
+    colors[as.integer(used[[1L]])],
+    c(
+      "\\red255\\green0\\blue0",
+      "\\red0\\green0\\blue255",
+      "\\red0\\green128\\blue0"
+    )
+  )
+})

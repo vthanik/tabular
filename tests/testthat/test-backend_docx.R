@@ -714,6 +714,21 @@ test_that("header / footer XML is well-formed when chrome populated", {
   expect_no_error(xml2::read_xml(file.path(unzipped, "word/footer1.xml")))
 })
 
+test_that("a page number and the text after it keep the look of the band (#96)", {
+  head <- list(right = "Page {page} of {npages}")
+  spec <- tabular(cdisc_saf_demo) |>
+    preset(pagehead = head) |>
+    style(part = "pagehead", color = "green", bold = TRUE)
+  grid <- as_grid(preset(spec, width_mode = "window"))
+  xml <- tabular:::.docx_zip_entries(grid)[["word/header1.xml"]]
+  runs <- regmatches(xml, gregexpr("(?s)<w:r>.*?</w:r>", xml, perl = TRUE))[[
+    1L
+  ]]
+  expect_length(runs, 5L)
+  look <- "<w:rPr><w:b/><w:color w:val=\"008000\"/></w:rPr>"
+  expect_true(all(startsWith(runs, paste0("<w:r>", look))))
+})
+
 test_that(".docx_resolve_page_tokens does nothing when no tokens present", {
   raw <- "<w:r><w:t xml:space=\"preserve\">plain</w:t></w:r>"
   expect_identical(tabular:::.docx_resolve_page_tokens(raw), raw)

@@ -110,6 +110,8 @@
 
 ## Bug fixes
 
+* `style()` keeps the colour of a border on the title, page header or page footer in RTF, and Word keeps the look of a page number and of the text after it (#96).
+
 * A column gets up to 1 pt more than its longest text when the page has room. Word broke such a text onto a second line. Signs such as `≥` and Greek letters now count with their full width in Courier (#87).
 
 * A line break in `text_md()`, made by two spaces at the end of a line, a backslash or `<br>`, starts one new line. It printed an empty line as well (#91).

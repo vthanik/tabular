@@ -2874,20 +2874,38 @@ backend_docx <- function(grid, file) {
 # ("1") on view / print, so the value shown matches the real page
 # number even though the static fallback is "1".
 .docx_resolve_page_tokens <- function(xml) {
-  page_repl <- paste0(
-    "</w:t></w:r>",
-    "<w:fldSimple w:instr=\"PAGE \\* MERGEFORMAT\">",
-    "<w:r><w:t>1</w:t></w:r></w:fldSimple>",
-    "<w:r><w:t xml:space=\"preserve\">"
+  at <- gregexpr(
+    "(?s)<w:r>(?:(?!</w:r>).)*[{]n?pages?[}].*?</w:r>",
+    xml,
+    perl = TRUE
   )
-  npages_repl <- paste0(
-    "</w:t></w:r>",
-    "<w:fldSimple w:instr=\"NUMPAGES \\* MERGEFORMAT\">",
-    "<w:r><w:t>1</w:t></w:r></w:fldSimple>",
-    "<w:r><w:t xml:space=\"preserve\">"
-  )
-  xml <- gsub("{page}", page_repl, xml, fixed = TRUE)
-  xml <- gsub("{npages}", npages_repl, xml, fixed = TRUE)
+  regmatches(xml, at) <- lapply(regmatches(xml, at), \(runs) {
+    # What the run says about its look goes on to each of its parts.
+    look <- sub(
+      "(?s)^<w:r>(<w:rPr>.*?</w:rPr>)?.*$",
+      "\\1",
+      runs,
+      perl = TRUE
+    )
+    for (token in c("page", "npages")) {
+      field <- paste0(
+        "</w:t></w:r><w:fldSimple w:instr=\"",
+        toupper(sub("^n", "num", token)),
+        " \\* MERGEFORMAT\"><w:r>",
+        look,
+        "<w:t>1</w:t></w:r></w:fldSimple><w:r>",
+        look,
+        "<w:t xml:space=\"preserve\">"
+      )
+      runs <- mapply(
+        \(run, field) gsub(paste0("{", token, "}"), field, run, fixed = TRUE),
+        runs,
+        field,
+        USE.NAMES = FALSE
+      )
+    }
+    runs
+  })
   xml
 }
 
