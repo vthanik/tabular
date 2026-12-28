@@ -970,11 +970,7 @@ backend_md <- function(grid, file) {
       .render_md_children(run$children, preserve, lead, trail),
       "~"
     ),
-    code = paste0(
-      "`",
-      .render_md_children(run$children, preserve, lead, trail),
-      "`"
-    ),
+    code = .render_md_code(run$children),
     link = .render_md_link(run, preserve, lead, trail),
     span = .render_md_span(run, preserve, lead, trail),
     # HTML, because a Markdown image has no size.
@@ -987,6 +983,18 @@ backend_md <- function(grid, file) {
     newline = "<br/>",
     .md_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
+}
+
+#' @noRd
+# Nothing acts inside code, so a backslash would be printed. Only the bar of a
+# table cell needs one. A backtick inside needs two around.
+.render_md_code <- function(children) {
+  text <- paste(vapply(children, \(x) x$text %||% "", ""), collapse = "")
+  text <- gsub("|", "\\|", text, fixed = TRUE)
+  if (grepl("`", text, fixed = TRUE)) {
+    return(paste0("`` ", text, " ``"))
+  }
+  paste0("`", text, "`")
 }
 
 # Render a styled span: what GFM can show, and a warning for the rest.
@@ -1086,9 +1094,9 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- as.character(text)
-  # A backslash first, or it would undo the ones added below. At the end of a
-  # line it would act on the mark or tag that follows.
-  text <- gsub("\\\\(?=[[:punct:]\n]|$)", "\\\\\\\\", text, perl = TRUE)
+  # A backslash first, or it would undo the ones added below. It would also act
+  # on a mark or tag that comes after the text.
+  text <- gsub("\\\\(?![A-Za-z0-9])", "\\\\\\\\", text, perl = TRUE)
   text <- gsub("|", "\\|", text, fixed = TRUE)
   # Escape literal asterisks so a plain-text run is never reparsed as
   # emphasis/strong. The footnote symbols scheme spills to doubled
@@ -1099,8 +1107,12 @@ backend_md <- function(grid, file) {
   # Markdown would act on it: "ALT_U/L" and "p <0.05" stay as they are.
   text <- gsub("`", "\\`", text, fixed = TRUE)
   # "~" and "^" act in pairs around a text without blanks, and "~~" always.
-  text <- gsub("~(?=~|[^~\\s]+~)|(?<=~)~", "\\\\~", text, perl = TRUE)
-  text <- gsub("\\^(?=[^^\\s]+\\^)", "\\\\^", text, perl = TRUE)
+  if (grepl("~~|~(?:[^~\\s]|\n)+~", text, perl = TRUE)) {
+    text <- gsub("~", "\\~", text, fixed = TRUE)
+  }
+  if (grepl("\\^(?:[^^\\s]|\n)+\\^", text, perl = TRUE)) {
+    text <- gsub("^", "\\^", text, fixed = TRUE)
+  }
   text <- gsub("\\](?=[(:])", "\\\\]", text, perl = TRUE)
   text <- gsub(
     "(?<![[:alnum:]])_|_(?![[:alnum:]])",

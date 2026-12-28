@@ -881,8 +881,12 @@ test_that(".md_escape_inline keeps text from acting as Markdown or HTML", {
   expect_identical(esc("[a](b)"), "[a\\](b)")
   expect_identical(esc("_a_ b_c"), "\\_a\\_ b_c")
   # Pairs that would raise, lower or strike the text between them (#98).
-  expect_identical(esc("x^2^ y^3"), "x\\^2^ y^3")
-  expect_identical(esc("H~2~O ~5"), "H\\~2~O ~5")
+  expect_identical(esc("x^2^ y^3"), "x\\^2\\^ y\\^3")
+  expect_identical(esc("H~2~O ~5"), "H\\~2\\~O \\~5")
+  # A line break is a tag in the file, not a blank.
+  expect_identical(esc("10^9\n10^12"), "10\\^9\n10\\^12")
+  expect_identical(esc("C:\\ "), "C:\\\\ ")
+  expect_identical(tabular:::.md_escape_cell("\\  1"), "\\\\&nbsp; 1")
   # A backslash in the text cannot undo an escape.
   expect_identical(esc("\\*"), "\\\\\\*")
   # Text that Markdown leaves alone stays as it is.
@@ -960,4 +964,14 @@ test_that("a backslash at the end of a text or line does not break the next mark
     readLines(out)[-(1:2)],
     c("| **C:\\\\** |", "| C:\\\\<br/>next |", "| C:\\data |")
   )
+})
+
+test_that("signs inside code stay as typed (#98)", {
+  got <- function(x) {
+    out <- withr::local_tempfile(fileext = ".md")
+    emit(tabular(data.frame(a = 1), titles = text_md(x)), out)
+    sub("# ", "", readLines(out)[[2L]])
+  }
+  expect_identical(got("`a*b_`"), "`a*b_`")
+  expect_identical(got("`` a`b ``"), "`` a`b ``")
 })
