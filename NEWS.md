@@ -94,6 +94,8 @@
 
 * `text_md()` and `text_html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
 
+* `paginate(orphan_floor = Inf)` breaks pages only before or after a group of `keep_together`, never inside one, unless the group is longer than a page. The help page now says what `orphan_floor` and `widow_floor` do (#103).
+
 * `paginate(continuation =)` now marks every continued page in PDFs made with Typst, as LaTeX does.
 
 * `style()` gains `strike` and `highlight`, a fill behind the text only.
@@ -109,6 +111,8 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* `paginate(keep_together = )` no longer loses rows in PDF files. Rows that were kept together but did not fit on one page, such as three records with long text, ran over the lower edge of the paper (#103).
 
 * `emit()` writes Word and RTF cells in which Word no longer cuts the bottom of letters such as `g` when there is space below the text. Rows stay as high as they were (#101).
 
