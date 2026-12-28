@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,7 @@
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -93,6 +94,7 @@
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -120,7 +122,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/vignettes/articles/structure.qmd" class="external-link"><code>vignettes/articles/structure.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/vignettes/articles/structure.qmd" class="external-link"><code>vignettes/articles/structure.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -338,7 +340,7 @@
 </div>
 <p><code>arms</code> is an ordinary character vector here, so the same code serves any number of arms. A range works too: <code>define_cols(placebo:Total, align = "decimal")</code>.</p>
 <blockquote>
-<p><strong>Indent from exactly one source.</strong> <code>display = "section"</code> already indents its child rows one level, so the stub column (here <code>stat_label</code>) needs <strong>no</strong> <code>indent</code> — the section supplies it. (An explicit <code>indent</code> on the host <em>overrides</em> that auto-indent rather than stacking, so <code>indent = 1</code> there still yields a single level.) The same care applies to labels from <code><a href="../reference/pivot_across.html">pivot_across()</a></code>, which come out with a leading indent baked into the string: keep them as-is or <code><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws()</a></code> them and set <code>indent</code> yourself — don’t double up.</p>
+<p><strong>Indent from exactly one source.</strong> <code>display = "section"</code> already indents its child rows one level, so the stub column (here <code>stat_label</code>) needs <strong>no</strong> <code>indent</code> — the section supplies it. (An explicit <code>indent</code> on the host <em>overrides</em> that auto-indent rather than stacking, so <code>indent = 1</code> there still yields a single level.) The same care applies to labels from <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code>, which come out with a leading indent baked into the string: keep them as-is or <code><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws()</a></code> them and set <code>indent</code> yourself — don’t double up.</p>
 </blockquote>
 <section class="level3"><h3 id="display-modes-and-spacing">Display modes and spacing<a class="anchor" aria-label="anchor" href="#display-modes-and-spacing"></a>
 </h3>

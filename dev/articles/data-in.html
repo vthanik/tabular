@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,7 @@
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -93,6 +94,7 @@
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -120,7 +122,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/vignettes/articles/data-in.qmd" class="external-link"><code>vignettes/articles/data-in.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/vignettes/articles/data-in.qmd" class="external-link"><code>vignettes/articles/data-in.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -129,49 +131,67 @@
 
 
 
-    <p>tabular displays a <strong>wide</strong> frame; clinical aggregation produces a <strong>long</strong> Analysis Results Dataset (ARD). <code><a href="../reference/pivot_across.html">pivot_across()</a></code> is the bridge — it widens an ARD into the frame <code><a href="../reference/tabular.html">tabular()</a></code> consumes.</p>
+    <p>tabular displays a <strong>wide</strong> frame; clinical aggregation produces a <strong>long</strong> Analysis Results Dataset (ARD). <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> is the bridge — it widens an ARD into the frame <code><a href="../reference/tabular.html">tabular()</a></code> consumes.</p>
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="../reference/figures/data-pipeline.svg" style="width:100.0%" alt="An ADaM dataset is aggregated into a long ARD, which pivot_across widens into a wide data frame consumed by tabular."></p>
-<figcaption>From analysis data to a display-ready frame: aggregate upstream into a long ARD, then <code><a href="../reference/pivot_across.html">pivot_across()</a></code> widens it into the wide frame <code><a href="../reference/tabular.html">tabular()</a></code> consumes.</figcaption></figure>
+<figure><p><img src="../reference/figures/data-pipeline.svg" style="width:100.0%" alt="An ADaM dataset is aggregated into a long ARD, which pivot_ard widens into a wide data frame consumed by tabular."></p>
+<figcaption>From analysis data to a display-ready frame: aggregate upstream into a long ARD, then <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> widens it into the wide frame <code><a href="../reference/tabular.html">tabular()</a></code> consumes.</figcaption></figure>
 </div>
 <p>The ARDs used below ship with the package, so these examples run without cards/cardx installed; each is shown next to the code that produced it.</p>
-<section class="level2"><h2 id="the-one-rule-key-statistic-by-the-ards-context">The one rule: key <code>statistic</code> by the ARD’s <code>context</code>
-<a class="anchor" aria-label="anchor" href="#the-one-rule-key-statistic-by-the-ards-context"></a>
+<section class="level2"><h2 id="key-statistic-by-the-ards-context">Key <code>statistic</code> by the ARD’s <code>context</code>
+<a class="anchor" aria-label="anchor" href="#key-statistic-by-the-ards-context"></a>
 </h2>
-<p><code>pivot_across(statistic = list(...))</code> matches its list names against the ARD’s <code>context</code> column <strong>verbatim</strong>. That value depends on which function built the ARD — use the wrong key and those rows are dropped <strong>silently</strong>. Always check <code>unique(ard$context)</code> first.</p>
+<p><code>pivot_ard(statistic = list(...))</code> matches its list names against the ARD’s <code>context</code> column. That value depends on which function built the ARD, so check <code>unique(ard$context)</code> first.</p>
 <table class="table caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead><tr class="header">
 <th>Generating function</th>
-<th><code>context</code></th>
+<th>Keys that work</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>cards::ard_summary()</code></td>
-<td><code>summary</code></td>
-</tr>
-<tr class="even">
-<td><code>cards::ard_tabulate()</code></td>
-<td><code>tabulate</code></td>
-</tr>
-<tr class="odd">
-<td><code>cards::ard_continuous()</code></td>
-<td><code>continuous</code></td>
-</tr>
-<tr class="even">
-<td><code>cards::ard_categorical()</code></td>
-<td><code>categorical</code></td>
-</tr>
-<tr class="odd">
-<td><code>cards::ard_stack_hierarchical()</code></td>
 <td>
-<code>tabulate</code> + <code>hierarchical</code>
+<code>cards::ard_summary()</code>, <code>ard_continuous()</code>
+</td>
+<td>
+<code>summary</code> or <code>continuous</code>
 </td>
 </tr>
 <tr class="even">
+<td>
+<code>cards::ard_tabulate()</code>, <code>ard_tabulate_value()</code>, <code>ard_categorical()</code>, <code>ard_dichotomous()</code>
+</td>
+<td>
+<code>tabulate</code> or <code>categorical</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>cardx::ard_tabulate_max()</code>, <code>ard_tabulate_abnormal()</code>
+</td>
+<td>
+<code>tabulate</code> or <code>categorical</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>cards::ard_missing()</code></td>
+<td><code>missing</code></td>
+</tr>
+<tr class="odd">
+<td><code>cards::ard_stack_hierarchical()</code></td>
+<td><code>hierarchical</code></td>
+</tr>
+<tr class="even">
+<td><code>cards::diff_ard_hierarchical()</code></td>
+<td><code>diff_hierarchical</code></td>
+</tr>
+<tr class="odd">
 <td><code>cardx::ard_categorical_ci()</code></td>
 <td><code>proportion_ci</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>cardx::ard_continuous_ci()</code></td>
 <td><code>continuous_ci</code></td>
 </tr>
@@ -180,7 +200,7 @@
 <p>A single string, or <code>statistic = list(default = ...)</code>, applies one format to every context.</p>
 </section><section class="level2"><h2 id="mixed-continuous-categorical">Mixed continuous + categorical<a class="anchor" aria-label="anchor" href="#mixed-continuous-categorical"></a>
 </h2>
-<p><code>cdisc_saf_demo_ard</code> was stacked from a continuous and a categorical block, so it carries the <code>continuous</code> and <code>categorical</code> contexts:</p>
+<p><code>cdisc_saf_demo_ard</code> was stacked from a continuous and a categorical block, so it carries the <code>continuous</code> and <code>categorical</code> contexts. cards now calls these two functions <code>ard_summary()</code> and <code>ard_tabulate()</code>; the same <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> call works for both:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># how it was built (data-raw):</span></span>
@@ -207,7 +227,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">cdisc_saf_demo_ard</span><span class="op">$</span><span class="va">context</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "continuous"  "categorical" "tabulate"</span></span>
 <span></span>
-<span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">cdisc_saf_demo_ard</span>,</span>
 <span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    continuous <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -243,10 +263,10 @@
 <span><span class="co">#&gt; 7         66.7</span></span>
 <span><span class="co">#&gt; 8      34, 108</span></span></code></pre></div>
 </div>
-<p><code>decimals = c(p = 0)</code> gives integer percent with the pharma <code>&lt;1</code> / <code>&gt;99</code> thresholds; <code>n = 0</code> cells collapse to a bare <code>"0"</code> automatically. The widened frame is now ready for <code><a href="../reference/tabular.html">tabular()</a></code> — see <a href="structure.html">Structure</a>.</p>
+<p><code>decimals = c(p = 0)</code> gives integer percent with the pharma <code>&lt;1</code> / <code>&gt;99</code> thresholds; <code>shorten_zero = TRUE</code> prints a cell with <code>n = 0</code> as a bare <code>"0"</code>; <code>half_up = TRUE</code> rounds 0.15 to 0.2, as SAS does. The widened frame is now ready for <code><a href="../reference/tabular.html">tabular()</a></code> — see <a href="structure.html">Structure</a>.</p>
 </section><section class="level2"><h2 id="confidence-interval-cells-and-hand-built-ards">Confidence-interval cells (and hand-built ARDs)<a class="anchor" aria-label="anchor" href="#confidence-interval-cells-and-hand-built-ards"></a>
 </h2>
-<p>cardx CI functions emit their own contexts (<code>proportion_ci</code>, <code>continuous_ci</code>) with <code>estimate</code> / <code>conf.low</code> / <code>conf.high</code> stats. <code><a href="../reference/pivot_across.html">pivot_across()</a></code> consumes <strong>any frame that follows the cards long-format</strong>, so you can feed it a cardx ARD <em>or</em> build the few rows by hand — useful when a statistic is computed outside cards:</p>
+<p>cardx CI functions emit their own contexts (<code>proportion_ci</code>, <code>continuous_ci</code>) with <code>estimate</code> / <code>conf.low</code> / <code>conf.high</code> stats. <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> consumes <strong>any frame that follows the cards long-format</strong>, so you can feed it a cardx ARD <em>or</em> build the few rows by hand — useful when a statistic is computed outside cards:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># from cardx:</span></span>
@@ -276,7 +296,7 @@
 <span>  <span class="st">"TRT01A"</span>, <span class="st">"Xanomeline High Dose"</span>, <span class="st">"RESP"</span>,    <span class="st">"Responders"</span>,    <span class="st">"proportion_ci"</span>, <span class="st">"conf.high"</span>, <span class="fl">0.60</span>,</span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">orr_ard</span>,</span>
 <span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>proportion_ci <span class="op">=</span> <span class="st">"{estimate} ({conf.low}, {conf.high})"</span><span class="op">)</span>,</span>
 <span>  decimals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fl">3</span>, conf.low <span class="op">=</span> <span class="fl">3</span>, conf.high <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -292,7 +312,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">cdisc_saf_aesocpt_ard</span>, package <span class="op">=</span> <span class="st">"tabular"</span><span class="op">)</span></span>
-<span><span class="va">ae</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span><span class="va">cdisc_saf_aesocpt_ard</span>, statistic <span class="op">=</span> <span class="st">"{n} ({p}%)"</span><span class="op">)</span></span>
+<span><span class="va">ae</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span><span class="va">cdisc_saf_aesocpt_ard</span>, statistic <span class="op">=</span> <span class="st">"{n} ({p}%)"</span><span class="op">)</span></span>
 <span><span class="va">ae</span><span class="op">$</span><span class="va">indent_level</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">ae</span><span class="op">$</span><span class="va">row_type</span> <span class="op">==</span> <span class="st">"pt"</span><span class="op">)</span> <span class="co"># depth for define_cols(indent = "indent_level")</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ae</span>, <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                      soc                                   term</span></span>
@@ -314,7 +334,7 @@
 </section><section class="level2"><h2 id="a-two-variable--by">A two-variable <code>.by</code>
 <a class="anchor" aria-label="anchor" href="#a-two-variable--by"></a>
 </h2>
-<p><code>ard_stack(.by = c(ARM, SEX))</code> carries a second grouping variable. Name it with <code>row_group =</code> and <code><a href="../reference/pivot_across.html">pivot_across()</a></code> widens it into a <strong>leading row column</strong> (rather than mis-reading it as a SOC/PT hierarchy). Here is the cards long shape such a stack produces (RACE by ARM within SEX), built by hand so the example runs without cards:</p>
+<p><code>ard_stack(.by = c(ARM, SEX))</code> carries a second grouping variable. Name it with <code>row_group =</code> and <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> widens it into a <strong>leading row column</strong> (rather than mis-reading it as a SOC/PT hierarchy). Here is the cards long shape such a stack produces (RACE by ARM within SEX), built by hand so the example runs without cards:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># RACE by ARM within SEX, laid out as a literal tribble: one row per</span></span>
@@ -339,7 +359,7 @@
 <span>  <span class="st">"ARM"</span>,   <span class="st">"Drug"</span>,        <span class="st">"SEX"</span>,   <span class="st">"M"</span>,           <span class="st">"RACE"</span>,    <span class="st">"BLACK"</span>,         <span class="st">"categorical"</span>, <span class="st">"p"</span>,        <span class="fl">0.25</span>,</span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">two_by_ard</span>,</span>
 <span>  column <span class="op">=</span> <span class="st">"ARM"</span>,</span>
 <span>  row_group <span class="op">=</span> <span class="st">"SEX"</span>,</span>
@@ -379,7 +399,7 @@
 <p><strong>Stats as rows</strong> — <code>column = c(".variable", "&lt;arm&gt;")</code>. Each variable becomes a band of arm columns; the statistics stack as rows and cells are combined strings. The emitted columns are named <code>"&lt;variable&gt;..&lt;arm&gt;"</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">valchg_ard</span>,</span>
 <span>  column <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">".variable"</span>, <span class="st">"TRTA"</span><span class="op">)</span>,</span>
 <span>  row_group <span class="op">=</span> <span class="st">"AVISIT"</span>,</span>
@@ -397,7 +417,7 @@
 <p><strong>Stats as columns</strong> — <code>column = c(".variable", ".stat")</code>. Each statistic entry becomes its own column (the landscape shell) and the arm drops to a leading row stub. The emitted columns are named <code>"&lt;variable&gt;..&lt;stat-entry&gt;"</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">valchg_ard</span>,</span>
 <span>  column <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">".variable"</span>, <span class="st">".stat"</span><span class="op">)</span>,</span>
 <span>  row_group <span class="op">=</span> <span class="st">"AVISIT"</span>,</span>
@@ -411,7 +431,7 @@
 <span><span class="co">#&gt; 1  DAY 1    Drug      20      324.0   106.00      20      -16.0</span></span>
 <span><span class="co">#&gt; 2  DAY 1 Placebo      20      318.0    98.00      20      -14.0</span></span></code></pre></div>
 </div>
-<p>You reference the emitted <code>"&lt;variable&gt;..&lt;arm&gt;"</code> / <code>"&lt;variable&gt;..&lt;stat&gt;"</code> names verbatim in a manual <code><a href="../reference/spanners.html">spanners()</a></code> call to draw the band spanners — <code><a href="../reference/pivot_across.html">pivot_across()</a></code> never builds spanners itself.</p>
+<p>You reference the emitted <code>"&lt;variable&gt;..&lt;arm&gt;"</code> / <code>"&lt;variable&gt;..&lt;stat&gt;"</code> names verbatim in a manual <code><a href="../reference/spanners.html">spanners()</a></code> call to draw the band spanners — <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> never builds spanners itself.</p>
 </section><section class="level2"><h2 id="auxiliary-comparison-columns">Auxiliary comparison columns<a class="anchor" aria-label="anchor" href="#auxiliary-comparison-columns"></a>
 </h2>
 <p>A between-arm comparison (difference, hazard ratio, p-value) is <strong>not</strong> a pivot of the main ARD’s rows — it is a separate ARD (e.g. from <code>cardx</code>). Bind it with <code>aux =</code>, aligned 1:1 on the <code>row_group</code> key; the entry name becomes the column.</p>
@@ -430,7 +450,7 @@
 <span>  <span class="st">"PARAM"</span>, <span class="st">"DCR"</span>,         <span class="st">"d"</span>,       <span class="st">"continuous"</span>, <span class="st">"mean"</span>,     <span class="fl">0.20</span>,</span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/pivot_across.html">pivot_across</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
 <span>  <span class="va">resp_main</span>,</span>
 <span>  column <span class="op">=</span> <span class="st">"TRTA"</span>,</span>
 <span>  row_group <span class="op">=</span> <span class="st">"PARAM"</span>,</span>
@@ -444,9 +464,38 @@
 <span><span class="co">#&gt; 2   DCR     AVAL       AVAL 2.4 2.0       0.20</span></span></code></pre></div>
 </div>
 <p>One <code>aux</code> entry is one column; add more entries (estimate then p-value) for several comparison columns. The auxiliary ARD must reduce to one row per <code>row_group</code> key — a many-to-many alignment aborts rather than fabricate rows.</p>
-</section><section class="level2"><h2 id="key-statistic-by-the-context">Key <code>statistic</code> by the context<a class="anchor" aria-label="anchor" href="#key-statistic-by-the-context"></a>
+<p>An adverse event table needs no <code>row_group</code>: the comparison lines up by system organ class and preferred term. cards 0.9.0 has <code>diff_ard_hierarchical()</code> for the difference in event rates between two arms:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ae_ard</span> <span class="op">&lt;-</span> <span class="fu">cards</span><span class="fu">::</span><span class="fu">ard_stack_hierarchical</span><span class="op">(</span></span>
+<span>  <span class="va">adae</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">AEBODSYS</span>, <span class="va">AEDECOD</span><span class="op">)</span>,</span>
+<span>  by <span class="op">=</span> <span class="va">TRT01A</span>,</span>
+<span>  id <span class="op">=</span> <span class="va">USUBJID</span>,</span>
+<span>  denominator <span class="op">=</span> <span class="va">adsl</span>,</span>
+<span>  overall <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">diff_ard</span> <span class="op">&lt;-</span> <span class="fu">cards</span><span class="fu">::</span><span class="fu">diff_ard_hierarchical</span><span class="op">(</span></span>
+<span>  <span class="va">ae_ard</span>,</span>
+<span>  levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>TRT01A <span class="op">=</span> <span class="st">"Xanomeline High Dose"</span>, TRT01A <span class="op">=</span> <span class="st">"Placebo"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/pivot_ard.html">pivot_ard</a></span><span class="op">(</span></span>
+<span>  <span class="va">ae_ard</span>,</span>
+<span>  statistic <span class="op">=</span> <span class="st">"{n} ({p}%)"</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Difference (%)"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>      ard <span class="op">=</span> <span class="va">diff_ard</span>,</span>
+<span>      statistic <span class="op">=</span> <span class="st">"{estimate}"</span>,</span>
+<span>      <span class="co"># The estimate is a proportion, such as 0.052.</span></span>
+<span>      fmt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>estimate <span class="op">=</span> \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.1f"</span>, <span class="fl">100</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+</section><section class="level2"><h2 id="when-no-key-matches">When no key matches<a class="anchor" aria-label="anchor" href="#when-no-key-matches"></a>
 </h2>
-<p>The one thing to get right: key <code>statistic</code> by the ARD’s <code>context</code>. Inspect <code>unique(ard$context)</code> and key the list to match (or pass a single string / <code>default =</code>). If an explicitly-supplied <code>statistic</code> matches <strong>no</strong> context, <code><a href="../reference/pivot_across.html">pivot_across()</a></code> warns rather than silently falling back to <code>{n}</code>.</p>
+<p>If an explicitly-supplied <code>statistic</code> matches <strong>no</strong> context, <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> warns rather than silently falling back to <code>{n}</code>.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

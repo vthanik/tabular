@@ -75,40 +75,51 @@ as `mono` that always works, `?` could not be found out.
 ## Examples
 
 ``` r
-# ---- Example 1: What can this computer make? ----
+# ---- Example 1: Can this computer make the PDF of this table? ----
 #
-# Without a table, the check covers the PDF engines and the fonts every
-# new table starts with. It never stops with an error.
-check_setup()
+# A table that asks for a font by name may look different on another
+# computer, so check the table before you send it. Without a table,
+# `check_setup()` looks for the fonts every new table starts with.
+demo <- tabular(
+  cdisc_saf_demo,
+  titles = c("Table 14.1.1", "Demographics"),
+  footnotes = "Percentages are based on N per treatment group."
+) |>
+  define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
+  preset(font_family = c("Inter", "Arial", "sans"))
+found <- check_setup(demo)
 #> 
-#> ── Fonts for `font_family = mono` 
+#> ── Fonts for `font_family = Inter, Arial, and sans ` 
 #> html
-#> x Courier New (not on this machine)
-#> x Courier (not on this machine)
-#> v Nimbus Mono PS
-#> v Liberation Mono
-#> o monospace (generic, always available)
+#> x Inter (not on this machine)
+#> x Arial (not on this machine)
+#> x Helvetica (not on this machine)
+#> v Nimbus Sans
+#> v Liberation Sans
+#> o sans-serif (generic, always available)
 #> latex
-#> x Courier New (not on this machine)
-#> x Courier (not on this machine)
-#> v Nimbus Mono PS
-#> v Liberation Mono
-#> x TeX Gyre Cursor (not on this machine)
-#> x Latin Modern Mono (not on this machine)
+#> x Inter (not on this machine)
+#> x Arial (not on this machine)
+#> x Helvetica (not on this machine)
+#> v Nimbus Sans
+#> v Liberation Sans
+#> x TeX Gyre Heros (not on this machine)
+#> x Latin Modern Sans (not on this machine)
 #> rtf
-#> x Courier New (not on this machine)
-#> x Courier (not on this machine)
-#> v Nimbus Mono PS
-#> v Liberation Mono
+#> x Inter (not on this machine)
+#> x Arial (not on this machine)
+#> x Helvetica (not on this machine)
+#> v Nimbus Sans
+#> v Liberation Sans
 #> 
 #> ── Typst toolchain for PDF output 
 #> v quarto typst 0.15.1
-#> x font Courier New
-#> x font Courier
-#> v font Nimbus Mono PS
-#> v font Liberation Mono
-#> v font DejaVu Sans Mono
-#> ✔ Typst is ready; PDFs render in "Nimbus Mono PS" (the first available family of the chain).
+#> x font Inter
+#> x font Arial
+#> x font Helvetica
+#> v font Nimbus Sans
+#> v font Liberation Sans
+#> ✔ Typst is ready; PDFs render in "Nimbus Sans" (the first available family of the chain).
 #> 
 #> ── LaTeX packages for PDF output 
 #> ? TeX Live version (xelatex missing, or a non-TeX-Live distribution
@@ -143,19 +154,10 @@ check_setup()
 #> from CTAN into ~/texmf/tex/latex/<package>/ and set `TEXMFHOME` to
 #> ~/texmf; xelatex resolves it from there without tlmgr.
 
-# ---- Example 2: The fonts of one table ----
+# ---- Example 2: Use the result in a script ----
 #
-# A table that asks for a font by name may look different on another
-# computer. Check the table before you send it, and read the result in a
-# script with `quiet = TRUE`.
-demo <- tabular(
-  cdisc_saf_demo,
-  titles = c("Table 14.1.1", "Demographics"),
-  footnotes = "Percentages are based on N per treatment group."
-) |>
-  define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
-  preset(font_family = c("Inter", "Arial", "sans"))
-found <- check_setup(demo, quiet = TRUE)
+# The result holds the same facts as data frames. Add `quiet = TRUE` to
+# get them without the printed report.
 found$typst
 #>              font available
 #> 1           Inter     FALSE

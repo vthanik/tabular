@@ -11,6 +11,7 @@ style(
   .spec,
   rows,
   cols,
+  cells = NULL,
   part = "body",
   bold = NULL,
   italic = NULL,
@@ -58,6 +59,17 @@ style(
 
   *Which columns.* `<tidy selection>: default all`. Bare names, `a:b`,
   `c(a, b)`, `-a` or a character vector.
+
+- cells:
+
+  *Which cells, by their own value.* `<function>: default all`. The
+  function gets one column at a time and gives `TRUE` for each cell to
+  style, as `is.na` or `\(x) x < 0` do. It runs on the columns in
+  `cols`, or on every column. Body cells only.
+
+  **Interaction:** with `rows` as well, a cell must match both.
+  **Note:** on a text column `x < 0` compares letters, so name the
+  number columns in `cols`.
 
 - part:
 
@@ -147,6 +159,10 @@ with `&` (and) or `|` (or); a comma does not work.
 | not missing | `!is.na(term)` |
 | values from a variable | `stat_label %in% keep` |
 | a column whose name is in a variable | `.data[[name]] == "n"` |
+
+`rows` styles the same rows in every column of `cols`. To colour each
+cell by its own value, give `cells` a function:
+`style(cells = is.na, ...)`.
 
 A column of the data wins over a variable of the same name, so give your
 variable another name, or write `.env$name` for it.

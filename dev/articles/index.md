@@ -63,6 +63,8 @@
   baseline](https://vthanik.github.io/tabular/dev/articles/example-change-from-baseline.md):
 - [Example: ECG
   categories](https://vthanik.github.io/tabular/dev/articles/example-ecg.md):
+- [Example: cells coloured by
+  value](https://vthanik.github.io/tabular/dev/articles/example-coloured-cells.md):
 
 ### Examples: efficacy and PK
 
@@ -90,6 +92,8 @@
   symbols](https://vthanik.github.io/tabular/dev/articles/example-footnotes-symbols.md):
 - [Example: fonts, colours and
   borders](https://vthanik.github.io/tabular/dev/articles/example-fonts-borders.md):
+- [Example: one line under the column
+  headers](https://vthanik.github.io/tabular/dev/articles/example-header-line.md):
 - [Example: page header and
   footer](https://vthanik.github.io/tabular/dev/articles/example-page-header.md):
 - [Example: one page for each

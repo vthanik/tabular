@@ -2,18 +2,18 @@
 
 tabular displays a **wide** frame; clinical aggregation produces a
 **long** Analysis Results Dataset (ARD).
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 is the bridge — it widens an ARD into the frame
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 consumes.
 
-![An ADaM dataset is aggregated into a long ARD, which pivot_across
-widens into a wide data frame consumed by
+![An ADaM dataset is aggregated into a long ARD, which pivot_ard widens
+into a wide data frame consumed by
 tabular.](../reference/figures/data-pipeline.svg)
 
 From analysis data to a display-ready frame: aggregate upstream into a
 long ARD, then
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 widens it into the wide frame
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 consumes.
@@ -21,22 +21,22 @@ consumes.
 The ARDs used below ship with the package, so these examples run without
 cards/cardx installed; each is shown next to the code that produced it.
 
-## The one rule: key `statistic` by the ARD’s `context`
+## Key `statistic` by the ARD’s `context`
 
-`pivot_across(statistic = list(...))` matches its list names against the
-ARD’s `context` column **verbatim**. That value depends on which
-function built the ARD — use the wrong key and those rows are dropped
-**silently**. Always check `unique(ard$context)` first.
+`pivot_ard(statistic = list(...))` matches its list names against the
+ARD’s `context` column. That value depends on which function built the
+ARD, so check `unique(ard$context)` first.
 
-| Generating function               | `context`                   |
-|-----------------------------------|-----------------------------|
-| `cards::ard_summary()`            | `summary`                   |
-| `cards::ard_tabulate()`           | `tabulate`                  |
-| `cards::ard_continuous()`         | `continuous`                |
-| `cards::ard_categorical()`        | `categorical`               |
-| `cards::ard_stack_hierarchical()` | `tabulate` + `hierarchical` |
-| `cardx::ard_categorical_ci()`     | `proportion_ci`             |
-| `cardx::ard_continuous_ci()`      | `continuous_ci`             |
+| Generating function | Keys that work |
+|----|----|
+| `cards::ard_summary()`, `ard_continuous()` | `summary` or `continuous` |
+| `cards::ard_tabulate()`, `ard_tabulate_value()`, `ard_categorical()`, `ard_dichotomous()` | `tabulate` or `categorical` |
+| `cardx::ard_tabulate_max()`, `ard_tabulate_abnormal()` | `tabulate` or `categorical` |
+| `cards::ard_missing()` | `missing` |
+| `cards::ard_stack_hierarchical()` | `hierarchical` |
+| `cards::diff_ard_hierarchical()` | `diff_hierarchical` |
+| `cardx::ard_categorical_ci()` | `proportion_ci` |
+| `cardx::ard_continuous_ci()` | `continuous_ci` |
 
 A single string, or `statistic = list(default = ...)`, applies one
 format to every context.
@@ -44,7 +44,11 @@ format to every context.
 ## Mixed continuous + categorical
 
 `cdisc_saf_demo_ard` was stacked from a continuous and a categorical
-block, so it carries the `continuous` and `categorical` contexts:
+block, so it carries the `continuous` and `categorical` contexts. cards
+now calls these two functions `ard_summary()` and `ard_tabulate()`; the
+same
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+call works for both:
 
 ``` r
 
@@ -73,7 +77,7 @@ data(cdisc_saf_demo_ard, package = "tabular")
 unique(cdisc_saf_demo_ard$context)
 #> [1] "continuous"  "categorical" "tabulate"
 
-wide <- pivot_across(
+wide <- pivot_ard(
   cdisc_saf_demo_ard,
   statistic = list(
     continuous = c(
@@ -111,8 +115,9 @@ head(wide, 8)
 ```
 
 `decimals = c(p = 0)` gives integer percent with the pharma `<1` / `>99`
-thresholds; `n = 0` cells collapse to a bare `"0"` automatically. The
-widened frame is now ready for
+thresholds; `shorten_zero = TRUE` prints a cell with `n = 0` as a bare
+`"0"`; `half_up = TRUE` rounds 0.15 to 0.2, as SAS does. The widened
+frame is now ready for
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 — see
 [Structure](https://vthanik.github.io/tabular/dev/articles/structure.md).
@@ -121,7 +126,7 @@ widened frame is now ready for
 
 cardx CI functions emit their own contexts (`proportion_ci`,
 `continuous_ci`) with `estimate` / `conf.low` / `conf.high` stats.
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 consumes **any frame that follows the cards long-format**, so you can
 feed it a cardx ARD *or* build the few rows by hand — useful when a
 statistic is computed outside cards:
@@ -156,7 +161,7 @@ orr_ard <- tibble::tribble(
   "TRT01A", "Xanomeline High Dose", "RESP",    "Responders",    "proportion_ci", "conf.high", 0.60,
 )
 
-pivot_across(
+pivot_ard(
   orr_ard,
   statistic = list(proportion_ci = "{estimate} ({conf.low}, {conf.high})"),
   decimals = c(estimate = 3, conf.low = 3, conf.high = 3)
@@ -175,7 +180,7 @@ single `variable`), ready for an indented SOC ▸ PT layout:
 ``` r
 
 data(cdisc_saf_aesocpt_ard, package = "tabular")
-ae <- pivot_across(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
+ae <- pivot_ard(cdisc_saf_aesocpt_ard, statistic = "{n} ({p}%)")
 ae$indent_level <- as.integer(ae$row_type == "pt") # depth for define_cols(indent = "indent_level")
 head(ae, 6)
 #>                                      soc                                   term
@@ -201,7 +206,7 @@ head(ae, 6)
 
 `ard_stack(.by = c(ARM, SEX))` carries a second grouping variable. Name
 it with `row_group =` and
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 widens it into a **leading row column** (rather than mis-reading it as a
 SOC/PT hierarchy). Here is the cards long shape such a stack produces
 (RACE by ARM within SEX), built by hand so the example runs without
@@ -231,7 +236,7 @@ two_by_ard <- tibble::tribble(
   "ARM",   "Drug",        "SEX",   "M",           "RACE",    "BLACK",         "categorical", "p",        0.25,
 )
 
-pivot_across(
+pivot_ard(
   two_by_ard,
   column = "ARM",
   row_group = "SEX",
@@ -292,7 +297,7 @@ are combined strings. The emitted columns are named
 
 ``` r
 
-pivot_across(
+pivot_ard(
   valchg_ard,
   column = c(".variable", "TRTA"),
   row_group = "AVISIT",
@@ -315,7 +320,7 @@ drops to a leading row stub. The emitted columns are named
 
 ``` r
 
-pivot_across(
+pivot_ard(
   valchg_ard,
   column = c(".variable", ".stat"),
   row_group = "AVISIT",
@@ -334,7 +339,7 @@ You reference the emitted `"<variable>..<arm>"` / `"<variable>..<stat>"`
 names verbatim in a manual
 [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
 call to draw the band spanners —
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 never builds spanners itself.
 
 ## Auxiliary comparison columns
@@ -359,7 +364,7 @@ diff_ard <- tibble::tribble(
   "PARAM", "DCR",         "d",       "continuous", "mean",     0.20,
 )
 
-pivot_across(
+pivot_ard(
   resp_main,
   column = "TRTA",
   row_group = "PARAM",
@@ -378,11 +383,42 @@ for several comparison columns. The auxiliary ARD must reduce to one row
 per `row_group` key — a many-to-many alignment aborts rather than
 fabricate rows.
 
-## Key `statistic` by the context
+An adverse event table needs no `row_group`: the comparison lines up by
+system organ class and preferred term. cards 0.9.0 has
+`diff_ard_hierarchical()` for the difference in event rates between two
+arms:
 
-The one thing to get right: key `statistic` by the ARD’s `context`.
-Inspect `unique(ard$context)` and key the list to match (or pass a
-single string / `default =`). If an explicitly-supplied `statistic`
-matches **no** context,
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+``` r
+
+ae_ard <- cards::ard_stack_hierarchical(
+  adae,
+  variables = c(AEBODSYS, AEDECOD),
+  by = TRT01A,
+  id = USUBJID,
+  denominator = adsl,
+  overall = TRUE
+)
+diff_ard <- cards::diff_ard_hierarchical(
+  ae_ard,
+  levels = list(TRT01A = "Xanomeline High Dose", TRT01A = "Placebo")
+)
+
+pivot_ard(
+  ae_ard,
+  statistic = "{n} ({p}%)",
+  aux = list(
+    "Difference (%)" = list(
+      ard = diff_ard,
+      statistic = "{estimate}",
+      # The estimate is a proportion, such as 0.052.
+      fmt = list(estimate = \(x) sprintf("%.1f", 100 * x))
+    )
+  )
+)
+```
+
+## When no key matches
+
+If an explicitly-supplied `statistic` matches **no** context,
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 warns rather than silently falling back to `{n}`.

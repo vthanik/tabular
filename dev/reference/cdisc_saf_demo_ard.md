@@ -7,7 +7,7 @@ dataset that shows the upstream shape users typically have when they
 start from `cards`. Convert it to the wide form
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
 accepts via
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 — tabular itself does **not** consume the long ARD format, since
 pre-summarised wide data is the package boundary.
 
@@ -25,7 +25,7 @@ A `card`-classed tibble with columns `group1`, `group1_level`,
 pharmaverseadam arm labels (`"Placebo"`, `"Xanomeline Low Dose"`,
 `"Xanomeline High Dose"`). `cards::ard_stack(.overall = TRUE)` adds
 overall rows with `group1_level = NA`;
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 renders those into a `Total` column.
 
 ## Source
@@ -45,12 +45,12 @@ This is the package's canonical **flat ARD** demo. Its hierarchical
 counterpart is
 [cdisc_saf_aesocpt_ard](https://vthanik.github.io/tabular/dev/reference/cdisc_saf_aesocpt_ard.md);
 together they cover both shapes
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 must handle.
 
 ## See also
 
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 for the long-to-wide bridge;
 [cdisc_saf_demo](https://vthanik.github.io/tabular/dev/reference/cdisc_saf_demo.md)
 for the wide companion.
@@ -61,7 +61,7 @@ for the wide companion.
 # 95% demographics pattern: cards ARD -> wide -> rendered table.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 cdisc_saf_demo_ard |>
-  pivot_across(
+  pivot_ard(
     statistic = list(
       continuous  = "{mean} ({sd})",
       categorical = "{n} ({p}%)"

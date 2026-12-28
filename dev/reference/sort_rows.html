@@ -11,7 +11,7 @@ spec@data whether or not the column is declared in define_cols()."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,6 +57,7 @@ spec@data whether or not the column is declared in define_cols()."><meta propert
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -69,6 +70,7 @@ spec@data whether or not the column is declared in define_cols()."><meta propert
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -87,7 +89,7 @@ spec@data whether or not the column is declared in define_cols()."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Sort the display rows</h1>
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/R/sort_rows.R" class="external-link"><code>R/sort_rows.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/R/sort_rows.R" class="external-link"><code>R/sort_rows.R</code></a></small>
       <div class="d-none name"><code>sort_rows.Rd</code></div>
     </div>
 
@@ -117,7 +119,7 @@ sort before pagination, so <code>by</code> may reference any column in
 sort). May reference columns not declared in <code><a href="define_cols.html">define_cols()</a></code> —
 sort-only helper columns ride along through the engine.</p>
 <p><strong>Restriction:</strong> Every entry must be a column in <code>spec@data</code>.
-Cannot reference arm columns produced by <code><a href="pivot_across.html">pivot_across()</a></code>;
+Cannot reference arm columns produced by <code><a href="pivot_ard.html">pivot_ard()</a></code>;
 pivot upstream of the sort instead. Arm cells hold rendered
 stat strings (e.g. <code>"75.2 (8.3)"</code>) that do not order
 meaningfully.</p>

@@ -106,6 +106,25 @@ instead of in the repeating header.
 `.tex` and `.typ` *source* backends have no system dependency at all;
 only the compile to PDF does.
 
+## Tables inside a document or notebook
+
+You do not need
+[`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
+there. End the chunk or cell with the table.
+
+| Where | What you get |
+|----|----|
+| Quarto or R Markdown web page, Jupyter notebook with the R kernel | The table as HTML |
+| Quarto document for Word (`format: docx`) or Typst (`format: typst`) | A real table of that format, with fonts, colours, borders and indents |
+| Quarto document for PDF through LaTeX (`format: pdf`) | A plain table: words, bold text and columns only |
+
+For a PDF from Quarto, choose `format: typst`. The table is laid out for
+an upright page with 1 inch margins. If it is wider, its text gets
+smaller, down to 8 pt, and then wraps. The page header and footer of the
+table are left out, because the document has its own. Figures, and
+tables with pictures in cells, are not converted for Word and Typst yet:
+they print as Markdown there.
+
 ## System requirements
 
 **RTF, HTML, DOCX, LaTeX source, Typst source, Markdown need nothing

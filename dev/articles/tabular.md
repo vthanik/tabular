@@ -117,19 +117,19 @@ That is the whole loop: **wide frame →
 Read it left to right. You **summarise upstream** — with cards/cardx,
 dplyr, or SAS — into a long ARD, widen that to a display-ready frame
 with
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md),
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md),
 then hand it to tabular. Inside the package the work happens in three
 phases (**Build → Resolve → Emit**), and the *same* resolved spec emits
 to every backend, so the HTML you preview and the RTF you ship can never
 disagree.
 
-![An ADaM dataset is aggregated into a long ARD, widened by pivot_across
+![An ADaM dataset is aggregated into a long ARD, widened by pivot_ard
 into a wide data frame, then Build, Resolve, and Emit render that one
 spec to RTF, PDF, HTML, LaTeX, and
 DOCX.](../reference/figures/workflow.svg)
 
 tabular’s pipeline: summarise upstream into a long ARD, widen it with
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md),
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md),
 then build, resolve, and emit one immutable spec to every backend.
 
 ## Anatomy of a clinical table page
@@ -170,7 +170,7 @@ you are doing:
 
 - **[Data in](https://vthanik.github.io/tabular/articles/data-in.html)**
   — turn a cards/cardx ARD (or any long ARD) into the wide frame, with
-  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md).
+  [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md).
 - **[Structure](https://vthanik.github.io/tabular/articles/structure.html)**
   — columns, headers, BigN, and splitting wide or long tables across
   pages
@@ -184,7 +184,7 @@ you are doing:
   [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md),
   [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)).
 - **[Examples](https://vthanik.github.io/tabular/articles/index.html)**
-  — 35 kinds of tables, listings and figures from a study report, each
+  — 37 kinds of tables, listings and figures from a study report, each
   with its code and a picture of the printed page.
 - **[Output &
   qualification](https://vthanik.github.io/tabular/articles/output.html)**

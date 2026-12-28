@@ -55,7 +55,7 @@ Wrap a pre-summarised wide data frame, a cards ARD, a plot, or an image into a
 spec.
 
 - `tabular`: Wrap a wide data frame into a `tabular_spec`
-- `pivot_across`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`)
+- `pivot_ard`: Pivot a long ARD / tidy frame into the wide display shape (`shorten_zero = TRUE` prints `0` for `0 (0.0%)`, `half_up = TRUE` rounds as SAS does). `statistic` keys `continuous`/`summary` and `categorical`/`tabulate` are interchangeable; `aux` adds a comparison column, also from `cards::diff_ard_hierarchical()`
 - `figure`: Wrap a ggplot, base plot, drawing function, or image into a `figure_spec`
 
 ### Column specification
@@ -126,7 +126,7 @@ of inventing toy data.
 - `cdisc_saf_ae`, `cdisc_saf_aesocpt`: adverse events overall / by SOC and PT
 - `cdisc_saf_vital`, `cdisc_saf_subgroup`: vitals by visit, subgroup split
 - `cdisc_eff_resp`, `cdisc_eff_n`, `cdisc_eff_estimates`: efficacy response, BigN, estimates
-- `cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`: cards ARD variants for `pivot_across()`
+- `cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`: cards ARD variants for `pivot_ard()`
 
 ## Conventions (don't fight these)
 
@@ -142,6 +142,13 @@ of inventing toy data.
 - **`row_groups()` sections auto-indent their child rows** — don't
   also add `define_cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
+- **Colour cells by their own value with `style(cells = )`**, a function of one
+  column: `style(cells = is.na, cols = base:wk24, background = "grey90")`. Use
+  `rows` for a condition on the whole row.
+- **In a Quarto chunk or a Jupyter cell, end on the table, without `emit()`.** It
+  shows as HTML on web pages and in notebooks, and as a real table with
+  `format: docx` and `format: typst`. `format: pdf` (LaTeX) gives a plain
+  table, so use `format: typst` for a PDF.
 - Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
   as in `fonts = list(title = c(size = 12))`; `alignment` keys are
   `title_align`, `header_valign` and so on.

@@ -21,7 +21,7 @@ A few words used below:
 
 1.  Zero counts keep their percentage. `0 (0.0)` used to print as `0`.
     Pass `shorten_zero = TRUE` to
-    [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+    [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
     for the short form.
 2.  PDF files are made with Typst first, and with LaTeX if Typst is
     missing. Page breaks can move by a row. Pass `format = "latex"` to
@@ -49,7 +49,7 @@ Instead of:
 ``` r
 
 tabular(cdisc_saf_demo) |>
-  define_cols(
+  cols(
     variable = col_spec(visible = FALSE),
     stat_label = col_spec(label = "Statistic"),
     placebo = col_spec(label = "Placebo\nN={n['placebo']}", align = "decimal"),
@@ -94,7 +94,7 @@ Demographics
 | `cols_apply(spec, c("a", "b"), col_spec(align = "right"))` | `define_cols(spec, c(a, b), align = "right")` |
 | `cols(.hide = c("a", "b"))` | `define_cols(c(a, b), visible = FALSE)` |
 | `cols(.default = col_spec(align = "center"))` | `define_cols(a:z, align = "center")`, from the first column to the last |
-| `col_spec(label = "Placebo\nN={n['placebo']}")` | `define_cols(placebo, label = "Placebo", big_n = n)` |
+| `col_spec(label = "Placebo\nN={n['placebo']}")` | `define_cols(placebo, label = "Placebo", big_n = n["placebo"])` |
 | `col_spec(valign = "top")` | `style(cols = a, valign = "top")` |
 
 ## Styles
@@ -138,8 +138,11 @@ Demographics
 | `.at = cells_group_headers()` | `part = "group"` |
 | `.at = cells_subgroup_labels()` | `part = "subgroup"` |
 | `.at = cells_table()` | `part = "table"` |
+| `.at = cells_pagehead()` | `part = "pagehead"` |
+| `.at = cells_pagefoot()` | `part = "pagefoot"` |
 | `halign = "center"` | `align = "center"` |
 | `padding_left = 4` | `padding = c(left = 4)` |
+| `pretext = "("`, `posttext = ")"` | add the text to your data first, with [`paste0()`](https://rdrr.io/r/base/paste.html) |
 | `border_top_style = "solid", border_top_color = "red"` | `border_top = brdr(color = "red")` |
 
 ## Footnotes
@@ -176,6 +179,7 @@ text share one mark, so there is no `id` any more.
 |----|----|
 | `cols()` | [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md) |
 | `headers()` | [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md) |
+| `pivot_across()` | [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md) |
 | `md()`, `html()` | [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md), [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md) |
 | `group_rows()` | [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md) |
 | `get_preset()` | `old <- set_preset(...)` returns the previous settings |

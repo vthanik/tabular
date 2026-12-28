@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,6 +83,7 @@
     <li><a class="dropdown-item" href="articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="articles/example-time-to-event.html">Time to event</a></li>
@@ -95,6 +96,7 @@
     <li><a class="dropdown-item" href="articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -354,9 +356,9 @@
 <p>Two notes on the marks:</p>
 <ul>
 <li>
-<strong>Live HTML preview</strong> means the table renders as HTML <em>inline</em> when you print it in a Quarto / R Markdown chunk or the RStudio viewer (a <code>knit_print</code> method). <code>rtables</code> prints a monospace ASCII table by default and ships no <code>knit_print</code> method, so it is <code>—</code> here; it can still emit HTML through an explicit <code>as_html()</code> call.</li>
+<strong>Live HTML preview</strong> means the table renders as HTML <em>inline</em> when you print it in a Quarto / R Markdown chunk, a Jupyter notebook or the RStudio viewer. In a Quarto document for Word or Typst it is a real table of that format. <code>rtables</code> prints a monospace ASCII table by default and ships no <code>knit_print</code> method, so it is <code>—</code> here; it can still emit HTML through an explicit <code>as_html()</code> call.</li>
 <li>
-<strong>PDF</strong> is compiled through LaTeX, so it needs a TeX installation — see <a href="#installation">Installation</a> above. Every other backend is pure R.</li>
+<strong>PDF</strong> needs Typst, which comes with Quarto, or a TeX installation: see <a href="#installation">Installation</a> above. Every other backend is pure R.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -366,7 +368,7 @@
 <li>
 <a href="https://vthanik.github.io/tabular/articles/tabular.html">Get started</a> — the mental model and your first table</li>
 <li>
-<a href="https://vthanik.github.io/tabular/articles/data-in.html">Data in</a> — turn a cards/cardx ARD into the wide frame with <code><a href="reference/pivot_across.html">pivot_across()</a></code>
+<a href="https://vthanik.github.io/tabular/articles/data-in.html">Data in</a> — turn a cards/cardx ARD into the wide frame with <code><a href="reference/pivot_ard.html">pivot_ard()</a></code>
 </li>
 <li>
 <a href="https://vthanik.github.io/tabular/articles/structure.html">Structure</a> — columns, headers, BigN, and pagination</li>

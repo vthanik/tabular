@@ -9,6 +9,7 @@
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-ae-soc-pt.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-ae-subgroup.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-change-from-baseline.html</loc></url>
+<url><loc>https://vthanik.github.io/tabular/dev/articles/example-coloured-cells.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-deaths.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-demographics.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-deviations.html</loc></url>
@@ -20,6 +21,7 @@
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-figure.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-fonts-borders.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-footnotes-symbols.html</loc></url>
+<url><loc>https://vthanik.github.io/tabular/dev/articles/example-header-line.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-lab-grade.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-lab-marked.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/articles/example-lab-shift.html</loc></url>
@@ -69,7 +71,7 @@
 <url><loc>https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/new_tabular.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/paginate.html</loc></url>
-<url><loc>https://vthanik.github.io/tabular/dev/reference/pivot_across.html</loc></url>
+<url><loc>https://vthanik.github.io/tabular/dev/reference/pivot_ard.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/preset.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/print.tabular_spec.html</loc></url>
 <url><loc>https://vthanik.github.io/tabular/dev/reference/row_groups.html</loc></url>

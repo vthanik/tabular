@@ -1,6 +1,6 @@
 # Changelog
 
-## tabular (development version)
+## tabular 0.4.0
 
 ### Breaking changes
 
@@ -21,7 +21,7 @@
 
 - The text column of adverse event tables is now `term`, not `label`, in
   `cdisc_saf_aesocpt` and in what
-  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+  [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
   returns for a hierarchical ARD.
   `define_cols(label = c(term = "SOC / PT"))` replaces
   `label = c(label = "SOC / PT")`.
@@ -80,6 +80,11 @@
 - `is_*()` functions are gone, except
   [`is_tabular_spec()`](https://vthanik.github.io/tabular/dev/reference/is_tabular_spec.md).
 
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+  is the new name of `pivot_across()`. It says what goes in, an ARD from
+  cards, and no longer reads like `dplyr::across()`
+  ([\#93](https://github.com/vthanik/tabular/issues/93)).
+
 - [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
   is the new name of `group_rows()`, which dplyr also has: loading dplyr
   after tabular hid ours.
@@ -120,7 +125,7 @@
 - Decimal alignment (`define_cols(align = "decimal")`) no longer
   shortens `0 (0.0)` to `0`: it adds and removes spaces only.
 
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
   no longer shortens an empty count such as `0 (0.0%)` to `0` unless you
   pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off
   and no longer has a say.
@@ -131,6 +136,23 @@
   `format = "latex"` to keep the old choice.
 
 ### Improvements
+
+- A table or figure as the last line of a Jupyter cell with the R kernel
+  now shows as HTML, on white paper so that a dark notebook does not
+  hide it ([\#94](https://github.com/vthanik/tabular/issues/94)).
+
+- A table as the last line of a Quarto or R Markdown chunk is now the
+  real table in Word and Typst documents, with its fonts, colours,
+  borders and indents, instead of a plain Markdown one. A table that is
+  too wide for the page gets smaller text, down to 8 pt, and then wraps.
+  Figures and tables with pictures in cells still use Markdown there
+  ([\#95](https://github.com/vthanik/tabular/issues/95)).
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  gains `cells`, a function that marks cells by their own value in
+  several columns at once, as in
+  `style(cells = is.na, cols = week_2:week_24, background = "grey90")`
+  ([\#90](https://github.com/vthanik/tabular/issues/90)).
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   takes several parts in one call, as in
@@ -146,7 +168,7 @@
   `cols` tells two spanners with the same label apart
   ([\#71](https://github.com/vthanik/tabular/issues/71)).
 
-- The website has an Examples menu with 35 kinds of tables, listings and
+- The website has an Examples menu with 37 kinds of tables, listings and
   figures from a study report. Each page has the code and a picture of
   the printed page, and they replace the Recipes article
   ([\#62](https://github.com/vthanik/tabular/issues/62)).
@@ -163,6 +185,10 @@
 - [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md)
   gains `big_n`, which adds a line such as `N=86` to the header of each
   column.
+
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
+  saves small tables faster: an RTF file with three rows takes 13 ms
+  instead of 18 ms on a Mac mini M4.
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   takes a list, to save several tables and figures in one file. Each
@@ -189,6 +215,17 @@
 - Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex
   code, or [`rgb()`](https://rdrr.io/r/grDevices/rgb.html), and an
   unknown colour is now an error where it is written.
+
+- `pivot_ard(aux = )` also works for a hierarchical ARD, so the rate
+  differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0,
+  fit next to an adverse event table
+  ([\#80](https://github.com/vthanik/tabular/issues/80)).
+
+- `pivot_ard(half_up = TRUE)` rounds halves away from zero, as the SAS
+  `ROUND()` function does: 0.15 prints as `0.2`. Without it,
+  [`sprintf()`](https://rdrr.io/r/base/sprintf.html) rounds the stored
+  number and prints `0.1`
+  ([\#82](https://github.com/vthanik/tabular/issues/82)).
 
 - [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)
   and
@@ -256,6 +293,92 @@
 
 ### Bug fixes
 
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
+  writes Word and RTF cells in which Word no longer cuts the bottom of
+  letters such as `g` when there is space below the text. Rows stay as
+  high as they were
+  ([\#101](https://github.com/vthanik/tabular/issues/101)).
+
+- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
+  keeps the colour of a border on the title, page header or page footer
+  in RTF, and Word keeps the look of a page number and of the text after
+  it ([\#96](https://github.com/vthanik/tabular/issues/96)).
+
+- A column gets up to 1 pt more than its longest text when the page has
+  room. Word broke such a text onto a second line. Signs such as `≥` and
+  Greek letters now count with their full width in Courier
+  ([\#87](https://github.com/vthanik/tabular/issues/87)).
+
+- A line break in
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md),
+  made by two spaces at the end of a line, a backslash or `<br>`, starts
+  one new line. It printed an empty line as well
+  ([\#91](https://github.com/vthanik/tabular/issues/91)).
+
+- A control character in the data, such as one from an old database, is
+  removed with a warning that names the column. It made a Word file that
+  did not open. A vertical tab prints as a line break. The title of a
+  Word file no longer holds one when it is made with
+  [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  ([\#88](https://github.com/vthanik/tabular/issues/88)).
+
+- A space between raised or lowered text and a styled word is kept, as
+  in `text_md("x^2^ **b**")`. It was lost in every format
+  ([\#92](https://github.com/vthanik/tabular/issues/92)).
+
+- A whole number such as `100000` prints in full, also when a `format`
+  function returns it. It printed as `1e+05`
+  ([\#89](https://github.com/vthanik/tabular/issues/89)).
+
+- PDF files can be saved when bold, italic, raised or linked text is
+  followed at once by a bracket or a dot, as in `text_md("*n*(%)")`.
+  Typst stopped with an error
+  ([\#85](https://github.com/vthanik/tabular/issues/85)).
+
+- PDF files made with Typst no longer print a `~` beside a line break in
+  a cell when the text ends in that break, when the next line starts
+  with a space, or with `style(wrap = FALSE)`. In every format, a space
+  at the start of a later line of a cell is now kept once
+  ([\#86](https://github.com/vthanik/tabular/issues/86)).
+
+- PDF files no longer warn about a missing font that stands behind one
+  that was found ([\#84](https://github.com/vthanik/tabular/issues/84)).
+
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+  prints a value close to a half with the same digits on every system.
+  On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013`
+  ([\#84](https://github.com/vthanik/tabular/issues/84)).
+
+- Dashes, curly quotes and wide spaces such as the em space count with
+  their own width when a column is sized. Such a column was too narrow,
+  and in a PDF its longest label could lose its indent
+  ([\#79](https://github.com/vthanik/tabular/issues/79)).
+
+- Chinese, Japanese and Korean characters count with their full width
+  when a column is sized, and other letters without a width table, such
+  as Cyrillic ones, count as wide as a digit. Both were measured too
+  narrow ([\#83](https://github.com/vthanik/tabular/issues/83)).
+
+- PDF files break a word that is wider than its column, in the cells and
+  in the column labels. It used to print over the next column
+  ([\#83](https://github.com/vthanik/tabular/issues/83)).
+
+- A picture under the text of a cell no longer makes the column as wide
+  as both together, and a small picture beside text stands on the line
+  of that text in a PDF made with Typst
+  ([\#83](https://github.com/vthanik/tabular/issues/83)).
+
+- `define_cols(align = "decimal")` keeps a plus sign and a last decimal
+  mark with their number. `+1.5` and `21.` were printed with a gap
+  inside ([\#82](https://github.com/vthanik/tabular/issues/82)).
+
+- [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
+  warns when titles and notes leave almost no room for the rows of the
+  table, and when a row is taller than the page in a PDF made with
+  LaTeX, which cuts off its end. To HTML and Markdown, which have no
+  pages, it now saves a table with any number of notes
+  ([\#83](https://github.com/vthanik/tabular/issues/83)).
+
 - `brdr(style = "double")` on the cells of a table ends at the edge of
   the table in PDFs made with Typst. The two lines ran on past it
   ([\#64](https://github.com/vthanik/tabular/issues/64)).
@@ -269,6 +392,23 @@
   [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md)
   on every page. The other pages had no row names
   ([\#64](https://github.com/vthanik/tabular/issues/64)).
+
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+  fits the results of the current cards and cardx functions. The default
+  formats failed for `cards::ard_summary()`; now the `statistic` key
+  `continuous` also covers `summary`, and `categorical` also covers
+  `tabulate`, `tabulate_value` and `categorical_max`. The row of
+  `cards::ard_tabulate_rows()` is no longer dropped
+  ([\#80](https://github.com/vthanik/tabular/issues/80)).
+
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+  fills the Total column for preferred terms. It was blank on those rows
+  for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)`
+  ([\#80](https://github.com/vthanik/tabular/issues/80)).
+
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
+  prints `0.0`, not `-0.0`, for a small negative number that rounds to
+  zero ([\#82](https://github.com/vthanik/tabular/issues/82)).
 
 - [`spanners()`](https://vthanik.github.io/tabular/dev/reference/spanners.md)
   keeps two neighbouring spanners with the same label apart, such as
@@ -318,6 +458,13 @@
   [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md).
   Before, it could add LaTeX commands to a `.tex` file.
 
+- PDF files draw the lines at the left and right of the titles and notes
+  of a table made with
+  [`new_tabular()`](https://vthanik.github.io/tabular/dev/reference/new_tabular.md),
+  as RTF and DOCX do. A box around the whole table was open there, and
+  with Typst a filled title hid half of the line above it
+  ([\#81](https://github.com/vthanik/tabular/issues/81)).
+
 - RTF titles, headers and page bands with a style of their own no longer
   start with an extra space.
 
@@ -341,6 +488,23 @@
   pointed to an address that Word could not find, and links in page
   headers, page footers, subgroup lines and figure titles were printed
   as plain text.
+
+- Markdown files now print the lines of a page header in the order of
+  the other formats, with the first line of `pagehead` nearest the table
+  ([\#99](https://github.com/vthanik/tabular/issues/99)).
+
+- Markdown files now print a footnote that starts with `#`, `>`, `-`,
+  `+` or `1.` as typed. It used to become a heading, a quote or a list,
+  and a backslash at the end of a text no longer breaks the bold mark or
+  line break after it. Text in the data such as `x^2^` or `~5~` is not
+  raised or struck through
+  ([\#98](https://github.com/vthanik/tabular/issues/98)).
+
+- Markdown files now have headings over several columns, and the names
+  of panels, in the table, above the label of each column. They used to
+  stand on a row of their own, which GitHub and other viewers print as
+  raw text with bars
+  ([\#97](https://github.com/vthanik/tabular/issues/97)).
 
 - Markdown files now print table text as it is: `*`, `_`, a backtick or
   an HTML tag in a value no longer changes how it looks.
@@ -419,7 +583,12 @@
 
 - [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
   underlines no longer run on under the padding of a number aligned with
-  `col_spec(align = "decimal")`.
+  `define_cols(align = "decimal")`.
+
+- [`text_md()`](https://vthanik.github.io/tabular/dev/reference/text_md.md)
+  prints `^` and `~` as typed when a backslash stands before them.
+  `"x\\^2^"` used to print a piece of an HTML tag
+  ([\#100](https://github.com/vthanik/tabular/issues/100)).
 
 - [`text_html()`](https://vthanik.github.io/tabular/dev/reference/text_html.md)
   and
@@ -447,9 +616,10 @@
   now controls the line under a spanner there; RTF drew that line with
   the `midrule` setting.
 
-- `group_rows()` no longer drops the label of a row that is alone in its
-  group: the group now prints its heading with the row under it. The two
-  still share one line when the labels are the same or the row has none.
+- [`row_groups()`](https://vthanik.github.io/tabular/dev/reference/row_groups.md)
+  no longer drops the label of a row that is alone in its group: the
+  group now prints its heading with the row under it. The two still
+  share one line when the labels are the same or the row has none.
 
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   now keeps a group heading on the page of its first row in Word;
@@ -478,12 +648,9 @@
   `preset(rules = "none")` or `"grid"` used to erase them, and the last
   row always kept the table’s own bottom rule.
 
-- [`style()`](https://vthanik.github.io/tabular/dev/reference/style.md)
-  rules between columns (`cells_table(side = "cols")`, and the `grid`
-  rules of
-  [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md))
-  now run through the header and the blank rows in every format; Word,
-  HTML and Typst left gaps there.
+- `preset(rules = "grid")` lines between columns now run through the
+  header and the blank rows in every format; Word, HTML and Typst left
+  gaps there.
 
 - Word files now list the properties of a cell in the order the file
   format asks for; strict readers could reject the old order.
@@ -496,15 +663,15 @@
   text properties now work on every part of a table in every format that
   can show them. Among the ones that did nothing: `strike` outside the
   body in RTF, `highlight` on titles and footnotes in HTML, `background`
-  on them in Typst, `halign` on group headings outside DOCX, and `bold`,
+  on them in Typst, `align` on group headings outside DOCX, and `bold`,
   `italic`, and `strike` on body cells in Markdown.
 
-- `style(.at = cells_headers(j =, level =, labels =))` now styles only
-  the header cells it names, not the whole header. A spanner changes
-  only when all of its columns are chosen.
+- `style(cols = , part = "header")` now styles only the header cells it
+  names, not the whole header. A spanner changes only when all of its
+  columns are chosen.
 
-- `style(.at = cells_body(i =, j =))` no longer spreads one cell’s
-  padding, or a text colour shared by a few cells, over the whole table.
+- `style(rows = , cols = )` no longer spreads one cell’s padding, or a
+  text colour shared by a few cells, over the whole table.
 
 - `set_preset(old)` now restores a session that had no preset, instead
   of leaving the temporary one active.
@@ -810,22 +977,19 @@ CRAN release: 2026-07-06
   failing page. No new package dependency: plots rasterise through base
   `grDevices` and ggplot2 (Suggests) only when a ggplot is passed.
 
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
-  gained an `aux` argument to bind auxiliary comparison columns
-  (difference, hazard ratio, p-value) from a second ARD, aligned 1:1 on
-  the `row_group` key and appended as trailing columns.
+- `pivot_across()` gained an `aux` argument to bind auxiliary comparison
+  columns (difference, hazard ratio, p-value) from a second ARD, aligned
+  1:1 on the `row_group` key and appended as trailing columns.
 
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)’s
-  `column` argument now accepts the reserved tokens `.variable` and
-  `.stat` to make an analysis variable a column band:
+- `pivot_across()`’s `column` argument now accepts the reserved tokens
+  `.variable` and `.stat` to make an analysis variable a column band:
   `c(".variable", "<arm>")` lays variables side by side with statistics
   as rows, and `c(".variable", ".stat")` spreads each statistic into its
   own column with the arm as a row stub. Per-variable `statistic` /
   `decimals` resolve inside each band.
 
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)’s
-  `decimals` may now be a list keyed by `row_group` values, for
-  per-group precision in one call.
+- `pivot_across()`’s `decimals` may now be a list keyed by `row_group`
+  values, for per-group precision in one call.
 
 - `preset(font_family = ...)` generic chains (`"mono"` / `"sans"` /
   `"serif"`) now lead with the ubiquitous Microsoft Office face (Courier
@@ -851,9 +1015,8 @@ CRAN release: 2026-07-06
 - [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
   removed the no-op `panels = "auto"`; `panels` is now a positive
   integer.
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
-  no longer pre-indents `stat_label` with two leading spaces;
-  indentation is applied downstream by the renderer via
+- `pivot_across()` no longer pre-indents `stat_label` with two leading
+  spaces; indentation is applied downstream by the renderer via
   `col_spec(usage = "group")` / `group_display`, so a `header_row` stub
   no longer double-indents.
 
@@ -994,15 +1157,14 @@ CRAN release: 2026-07-06
   now collapses a zero-row table to a single empty-state page;
   horizontal `panels` no longer multiply an empty table into several
   identical blank pages.
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
-  now resolves a keyed `statistic` (e.g.
+- `pivot_across()` now resolves a keyed `statistic` (e.g.
   `list(hierarchical = "{n} ({p}%)")`) against each row’s real ARD
   context on the hierarchical path, so a list keyed by `hierarchical` no
   longer falls through to the bare `{n}` default and silently drops the
   percent.
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
-  now warns when the `overall` label collides with an existing arm name,
-  instead of silently merging the pooled rows into that arm’s column.
+- `pivot_across()` now warns when the `overall` label collides with an
+  existing arm name, instead of silently merging the pooled rows into
+  that arm’s column.
 - [`preset()`](https://vthanik.github.io/tabular/dev/reference/preset.md)’s
   `decimal_metrics` knob gained `"afm"` (now the default), making
   decimal alignment width-exact in proportional fonts via the bundled

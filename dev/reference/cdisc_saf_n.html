@@ -11,7 +11,7 @@ define_cols(big_n = ) to print the counts in the column headers."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,6 +57,7 @@ define_cols(big_n = ) to print the counts in the column headers."><meta property
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -69,6 +70,7 @@ define_cols(big_n = ) to print the counts in the column headers."><meta property
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -87,7 +89,7 @@ define_cols(big_n = ) to print the counts in the column headers."><meta property
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Safety-population BigN per arm</h1>
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/R/data.R" class="external-link"><code>R/data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/R/data.R" class="external-link"><code>R/data.R</code></a></small>
       <div class="d-none name"><code>cdisc_saf_n.Rd</code></div>
     </div>
 
@@ -206,10 +208,10 @@ column names).</p>
 </style><div id="tabular-4551551f80" class="tabular-doc" style="overflow-x:auto;max-width:100%;"><figure class="tabular-content"><div class="tabular-table-wrap">
 <table class="table tabular-table"><thead><tr><th style="padding-top: 3pt; padding-bottom: 3pt">variable</th><th style="padding-top: 3pt; padding-bottom: 3pt">stat_label</th><th style="padding-top: 3pt; padding-bottom: 3pt">placebo<br>N=86</th><th style="padding-top: 3pt; padding-bottom: 3pt">drug_50<br>N=96</th><th style="padding-top: 3pt; padding-bottom: 3pt">drug_100<br>N=72</th><th style="padding-top: 3pt; padding-bottom: 3pt">Total<br>N=254</th></tr></thead><tbody><tr><td>Age (years)</td><td>n</td><td>86</td><td>96</td><td>72</td><td>254</td></tr><tr><td>Age (years)</td><td>Mean (SD)</td><td>75.2 (8.59)</td><td>76.0 (8.11)</td><td>73.8 (7.94)</td><td>75.1 (8.25)</td></tr><tr><td>Age (years)</td><td>Median</td><td>76.0</td><td>78.0</td><td>75.5</td><td>77.0</td></tr><tr><td>Age (years)</td><td>Q1, Q3</td><td>69.2, 81.8</td><td>71.0, 82.0</td><td>70.5, 79.0</td><td>70.0, 81.0</td></tr><tr><td>Age (years)</td><td>Min, Max</td><td>52, 89</td><td>51, 88</td><td>56, 88</td><td>51, 89</td></tr><tr><td>Sex, n (%)</td><td>F</td><td>53 (61.6)</td><td>55 (57.3)</td><td>35 (48.6)</td><td>143 (56.3)</td></tr><tr><td>Sex, n (%)</td><td>M</td><td>33 (38.4)</td><td>41 (42.7)</td><td>37 (51.4)</td><td>111 (43.7)</td></tr><tr><td>Race, n (%)</td><td>WHITE</td><td>78 (90.7)</td><td>90 (93.8)</td><td>62 (86.1)</td><td>230 (90.6)</td></tr><tr><td>Race, n (%)</td><td>BLACK OR AFRICAN AMERICAN</td><td>8 (9.3)</td><td>6 (6.2)</td><td>9 (12.5)</td><td>23 (9.1)</td></tr><tr><td>Race, n (%)</td><td>ASIAN</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td><td>0 (0.0)</td></tr><tr><td style="border-bottom: 0.5pt solid #212529;">Race, n (%)</td><td style="border-bottom: 0.5pt solid #212529;">AMERICAN INDIAN OR ALASKA NATIVE</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">0 (0.0)</td><td style="border-bottom: 0.5pt solid #212529;">1 (1.4)</td><td style="border-bottom: 0.5pt solid #212529;">1 (0.4)</td></tr></tbody></table></div>
 </figure></div><span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Use cdisc_saf_n$arm when joining into pivot_across() output</span></span></span>
+<span class="r-in"><span><span class="co"># Use cdisc_saf_n$arm when joining into pivot_ard() output</span></span></span>
 <span class="r-in"><span><span class="co"># (column names match the raw pharmaverseadam arm labels).</span></span></span>
 <span class="r-in"><span><span class="va">n_arm</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cdisc_saf_n</span><span class="op">$</span><span class="va">n</span>, <span class="va">cdisc_saf_n</span><span class="op">$</span><span class="va">arm</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="pivot_across.html">pivot_across</a></span><span class="op">(</span><span class="va">cdisc_saf_demo_ard</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pivot_ard.html">pivot_ard</a></span><span class="op">(</span><span class="va">cdisc_saf_demo_ard</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="tabular.html">tabular</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="op">-</span><span class="va">variable</span>, width <span class="op">=</span> <span class="st">"1.4in"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="define_cols.html">define_cols</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">n_arm</span><span class="op">)</span>, big_n <span class="op">=</span> <span class="va">n_arm</span><span class="op">)</span></span></span>

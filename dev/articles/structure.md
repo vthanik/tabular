@@ -82,7 +82,7 @@ number of arms. A range works too:
 > explicit `indent` on the host *overrides* that auto-indent rather than
 > stacking, so `indent = 1` there still yields a single level.) The same
 > care applies to labels from
-> [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md),
+> [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md),
 > which come out with a leading indent baked into the string: keep them
 > as-is or [`trimws()`](https://rdrr.io/r/base/trimws.html) them and set
 > `indent` yourself — don’t double up.

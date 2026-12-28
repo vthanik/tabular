@@ -6,7 +6,7 @@ Wrap a pre-summarised wide data frame into a `tabular_spec`.
 
 - [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
   : Start a tabular display
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
   : Convert a cards ARD to a wide display data.frame
 
 ## Figures

@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,7 @@
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -93,6 +94,7 @@
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -120,7 +122,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/vignettes/articles/migration.qmd" class="external-link"><code>vignettes/articles/migration.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/vignettes/articles/migration.qmd" class="external-link"><code>vignettes/articles/migration.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -143,7 +145,7 @@
 <section class="level2"><h2 id="what-changes-without-an-error">What changes without an error<a class="anchor" aria-label="anchor" href="#what-changes-without-an-error"></a>
 </h2>
 <ol type="1">
-<li>Zero counts keep their percentage. <code>0 (0.0)</code> used to print as <code>0</code>. Pass <code>shorten_zero = TRUE</code> to <code><a href="../reference/pivot_across.html">pivot_across()</a></code> for the short form.</li>
+<li>Zero counts keep their percentage. <code>0 (0.0)</code> used to print as <code>0</code>. Pass <code>shorten_zero = TRUE</code> to <code><a href="../reference/pivot_ard.html">pivot_ard()</a></code> for the short form.</li>
 <li>PDF files are made with Typst first, and with LaTeX if Typst is missing. Page breaks can move by a row. Pass <code>format = "latex"</code> to <code><a href="../reference/emit.html">emit()</a></code> to keep the old engine.</li>
 <li>
 <code><a href="../reference/set_preset.html">set_preset()</a></code> no longer changes a table you have already built. Call it before <code><a href="../reference/tabular.html">tabular()</a></code>.</li>
@@ -159,7 +161,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tabular.html">tabular</a></span><span class="op">(</span><span class="va">cdisc_saf_demo</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span></span>
+<span>  <span class="fu">cols</span><span class="op">(</span></span>
 <span>    variable <span class="op">=</span> <span class="fu">col_spec</span><span class="op">(</span>visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
 <span>    stat_label <span class="op">=</span> <span class="fu">col_spec</span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Statistic"</span><span class="op">)</span>,</span>
 <span>    placebo <span class="op">=</span> <span class="fu">col_spec</span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Placebo\nN={n['placebo']}"</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span>,</span>
@@ -373,7 +375,7 @@
 </tr>
 <tr class="even">
 <td><code>col_spec(label = "Placebo\nN={n['placebo']}")</code></td>
-<td><code>define_cols(placebo, label = "Placebo", big_n = n)</code></td>
+<td><code>define_cols(placebo, label = "Placebo", big_n = n["placebo"])</code></td>
 </tr>
 <tr class="odd">
 <td><code>col_spec(valign = "top")</code></td>
@@ -596,6 +598,14 @@
 <td><code>part = "table"</code></td>
 </tr>
 <tr class="odd">
+<td><code>.at = cells_pagehead()</code></td>
+<td><code>part = "pagehead"</code></td>
+</tr>
+<tr class="even">
+<td><code>.at = cells_pagefoot()</code></td>
+<td><code>part = "pagefoot"</code></td>
+</tr>
+<tr class="odd">
 <td><code>halign = "center"</code></td>
 <td><code>align = "center"</code></td>
 </tr>
@@ -604,6 +614,13 @@
 <td><code>padding = c(left = 4)</code></td>
 </tr>
 <tr class="odd">
+<td>
+<code>pretext = "("</code>, <code>posttext = ")"</code>
+</td>
+<td>add the text to your data first, with <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0()</a></code>
+</td>
+</tr>
+<tr class="even">
 <td><code>border_top_style = "solid", border_top_color = "red"</code></td>
 <td><code>border_top = brdr(color = "red")</code></td>
 </tr>
@@ -796,6 +813,10 @@
 <td><code><a href="../reference/spanners.html">spanners()</a></code></td>
 </tr>
 <tr class="odd">
+<td><code>pivot_across()</code></td>
+<td><code><a href="../reference/pivot_ard.html">pivot_ard()</a></code></td>
+</tr>
+<tr class="even">
 <td>
 <code>md()</code>, <code>html()</code>
 </td>
@@ -803,42 +824,42 @@
 <code><a href="../reference/text_md.html">text_md()</a></code>, <code><a href="../reference/text_html.html">text_html()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>group_rows()</code></td>
 <td><code><a href="../reference/row_groups.html">row_groups()</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>get_preset()</code></td>
 <td>
 <code>old &lt;- set_preset(...)</code> returns the previous settings</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>preset_minimal()</code></td>
 <td>
 <code>preset(rules = )</code> for the lines, <code>style(part = "header", bold = FALSE)</code> for the weight</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>style_template()</code></td>
 <td>a function of your own that calls <code><a href="../reference/preset.html">preset()</a></code> and <code><a href="../reference/style.html">style()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>check_fonts()</code>, <code>check_latex()</code>, <code>check_typst()</code>
 </td>
 <td><code><a href="../reference/check_setup.html">check_setup()</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>is_tabular_grid()</code> and the other <code>is_*()</code> functions</td>
 <td>
 <code><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits()</a></code>; <code><a href="../reference/is_tabular_spec.html">is_tabular_spec()</a></code> stays</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>figure(halign = )</code></td>
 <td><code>figure(align = )</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>column <code>label</code> in adverse event data</td>
 <td>column <code>term</code>
 </td>

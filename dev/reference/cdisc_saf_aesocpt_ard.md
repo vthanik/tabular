@@ -17,7 +17,7 @@ cdisc_saf_aesocpt_ard
 
 A `card`-classed tibble. Carries a hierarchical "overall" row (cards'
 internal `..ard_hierarchical_overall..` marker) that
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 relabels to `"Overall"` (overridable via its `label` argument) and emits
 as the table's top `row_type = "overall"` row.
 
@@ -33,12 +33,12 @@ This is the package's canonical **hierarchical ARD** demo (two grouping
 variables nested SOC -\> PT). Its flat counterpart is
 [cdisc_saf_demo_ard](https://vthanik.github.io/tabular/dev/reference/cdisc_saf_demo_ard.md);
 together they cover both shapes
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 must handle.
 
 ## See also
 
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 for the long-to-wide bridge;
 [cdisc_saf_aesocpt](https://vthanik.github.io/tabular/dev/reference/cdisc_saf_aesocpt.md)
 for the wide companion.
@@ -46,11 +46,11 @@ for the wide companion.
 ## Examples
 
 ``` r
-# Hierarchical ARD pivot. pivot_across() recognises the
+# Hierarchical ARD pivot. pivot_ard() recognises the
 # ard_stack_hierarchical shape and emits soc / term / row_type.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 cdisc_saf_aesocpt_ard |>
-  pivot_across(statistic = "{n} ({p}%)") |>
+  pivot_ard(statistic = "{n} ({p}%)") |>
   tabular(
     titles = c(
       "Table 14.3.1",

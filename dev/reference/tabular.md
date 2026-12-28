@@ -36,7 +36,7 @@ tabular(data, titles = NULL, footnotes = NULL, empty_text = NULL)
   **Interaction:** The `cards`-format counterparts
   (`cdisc_saf_demo_ard`, `cdisc_saf_aesocpt_ard`) are NOT accepted
   directly; pipe through
-  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+  [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
   first.
 
 - titles:
@@ -119,7 +119,7 @@ to resolve without writing.
 of the final table. `tabular()` does not aggregate, filter, weight, or
 generate subtotal rows — those happen upstream in `cards`, `dplyr`, or
 SAS. If the upstream is a long `cards::ard_stack()` ARD, pipe through
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 first to land in the wide shape `tabular()` accepts.
 
 **Multi-line titles and footnotes by contract.** Clinical tables
@@ -145,7 +145,7 @@ flush against the lowest used title.
 (resolve without I/O).
 
 **Input helper:**
-[`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+[`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 (cards ARD -\> wide).
 
 **Demo data:** `cdisc_saf_demo`, `cdisc_saf_aesocpt`, `cdisc_eff_resp`,

@@ -202,6 +202,10 @@ numbers of the data you passed to
 [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md).
 `cols` takes column names, as in
 [`define_cols()`](https://vthanik.github.io/tabular/dev/reference/define_cols.md).
+To colour each cell by its own value, give `cells` a function, such as
+`style(cells = is.na, cols = placebo:drug_100, background = "grey90")`.
+See [Cells coloured by
+value](https://vthanik.github.io/tabular/dev/articles/example-coloured-cells.md).
 
 A border attribute takes a
 [`brdr()`](https://vthanik.github.io/tabular/dev/reference/brdr.md)

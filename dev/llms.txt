@@ -201,11 +201,12 @@ against their namespaces; `via gt` means `gtsummary` renders through
 Two notes on the marks:
 
 - **Live HTML preview** means the table renders as HTML *inline* when
-  you print it in a Quarto / R Markdown chunk or the RStudio viewer (a
-  `knit_print` method). `rtables` prints a monospace ASCII table by
+  you print it in a Quarto / R Markdown chunk, a Jupyter notebook or the
+  RStudio viewer. In a Quarto document for Word or Typst it is a real
+  table of that format. `rtables` prints a monospace ASCII table by
   default and ships no `knit_print` method, so it is `—` here; it can
   still emit HTML through an explicit `as_html()` call.
-- **PDF** is compiled through LaTeX, so it needs a TeX installation —
+- **PDF** needs Typst, which comes with Quarto, or a TeX installation:
   see [Installation](#installation) above. Every other backend is pure
   R.
 
@@ -215,7 +216,7 @@ Two notes on the marks:
   — the mental model and your first table
 - [Data in](https://vthanik.github.io/tabular/articles/data-in.html) —
   turn a cards/cardx ARD into the wide frame with
-  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+  [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
 - [Structure](https://vthanik.github.io/tabular/articles/structure.html)
   — columns, headers, BigN, and pagination
 - [Presentation](https://vthanik.github.io/tabular/articles/presentation.html)
@@ -238,7 +239,7 @@ Wrap a pre-summarised wide data frame into a `tabular_spec`.
 
 - [`tabular()`](https://vthanik.github.io/tabular/dev/reference/tabular.md)
   : Start a tabular display
-- [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md)
+- [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md)
   : Convert a cards ARD to a wide display data.frame
 
 ## Figures
@@ -482,6 +483,8 @@ smoke test.
   baseline](https://vthanik.github.io/tabular/dev/articles/example-change-from-baseline.md):
 - [Example: ECG
   categories](https://vthanik.github.io/tabular/dev/articles/example-ecg.md):
+- [Example: cells coloured by
+  value](https://vthanik.github.io/tabular/dev/articles/example-coloured-cells.md):
 
 ### Examples: efficacy and PK
 
@@ -509,6 +512,8 @@ smoke test.
   symbols](https://vthanik.github.io/tabular/dev/articles/example-footnotes-symbols.md):
 - [Example: fonts, colours and
   borders](https://vthanik.github.io/tabular/dev/articles/example-fonts-borders.md):
+- [Example: one line under the column
+  headers](https://vthanik.github.io/tabular/dev/articles/example-header-line.md):
 - [Example: page header and
   footer](https://vthanik.github.io/tabular/dev/articles/example-page-header.md):
 - [Example: one page for each

@@ -28,7 +28,7 @@ sort_rows(.spec, by = character(), descending = FALSE)
 
   **Restriction:** Every entry must be a column in `spec@data`. Cannot
   reference arm columns produced by
-  [`pivot_across()`](https://vthanik.github.io/tabular/dev/reference/pivot_across.md);
+  [`pivot_ard()`](https://vthanik.github.io/tabular/dev/reference/pivot_ard.md);
   pivot upstream of the sort instead. Arm cells hold rendered stat
   strings (e.g. `"75.2 (8.3)"`) that do not order meaningfully.
 

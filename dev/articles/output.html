@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tabular</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.3.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,7 @@
     <li><a class="dropdown-item" href="../articles/example-vital-signs.html">Vital signs by visit</a></li>
     <li><a class="dropdown-item" href="../articles/example-change-from-baseline.html">Change from baseline</a></li>
     <li><a class="dropdown-item" href="../articles/example-ecg.html">ECG categories</a></li>
+    <li><a class="dropdown-item" href="../articles/example-coloured-cells.html">Cells coloured by value</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>Efficacy and PK</h6></li>
     <li><a class="dropdown-item" href="../articles/example-response.html">Response rates</a></li>
     <li><a class="dropdown-item" href="../articles/example-time-to-event.html">Time to event</a></li>
@@ -93,6 +94,7 @@
     <li><a class="dropdown-item" href="../articles/example-spanning-headers.html">Spanning headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-footnotes-symbols.html">Footnotes, superscripts and symbols</a></li>
     <li><a class="dropdown-item" href="../articles/example-fonts-borders.html">Fonts, colours and borders</a></li>
+    <li><a class="dropdown-item" href="../articles/example-header-line.html">One line under the column headers</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-header.html">Page header and footer</a></li>
     <li><a class="dropdown-item" href="../articles/example-page-by.html">One page for each group</a></li>
     <li><a class="dropdown-item" href="../articles/example-wide-table.html">Wide table over several pages</a></li>
@@ -120,7 +122,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/main/vignettes/articles/output.qmd" class="external-link"><code>vignettes/articles/output.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/vthanik/tabular/blob/dev-site/vignettes/articles/output.qmd" class="external-link"><code>vignettes/articles/output.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -271,6 +273,34 @@
 <p>¹ HTML/MD are one continuous document; the browser repeats <code>&lt;thead&gt;</code> on print.</p>
 <p>² On HTML/MD the per-page N renders as a row under each subgroup banner instead of in the repeating header.</p>
 <p>³ The standalone <code>typst</code> binary, or the copy bundled inside Quarto ≥ 1.4 — so machines with RStudio / Posit Workbench typically need nothing. The <code>.tex</code> and <code>.typ</code> <em>source</em> backends have no system dependency at all; only the compile to PDF does.</p>
+</section><section class="level2"><h2 id="tables-inside-a-document-or-notebook">Tables inside a document or notebook<a class="anchor" aria-label="anchor" href="#tables-inside-a-document-or-notebook"></a>
+</h2>
+<p>You do not need <code><a href="../reference/emit.html">emit()</a></code> there. End the chunk or cell with the table.</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Where</th>
+<th>What you get</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Quarto or R Markdown web page, Jupyter notebook with the R kernel</td>
+<td>The table as HTML</td>
+</tr>
+<tr class="even">
+<td>Quarto document for Word (<code>format: docx</code>) or Typst (<code>format: typst</code>)</td>
+<td>A real table of that format, with fonts, colours, borders and indents</td>
+</tr>
+<tr class="odd">
+<td>Quarto document for PDF through LaTeX (<code>format: pdf</code>)</td>
+<td>A plain table: words, bold text and columns only</td>
+</tr>
+</tbody>
+</table>
+<p>For a PDF from Quarto, choose <code>format: typst</code>. The table is laid out for an upright page with 1 inch margins. If it is wider, its text gets smaller, down to 8 pt, and then wraps. The page header and footer of the table are left out, because the document has its own. Figures, and tables with pictures in cells, are not converted for Word and Typst yet: they print as Markdown there.</p>
 </section><section class="level2"><h2 id="system-requirements">System requirements<a class="anchor" aria-label="anchor" href="#system-requirements"></a>
 </h2>
 <p><strong>RTF, HTML, DOCX, LaTeX source, Typst source, Markdown need nothing beyond the R package.</strong> Only the compile to PDF has a system dependency, and either engine satisfies it:</p>
