@@ -106,7 +106,11 @@
 
 * A column gets up to 1 pt more than its longest text when the page has room. Word broke such a text onto a second line. Signs such as `≥` and Greek letters now count with their full width in Courier (#87).
 
+* A line break in `text_md()`, made by two spaces at the end of a line, a backslash or `<br>`, starts one new line. It printed an empty line as well (#91).
+
 * A control character in the data, such as one from an old database, is removed with a warning that names the column. It made a Word file that did not open. A vertical tab prints as a line break. The title of a Word file no longer holds one when it is made with `text_md()` (#88).
+
+* A space between raised or lowered text and a styled word is kept, as in `text_md("x^2^ **b**")`. It was lost in every format (#92).
 
 * A whole number such as `100000` prints in full, also when a `format` function returns it. It printed as `1e+05` (#89).
 

@@ -217,6 +217,34 @@ test_that("text_html(<br>) parses to a newline run", {
   expect_in("newline", types)
 })
 
+test_that("a hard line break starts one new line, not two (#91)", {
+  types <- function(x) {
+    vapply(.parse_inline(x)@runs, function(r) r$type, character(1L))
+  }
+  one_break <- c("plain", "newline", "plain")
+  expect_identical(types(text_md("one  \ntwo")), one_break)
+  expect_identical(types(text_md("one\\\ntwo")), one_break)
+  expect_identical(types(text_md("one<br/>\ntwo")), one_break)
+  expect_identical(types(text_html("one<br>\ntwo")), one_break)
+  # Two breaks stay two.
+  expect_identical(
+    types(text_html("one<br>\n<br>two")),
+    c("plain", "newline", "newline", "plain")
+  )
+})
+
+test_that("the space between two styled words is kept (#92)", {
+  types <- function(x) {
+    vapply(.parse_inline(x)@runs, function(r) r$type, character(1L))
+  }
+  expect_identical(types(text_md("^2^ **b**")), c("sup", "plain", "bold"))
+  expect_identical(types(text_md("~2~ *i*")), c("sub", "plain", "italic"))
+  expect_identical(
+    types(text_html("<sup>2</sup> <b>b</b>")),
+    c("sup", "plain", "bold")
+  )
+})
+
 test_that("text_html(<a href=...>) parses to a link run with href", {
   ast <- .parse_inline(text_html('<a href="https://example.com">x</a>'))
   expect_identical(ast@runs[[1L]]$type, "link")

@@ -523,10 +523,15 @@ text_html <- function(text) {
   if (!nzchar(html_text)) {
     return(inline_ast(runs = list()))
   }
+  # A new line after <br> is only how the HTML is laid out: commonmark writes
+  # one after every hard break. Read as text it would print an empty line.
+  html_text <- gsub("(?i)(<br\\s*/?>)\r?\n", "\\1", html_text, perl = TRUE)
   # Wrap in a single root to guarantee one xml node tree even when
   # the fragment is bare text.
   wrapped <- paste0("<inline_root>", html_text, "</inline_root>")
-  doc <- xml2::read_html(wrapped)
+  # xml2 drops blank text by default (`NOBLANKS`), and with it the space in
+  # `<sup>2</sup> <b>x</b>`.
+  doc <- xml2::read_html(wrapped, options = c("RECOVER", "NOERROR", "HUGE"))
   root <- xml2::xml_find_first(doc, "//inline_root")
   runs <- .walk_html_nodes(xml2::xml_contents(root))
   inline_ast(runs = runs)
