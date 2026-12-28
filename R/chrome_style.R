@@ -474,6 +474,38 @@ chrome_style <- function() {
   }
 }
 
+# `node` with the left and right padding `sides` where it sets none.
+.pad_sides <- function(node, sides) {
+  own <- .node_padding(node)[c("left", "right")]
+  sides <- ifelse(is.na(own), sides, own)
+  S7::set_props(
+    node,
+    padding_left = sides[["left"]],
+    padding_right = sides[["right"]]
+  )
+}
+
+# The same for the column header, the spanners and the subgroup banner.
+.pad_chrome <- function(cs, sides) {
+  if (all(is.na(sides))) {
+    return(cs)
+  }
+  pad <- \(node) .pad_sides(node, sides)
+  if (!is.null(cs$header)) {
+    all_of <- dim(cs$header)
+    cs$header <- .restyle(
+      cs$header,
+      seq_len(all_of[[1L]]),
+      seq_len(all_of[[2L]]),
+      pad
+    )
+  }
+  for (surface in c("header", "subgroup")) {
+    cs$surfaces[[surface]] <- pad(.chrome_surface_at(cs, surface))
+  }
+  cs
+}
+
 # Style of one header cell; `row = NULL` is the column-label row. A `cs`
 # without a header grid (built by hand) has one style for every cell.
 .header_node <- function(cs, col_name, row = NULL) {

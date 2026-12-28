@@ -1057,15 +1057,18 @@ backend_typst <- function(grid, file) {
   body <- .typst_wrap_text_props(inner, surface_node)
   line <- sprintf("#align(%s)[%s]", .typst_halign(halign), body)
   # The cell also holds the blank lines around the banner, so its rules and
-  # padding go on a block of its own.
+  # padding go on a block of its own, inside the cell's side margins.
+  margin <- .resolve_cell_padding_lr(cells_style, meta$preset)
+  inset <- .node_padding(surface_node)
+  inset[c("left", "right")] <- inset[c("left", "right")] - margin
+  inset <- .typst_inset(inset[!inset %in% 0])
   rules <- c(
     top = .typst_stroke(.chrome_border_at(cs, "subgroup_top")),
     bottom = .typst_stroke(.chrome_border_at(cs, "subgroup_bottom"))
   )
   box <- c(
     if (length(rules) > 0L) {
-      # The rules run through the cell's side margins, as wide as the table.
-      margin <- .resolve_cell_padding_lr(cells_style, meta$preset)
+      # The rules run through those margins, as wide as the table.
       sprintf(
         "stroke: (%s), outset: (left: %spt, right: %spt)",
         paste(names(rules), rules, sep = ": ", collapse = ", "),
@@ -1073,8 +1076,8 @@ backend_typst <- function(grid, file) {
         .typst_num(margin[[2L]])
       )
     },
-    if (!is.null(.typst_cell_inset(surface_node))) {
-      paste("inset:", .typst_cell_inset(surface_node))
+    if (!is.null(inset)) {
+      paste("inset:", inset)
     }
   )
   if (length(box) > 0L) {

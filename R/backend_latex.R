@@ -1031,7 +1031,8 @@ backend_latex <- function(grid, file) {
     n_cols = length(col_names_vis),
     preset = meta$preset,
     cs = .subgroup_cs(cs, page),
-    wd = full_wd
+    wd = full_wd,
+    table_pad = table_pad
   )
   banner_block <- if (length(banner_row) > 0L) {
     # Blank lines, not table rows: they carry no row padding of their own.
@@ -1531,7 +1532,8 @@ backend_latex <- function(grid, file) {
   n_cols,
   preset = NULL,
   cs = NULL,
-  wd = NULL
+  wd = NULL,
+  table_pad = NULL
 ) {
   if (
     is.null(subgroup_line_ast) ||
@@ -1560,7 +1562,7 @@ backend_latex <- function(grid, file) {
   padding <- .node_padding(surface_node)
   body <- .latex_margin_wrap(
     body,
-    padding[c("left", "right")] - .cell_padding_lr(preset)
+    padding[c("left", "right")] - (table_pad %||% .cell_padding_lr(preset))
   )
   row <- if (n_cols == 1L) {
     sprintf("\\SetCell{halign=%s} %s \\\\", letter, body)
