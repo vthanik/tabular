@@ -32,7 +32,11 @@ tbl <- tabular(
   define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   sort_rows(by = c("soc_n", "n_total"), descending = TRUE) |>
   style(rows = row_type == "soc", bold = TRUE) |>
-  paginate(keep_together = "soc", continuation = "(continued)")
+  paginate(
+    keep_together = "soc",
+    orphan_floor = Inf,
+    continuation = "(continued)"
+  )
 tbl
 ```
 
@@ -53,8 +57,9 @@ Safety Population
 - [`sort_rows()`](https://vthanik.github.io/tabular/dev/reference/sort_rows.md)
   sorts on the hidden counts. Sorting the printed text would put
   `9 (10.5)` after `10 (11.6)`.
-- `keep_together = "soc"` starts a new page before a class that does not
-  fit.
+- `keep_together = "soc"` with `orphan_floor = Inf` starts a new page
+  before a class that does not fit. Without `orphan_floor`, a page can
+  end inside a class.
 
 ## On the page
 

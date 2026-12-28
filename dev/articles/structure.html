@@ -2329,7 +2329,7 @@
 <p>Because <code>soc_n</code> is constant within a SOC block and never smaller than any PT’s <code>n_total</code> inside it, each SOC’s summary row sorts to the top of its own block — no separate “parent first” switch needed.</p>
 </section><section class="level2"><h2 id="pagination-long-tables">Pagination — long tables<a class="anchor" aria-label="anchor" href="#pagination-long-tables"></a>
 </h2>
-<p><code><a href="../reference/paginate.html">paginate()</a></code> derives the rows-per-page budget from the preset (paper, font, margins) and the title/footnote/header line counts — you never set rows-per-page by hand. <code>keep_together</code> stops a page break landing inside a section’s run:</p>
+<p><code><a href="../reference/paginate.html">paginate()</a></code> derives the rows-per-page budget from the preset (paper, font, margins) and the title/footnote/header line counts — you never set rows-per-page by hand. With <code>keep_together</code>, a page break never leaves one or two rows of a group alone:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">cdisc_saf_aesocpt</span>, package <span class="op">=</span> <span class="st">"tabular"</span><span class="op">)</span></span>
@@ -2855,11 +2855,19 @@
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">ae_pages</span>, <span class="st">"ae_soc_pt.pdf"</span><span class="op">)</span> <span class="co"># continuation marker repeats on each continued page</span></span></code></pre></div>
 </div>
+<p>The two numbers belong to a page that ends inside a group: <code>orphan_floor</code> rows of the group stay on it, and <code>widow_floor</code> rows go on to the next page. To break pages only before or after a group, use <code>orphan_floor = Inf</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ae_pages</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/paginate.html">paginate</a></span><span class="op">(</span>keep_together <span class="op">=</span> <span class="st">"soc"</span>, orphan_floor <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="st">"ae_soc_pt.pdf"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>This can leave empty space at the end of a page, because the next group moves to a new page as a whole. A group that is longer than a page still breaks.</p>
 </section><section class="level2"><h2 id="panels-wide-tables">Panels — wide tables<a class="anchor" aria-label="anchor" href="#panels-wide-tables"></a>
 </h2>
 <p>When the columns don’t fit one page, <code>paginate(panels = N)</code> splits the <strong>non-stub</strong> columns into <code>N</code> chunks and repeats the stub on each panel (so the row labels reappear). The stub defaults to the <code><a href="../reference/row_groups.html">row_groups()</a></code> keys; name it explicitly with <code>repeat_cols</code> to carry the row label too:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wide_split</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tabular.html">tabular</a></span><span class="op">(</span><span class="va">cdisc_saf_demo</span>, titles <span class="op">=</span> <span class="st">"Demographics (wide split)"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">""</span>, stat_label <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="va">arms</span>, align <span class="op">=</span> <span class="st">"decimal"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -3039,7 +3047,7 @@
 </div>
 <p>Panels are a paged-backend feature: in HTML and Markdown the table stays one continuous block (the preview above), while RTF, PDF, and DOCX place each panel on its own page with the stub columns repeated. Emit to a paged backend to see the split:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/emit.html">emit</a></span><span class="op">(</span><span class="va">wide_split</span>, <span class="st">"demographics_wide.pdf"</span><span class="op">)</span> <span class="co"># panel 2 carries the (continued) marker</span></span></code></pre></div>
 </div>
 <p>Two things to know:</p>
@@ -3052,7 +3060,7 @@
 </h2>
 <p><code><a href="../reference/subgroup.html">subgroup()</a></code> partitions the table — one page block per value, with a banner and a hard page break. A partition-constant column can ride into the banner:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">cdisc_saf_subgroup</span>, package <span class="op">=</span> <span class="st">"tabular"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/tabular.html">tabular</a></span><span class="op">(</span><span class="va">cdisc_saf_subgroup</span>, titles <span class="op">=</span> <span class="st">"Vital signs by sex"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span></span>
@@ -3627,7 +3635,7 @@
 </div>
 <p>For a <strong>different <code>(N=)</code> per arm on each page</strong> (the column headers re-resolving per subgroup), pass <code>big_n</code> — a small table of N per page × arm. No bundled dataset carries per-arm-per-page counts, so build it inline (this is also the shape <code>big_n</code> expects):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">big_n</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>  <span class="op">~</span><span class="va">sex</span> , <span class="op">~</span><span class="va">placebo</span> , <span class="op">~</span><span class="va">drug_50</span> , <span class="op">~</span><span class="va">drug_100</span> , <span class="op">~</span><span class="va">Total</span> ,</span>
 <span>  <span class="st">"F"</span>  , <span class="fl">53L</span>      , <span class="fl">55L</span>      , <span class="fl">35L</span>       , <span class="fl">143L</span>   ,</span>
@@ -4224,7 +4232,7 @@
 </h2>
 <p>A table whose data has zero rows still renders — the full page chrome and the column headers stay intact, and an empty-data placeholder takes the place of the body. This is the correct output for a population that produced no records (a cohort with no subjects, a serious-AE table with no events), rather than an error or a blank page. The per-table message is <code>tabular(empty_text = ...)</code>; set a house default for every table with <code>preset(empty_text = ...)</code>. The message renders as a single horizontally centred row in the table body, where the first data row would sit.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Same demographics shell, but the population filter has left no rows.</span></span>
 <span><span class="va">empty_demo</span> <span class="op">&lt;-</span> <span class="va">cdisc_saf_demo</span><span class="op">[</span><span class="fl">0</span>, <span class="op">]</span></span>
 <span></span>

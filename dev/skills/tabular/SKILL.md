@@ -82,7 +82,7 @@ Order rows on a (usually hidden) key and split the body into banner sections.
 
 Split a long table across pages for the paged backends (RTF, DOCX, PDF).
 
-- `paginate`: Configure page splitting, repeated chrome, and continuation markers
+- `paginate`: Configure page splitting, repeated chrome, and continuation markers; `keep_together = "soc", orphan_floor = Inf` breaks pages only between groups
 
 ### Styling and themes
 

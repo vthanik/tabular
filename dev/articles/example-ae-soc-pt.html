@@ -161,7 +161,11 @@
 <span>  <span class="fu"><a href="../reference/define_cols.html">define_cols</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">soc</span>, <span class="va">row_type</span>, <span class="va">n_total</span>, <span class="va">soc_n</span><span class="op">)</span>, visible <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/sort_rows.html">sort_rows</a></span><span class="op">(</span>by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soc_n"</span>, <span class="st">"n_total"</span><span class="op">)</span>, descending <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/style.html">style</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="va">row_type</span> <span class="op">==</span> <span class="st">"soc"</span>, bold <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/paginate.html">paginate</a></span><span class="op">(</span>keep_together <span class="op">=</span> <span class="st">"soc"</span>, continuation <span class="op">=</span> <span class="st">"(continued)"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/paginate.html">paginate</a></span><span class="op">(</span></span>
+<span>    keep_together <span class="op">=</span> <span class="st">"soc"</span>,</span>
+<span>    orphan_floor <span class="op">=</span> <span class="cn">Inf</span>,</span>
+<span>    continuation <span class="op">=</span> <span class="st">"(continued)"</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="va">tbl</span></span></code></pre></div>
 <div class="cell-output-display">
 <style>
@@ -677,7 +681,7 @@
 <li>
 <code><a href="../reference/sort_rows.html">sort_rows()</a></code> sorts on the hidden counts. Sorting the printed text would put <code>9 (10.5)</code> after <code>10 (11.6)</code>.</li>
 <li>
-<code>keep_together = "soc"</code> starts a new page before a class that does not fit.</li>
+<code>keep_together = "soc"</code> with <code>orphan_floor = Inf</code> starts a new page before a class that does not fit. Without <code>orphan_floor</code>, a page can end inside a class.</li>
 </ul>
 <section class="level2"><h2 id="on-the-page">On the page<a class="anchor" aria-label="anchor" href="#on-the-page"></a>
 </h2>

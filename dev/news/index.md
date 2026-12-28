@@ -258,6 +258,12 @@
   weight, slant, size, and family of `<span style="">`, in every output
   format that can show them.
 
+- `paginate(orphan_floor = Inf)` breaks pages only before or after a
+  group of `keep_together`, never inside one, unless the group is longer
+  than a page. The help page now says what `orphan_floor` and
+  `widow_floor` do
+  ([\#103](https://github.com/vthanik/tabular/issues/103)).
+
 - `paginate(continuation =)` now marks every continued page in PDFs made
   with Typst, as LaTeX does.
 
@@ -292,6 +298,11 @@
   and file inputs are still embedded byte-for-byte.
 
 ### Bug fixes
+
+- `paginate(keep_together = )` no longer loses rows in PDF files. Rows
+  that were kept together but did not fit on one page, such as three
+  records with long text, ran over the lower edge of the paper
+  ([\#103](https://github.com/vthanik/tabular/issues/103)).
 
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   writes Word and RTF cells in which Word no longer cuts the bottom of

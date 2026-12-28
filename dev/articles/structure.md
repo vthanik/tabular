@@ -486,8 +486,8 @@ its own block — no separate “parent first” switch needed.
 [`paginate()`](https://vthanik.github.io/tabular/dev/reference/paginate.md)
 derives the rows-per-page budget from the preset (paper, font, margins)
 and the title/footnote/header line counts — you never set rows-per-page
-by hand. `keep_together` stops a page break landing inside a section’s
-run:
+by hand. With `keep_together`, a page break never leaves one or two rows
+of a group alone:
 
 ``` r
 
@@ -585,6 +585,22 @@ to see the page breaks:
 
 emit(ae_pages, "ae_soc_pt.pdf") # continuation marker repeats on each continued page
 ```
+
+The two numbers belong to a page that ends inside a group:
+`orphan_floor` rows of the group stay on it, and `widow_floor` rows go
+on to the next page. To break pages only before or after a group, use
+`orphan_floor = Inf`:
+
+``` r
+
+ae_pages |>
+  paginate(keep_together = "soc", orphan_floor = Inf) |>
+  emit("ae_soc_pt.pdf")
+```
+
+This can leave empty space at the end of a page, because the next group
+moves to a new page as a whole. A group that is longer than a page still
+breaks.
 
 ## Panels — wide tables
 
