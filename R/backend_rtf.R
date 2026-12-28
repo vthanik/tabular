@@ -980,7 +980,7 @@ backend_rtf <- function(grid, file) {
   sides <- c(names(edges)[lengths(edges) > 0L], "left", "right")
   sides <- Filter(\(s) !is.null(.effective_border(s, node)), sides)
   .rtf_merged_row(
-    body,
+    sub("\\intbl", paste0("\\intbl", .rtf_tail(node)), body, fixed = TRUE),
     cellx,
     preset,
     trhdr = trhdr,
@@ -1637,6 +1637,7 @@ backend_rtf <- function(grid, file) {
   first_body <- paste0(
     "\\pard\\plain\\intbl",
     .rtf_body_fs(preset),
+    .rtf_tail(surface_node),
     align_tok,
     surface_props,
     " ",
@@ -1856,6 +1857,7 @@ backend_rtf <- function(grid, file) {
       paste0(
         "\\pard\\plain\\intbl",
         .rtf_body_fs(preset),
+        .rtf_tail(node),
         align_tok,
         surface_props,
         " ",
@@ -1976,6 +1978,7 @@ backend_rtf <- function(grid, file) {
     cell_bodies[[i]] <- paste0(
       "\\pard\\plain\\intbl ",
       .rtf_body_fs(preset),
+      .rtf_tail(node),
       align_tok,
       surface_props,
       " ",
@@ -2141,6 +2144,7 @@ backend_rtf <- function(grid, file) {
           "\\pard\\plain\\intbl",
           .rtf_body_fs(preset),
           keepn_tok,
+          .rtf_tail(host_node),
           header_li_tok,
           .rtf_align_token(.surface_halign(host_node, "left")),
           host_props,
@@ -2214,6 +2218,7 @@ backend_rtf <- function(grid, file) {
         "\\pard\\plain\\intbl ",
         .rtf_body_fs(preset),
         keepn_tok,
+        .rtf_tail(sn),
         li_tok,
         align_tok,
         if (!is.na(sn@line_height)) {
@@ -2340,6 +2345,12 @@ backend_rtf <- function(grid, file) {
   sprintf("\\%s%d", word, as.integer(idx))
 }
 
+# The part of the bottom padding that belongs to the paragraph.
+.rtf_tail <- function(style) {
+  tail <- .text_tail(style)
+  if (tail > 0L) sprintf("\\sa%d", tail) else ""
+}
+
 # Per-side RTF cell padding from a chrome surface style_node (the header
 # band / column-label rows). RTF cell margins are
 # `\clpad<side><twips>\clpadf<side>3` where the `\clpadf<side>3` unit
@@ -2357,6 +2368,9 @@ backend_rtf <- function(grid, file) {
     pad <- S7::prop(style, paste0("padding_", side))
     if (length(pad) == 1L && !is.na(pad)) {
       tw <- as.integer(round(as.numeric(pad) * 20))
+      if (side == "bottom") {
+        tw <- tw - .text_tail(style)
+      }
       tag <- tags[[side]]
       out <- c(out, sprintf("\\clpad%s%d\\clpadf%s3", tag, tw, tag))
     }

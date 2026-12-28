@@ -1192,6 +1192,7 @@ backend_docx <- function(grid, file) {
       }
       para <- paste0(
         "<w:p><w:pPr><w:pStyle w:val=\"TabularTitle\"/>",
+        .docx_spacing(.text_tail(surface_node)),
         jc_override,
         "</w:pPr>",
         runs,
@@ -1313,10 +1314,14 @@ backend_docx <- function(grid, file) {
       node <- .chrome_line_node(cs, "footer", i)
       bare <- cs
       # The row draws the borders and the fill, so its paragraph does not.
+      line <- S7::set_props(
+        .without_box(node),
+        padding_bottom = .text_tail(node) / 20
+      )
       bare$lines <- list(
         footer = list(style_layer(
           location = .new_location("footnotes"),
-          style = .without_box(node)
+          style = line
         ))
       )
       .docx_full_width_row(
@@ -1889,7 +1894,8 @@ backend_docx <- function(grid, file) {
       # per side.
       band_shd <- .docx_shd_from_style(header_surface)
       band_rpr <- .docx_rPr_from_style(header_surface, bold_default = TRUE)
-      tc_mar <- .docx_tcMar_from_style(header_surface, preset)
+      tail <- if (is.na(label)) 0L else .text_tail(header_surface, preset)
+      tc_mar <- .docx_tcMar_from_style(header_surface, preset, tail)
       tc_pr <- paste0(
         "<w:tcPr>",
         sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", cell_w),
@@ -1909,6 +1915,7 @@ backend_docx <- function(grid, file) {
         )
         paste0(
           "<w:p><w:pPr>",
+          .docx_spacing(tail),
           .docx_align_token(.surface_halign(header_surface, "center")),
           "</w:pPr>",
           label_runs,
@@ -2046,6 +2053,7 @@ backend_docx <- function(grid, file) {
         "<w:tc>",
         tc_pr,
         "<w:p><w:pPr>",
+        .docx_spacing(.text_tail(surface_node, preset)),
         jc,
         "</w:pPr>",
         runs,
@@ -2208,7 +2216,7 @@ backend_docx <- function(grid, file) {
             sprintf("<w:gridSpan w:val=\"%d\"/>", n_cols_vis),
             merged_edges,
             blank_shd,
-            .docx_tcMar_from_style(NULL, preset),
+            .docx_tcMar_from_style(NULL, preset, tail = 0L),
             "</w:tcPr>",
             "<w:p><w:pPr>",
             keep_next_tok,
@@ -2288,6 +2296,7 @@ backend_docx <- function(grid, file) {
             "</w:tcPr>",
             "<w:p><w:pPr>",
             keep_next_tok,
+            .docx_spacing(.text_tail(host_node, preset)),
             header_ind_tok,
             header_jc_tok,
             "</w:pPr>",
@@ -2339,12 +2348,7 @@ backend_docx <- function(grid, file) {
             tc_pr,
             "<w:p><w:pPr>",
             keep_next_tok,
-            if (!is.na(style@line_height)) {
-              sprintf(
-                "<w:spacing w:line=\"%d\" w:lineRule=\"auto\"/>",
-                as.integer(round(style@line_height * 240))
-              )
-            },
+            .docx_spacing(.text_tail(style, preset), style@line_height),
             ind_tok,
             align_tok,
             "</w:pPr>",
@@ -2473,6 +2477,7 @@ backend_docx <- function(grid, file) {
     "</w:tcPr>",
     "<w:p><w:pPr>",
     page_break,
+    .docx_spacing(.text_tail(surface_node, preset)),
     jc_tok,
     "</w:pPr>",
     inner_runs,
@@ -3715,6 +3720,26 @@ backend_docx <- function(grid, file) {
   paste(parts, collapse = "")
 }
 
+# Space after the paragraph of a cell (see `.text_tail()`), in twips, and
+# the height of its lines.
+.docx_spacing <- function(tail, line_height = NA_real_) {
+  line <- !is.na(line_height)
+  if (tail == 0L && !line) {
+    return("")
+  }
+  paste0(
+    "<w:spacing",
+    if (tail > 0L) sprintf(" w:after=\"%d\"", tail),
+    if (line) {
+      sprintf(
+        " w:line=\"%d\" w:lineRule=\"auto\"",
+        as.integer(round(line_height * 240))
+      )
+    },
+    "/>"
+  )
+}
+
 # Emit a `<w:tcMar>` block from the cell's per-side padding. Word's
 # tcMar uses twentieths-of-a-point (dxa) per side. Per-cell
 # `padding_<side>` overrides (lowered from `preset(padding =
@@ -3723,7 +3748,13 @@ backend_docx <- function(grid, file) {
 # default-zero vertical margin is omitted (Word's own default applies),
 # so the common case emits only left / right and matches the measured
 # column width; an explicit per-cell vertical padding emits a 0 too.
-.docx_tcMar_from_style <- function(style, preset = NULL) {
+# `tail` is the part of the bottom padding that `.docx_spacing()` gives to
+# the paragraph.
+.docx_tcMar_from_style <- function(
+  style,
+  preset = NULL,
+  tail = .text_tail(style, preset)
+) {
   base <- if (is_preset_spec(preset)) {
     .cell_padding_sides(preset)
   } else {
@@ -3763,7 +3794,7 @@ backend_docx <- function(grid, file) {
       sprintf(
         "<w:%s w:w=\"%d\" w:type=\"dxa\"/>",
         s,
-        as.integer(round(val * 20))
+        as.integer(round(val * 20)) - if (s == "bottom") tail else 0L
       )
     )
   }

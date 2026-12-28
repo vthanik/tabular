@@ -216,6 +216,22 @@
   )
 }
 
+# How much of the space below the text of a cell belongs to its last
+# paragraph, in twips. Word draws a line only down to the bottom of its box,
+# rounded to whole pixels, and not into the space of the cell: letters such
+# as "g" lose their lowest pixels. 1 pt in the paragraph keeps them whole,
+# and the cell gives it up, so the row stays as high (#101).
+.text_tail <- function(style, preset = NULL) {
+  if (.is_turned(style)) {
+    return(0L)
+  }
+  pad <- if (is_style_node(style)) style@padding_bottom else NA_real_
+  if (is.na(pad) && is_preset_spec(preset)) {
+    pad <- .cell_padding_sides(preset)[["bottom"]]
+  }
+  if (is.na(pad)) 0L else min(20L, as.integer(round(pad * 20)))
+}
+
 # Table-wide horizontal padding c(left, right) in pt: what the style of
 # the whole body sets, else the preset's `cell_padding` pair. Backends call
 # this so the rendered margin matches the measured column width.

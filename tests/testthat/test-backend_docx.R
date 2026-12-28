@@ -2185,7 +2185,7 @@ test_that("preset(padding=list(header=...)) emits header <w:tcMar> (#thread-C)",
   # ride alongside the vertical override.
   expect_match(
     doc,
-    "<w:tcMar><w:top w:w=\"120\" w:type=\"dxa\"/><w:left w:w=\"108\" w:type=\"dxa\"/><w:bottom w:w=\"120\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar>",
+    "<w:tcMar><w:top w:w=\"120\" w:type=\"dxa\"/><w:left w:w=\"108\" w:type=\"dxa\"/><w:bottom w:w=\"100\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tcMar>",
     fixed = TRUE
   )
 })
@@ -2705,4 +2705,55 @@ test_that("every Word cell lists its properties in schema order", {
     pos <- pos[pos > 0L]
     expect_false(is.unsorted(pos), label = cell)
   }
+})
+
+test_that("1 pt of the space below the text belongs to the paragraph (#101)", {
+  data <- data.frame(
+    sex = "F",
+    age = c("Aging", "Young"),
+    stat = "g",
+    a = "1",
+    b = "2"
+  )
+  spec <- tabular(data) |>
+    spanners("Paging" = c("a", "b")) |>
+    row_groups("age") |>
+    subgroup("sex") |>
+    preset(cell_padding = c(3, 5.4), padding = list(header = 3))
+  file <- withr::local_tempfile(fileext = ".docx")
+  emit(spec, file)
+  dir <- withr::local_tempdir()
+  utils::unzip(file, exdir = dir)
+  doc <- paste(readLines(file.path(dir, "word/document.xml")), collapse = "")
+  cells <- regmatches(doc, gregexpr("<w:tc>.*?</w:tc>", doc, perl = TRUE))[[
+    1L
+  ]]
+  low <- grep("<w:bottom w:w=", cells, value = TRUE)
+  text <- grepl("<w:t[ >]", low) & !grepl("preserve\"> </w:t>", low)
+  # The spanner, 3 labels, the subgroup, and 2 groups with 3 cells each.
+  expect_identical(sum(text), 13L)
+  # The empty cell beside the spanner, and the blank row between the groups.
+  expect_identical(sum(!text), 2L)
+  # The row stays as high: 40 below the cell text plus 20 make 60.
+  expect_match(low[text], "<w:bottom w:w=\"40\"", fixed = TRUE)
+  expect_match(low[text], "<w:spacing [^>]*w:after=\"20\"")
+  # A cell without text has no letters to cut, and keeps its space.
+  expect_match(low[!text], "<w:bottom w:w=\"60\"", fixed = TRUE)
+})
+
+test_that("space below the text is moved only as far as there is any (#101)", {
+  node <- tabular:::style_node
+  expect_identical(tabular:::.text_tail(node()), 0L)
+  expect_identical(tabular:::.text_tail(node(padding_bottom = 0)), 0L)
+  expect_identical(tabular:::.text_tail(node(padding_bottom = 0.5)), 10L)
+  expect_identical(tabular:::.text_tail(node(padding_bottom = 3)), 20L)
+  expect_identical(
+    tabular:::.text_tail(NULL, tabular:::preset_spec(cell_padding = 2)),
+    20L
+  )
+  # A turned cell has its last line at the side.
+  expect_identical(
+    tabular:::.text_tail(node(padding_bottom = 3, rotate = 90)),
+    0L
+  )
 })

@@ -640,10 +640,13 @@ test_that("a title or note line keeps its own padding", {
   # RTF names the top side "l" and the left side "t", and says it for each of
   # the two columns.
   has(".rtf", "\\clpadl140\\clpadfl3\\clpadr60\\clpadfr3", 8L)
-  has(".rtf", "\\clpadb220\\clpadfb3\\clpadt100\\clpadft3", 8L)
+  # 1 pt of the space below belongs to the paragraph (#101).
+  has(".rtf", "\\clpadb200\\clpadfb3\\clpadt100\\clpadft3", 8L)
+  has(".rtf", "\\intbl\\sa20", 4L)
   has(".docx", "<w:top w:w=\"140\" w:type=\"dxa\"/>", 4L)
   has(".docx", "<w:left w:w=\"100\" w:type=\"dxa\"/>", 4L)
-  has(".docx", "<w:bottom w:w=\"220\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:bottom w:w=\"200\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:spacing w:after=\"20\"/>", 4L)
   has(".typ", "inset: (top: 7pt, right: 3pt, bottom: 11pt, left: 5pt)", 4L)
   # LaTeX holds the titles twice, for the first page and the later ones.
   has(".tex", "\\vspace*{7pt}", 6L)

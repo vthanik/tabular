@@ -110,6 +110,8 @@
 
 ## Bug fixes
 
+* `emit()` writes Word and RTF cells in which Word no longer cuts the bottom of letters such as `g` when there is space below the text. Rows stay as high as they were (#101).
+
 * `style()` keeps the colour of a border on the title, page header or page footer in RTF, and Word keeps the look of a page number and of the text after it (#96).
 
 * A column gets up to 1 pt more than its longest text when the page has room. Word broke such a text onto a second line. Signs such as `≥` and Greek letters now count with their full width in Courier (#87).

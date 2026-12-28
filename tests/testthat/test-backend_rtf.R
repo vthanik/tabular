@@ -1411,7 +1411,8 @@ test_that("preset(padding=list(header=...)) emits header cell padding (#thread-C
   # band + column-label cells.
   # Word reads `l` as the top margin and `t` as the left one.
   expect_match(rtf, "\\clpadl120\\clpadfl3", fixed = TRUE)
-  expect_match(rtf, "\\clpadb120\\clpadfb3", fixed = TRUE)
+  expect_match(rtf, "\\clpadb100\\clpadfb3", fixed = TRUE)
+  expect_match(rtf, "\\sa20", fixed = TRUE)
 })
 
 test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles (#thread-D)", {
@@ -1723,4 +1724,29 @@ test_that("the lines of titles and page bands keep their colour (#96)", {
       "\\red0\\green128\\blue0"
     )
   )
+})
+
+test_that("1 pt of the space below the text belongs to the paragraph (#101)", {
+  data <- data.frame(
+    sex = "F",
+    age = c("Aging", "Young"),
+    stat = "g",
+    a = "1",
+    b = "2"
+  )
+  parts <- c("header", "body", "group", "subgroup")
+  spec <- tabular(data) |>
+    spanners("Paging" = c("a", "b")) |>
+    row_groups("age") |>
+    subgroup("sex") |>
+    preset(padding = stats::setNames(rep(list(3), 4L), parts))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  emit(spec, file)
+  rtf <- readLines(file)
+  expect_false(any(grepl("\\clpadb60", rtf, fixed = TRUE)))
+  expect_true(any(grepl("\\clpadb40\\clpadfb3", rtf, fixed = TRUE)))
+  # The spanner, a label, the subgroup, 2 groups and 2 body cells.
+  text <- grep("Paging|stat|sex|Aging|Young| g.cell", rtf, value = TRUE)
+  expect_length(text, 7L)
+  expect_match(text, "\\sa20", fixed = TRUE)
 })
