@@ -888,3 +888,52 @@ test_that(".md_escape_inline keeps text from acting as Markdown or HTML", {
   # Cells use the same rules.
   expect_identical(tabular:::.md_escape_cell("<b>*"), "&lt;b>\\*")
 })
+
+test_that("a footnote that starts with a Markdown sign stays as typed (#98)", {
+  notes <- c(
+    "# Percentages",
+    "> 3 x ULN",
+    "- no",
+    "+ yes",
+    "1. one",
+    "2) two",
+    "---"
+  )
+  # These do not act at the start of a line.
+  same <- c("#1 of 2", "-5 to 5", "+/- 2 days", "1.5 x ULN", "1 First note.")
+  spec <- tabular(data.frame(a = 1), footnotes = c(notes, same))
+  out <- withr::local_tempfile(fileext = ".md")
+  emit(spec, out)
+  lines <- readLines(out)
+  got <- lines[nzchar(lines) & !startsWith(lines, "|")]
+  expect_identical(
+    got,
+    c(
+      "\\# Percentages",
+      "\\> 3 x ULN",
+      "\\- no",
+      "\\+ yes",
+      "1\\. one",
+      "2\\) two",
+      "\\---",
+      same
+    )
+  )
+})
+
+test_that("page header lines are in the order of the other formats (#99)", {
+  spec <- tabular(data.frame(a = 1)) |>
+    preset(
+      pagehead = list(left = c("ONE", "TWO")),
+      pagefoot = list(left = c("THREE", "FOUR"))
+    )
+  order_in <- function(ext) {
+    out <- withr::local_tempfile(fileext = ext)
+    emit(spec, out)
+    text <- paste(readLines(out, warn = FALSE), collapse = "\n")
+    regmatches(text, gregexpr("ONE|TWO|THREE|FOUR", text))[[1L]]
+  }
+  # The first line of the header stands nearest the table.
+  expect_identical(order_in(".md"), c("TWO", "ONE", "THREE", "FOUR"))
+  expect_identical(order_in(".md"), order_in(".rtf"))
+})

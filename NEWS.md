@@ -186,6 +186,10 @@
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
 
+* Markdown files now print the lines of a page header in the order of the other formats, with the first line of `pagehead` nearest the table (#99).
+
+* Markdown files now print a footnote that starts with `#`, `>`, `-`, `+` or `1.` as typed. It used to become a heading, a quote or a list (#98).
+
 * Markdown files now have headings over several columns, and the names of panels, in the table, above the label of each column. They used to stand on a row of their own, which GitHub and other viewers print as raw text with bars (#97).
 
 * Markdown files now print table text as it is: `*`, `_`, a backtick or an HTML tag in a value no longer changes how it looks.

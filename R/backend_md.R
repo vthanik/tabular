@@ -516,10 +516,14 @@ backend_md <- function(grid, file) {
   if (!.page_band_is_populated(band)) {
     return(character())
   }
-  n_rows <- .page_band_nrow(band)
-  out <- character(n_rows)
-  for (i in seq_len(n_rows)) {
-    row <- .page_band_row(band, i)
+  # The first row stands nearest the table, so a header runs from last to first.
+  order <- seq_len(.page_band_nrow(band))
+  if (surface == "pagehead") {
+    order <- rev(order)
+  }
+  out <- character(length(order))
+  for (i in seq_along(order)) {
+    row <- .page_band_row(band, order[[i]])
     slots <- vapply(
       c("left", "center", "right"),
       function(slot) {
@@ -596,6 +600,7 @@ backend_md <- function(grid, file) {
     },
     character(1L)
   )
+  rendered <- .md_escape_line_start(rendered)
   # Two-element interleave: line, blank, line, blank... drop
   # trailing blank.
   out <- character()
@@ -1103,6 +1108,24 @@ backend_md <- function(grid, file) {
   # HTML tags and entities would act too.
   text <- gsub("&(?=#?[[:alnum:]]+;)", "&amp;", text, perl = TRUE)
   gsub("<(?=[A-Za-z/!?])", "&lt;", text, perl = TRUE)
+}
+
+#' @noRd
+# Signs that Markdown reads only at the start of a line: a heading, a quote, a
+# list, a rule. "-5 to 5" and "#1 of 2" are none of these and stay as typed.
+.md_escape_line_start <- function(lines) {
+  lines <- sub(
+    "^([0-9]{1,9})([.)])(?=\\s|$)",
+    "\\1\\\\\\2",
+    lines,
+    perl = TRUE
+  )
+  sub(
+    "^(#{1,6}(?=\\s|$)|>|[-+](?=\\s|$)|-(?=[- ]+$))",
+    "\\\\\\1",
+    lines,
+    perl = TRUE
+  )
 }
 
 # Assemble a list of cell strings into one pipe-table row. Adds the
