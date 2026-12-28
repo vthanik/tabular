@@ -751,6 +751,10 @@ backend_docx <- function(grid, file) {
     "<w:tbl><w:tblPr>",
     sprintf("<w:tblW w:w=\"%d\" w:type=\"dxa\"/>", box_w),
     "<w:tblLayout w:type=\"fixed\"/>",
+    # Without this Word adds 108 twips on each side, and a picture as wide as
+    # the page does not fit (#105).
+    "<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/>",
+    "<w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar>",
     "</w:tblPr>",
     sprintf("<w:tblGrid><w:gridCol w:w=\"%d\"/></w:tblGrid>", box_w),
     "<w:tr><w:trPr>",

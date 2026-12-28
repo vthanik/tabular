@@ -435,6 +435,7 @@ backend_rtf <- function(grid, file) {
 # cell vertical alignment is honoured). `\picw` / `\pich` carry the image's
 # real pixel dimensions (parsed from the bytes); `\picwgoal` / `\pichgoal`
 # carry the drawn size in twips, which is what Word actually lays out.
+# No side margins (`\trgaph0`): a picture may be as wide as the page (#105).
 .render_rtf_figure_image <- function(pg, preset) {
   place <- pg$place %||% list(halign = "center", valign = "middle")
   htok <- .rtf_align_token(place$halign %||% "center")
@@ -448,7 +449,7 @@ backend_rtf <- function(grid, file) {
 
   c(
     paste0(
-      "\\trowd\\trgaph108\\trqc",
+      "\\trowd\\trgaph0\\trqc",
       if (box_twips > 0L) sprintf("\\trrh%d", -box_twips) else ""
     ),
     paste0(vtok, sprintf("\\cellx%d", box_w_twips)),
