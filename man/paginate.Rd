@@ -27,12 +27,14 @@ block-key column (\code{.hide} in \code{\link[=define_cols]{define_cols()}}) whe
 structure lives in the row text rather than a grouping key (the
 AE SOC/PT idiom).
 
-\strong{Interaction:} A run too tall to fit in the computed row
-budget less \code{orphan_floor} is split anyway; pagination is
-best-effort, not a hard contract.
+\strong{Interaction:} \code{orphan_floor} and \code{widow_floor} say how much of a
+group stays together. \code{orphan_floor = Inf} keeps all of it together.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Protect the SOC-level grouping in an AE-by-SOC/PT table.
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{# Never leave one or two rows of an SOC alone.
 paginate(keep_together = "soc")
+
+# Break pages only between two SOCs.
+paginate(keep_together = "soc", orphan_floor = Inf)
 }\if{html}{\out{</div>}}}
 
 \item{panels}{\emph{Number of horizontal panels for wide tables.}
@@ -52,18 +54,14 @@ statistic label). \code{character()} repeats nothing.
 column-fit horizontal split); a single-panel table renders every
 column anyway.}
 
-\item{orphan_floor}{\emph{Minimum rows on a continued-from page.}
-\verb{<integer(1)>: default 3}. When \code{keep_together} would move a
-page break back so far that fewer than \code{orphan_floor} rows would
-ride on the current page, the engine splits the protected run
-anyway. Acts as the escape valve for groups too tall to fit.}
+\item{orphan_floor}{\emph{Rows of a group that stay before a page break
+inside it.} \verb{<integer(1) | Inf>: default 3}. \code{Inf} allows no page
+break inside a group of \code{keep_together}, unless the group is longer
+than a page.}
 
-\item{widow_floor}{\emph{Minimum rows on the final page.}
-\verb{<integer(1)>: default 2}. If the last page would carry fewer
-than \code{widow_floor} rows, the engine merges those rows back onto
-the previous page (page overflow accepted). Avoids the
-"one-row-orphaned-on-page-N" look without complicating the
-primary split rule.}
+\item{widow_floor}{\emph{Rows of a group that follow a page break inside
+it.} \verb{<integer(1)>: default 2}. So the next page never starts with
+the last row of a group alone.}
 
 \item{repeat_content}{\emph{Which page chrome repeats on every page.}
 \verb{<character>: default c("titles", "headers", "footnotes")}. A
@@ -142,22 +140,16 @@ gives the body-row budget per page. Landscape pages naturally
 carry fewer rows than portrait at the same paper size; smaller
 fonts carry more.
 
-\strong{\code{keep_together} protects block runs.} When a page break would
-fall in the middle of a contiguous run of identical values in a
-column listed in \code{keep_together}, the engine
-moves the break BACK to the start of the run so the whole run
-rides on the next page. Single rule of escape: if moving the
-break back would leave fewer than \code{orphan_floor} rows on the
-current page, the engine splits the run anyway (a single group
-too tall to fit on one page cannot be kept together).
+\strong{\code{keep_together} protects groups.} Rows next to each other with the
+same value in a \code{keep_together} column are one group. A page can end
+inside a group, but it leaves at least \code{orphan_floor} rows of the
+group behind and takes at least \code{widow_floor} rows along. With the
+defaults, groups of up to 4 rows are never split.
 
-On the natively-paginating backends (RTF, DOCX) the consumer
-(Word) picks the break against the space remaining on its
-current page, which the engine cannot see — so protection is
-emitted as row-glue hints encoding the floor contract instead:
-a break inside a run leaves at least \code{orphan_floor} rows behind
-and carries at least \code{widow_floor} rows forward; runs short
-enough for the two edges to meet ride as one block.
+\strong{To break pages only before or after a group,} use
+\code{orphan_floor = Inf}. The price is empty space at the end of a page
+if the next group does not fit there. A group that is longer than a
+page breaks in any case.
 
 \strong{\code{panels} and the stub.} With \code{panels > 1}, the engine splits
 the non-stub columns into approximately equal slices and repeats
@@ -168,9 +160,9 @@ with \code{\link[=new_tabular]{new_tabular()}} has no keys, so its first column 
 \examples{
 # ---- Example 1: AE table paginated by SOC ----
 #
-# AE-by-SOC/PT table that may run several pages. The SOC column is
-# protected by `keep_together` so a page break never lands in the
-# middle of one SOC's PT rows. The engine derives the row budget
+# AE-by-SOC/PT table that may run several pages. `keep_together`
+# with `orphan_floor = Inf` starts a new page only between two SOCs,
+# never between the PT rows of one. The engine derives the row budget
 # from the preset's orientation + font_size + paper size and from
 # the title / footnote / header line counts on the spec — no
 # manual rows-per-page knob to keep in sync.
@@ -201,6 +193,7 @@ tabular(
   sort_rows(by = c("soc_n", "n_total"), descending = c(TRUE, TRUE)) |>
   paginate(
     keep_together = "soc",
+    orphan_floor = Inf,
     repeat_content = c("titles", "headers", "footnotes"),
     continuation = "(continued)"
   )
@@ -257,12 +250,10 @@ tabular(
 
 # ---- Example 3: Orphan / widow floors + continuation marker ----
 #
-# Long vital-signs table with two safeguards: orphan_floor = 4
-# keeps at least 4 rows of a protected run on the continued-from
-# page (splitting the run if fewer would fit); widow_floor = 2
-# merges the final page back onto the previous one if it would
-# carry fewer than 2 rows; the continuation marker prints on every
-# page after the first.
+# Long vital-signs table with two safeguards. If a page ends inside a
+# parameter, at least 4 of its rows stay on that page and at least 2
+# follow on the next one. The continuation marker prints on every page
+# after the first.
 tabular(
   cdisc_saf_vital,
   titles = c("Table 14.4.1", "Vital Signs Summary at Each Visit")

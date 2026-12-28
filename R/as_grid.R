@@ -671,6 +671,12 @@ as_grid <- function(.spec) {
   }
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
   pages <- .settle_merged_cells(pages, pag$rows_per_page)
+  pages <- .loosen_tall_blocks(
+    pages,
+    resolved_cols,
+    eff_preset,
+    pag$rows_per_page
+  )
 
   # Page chrome (header / footer bands) — resolved against the
   # cascade-effective preset so the session default's pagehead /
@@ -881,6 +887,102 @@ as_grid <- function(.spec) {
     )
     p
   })
+}
+
+# Let a block of glued rows break if it does not fit on one page: a PDF engine
+# prints such a block over the lower edge of the paper, and its rows are lost.
+# First only the ends of the block stay glued, then only the headings to the
+# row below them, then nothing.
+# ponytail: `rows_per_page` leaves out the continuation line and the space
+# around the notes, up to 4 rows; count them there if a block should fill a page.
+.loosen_tall_blocks <- function(pages, cols, preset, rows_per_page) {
+  room <- max(1, rows_per_page - 5)
+  loosen <- function(p) {
+    keep <- p$keep_with_next
+    if (!any(keep)) {
+      return(keep)
+    }
+    high <- .row_heights(
+      p,
+      cols,
+      preset,
+      which(keep | c(FALSE, utils::head(keep, -1L)))
+    )
+    is_head <- p$is_header_row
+    for (level in 1:3) {
+      runs <- rle(keep)
+      last <- cumsum(runs$lengths)
+      for (k in which(runs$values)) {
+        glued <- seq(last[[k]] - runs$lengths[[k]] + 1L, last[[k]])
+        if (sum(high[c(glued, last[[k]] + 1L)]) <= room) {
+          next
+        }
+        body <- glued[!is_head[glued]]
+        keep[body] <- level == 1L &
+          (seq_along(body) < .default_orphan_floor |
+            body > last[[k]] + 1L - .default_widow_floor)
+        if (level == 3L) {
+          keep[glued] <- FALSE
+        }
+      }
+    }
+    keep
+  }
+  keeps <- lapply(pages, loosen)
+  # Panels of the same rows break alike.
+  rows <- lapply(pages, `[[`, "row_indices")
+  for (i in seq_along(pages)) {
+    same <- vapply(rows, identical, NA, rows[[i]])
+    pages[[i]]$keep_with_next <- Reduce(`&`, keeps[same])
+  }
+  pages
+}
+
+# Heights of the rows `which` of a page, in lines of the base font. The others
+# are 1.
+.row_heights <- function(page, cols, preset, which) {
+  out <- rep(1, nrow(page$cells_text))
+  grid <- .as_style_grid(page$cells_style)
+  ids <- unclass(grid)
+  base <- .effective_font_size(preset)
+  line <- .row_height_twips(base) / 20
+  sides <- .cell_padding_sides(preset)
+  looks <- lapply(attr(grid, "nodes"), function(node) {
+    pad <- .node_padding(node)
+    pad <- ifelse(is.na(pad), sides[names(pad)], pad)
+    list(
+      size = if (is.na(node@font_size)) base else node@font_size,
+      leading = if (is.na(node@line_height)) 1 else max(1, node@line_height),
+      sides = sum(pad[c("left", "right")], na.rm = TRUE),
+      ends = sum(pad[c("top", "bottom")], na.rm = TRUE),
+      least = if (is.na(node@row_height)) 0 else node@row_height
+    )
+  })
+  for (j in seq_len(ncol(page$cells_text))) {
+    width <- .text_track_pt(cols[[colnames(page$cells_text)[[j]]]])
+    for (k in unique(ids[which, j])) {
+      look <- looks[[k]]
+      rows <- which[ids[which, j] == k]
+      text <- .fn_width_text(page$cells_text[rows, j])
+      text[is.na(text) | page$is_header_row[rows]] <- ""
+      # A text of one line fits if each letter could be as wide as its size.
+      room <- width - look$sides
+      long <- grepl("\n", text, fixed = TRUE) |
+        (!is.na(room) & nchar(text) * look$size > room)
+      lines <- rep(1, length(text))
+      lines[long] <- vapply(
+        text[long],
+        .wrapped_line_count,
+        numeric(1L),
+        preset = preset,
+        avail_w_in = if (is.na(room)) Inf else room / 72,
+        size_pt = look$size
+      )
+      high <- lines * .row_height_twips(look$size) / 20 * look$leading
+      out[rows] <- pmax(out[rows], pmax(high + look$ends, look$least) / line)
+    }
+  }
+  out
 }
 
 # Take the borders inside the merged cell `one` out of a style grid.

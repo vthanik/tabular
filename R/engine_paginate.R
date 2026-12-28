@@ -274,6 +274,8 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # carries no pagination_spec at all.
 .default_orphan_floor <- 3L
 .default_widow_floor <- 2L
+# What `orphan_floor = Inf` becomes: no break inside a group.
+.whole_groups <- 1000000L
 
 # Compute the per-page body-row budget from the active preset and
 # the spec's title / header / footnote chrome. Returns an integer.
@@ -600,7 +602,10 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
         tentative_end = tentative_end,
         keys = kt_keys
       )
-      if (adjusted_end >= start + orphan_floor - 1L) {
+      if (
+        orphan_floor >= .whole_groups ||
+          adjusted_end >= start + orphan_floor - 1L
+      ) {
         tentative_end <- adjusted_end
       }
     }
