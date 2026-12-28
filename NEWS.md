@@ -186,6 +186,8 @@
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
 
+* Markdown files now have headings over several columns, and the names of panels, in the table, above the label of each column. They used to stand on a row of their own, which GitHub and other viewers print as raw text with bars (#97).
+
 * Markdown files now print table text as it is: `*`, `_`, a backtick or an HTML tag in a value no longer changes how it looks.
 
 * PDF tables made with LaTeX or Typst now print typed text as it is: straight quotes stay straight, `--`, `<<`, `>>` and `...` are not joined into other characters, a leading `1. ` is not turned into a list, and Typst no longer drops a semicolon after formatted text.

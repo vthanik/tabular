@@ -274,7 +274,11 @@ test_that("merged cells, fills and borders reach every writer", {
   expect_match(typ, "table.cell\\([^\n]*colspan: 3[^\n]*Cardiac~disorders")
 
   md <- .saved(x, ".md")
-  expect_match(md, "| Term | Treatment | Treatment |", fixed = TRUE)
+  expect_match(
+    md,
+    "| Term | Treatment<br/>Placebo | Treatment<br/>Drug 50 |",
+    fixed = TRUE
+  )
 })
 
 test_that("decimal cells line up on their mark", {
