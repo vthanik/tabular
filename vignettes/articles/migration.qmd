@@ -48,7 +48,7 @@ Instead of:
 ```{r}
 #| eval: false
 tabular(cdisc_saf_demo) |>
-  define_cols(
+  cols(
     variable = col_spec(visible = FALSE),
     stat_label = col_spec(label = "Statistic"),
     placebo = col_spec(label = "Placebo\nN={n['placebo']}", align = "decimal"),
@@ -84,7 +84,7 @@ demographics
 | `cols_apply(spec, c("a", "b"), col_spec(align = "right"))` | `define_cols(spec, c(a, b), align = "right")` |
 | `cols(.hide = c("a", "b"))` | `define_cols(c(a, b), visible = FALSE)` |
 | `cols(.default = col_spec(align = "center"))` | `define_cols(a:z, align = "center")`, from the first column to the last |
-| `col_spec(label = "Placebo\nN={n['placebo']}")` | `define_cols(placebo, label = "Placebo", big_n = n)` |
+| `col_spec(label = "Placebo\nN={n['placebo']}")` | `define_cols(placebo, label = "Placebo", big_n = n["placebo"])` |
 | `col_spec(valign = "top")` | `style(cols = a, valign = "top")` |
 
 ## Styles
@@ -118,8 +118,11 @@ demographics |>
 | `.at = cells_group_headers()` | `part = "group"` |
 | `.at = cells_subgroup_labels()` | `part = "subgroup"` |
 | `.at = cells_table()` | `part = "table"` |
+| `.at = cells_pagehead()` | `part = "pagehead"` |
+| `.at = cells_pagefoot()` | `part = "pagefoot"` |
 | `halign = "center"` | `align = "center"` |
 | `padding_left = 4` | `padding = c(left = 4)` |
+| `pretext = "("`, `posttext = ")"` | add the text to your data first, with `paste0()` |
 | `border_top_style = "solid", border_top_color = "red"` | `border_top = brdr(color = "red")` |
 
 ## Footnotes
