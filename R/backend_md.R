@@ -1086,8 +1086,9 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- as.character(text)
-  # A backslash first, or it would undo the ones added below.
-  text <- gsub("\\\\(?=[[:punct:]])", "\\\\\\\\", text, perl = TRUE)
+  # A backslash first, or it would undo the ones added below. At the end of a
+  # line it would act on the mark or tag that follows.
+  text <- gsub("\\\\(?=[[:punct:]\n]|$)", "\\\\\\\\", text, perl = TRUE)
   text <- gsub("|", "\\|", text, fixed = TRUE)
   # Escape literal asterisks so a plain-text run is never reparsed as
   # emphasis/strong. The footnote symbols scheme spills to doubled
@@ -1097,7 +1098,9 @@ backend_md <- function(grid, file) {
   # The same for code, strikethrough, links and underscores, each only where
   # Markdown would act on it: "ALT_U/L" and "p <0.05" stay as they are.
   text <- gsub("`", "\\`", text, fixed = TRUE)
-  text <- gsub("~~", "\\~\\~", text, fixed = TRUE)
+  # "~" and "^" act in pairs around a text without blanks, and "~~" always.
+  text <- gsub("~(?=~|[^~\\s]+~)|(?<=~)~", "\\\\~", text, perl = TRUE)
+  text <- gsub("\\^(?=[^^\\s]+\\^)", "\\\\^", text, perl = TRUE)
   text <- gsub("\\](?=[(:])", "\\\\]", text, perl = TRUE)
   text <- gsub(
     "(?<![[:alnum:]])_|_(?![[:alnum:]])",

@@ -501,11 +501,17 @@ text_html <- function(text) {
 # caret (and similar for tilde). Avoids matching prose use of `^` /
 # `~`.
 .preprocess_supsub <- function(text) {
-  text <- gsub("\\^([^\\^\\s]+)\\^", "<sup>\\1</sup>", text, perl = TRUE)
+  # A sign with a backslash before it is printed, as commonmark does with "\*".
+  text <- gsub(
+    "(?<!\\\\)((?:\\\\\\\\)*)\\^((?:[^\\^\\s\\\\]|\\\\\\S)+)\\^",
+    "\\1<sup>\\2</sup>",
+    text,
+    perl = TRUE
+  )
   # Two tildes are strikethrough, not a subscript.
   text <- gsub(
-    "(?<!~)~([^~\\s]+)~(?!~)",
-    "<sub>\\1</sub>",
+    "(?<![~\\\\])((?:\\\\\\\\)*)~((?:[^~\\s\\\\]|\\\\\\S)+)~(?!~)",
+    "\\1<sub>\\2</sub>",
     text,
     perl = TRUE
   )

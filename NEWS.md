@@ -188,7 +188,7 @@
 
 * Markdown files now print the lines of a page header in the order of the other formats, with the first line of `pagehead` nearest the table (#99).
 
-* Markdown files now print a footnote that starts with `#`, `>`, `-`, `+` or `1.` as typed. It used to become a heading, a quote or a list (#98).
+* Markdown files now print a footnote that starts with `#`, `>`, `-`, `+` or `1.` as typed. It used to become a heading, a quote or a list, and a backslash at the end of a text no longer breaks the bold mark or line break after it. Text in the data such as `x^2^` or `~5~` is not raised or struck through (#98).
 
 * Markdown files now have headings over several columns, and the names of panels, in the table, above the label of each column. They used to stand on a row of their own, which GitHub and other viewers print as raw text with bars (#97).
 
@@ -229,6 +229,8 @@
 * `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 
 * `style()` underlines no longer run on under the padding of a number aligned with `define_cols(align = "decimal")`.
+
+* `text_md()` prints `^` and `~` as typed when a backslash stands before them. `"x\\^2^"` used to print a piece of an HTML tag (#100).
 
 * `text_html()` and `text_md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 

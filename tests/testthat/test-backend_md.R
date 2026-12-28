@@ -880,10 +880,23 @@ test_that(".md_escape_inline keeps text from acting as Markdown or HTML", {
   expect_identical(esc("`x` ~~y~~"), "\\`x\\` \\~\\~y\\~\\~")
   expect_identical(esc("[a](b)"), "[a\\](b)")
   expect_identical(esc("_a_ b_c"), "\\_a\\_ b_c")
+  # Pairs that would raise, lower or strike the text between them (#98).
+  expect_identical(esc("x^2^ y^3"), "x\\^2^ y^3")
+  expect_identical(esc("H~2~O ~5"), "H\\~2~O ~5")
   # A backslash in the text cannot undo an escape.
   expect_identical(esc("\\*"), "\\\\\\*")
   # Text that Markdown leaves alone stays as it is.
-  same <- c("p <0.05", "ALT_U/L", "[1][3]", "C:\\data", "~5", "A & B")
+  same <- c(
+    "p <0.05",
+    "ALT_U/L",
+    "[1][3]",
+    "C:\\data",
+    "~5",
+    "A & B",
+    "10^9/L",
+    "~5 and ~6",
+    "a^ b^"
+  )
   expect_identical(vapply(same, esc, "", USE.NAMES = FALSE), same)
   # Cells use the same rules.
   expect_identical(tabular:::.md_escape_cell("<b>*"), "&lt;b>\\*")
@@ -936,4 +949,15 @@ test_that("page header lines are in the order of the other formats (#99)", {
   # The first line of the header stands nearest the table.
   expect_identical(order_in(".md"), c("TWO", "ONE", "THREE", "FOUR"))
   expect_identical(order_in(".md"), order_in(".rtf"))
+})
+
+test_that("a backslash at the end of a text or line does not break the next mark (#98)", {
+  spec <- tabular(data.frame(a = c("C:\\", "C:\\\nnext", "C:\\data"))) |>
+    style(rows = 1, bold = TRUE)
+  out <- withr::local_tempfile(fileext = ".md")
+  emit(spec, out)
+  expect_identical(
+    readLines(out)[-(1:2)],
+    c("| **C:\\\\** |", "| C:\\\\<br/>next |", "| C:\\data |")
+  )
 })

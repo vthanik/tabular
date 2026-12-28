@@ -481,3 +481,28 @@ test_that("<mark> and a slant or weight set by <span> reach every format", {
   expect_match(out(".tex"), "\\textup{off}", fixed = TRUE)
   expect_match(out(".html"), "background-color: #FFFF00", ignore.case = TRUE)
 })
+
+test_that("a backslash before ^ or ~ prints the sign as typed (#100)", {
+  shown <- function(x) {
+    runs <- tabular:::.parse_inline(text_md(x))@runs
+    vapply(
+      runs,
+      \(r) {
+        words <- r$text %||%
+          paste(vapply(r$children, \(k) k$text, ""), collapse = "")
+        paste0(r$type, ":", words)
+      },
+      ""
+    )
+  }
+  `%||%` <- rlang::`%||%`
+  expect_identical(shown("x\\^2^"), "plain:x^2^")
+  expect_identical(shown("H\\~2~O"), "plain:H~2~O")
+  expect_identical(shown("\\~\\~x\\~\\~"), "plain:~~x~~")
+  # Raised and lowered text still works, also with an escaped sign inside and
+  # after a printed backslash.
+  expect_identical(shown("x^2^"), c("plain:x", "sup:2"))
+  expect_identical(shown("H~2~O"), c("plain:H", "sub:2", "plain:O"))
+  expect_identical(shown("x^a\\^b^"), c("plain:x", "sup:a^b"))
+  expect_identical(shown("a\\\\^2^"), c("plain:a\\", "sup:2"))
+})
