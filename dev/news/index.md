@@ -304,6 +304,12 @@
   records with long text, ran over the lower edge of the paper
   ([\#103](https://github.com/vthanik/tabular/issues/103)).
 
+- [`figure()`](https://vthanik.github.io/tabular/dev/reference/figure.md)
+  puts a picture that is as wide as the page exactly between the page
+  margins in Word and RTF. The table cell around it kept side margins,
+  so the picture did not fit
+  ([\#105](https://github.com/vthanik/tabular/issues/105)).
+
 - [`emit()`](https://vthanik.github.io/tabular/dev/reference/emit.md)
   writes Word and RTF cells in which Word no longer cuts the bottom of
   letters such as `g` when there is space below the text. Rows stay as
