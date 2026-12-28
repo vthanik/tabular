@@ -323,8 +323,10 @@ Demographics
 
 To print `(N=86)`, add `preset(big_n_fmt = "(N={n})")`, or put it in
 [`set_preset()`](https://vthanik.github.io/tabular/dev/reference/set_preset.md)
-for every table. For no counts, leave `big_n` out;
-`define_cols(Total, big_n = FALSE)` takes one away again.
+for every table. `{n}` stands for the number (see [Words in curly
+brackets](https://vthanik.github.io/tabular/dev/articles/placeholders.md)).
+For no counts, leave `big_n` out; `define_cols(Total, big_n = FALSE)`
+takes one away again.
 
 > **Clinical convention:** BigN is the population denominator (from
 > ADSL), **not** the number of rows in the domain dataset — compute it

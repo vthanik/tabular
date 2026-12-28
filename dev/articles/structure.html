@@ -48,6 +48,7 @@
 <li><a class="dropdown-item" href="../articles/data-in.html">Data in: the cards → tabular pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/structure.html">Structure: columns, headers, and pagination</a></li>
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
+    <li><a class="dropdown-item" href="../articles/placeholders.html">Words in curly brackets: {page}, {npages}, {n} and others</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
     <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -1615,7 +1616,7 @@
 </figure></div>
 </div>
 </div>
-<p>To print <code>(N=86)</code>, add <code>preset(big_n_fmt = "(N={n})")</code>, or put it in <code><a href="../reference/set_preset.html">set_preset()</a></code> for every table. For no counts, leave <code>big_n</code> out; <code>define_cols(Total, big_n = FALSE)</code> takes one away again.</p>
+<p>To print <code>(N=86)</code>, add <code>preset(big_n_fmt = "(N={n})")</code>, or put it in <code><a href="../reference/set_preset.html">set_preset()</a></code> for every table. <code>{n}</code> stands for the number (see <a href="placeholders.html">Words in curly brackets</a>). For no counts, leave <code>big_n</code> out; <code>define_cols(Total, big_n = FALSE)</code> takes one away again.</p>
 <blockquote>
 <p><strong>Clinical convention:</strong> BigN is the population denominator (from ADSL), <strong>not</strong> the number of rows in the domain dataset — compute it from the population, not from the summarised data.</p>
 </blockquote>

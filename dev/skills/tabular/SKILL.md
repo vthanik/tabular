@@ -138,7 +138,8 @@ of inventing toy data.
 - **Text is used as typed.** Titles, notes and labels are not templates: build
   them with `paste0()`. A single `{` or `}` is an error; double it to print one.
   Only `subgroup(label = )`, `figure(meta = )` and the page bands fill in
-  `{name}`.
+  `{name}`. The page bands know `{page}`, `{npages}`, `{program}`,
+  `{program_path}` and `{datetime}`; `big_n_fmt` takes `{n}`.
 - **`row_groups()` sections auto-indent their child rows** — don't
   also add `define_cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.

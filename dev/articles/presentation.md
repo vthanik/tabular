@@ -100,8 +100,11 @@ a Excludes one subject withdrawn before dosing.
 
 Regulatory TFLs carry a header on every page (protocol, page X of Y,
 data-cut). That is preset page chrome, not a title. `pagehead` /
-`pagefoot` each take `left` / `right` (and `center`) vectors; the tokens
-`{page}`, `{npages}`, `{program}`, `{datetime}` resolve at render time:
+`pagefoot` each take `left` / `right` (and `center`) vectors. `{page}`
+prints the number of the page, `{npages}` the number of all pages.
+[Words in curly
+brackets](https://vthanik.github.io/tabular/dev/articles/placeholders.md)
+explains these and all other such words:
 
 ``` r
 

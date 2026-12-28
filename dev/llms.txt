@@ -428,6 +428,8 @@ smoke test.
   pagination](https://vthanik.github.io/tabular/dev/articles/structure.md):
 - [Presentation: titles, footnotes, page chrome, and
   styling](https://vthanik.github.io/tabular/dev/articles/presentation.md):
+- [Words in curly brackets: {page}, {npages}, {n} and
+  others](https://vthanik.github.io/tabular/dev/articles/placeholders.md):
 - [Output & qualification: backends, requirements, and the CDISC
   pilot](https://vthanik.github.io/tabular/dev/articles/output.md):
 - [Moving to the new

@@ -136,7 +136,7 @@ Summary of Demographic Characteristics
 
  
 
-rmd.R 28DEC2026 16:50:02
+rmd.R 28DEC2026 18:10:25
 
 A label over several columns keeps its own short line. To take that off
 too, add `spanrule = "none"` to `rules`.

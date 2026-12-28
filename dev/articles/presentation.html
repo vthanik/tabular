@@ -48,6 +48,7 @@
 <li><a class="dropdown-item" href="../articles/data-in.html">Data in: the cards → tabular pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/structure.html">Structure: columns, headers, and pagination</a></li>
     <li><a class="dropdown-item" href="../articles/presentation.html">Presentation: titles, footnotes, page chrome, and styling</a></li>
+    <li><a class="dropdown-item" href="../articles/placeholders.html">Words in curly brackets: {page}, {npages}, {n} and others</a></li>
     <li><a class="dropdown-item" href="../articles/output.html">Output &amp; qualification: backends, requirements, and the CDISC pilot</a></li>
     <li><a class="dropdown-item" href="../articles/migration.html">Moving to the new functions</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -482,7 +483,7 @@
 </div>
 </section><section class="level2"><h2 id="the-running-page-header-footer">The running page header / footer<a class="anchor" aria-label="anchor" href="#the-running-page-header-footer"></a>
 </h2>
-<p>Regulatory TFLs carry a header on every page (protocol, page X of Y, data-cut). That is preset page chrome, not a title. <code>pagehead</code> / <code>pagefoot</code> each take <code>left</code> / <code>right</code> (and <code>center</code>) vectors; the tokens <code>{page}</code>, <code>{npages}</code>, <code>{program}</code>, <code>{datetime}</code> resolve at render time:</p>
+<p>Regulatory TFLs carry a header on every page (protocol, page X of Y, data-cut). That is preset page chrome, not a title. <code>pagehead</code> / <code>pagefoot</code> each take <code>left</code> / <code>right</code> (and <code>center</code>) vectors. <code>{page}</code> prints the number of the page, <code>{npages}</code> the number of all pages. <a href="placeholders.html">Words in curly brackets</a> explains these and all other such words:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrome</span> <span class="op">&lt;-</span> <span class="va">base</span> <span class="op">|&gt;</span></span>
