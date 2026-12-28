@@ -323,6 +323,8 @@ file_text <- function(spec, ext) {
 }
 
 test_that("a control character reaches no file, wherever it stands (#88)", {
+  # 18 tables in 6 formats: GitHub runs it, CRAN has a time limit.
+  skip_on_cran()
   bad <- "x\u0007y"
   one <- data.frame(a = "1", b = "2")
   specs <- list(
