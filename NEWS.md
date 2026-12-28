@@ -114,6 +114,8 @@
 
 * `paginate(keep_together = )` no longer loses rows in PDF files. Rows that were kept together but did not fit on one page, such as three records with long text, ran over the lower edge of the paper (#103).
 
+* `figure()` puts a picture that is as wide as the page exactly between the page margins in Word and RTF. The table cell around it kept side margins, so the picture did not fit (#105).
+
 * `emit()` writes Word and RTF cells in which Word no longer cuts the bottom of letters such as `g` when there is space below the text. Rows stay as high as they were (#101).
 
 * `style()` keeps the colour of a border on the title, page header or page footer in RTF, and Word keeps the look of a page number and of the text after it (#96).

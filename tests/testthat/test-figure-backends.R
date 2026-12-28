@@ -215,6 +215,32 @@ test_that("DOCX figure embeds media, rels, content-type, DrawingML", {
   expect_true(grepl("w:hRule=\"exact\"", doc, fixed = TRUE))
 })
 
+test_that("a figure cell has no side margins, so a full-width picture fits (#105)", {
+  spec <- figure(png_fixture(), titles = "Figure 1", width = 9, height = 4)
+  rtf <- withr::local_tempfile(fileext = ".rtf")
+  emit(spec, rtf)
+  row <- grep(
+    "\\trrh-",
+    readLines(rtf, warn = FALSE),
+    value = TRUE,
+    fixed = TRUE
+  )
+  expect_length(row, 1L)
+  expect_match(row, "\\trgaph0\\", fixed = TRUE)
+
+  docx <- withr::local_tempfile(fileext = ".docx")
+  emit(spec, docx)
+  con <- unz(docx, "word/document.xml")
+  on.exit(close(con))
+  xml <- paste(readLines(con, warn = FALSE), collapse = "")
+  # From the table properties of the picture's table, not of another one.
+  cell <- regmatches(xml, regexpr("<w:tbl>.*?<w:drawing>", xml, perl = TRUE))
+  for (side in c("left", "right")) {
+    margin <- sprintf("<w:%s w:w=\"0\" w:type=\"dxa\"/>", side)
+    expect_match(cell, margin, fixed = TRUE)
+  }
+})
+
 test_that("every DOCX figure part is well-formed XML", {
   out <- withr::local_tempfile(fileext = ".docx")
   emit(basic_figure(), out)
