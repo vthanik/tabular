@@ -108,7 +108,7 @@ doing:
   `subgroup()`).
 - **[Presentation](https://vthanik.github.io/tabular/articles/presentation.html)** — titles, footnotes, running headers,
   and cell styling (`footnote()`, `preset()`, `style()`).
-- **[Examples](https://vthanik.github.io/tabular/articles/index.html)** — 36 kinds of tables, listings and figures
+- **[Examples](https://vthanik.github.io/tabular/articles/index.html)** — 37 kinds of tables, listings and figures
   from a study report, each with its code and a picture of the printed page.
 - **[Output & qualification](https://vthanik.github.io/tabular/articles/output.html)** — the backends, their system
   requirements, and the CDISC-pilot cross-backend validation.

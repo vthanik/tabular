@@ -693,7 +693,12 @@
         }
         # Try Symbol via AGL for Greek / math codepoints. Single
         # bracket so a miss returns NA instead of erroring.
-        slot <- .agl_symbol[as.character(cp)]
+        # Not for Courier, where every character is as wide as a digit.
+        slot <- if (startsWith(afm_name, "Courier")) {
+          NA
+        } else {
+          .agl_symbol[as.character(cp)]
+        }
         if (!is.na(slot) && !is.null(symbol_widths)) {
           ch <- rawToChar(as.raw(unname(slot)))
           w <- symbol_widths[ch]

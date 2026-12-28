@@ -32,6 +32,9 @@
 #' | values from a variable | `stat_label %in% keep` |
 #' | a column whose name is in a variable | `.data[[name]] == "n"` |
 #'
+#' `rows` styles the same rows in every column of `cols`. To colour each cell
+#' by its own value, give `cells` a function: `style(cells = is.na, ...)`.
+#'
 #' A column of the data wins over a variable of the same name, so give your
 #' variable another name, or write `.env$name` for it.
 #'
@@ -79,6 +82,15 @@
 #'
 #' @param cols *Which columns.* `<tidy selection>: default all`. Bare
 #'   names, `a:b`, `c(a, b)`, `-a` or a character vector.
+#'
+#' @param cells *Which cells, by their own value.* `<function>: default all`.
+#'   The function gets one column at a time and gives `TRUE` for each cell to
+#'   style, as `is.na` or `\(x) x < 0` do. It runs on the columns in `cols`,
+#'   or on every column. Body cells only.
+#'
+#'   **Interaction:** with `rows` as well, a cell must match both.
+#'   **Note:** on a text column `x < 0` compares letters, so name the
+#'   number columns in `cols`.
 #'
 #' @param part *Which part of the table.* `<character>: default "body"`.
 #'   One of `"body"`, `"header"`, `"spanner"`, `"group"`, `"subgroup"`,
@@ -165,6 +177,23 @@
 #'   style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
 #'   style(part = "table", border = brdr("medium"))
 #'
+#' # ---- Example 3: Cells by their own value ----
+#' #
+#' # `cells` looks at one arm at a time. The empty counts turn grey, so the
+#' # terms that did occur stand out.
+#' tabular(
+#'   cdisc_saf_aesocpt,
+#'   titles = "Adverse Events by System Organ Class and Preferred Term"
+#' ) |>
+#'   define_cols(term, label = "Category", indent = "indent_level") |>
+#'   define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+#'   define_cols(placebo:Total, align = "decimal") |>
+#'   style(
+#'     cells = \(x) x == "0 (0.0)",
+#'     cols = placebo:drug_100,
+#'     color = "#9E9E9E"
+#'   )
+#'
 #' @seealso
 #' **Border values:** [`brdr()`].
 #'
@@ -178,6 +207,7 @@ style <- function(
   .spec,
   rows,
   cols,
+  cells = NULL,
   part = "body",
   bold = NULL,
   italic = NULL,
@@ -259,6 +289,7 @@ style <- function(
 
   rows <- rlang::enquo(rows)
   cols <- rlang::enquo(cols)
+  cells <- .check_cells(rlang::enquo(cells), part, call)
   if (
     length(part) > 1L &&
       !(rlang::quo_is_missing(rows) || rlang::quo_is_null(rows))
@@ -277,11 +308,15 @@ style <- function(
   layers <- lapply(part, function(part) {
     location <- .part_location(.spec, part, rows, cols, call)
     .check_part_props(names(props), part, !is.null(location$i), call)
-    style_layer(
-      location = location,
-      style = .props_to_node(props, part, call)
-    )
+    node <- .props_to_node(props, part, call)
+    if (is.null(cells)) {
+      return(style_layer(location = location, style = node))
+    }
+    lapply(.cells_locations(cells, location, .spec@data, call), \(at) {
+      style_layer(location = at, style = node)
+    })
   })
+  layers <- if (is.null(cells)) layers else layers[[1L]]
   current <- if (is_style_spec(.spec@styles)) .spec@styles else style_spec()
   S7::set_props(
     .spec,
@@ -511,6 +546,71 @@ style <- function(
       )
     }
   )
+}
+
+# The function in `cells`, or NULL.
+.check_cells <- function(quo, part, call) {
+  if (rlang::quo_is_null(quo)) {
+    return(NULL)
+  }
+  # A bare condition such as `a > 1` belongs in `rows` and fails here, because
+  # `cells` does not look into the data.
+  cells <- tryCatch(rlang::eval_tidy(quo), error = identity)
+  if (!is.function(cells)) {
+    cli::cli_abort(
+      c(
+        "{.arg cells} must be a function of one column.",
+        "x" = if (inherits(cells, "error")) {
+          "{conditionMessage(cells)}"
+        } else {
+          "You supplied {.obj_type_friendly {cells}}."
+        },
+        "i" = "For example {.code cells = is.na} or {.code cells = \\(x) x < 0}. A condition such as {.code n > 10} goes in {.arg rows}."
+      ),
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  if (!identical(part, "body")) {
+    cli::cli_abort(
+      "{.arg cells} works for {.code part = \"body\"} only.",
+      class = "tabular_error_input",
+      call = call
+    )
+  }
+  cells
+}
+
+# One location for each column in which `cells` marks a cell.
+.cells_locations <- function(cells, location, data, call) {
+  n <- nrow(data)
+  rows <- location$i %||% seq_len(n)
+  out <- lapply(location$j %||% names(data), \(col) {
+    found <- rlang::try_fetch(
+      cells(data[[col]]),
+      error = function(cnd) {
+        cli::cli_abort(
+          "{.arg cells} failed for column {.val {col}}.",
+          parent = cnd,
+          class = "tabular_error_input",
+          call = call
+        )
+      }
+    )
+    if (!is.logical(found) || !(length(found) %in% c(1L, n))) {
+      cli::cli_abort(
+        c(
+          "{.arg cells} must give {.code TRUE} or {.code FALSE} for each of the {n} row{?s}.",
+          "x" = "For column {.val {col}} it gave {.obj_type_friendly {found}} of length {length(found)}."
+        ),
+        class = "tabular_error_input",
+        call = call
+      )
+    }
+    i <- intersect(rows, which(rep_len(found, n)))
+    if (length(i) > 0L) .new_location("body", i = i, j = col)
+  })
+  Filter(Negate(is.null), out)
 }
 
 # A condition or row numbers as row numbers of `data`.

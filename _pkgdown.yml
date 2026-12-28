@@ -81,6 +81,8 @@ navbar:
         href: articles/example-change-from-baseline.html
       - text: "ECG categories"
         href: articles/example-ecg.html
+      - text: "Cells coloured by value"
+        href: articles/example-coloured-cells.html
       - text: Efficacy and PK
       - text: "Response rates"
         href: articles/example-response.html
@@ -270,6 +272,7 @@ articles:
   - articles/example-vital-signs
   - articles/example-change-from-baseline
   - articles/example-ecg
+  - articles/example-coloured-cells
 - title: "Examples: efficacy and PK"
   contents:
   - articles/example-response

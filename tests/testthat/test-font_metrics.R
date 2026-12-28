@@ -453,3 +453,23 @@ test_that("a column is wide enough for a label indented with an em space (#79)",
     0.99 * size / 72
   )
 })
+
+test_that("every Courier character is 600 wide, signs and Greek included (#87)", {
+  one <- c("a", "\u2265", "\u2264", "\u03b1", "\u03a9", "\u221e", "\u0416")
+  for (face in c("Courier", "Courier-Bold", "Courier-Oblique")) {
+    expect_identical(
+      tabular:::.text_width_em(one, face),
+      rep(600L, length(one)),
+      label = face
+    )
+  }
+  expect_identical(
+    tabular:::.text_width_em("\u2265 65 and \u2264 75", "Courier"),
+    13L * 600L
+  )
+  # Characters that Courier does not hold keep their own width.
+  expect_identical(tabular:::.text_width_em("\u4e2d", "Courier"), 1000L)
+  expect_identical(tabular:::.text_width_em("e\u0301", "Courier"), 600L)
+  # The other fonts keep the width of the Symbol font for these signs.
+  expect_identical(tabular:::.text_width_em("\u2265", "Helvetica"), 549L)
+})

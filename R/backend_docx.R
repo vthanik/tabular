@@ -3248,7 +3248,12 @@ backend_docx <- function(grid, file) {
 # determinism. Customising creator from preset is a v0.2 knob.
 .docx_core_xml <- function(meta) {
   titles <- meta$titles %||% character()
-  title <- if (length(titles) > 0L) titles[[1L]] else ""
+  # The text a reader sees: no Markdown, no mark that XML does not allow.
+  title <- if (length(titles) > 0L) {
+    .ast_flatten_text(.parse_inline(titles[[1L]]))
+  } else {
+    ""
+  }
   fixed_ts <- "1980-01-01T00:00:00Z"
   paste0(
     .docx_xml_prologue,

@@ -169,6 +169,7 @@ new_tabular <- function(
 ) {
   call <- rlang::caller_env()
   nodes <- .styles_to_nodes(styles, call)
+  .fidelity_warn_reset()
 
   body <- .cell_part(body, "body", nodes, call)
   nr <- nrow(body$text)
@@ -312,7 +313,7 @@ new_tabular <- function(
   }
   text <- part$text
   if (is.data.frame(text)) {
-    text <- vapply(text, as.character, character(nrow(text)))
+    text <- vapply(text, .as_text, character(nrow(text)))
     text <- matrix(
       text,
       nrow(part$text),
@@ -332,6 +333,9 @@ new_tabular <- function(
   }
   if (is.character(text)) {
     text[is.na(text)] <- ""
+    for (j in seq_len(ncol(text))) {
+      text[, j] <- .clean_text(text[, j], colnames(text)[j])
+    }
   }
   number <- function(field, most) {
     v <- part[[field]]
@@ -417,7 +421,7 @@ new_tabular <- function(
     return(.parse_plain(""))
   }
   if (is.atomic(x) && length(x) == 1L) {
-    return(.parse_plain(if (is.na(x)) "" else as.character(x)))
+    return(.parse_plain(if (is.na(x)) "" else .clean_text(.as_text(x))))
   }
   if (!is.list(x) || !all(vapply(x, is.list, NA))) {
     cli::cli_abort(
@@ -478,7 +482,7 @@ new_tabular <- function(
       if (is.na(text)) {
         ""
       } else {
-        as.character(text)
+        .clean_text(.as_text(text))
       }
     )
   }

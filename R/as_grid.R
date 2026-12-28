@@ -248,6 +248,7 @@
 as_grid <- function(.spec) {
   call <- rlang::caller_env()
   check_renderable_spec(.spec, call = call)
+  .fidelity_warn_reset()
   if (is_figure_spec(.spec)) {
     return(.resolve_figure_to_grid(
       .spec,

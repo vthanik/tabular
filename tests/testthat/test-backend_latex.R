@@ -2101,8 +2101,8 @@ test_that("a plain group heading on two lines stays in its cell", {
 
 test_that("a narrow LaTeX column keeps the width the engine gave it", {
   tex <- render_tex(tabular(data.frame(a = "1", b = "2")))
-  # 0.3 inch in total, 10.8pt of it padding.
-  expect_match(tex, "Q[l,wd=0.150560in] Q[l,wd=0.150560in]", fixed = TRUE)
+  # 0.3 inch and 1 pt in total, 10.8pt of it padding.
+  expect_match(tex, "Q[l,wd=0.164449in] Q[l,wd=0.164449in]", fixed = TRUE)
 })
 
 test_that("a dash-dot rule is not drawn solid in LaTeX", {

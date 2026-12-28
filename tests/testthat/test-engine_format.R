@@ -302,3 +302,132 @@ test_that("preset(na_text=) renders on every backend (#na-text)", {
     expect_true(grepl("MISSING", txt, fixed = TRUE), label = ext)
   }
 })
+
+# ---- control characters (#88) ---------------------------------------------
+
+# Everything a file holds as text, for the parts of a DOCX too.
+file_text <- function(spec, ext) {
+  f <- withr::local_tempfile(fileext = ext)
+  suppressWarnings(emit(spec, f), classes = "tabular_warning_text")
+  if (ext == ".docx") {
+    dir <- withr::local_tempdir()
+    utils::unzip(f, exdir = dir)
+    f <- list.files(
+      dir,
+      "[.](xml|rels)$",
+      recursive = TRUE,
+      full.names = TRUE
+    )
+  }
+  paste(unlist(lapply(f, readLines, warn = FALSE)), collapse = "\n")
+}
+
+test_that("a control character reaches no file, wherever it stands (#88)", {
+  bad <- "x\u0007y"
+  one <- data.frame(a = "1", b = "2")
+  specs <- list(
+    cell = tabular(data.frame(a = bad)),
+    factor = tabular(data.frame(a = factor(bad))),
+    column = tabular(stats::setNames(data.frame("1"), bad)),
+    title = tabular(one, titles = bad),
+    md_title = tabular(one, titles = text_md("**x\u0007y**")),
+    footnote = tabular(one, footnotes = bad),
+    note = footnote(tabular(one), bad, cols = a),
+    label = define_cols(tabular(one), a, label = bad),
+    spanner = do.call(
+      spanners,
+      c(list(tabular(one)), stats::setNames(list(c("a", "b")), bad))
+    ),
+    group = row_groups(tabular(data.frame(g = bad, a = "1")), "g"),
+    subgroup = subgroup(tabular(data.frame(g = bad, a = "1")), "g"),
+    page = preset(tabular(one), pagehead = list(left = bad)),
+    na_text = define_cols(
+      tabular(data.frame(a = c("1", NA))),
+      a,
+      na_text = bad
+    ),
+    format = define_cols(tabular(one), a, format = \(x) bad),
+    md = tabular(data.frame(a = text_md("**x\u0007y**"))),
+    html = tabular(data.frame(a = text_html("<b>x\u0007y</b>"))),
+    finished = new_tabular(matrix(bad), titles = bad),
+    pieces = new_tabular(matrix(list(list(list(text = bad)))))
+  )
+  for (name in names(specs)) {
+    for (ext in c(".rtf", ".docx", ".html", ".tex", ".typ", ".md")) {
+      text <- file_text(specs[[name]], ext)
+      expect_no_match(text, "[\u0001\u0007]", label = paste(name, ext))
+      expect_match(text, "xy", fixed = TRUE, label = paste(name, ext))
+    }
+  }
+})
+
+test_that("the warning names the column, once (#88)", {
+  d <- data.frame(term = c("a\u0007", "b\u0001"), n = c("1", "2"))
+  f <- withr::local_tempfile(fileext = ".md")
+  expect_warning(emit(tabular(d), f), "term", class = "tabular_warning_text")
+  seen <- 0L
+  withCallingHandlers(emit(tabular(d), f), tabular_warning_text = \(w) {
+    seen <<- seen + 1L
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(seen, 1L)
+  expect_warning(
+    emit(tabular(data.frame(a = "1"), titles = "T\u0007"), f),
+    class = "tabular_warning_text"
+  )
+  # Each call says it again, as_grid() too.
+  expect_warning(as_grid(tabular(d)), class = "tabular_warning_text")
+  expect_warning(as_grid(tabular(d)), class = "tabular_warning_text")
+  expect_no_warning(as_grid(tabular(data.frame(a = "tab\tand\nline"))))
+  expect_snapshot(clean <- as_grid(tabular(d)))
+})
+
+test_that("a vertical tab prints as a line break (#88)", {
+  clean <- function(x) {
+    suppressWarnings(
+      tabular:::.clean_text(x),
+      classes = "tabular_warning_text"
+    )
+  }
+  expect_identical(clean("a\u000bb\u000cc"), "a\nb\nc")
+  expect_identical(clean("a\tb\r\nc"), "a\tb\r\nc")
+  # The mark that text_md() puts in front stays, and other letters too.
+  expect_identical(
+    clean(unclass(text_md("\u00e9\u0002"))),
+    unclass(text_md("\u00e9"))
+  )
+  expect_identical(clean("\u00e9\uffff\u4e2d"), "\u00e9\u4e2d")
+  expect_identical(clean(c(NA, "b")), c(NA, "b"))
+})
+
+# ---- whole numbers (#89) --------------------------------------------------
+
+test_that("a round number is written out (#89)", {
+  cells <- function(x, ...) {
+    spec <- tabular(data.frame(a = x))
+    if (...length() > 0L) {
+      spec <- define_cols(spec, a, ...)
+    }
+    as_grid(spec)@pages[[1L]]$cells_text[, "a"]
+  }
+  expect_identical(
+    unname(cells(c(1e5, NA, -2e6, 1.2e10, 123456, 0.5, 1e-10))),
+    c("100000", "", "-2000000", "12000000000", "123456", "0.5", "1e-10")
+  )
+  # Also what a function gives back.
+  expect_identical(unname(cells(99999.7, format = round)), "100000")
+  # A double holds 15 digits. Longer numbers stay as R writes them.
+  expect_identical(
+    unname(cells(c(1e14, 1e15))),
+    c("100000000000000", "1e+15")
+  )
+  # Text is never touched.
+  expect_identical(unname(cells("1e+05")), "1e+05")
+  expect_identical(unname(cells(as.Date("2026-01-03"))), "2026-01-03")
+  # A finished table and the row of a group.
+  f <- withr::local_tempfile(fileext = ".md")
+  emit(new_tabular(data.frame(a = 1e5)), f)
+  expect_match(readLines(f), "100000", fixed = TRUE, all = FALSE)
+  emit(row_groups(tabular(data.frame(g = 3e5, a = 1)), "g"), f)
+  expect_match(readLines(f), "300000", fixed = TRUE, all = FALSE)
+})

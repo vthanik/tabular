@@ -359,6 +359,7 @@ text_html <- function(text) {
   if (is.na(x)) {
     return(inline_ast(runs = list()))
   }
+  x <- .clean_text(x)
   raw <- unclass(x)
   # Detect by encoded prefix marker. This survives `c()` of mixed
   # plain / md / html elements, which strips the S3 class but

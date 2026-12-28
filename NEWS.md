@@ -42,11 +42,13 @@
 
 ## Improvements
 
+* `style()` gains `cells`, a function that marks cells by their own value in several columns at once, as in `style(cells = is.na, cols = week_2:week_24, background = "grey90")` (#90).
+
 * `style()` takes several parts in one call, as in `style(part = c("title", "footnote"), color = "navy")` (#74).
 
 * `style()`, `footnote()` and the lists of `preset()` take the part `spanner`. In the first two, `rows` is the label of a spanner or its level, where 1 is just above the column labels, and `cols` tells two spanners with the same label apart (#71).
 
-* The website has an Examples menu with 36 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
+* The website has an Examples menu with 37 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
@@ -101,6 +103,12 @@
 * `figure()` now rasterises recorded base plots and zero-argument drawing functions through the `ragg` device when that package is installed, resolving system font families and antialiasing text better than the base graphics device, and falls back to `grDevices::png()` otherwise; ggplot inputs already preferred ragg through `ggplot2::ggsave()`, and file inputs are still embedded byte-for-byte.
 
 ## Bug fixes
+
+* A column gets up to 1 pt more than its longest text when the page has room. Word broke such a text onto a second line. Signs such as `≥` and Greek letters now count with their full width in Courier (#87).
+
+* A control character in the data, such as one from an old database, is removed with a warning that names the column. It made a Word file that did not open. A vertical tab prints as a line break. The title of a Word file no longer holds one when it is made with `text_md()` (#88).
+
+* A whole number such as `100000` prints in full, also when a `format` function returns it. It printed as `1e+05` (#89).
 
 * PDF files can be saved when bold, italic, raised or linked text is followed at once by a bracket or a dot, as in `text_md("*n*(%)")`. Typst stopped with an error (#85).
 

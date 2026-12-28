@@ -17,7 +17,7 @@
       #align(center)[
       #set table.cell(breakable: false)
       #table(
-        columns: (0pt, 2.984in, 1.0669in, 1.0669in, 1.0669in, 1.1503in,),
+        columns: (0pt, 2.9979in, 1.0808in, 1.0808in, 1.0808in, 1.1642in,),
         align: (left + top, left + top, center + top, left + top, left + top, center + top,),
         stroke: none,
         inset: (left: 5.4pt, right: 5.4pt, top: 0.5pt, bottom: 0.5pt),

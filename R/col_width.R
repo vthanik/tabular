@@ -352,6 +352,13 @@
   full_cols
 }
 
+# A column exactly as wide as its longest text wraps in Word: Courier New
+# letters are 600.098 units wide, not the 600 of the font table. So a measured
+# column gets up to 1 pt more, only from room that is free.
+.wrap_room <- function(widths, available) {
+  min(1 / 72, max(0, available - sum(widths)) / length(widths))
+}
+
 # The set widths of a finished table on paper. A column grows to its longest
 # word, which cannot be cut, and the columns with room to spare give way when
 # the page is full: paper does not scroll.
@@ -361,6 +368,7 @@
   low <- vapply(least, \(w) w$value, 0)
   low[kind == "auto"] <- pmin(low, value)[kind == "auto"]
   low[kind == "pct"] <- value[kind == "pct"] / 100 * available
+  low[kind == "pin"] <- low[kind == "pin"] + .wrap_room(low, available)
   if (sum(low) > available + 1e-6) {
     cli::cli_warn(
       c(
@@ -655,8 +663,9 @@
 #   - If remaining <= 0: pinned overflow. Warn (class
 #     "tabular_warning_layout") and return widths as-is (auto values
 #     unchanged, percent values resolved).
-#   - "content" mode: keep auto widths as-is (Word AutoFit-to-
-#     Contents). Don't expand to fill; don't shrink on overflow.
+#   - "content" mode: keep auto widths, plus up to 1 pt each of free room
+#     (Word AutoFit-to-Contents). Don't expand to fill; don't shrink on
+#     overflow.
 #     Warn (class "tabular_warning_layout") when the natural total
 #     exceeds the page so the user can pin widths or switch mode.
 #   - With `least`, the records of the narrowest widths (a finished table):
@@ -691,7 +700,8 @@
   if (!is.null(least) && sum(values[is_auto]) > remaining) {
     low <- vapply(least[is_auto], \(w) as.numeric(w$value), 0)
     low <- pmin(low, values[is_auto])
-    spare <- values[is_auto] - low
+    low <- low + .wrap_room(low, remaining)
+    spare <- pmax(values[is_auto] - low, 0)
     share <- max(0, remaining - sum(low)) / sum(spare)
     resolved[is_auto] <- low + spare * if (is.finite(share)) share else 0
     return(resolved)
@@ -745,5 +755,7 @@
       class = "tabular_warning_layout"
     )
   }
+  resolved[is_auto] <- resolved[is_auto] +
+    .wrap_room(values[is_auto], remaining)
   resolved
 }

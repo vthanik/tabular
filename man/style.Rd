@@ -8,6 +8,7 @@ style(
   .spec,
   rows,
   cols,
+  cells = NULL,
   part = "body",
   bold = NULL,
   italic = NULL,
@@ -47,6 +48,15 @@ the other parts.}
 
 \item{cols}{\emph{Which columns.} \verb{<tidy selection>: default all}. Bare
 names, \code{a:b}, \code{c(a, b)}, \code{-a} or a character vector.}
+
+\item{cells}{\emph{Which cells, by their own value.} \verb{<function>: default all}.
+The function gets one column at a time and gives \code{TRUE} for each cell to
+style, as \code{is.na} or \verb{\\(x) x < 0} do. It runs on the columns in \code{cols},
+or on every column. Body cells only.
+
+\strong{Interaction:} with \code{rows} as well, a cell must match both.
+\strong{Note:} on a text column \code{x < 0} compares letters, so name the
+number columns in \code{cols}.}
 
 \item{part}{\emph{Which part of the table.} \verb{<character>: default "body"}.
 One of \code{"body"}, \code{"header"}, \code{"spanner"}, \code{"group"}, \code{"subgroup"},
@@ -117,6 +127,9 @@ with \code{&} (and) or \code{|} (or); a comma does not work.\tabular{ll}{
    a column whose name is in a variable \tab \code{.data[[name]] == "n"} \cr
 }
 
+
+\code{rows} styles the same rows in every column of \code{cols}. To colour each cell
+by its own value, give \code{cells} a function: \code{style(cells = is.na, ...)}.
 
 A column of the data wins over a variable of the same name, so give your
 variable another name, or write \code{.env$name} for it.
@@ -192,6 +205,23 @@ tabular(
   style(rows = "Treatment", part = "spanner", italic = TRUE) |>
   style(rows = 2, part = "title", bold = FALSE, italic = TRUE) |>
   style(part = "table", border = brdr("medium"))
+
+# ---- Example 3: Cells by their own value ----
+#
+# `cells` looks at one arm at a time. The empty counts turn grey, so the
+# terms that did occur stand out.
+tabular(
+  cdisc_saf_aesocpt,
+  titles = "Adverse Events by System Organ Class and Preferred Term"
+) |>
+  define_cols(term, label = "Category", indent = "indent_level") |>
+  define_cols(c(soc, row_type, soc_n, n_total), visible = FALSE) |>
+  define_cols(placebo:Total, align = "decimal") |>
+  style(
+    cells = \(x) x == "0 (0.0)",
+    cols = placebo:drug_100,
+    color = "#9E9E9E"
+  )
 
 }
 \seealso{

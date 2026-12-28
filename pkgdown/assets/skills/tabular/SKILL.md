@@ -142,6 +142,9 @@ of inventing toy data.
 - **`row_groups()` sections auto-indent their child rows** — don't
   also add `define_cols(indent = )` on the stub (double indent).
 - **Titles and footnotes are multi-line** — pass a `character()` of any length.
+- **Colour cells by their own value with `style(cells = )`**, a function of one
+  column: `style(cells = is.na, cols = base:wk24, background = "grey90")`. Use
+  `rows` for a condition on the whole row.
 - Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
   as in `fonts = list(title = c(size = 12))`; `alignment` keys are
   `title_align`, `header_valign` and so on.
