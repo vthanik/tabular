@@ -145,6 +145,10 @@ of inventing toy data.
 - **Colour cells by their own value with `style(cells = )`**, a function of one
   column: `style(cells = is.na, cols = base:wk24, background = "grey90")`. Use
   `rows` for a condition on the whole row.
+- **In a Quarto chunk or a Jupyter cell, end on the table, without `emit()`.** It
+  shows as HTML on web pages and in notebooks, and as a real table with
+  `format: docx` and `format: typst`. `format: pdf` (LaTeX) gives a plain
+  table, so use `format: typst` for a PDF.
 - Cosmetic knobs of `preset()` are named lists keyed by the parts of `style()`,
   as in `fonts = list(title = c(size = 12))`; `alignment` keys are
   `title_align`, `header_valign` and so on.

@@ -44,6 +44,10 @@
 
 ## Improvements
 
+* A table or figure as the last line of a Jupyter cell with the R kernel now shows as HTML, on white paper so that a dark notebook does not hide it (#94).
+
+* A table as the last line of a Quarto or R Markdown chunk is now the real table in Word and Typst documents, with its fonts, colours, borders and indents, instead of a plain Markdown one. A table that is too wide for the page gets smaller text, down to 8 pt, and then wraps. Figures and tables with pictures in cells still use Markdown there (#95).
+
 * `style()` gains `cells`, a function that marks cells by their own value in several columns at once, as in `style(cells = is.na, cols = week_2:week_24, background = "grey90")` (#90).
 
 * `style()` takes several parts in one call, as in `style(part = c("title", "footnote"), color = "navy")` (#74).

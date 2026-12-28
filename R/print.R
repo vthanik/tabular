@@ -474,12 +474,11 @@ knit_print.figure_spec <- function(x, ..., inline = FALSE) {
   pandoc_to <- tryCatch(knitr::pandoc_to(), error = function(e) NULL)
 
   if (isTRUE(pandoc_to %in% c("latex", "beamer", "docx", "rtf", "typst"))) {
-    # Render markdown source as a transitional pandoc fallback for
-    # non-HTML targets. The default branch below emits a raw `{=html}`
-    # block, which only survives writers that emit HTML; the typst
-    # writer silently drops a raw `{=html}` block, so route typst here
-    # too. Quarto / Rmd compile the md back before the engine ingests it.
-    return(.knit_print_md(x))
+    # Word and Typst get the real table. Elsewhere, and for what has no
+    # raw block, the markdown source: pandoc drops the raw `{=html}` block
+    # below for every one of these targets.
+    raw <- if (!isTRUE(inline)) .knit_raw(x, pandoc_to)
+    return(raw %||% .knit_print_md(x))
   }
 
   if (isTRUE(inline)) {

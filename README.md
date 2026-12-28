@@ -142,8 +142,8 @@ The matrix reflects each package’s documented export surface (verified against
 
 Two notes on the marks:
 
-- **Live HTML preview** means the table renders as HTML *inline* when you print it in a Quarto / R Markdown chunk or the RStudio viewer (a `knit_print` method). `rtables` prints a monospace ASCII table by default and ships no `knit_print` method, so it is `—` here; it can still emit HTML through an explicit `as_html()` call.
-- **PDF** is compiled through LaTeX, so it needs a TeX installation — see [Installation](#installation) above. Every other backend is pure R.
+- **Live HTML preview** means the table renders as HTML *inline* when you print it in a Quarto / R Markdown chunk, a Jupyter notebook or the RStudio viewer. In a Quarto document for Word or Typst it is a real table of that format. `rtables` prints a monospace ASCII table by default and ships no `knit_print` method, so it is `—` here; it can still emit HTML through an explicit `as_html()` call.
+- **PDF** needs Typst, which comes with Quarto, or a TeX installation: see [Installation](#installation) above. Every other backend is pure R.
 
 ## Documentation
 

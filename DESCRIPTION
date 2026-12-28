@@ -39,6 +39,7 @@ Suggests:
     quarto,
     pkgdown,
     ragg,
+    repr,
     rstudioapi,
     systemfonts,
     tibble,
