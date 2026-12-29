@@ -55,7 +55,9 @@ followed by its preferred-term detail rows. Top 10 SOCs and top
 \code{indent_level} carries the canonical depth (0 for overall and SOC,
 1 for PT) so the downstream pipeline drives the SOC -> PT indent
 via \code{define_cols(indent = "indent_level")} without reconstructing
-it in every script. The richer SOC × PT slice exercises
+it in every script. The overall row and the SOC rows count only the
+preferred terms kept here, so they are lower than counts of all
+adverse events. The richer SOC × PT slice exercises
 \code{\link[=paginate]{paginate()}} and the engine's horizontal-panel splitter end-to-end
 on a realistic submission shell.
 }
