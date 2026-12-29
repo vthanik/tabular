@@ -9,6 +9,8 @@ source("_pages.R")
 
 Each system organ class (SOC) is followed by its preferred terms, most frequent
 first. The table is longer than one page, so it also shows how to break it.
+The demo data hold only the ten most frequent classes with their five most frequent terms,
+and the counts of a class and the total cover only these terms.
 
 ```{r}
 library(tabular)
@@ -22,7 +24,10 @@ tbl <- tabular(
     "Adverse Events by System Organ Class and Preferred Term",
     "Safety Population"
   ),
-  footnotes = "A subject is counted once in each row."
+  footnotes = c(
+    "A subject is counted once in each row.",
+    "Only the ten most frequent classes and their five most frequent terms count."
+  )
 ) |>
   define_cols(
     label = c(
