@@ -60,6 +60,8 @@ navbar:
         href: articles/example-ae-soc-pt.html
       - text: "Adverse events by worst severity"
         href: articles/example-ae-severity.html
+      - text: "Adverse events by grade group"
+        href: articles/example-ae-grade.html
       - text: "Adverse events with event counts"
         href: articles/example-ae-events.html
       - text: "Exposure-adjusted adverse events"
@@ -261,6 +263,7 @@ articles:
   - articles/example-ae-overview
   - articles/example-ae-soc-pt
   - articles/example-ae-severity
+  - articles/example-ae-grade
   - articles/example-ae-events
   - articles/example-ae-exposure-adjusted
   - articles/example-ae-subgroup
