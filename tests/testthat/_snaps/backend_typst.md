@@ -10,8 +10,8 @@
         flipped: true,
         margin: 1in,
       )
-      #set text(font: ("Courier New", "Courier", "Nimbus Mono PS", "Liberation Mono", "DejaVu Sans Mono",), size: 10pt, top-edge: 0.84em, bottom-edge: -0.36em)
-      #set box(baseline: 0.36em) if sys.version < version(0, 15, 0)
+      #set text(font: ("Courier New", "Courier", "Nimbus Mono PS", "Liberation Mono", "DejaVu Sans Mono",), size: 10pt, top-edge: 0.793em, bottom-edge: -0.3398em)
+      #set box(baseline: 0.3398em) if sys.version < version(0, 15, 0)
       #set par(leading: 0em, spacing: 0em)
       #set block(spacing: 0pt)
       #align(center)[
@@ -20,15 +20,15 @@
         columns: (0pt, 2.9979in, 1.0808in, 1.0808in, 1.0808in, 1.1642in,),
         align: (left + top, left + top, center + top, left + top, left + top, center + top,),
         stroke: none,
-        inset: (left: 5.4pt, right: 5.4pt, top: 0.5pt, bottom: 0.5pt),
-        row-gutter: (0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 13pt, 0pt, 0pt, 13pt, 0pt, 0pt, 0pt, 0pt, 0pt,),
+        inset: (left: 5.4pt, right: 5.4pt, top: 0pt, bottom: 0pt),
+        row-gutter: (0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 0pt, 11.328pt, 0pt, 0pt, 11.328pt, 0pt, 0pt, 0pt, 0pt, 0pt,),
         table.header(
           repeat: true,
-          [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, top: 0pt, bottom: 0pt))[#v(12pt)
+          [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, top: 0pt, bottom: 0pt))[#v(11.33pt)
       #align(center)[#text(weight: "bold")[Table 14.1.1] \ #text(weight: "bold")[Demographics]]
-      #v(12pt)],
+      #v(11.33pt)],
           table.hline(stroke: 0.5pt + rgb("#212529")),
-          [], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Statistic]], table.cell(align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Placebo \ N\=86]], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[drug\_50]], table.cell(align: left + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[drug\_100]], table.cell(align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: "bold")[Total \ N\=254]],
+          [], table.cell(align: left + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: "bold")[Statistic]], table.cell(align: center + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: "bold")[Placebo \ N\=86]], table.cell(align: left + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: "bold")[drug\_50]], table.cell(align: left + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: "bold")[drug\_100]], table.cell(align: center + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: "bold")[Total \ N\=254]],
           table.hline(stroke: 0.5pt + rgb("#212529")),
         ),
         table.cell(rowspan: 2, breakable: false)[], table.cell(colspan: 5, align: left + top)[#text(weight: "bold")[Age (years)]],
@@ -47,10 +47,7 @@
         [], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[#pad(left: 12pt)[AMERICAN~INDIAN~OR~ALASKA~NATIVE]], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 11.4pt, right: 17.4pt))[0~(~0.0)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[0~(0.0)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")))[1~(1.4)], table.cell(stroke: (bottom: 0.5pt + rgb("#212529")), inset: (left: 17.4pt, right: 17.4pt))[1~(~0.4)],
         table.hline(stroke: 0.5pt + rgb("#212529")),
         table.footer(repeat: true,
-          [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, bottom: 0pt))[#[
-      #set text(size: 0.9em)
-      #align(left)[Source: ADSL.]
-      ]],
+          [], table.cell(colspan: 5, align: left + top, inset: (left: 0pt, right: 0pt, top: 0.5pt, bottom: 0pt))[#align(left)[Source: ADSL.]],
         ),
       )]
 

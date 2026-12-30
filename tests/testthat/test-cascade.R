@@ -90,7 +90,7 @@ test_that("LaTeX body cells carry bold/italic/underline/color/background/font_fa
   expect_match(out_one, "\\textcolor[HTML]{CC0000}", fixed = TRUE)
   expect_match(out_one, "\\SetCell{bg=tabularfillFFEEDD}", fixed = TRUE)
   expect_match(out_one, "\\tabularfont{Helvetica}", fixed = TRUE)
-  expect_match(out_one, "\\fontsize{11}", fixed = TRUE)
+  expect_match(out_one, "\\fontsize{11bp}", fixed = TRUE)
 })
 
 test_that(".latex_normalize_hex_color strips a leading '#' and upper-cases hex", {

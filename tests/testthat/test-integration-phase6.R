@@ -109,7 +109,7 @@ test_that("integration spec composes through all Phase 6 surfaces (LaTeX)", {
     grepl("212529", txt, fixed = TRUE) ||
       grepl("212529", txt, ignore.case = TRUE)
   )
-  expect_true(grepl("rowsep=4pt", txt, fixed = TRUE))
+  expect_true(grepl("rowsep=4bp", txt, fixed = TRUE))
 })
 
 test_that("integration spec composes through all Phase 6 surfaces (Markdown)", {

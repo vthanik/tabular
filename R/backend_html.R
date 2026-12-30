@@ -1073,10 +1073,19 @@ backend_html <- function(grid, file) {
       row <- body$rows[[i]]
       first <- row$cells[[1L]]
       if (row$kind == "blank") {
+        look <- c(
+          sub(
+            '^ style="(.*)"$',
+            "\\1",
+            .html_chrome_inline_style(first$node)
+          ),
+          sub(";$", "", .html_cell_border_decls(first$node))
+        )
+        look <- paste(look[nzchar(look)], collapse = "; ")
         return(sprintf(
           "<tr class=\"tabular-blank-row\"><td colspan=\"%d\"%s>&nbsp;</td></tr>",
           ncols_vis,
-          .html_chrome_inline_style(first$node)
+          if (nzchar(look)) sprintf(" style=\"%s\"", look) else ""
         ))
       }
       if (row$kind == "group") {

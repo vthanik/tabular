@@ -673,7 +673,12 @@ backend_docx <- function(grid, file) {
   }
   body <- paste0(
     paste(body_parts, collapse = ""),
-    .docx_section_pr(preset, rid_map)
+    .docx_section_pr(
+      preset,
+      rid_map,
+      head_rows = .page_band_nrow(grid@metadata$pagehead_ast),
+      foot_rows = .page_band_nrow(grid@metadata$pagefoot_ast)
+    )
   )
   paste0(
     .docx_xml_prologue,
@@ -978,7 +983,12 @@ backend_docx <- function(grid, file) {
   # bare-paragraph branch.
   panel_groups <- .docx_panel_groups(grid)
   n_panels <- length(panel_groups)
-  shared_sect <- .docx_section_pr(preset, rid_map)
+  shared_sect <- .docx_section_pr(
+    preset,
+    rid_map,
+    head_rows = .page_band_nrow(grid@metadata$pagehead_ast),
+    foot_rows = .page_band_nrow(grid@metadata$pagefoot_ast)
+  )
   panel_xml <- character(n_panels)
   panel_sect <- character(n_panels)
   for (gi in seq_len(n_panels)) {
@@ -1019,14 +1029,20 @@ backend_docx <- function(grid, file) {
       if (gi < n_panels) {
         pieces <- c(
           pieces,
-          paste0("<w:p><w:pPr>", panel_sect[[gi]], "</w:pPr></w:p>")
+          # 1pt high, so that a full page is not followed by an empty one.
+          sub("</w:pPr>", paste0(panel_sect[[gi]], "</w:pPr>"), .docx_thin)
         )
       }
     }
     body <- paste0(
       paste(titles_block, collapse = ""),
       paste(pieces, collapse = ""),
-      body_footnotes,
+      # Without a line after the last table, Word adds one as high as a row.
+      if (nzchar(paste(body_footnotes, collapse = ""))) {
+        body_footnotes
+      } else {
+        .docx_thin
+      },
       panel_sect[[n_panels]]
     )
   }
@@ -1361,8 +1377,10 @@ backend_docx <- function(grid, file) {
     "<w:tcBorders><w:top w:space=\"0\" %s/></w:tcBorders>",
     .docx_border_attrs(triple)
   )
+  # 2pt keep the rule off the letters, as in a PDF.
+  air <- sub("w:line=\"20\"", "w:line=\"40\"", .docx_thin, fixed = TRUE)
   .docx_note_table(
-    .docx_full_width_row(total_twips, 1L, "<w:p/>", rule, header = FALSE),
+    .docx_full_width_row(total_twips, 1L, air, rule, header = FALSE),
     total_twips
   )
 }
@@ -1415,15 +1433,18 @@ backend_docx <- function(grid, file) {
   )
   # Word joins two tables that touch, and wants a paragraph after the last
   # one: a line of 1pt keeps a table apart from what follows.
-  thin <- "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
   if (isTRUE(cs$own_cells) && width > 0L) {
     # Finished notes are rows: their borders and fills are their own.
-    paras <- c(thin, .docx_note_rows(footnotes, width, preset, cs), thin)
+    paras <- c(
+      .docx_thin,
+      .docx_note_rows(footnotes, width, preset, cs),
+      .docx_thin
+    )
   }
   rule_tbl <- .docx_foot_rule_table(edges$top, width)
   end_tbl <- .docx_foot_rule_table(edges$bottom, width)
   if (length(end_tbl) > 0L) {
-    end_tbl <- c(end_tbl, thin)
+    end_tbl <- c(end_tbl, .docx_thin)
   }
   # Blank line(s) above the footnote block: the footer surface's
   # `blank_above` (`style(part = "footnote", blank_above = N)`) wins,
@@ -2211,7 +2232,9 @@ backend_docx <- function(grid, file) {
         # plus the stripe fill stamped onto the row's node (so the zebra
         # band stays continuous across the gap). `<w:shd>` follows
         # `<w:tcBorders>` in CT_TcPr order.
+        above <- .effective_border("top", first$node)
         merged_edges <- .docx_tcborders(
+          .docx_frame_edge("top", list(outer_top = above)),
           .docx_frame_edge("left", body_borders),
           .docx_frame_edge("right", body_borders)
         )
@@ -2373,7 +2396,11 @@ backend_docx <- function(grid, file) {
       # the row-to-row glue.
       tr_pr <- paste0(
         "<w:trPr><w:cantSplit/>",
-        .docx_row_height(row$height),
+        .docx_row_height(.word_row_height(
+          row$height,
+          lapply(row$cells, `[[`, "node"),
+          preset
+        )),
         "</w:trPr>"
       )
       page_rows[[i]] <- paste0(
@@ -2539,7 +2566,12 @@ backend_docx <- function(grid, file) {
 # Compose the trailing `<w:sectPr>` carrying paper size, orientation,
 # margins, and (when chrome is populated) header / footer references.
 # Lives at the end of `<w:body>` so it applies to the document body.
-.docx_section_pr <- function(preset, rid_map = NULL) {
+.docx_section_pr <- function(
+  preset,
+  rid_map = NULL,
+  head_rows = 1L,
+  foot_rows = 0L
+) {
   paper <- .docx_paper_twips(preset@paper_size, preset@orientation)
   margins <- .docx_margins_twips(preset@margins)
 
@@ -2555,14 +2587,12 @@ backend_docx <- function(grid, file) {
   )
   # Header / footer placement mirrors RTF's `.rtf_section_def`
   # (`\headery` / `\footery`). Margins stay EXACTLY the preset values: the
-  # header sits one body line above the top margin and flows upward (row 1 =
-  # body edge), the footer sits at the bottom-margin line and flows downward
-  # (footnotes near the body, program-path below). Word auto-expands the footer
-  # upward INTO the body when the footnote block is tall, so extra footnotes
-  # eat body space instead of growing the page (galley's model).
+  # header sits its own lines above the top margin, and the page footer its
+  # own lines into the bottom margin, as in a PDF. The footnotes above it
+  # reach into the body: Word gives a footer the room it needs.
   head_line <- as.integer(round(preset@font_size * 28))
-  header_dist <- max(360L, margins$top - head_line)
-  footer_dist <- margins$bottom
+  header_dist <- max(360L, margins$top - head_line * max(1L, head_rows))
+  footer_dist <- .footer_dist_twips(preset, margins$bottom, foot_rows)
   pg_mar <- sprintf(
     "<w:pgMar w:top=\"%d\" w:right=\"%d\" w:bottom=\"%d\" w:left=\"%d\" w:header=\"%d\" w:footer=\"%d\" w:gutter=\"0\"/>",
     margins$top,
@@ -3747,6 +3777,12 @@ backend_docx <- function(grid, file) {
     "/>"
   )
 }
+
+# A line of 1pt: it keeps two tables apart, or follows the last one.
+.docx_thin <- paste0(
+  "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/>",
+  "</w:pPr></w:p>"
+)
 
 # Emit a `<w:tcMar>` block from the cell's per-side padding. Word's
 # tcMar uses twentieths-of-a-point (dxa) per side. Per-cell

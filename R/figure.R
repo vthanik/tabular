@@ -602,7 +602,7 @@ figure <- function(
   dims <- .paper_dims_twips(preset@paper_size, preset@orientation)
   mtb <- .margin_top_bottom_twips(preset@margins)
   mlr <- .margin_left_right_twips(preset@margins)
-  one_row <- .row_height_twips(preset@font_size)
+  one_row <- .preset_row_twips(preset)
 
   printable_w <- dims[["width"]] - (mlr[["left"]] + mlr[["right"]])
   printable_h <- dims[["height"]] - (mtb[["top"]] + mtb[["bottom"]])
@@ -623,7 +623,7 @@ figure <- function(
           size <- preset@font_size
         }
         n <- .wrapped_line_count(text[[i]], preset, printable_w / 1440, size)
-        as.numeric(n * .row_height_twips(size))
+        as.numeric(n * .preset_row_twips(preset, size))
       },
       numeric(1L)
     )

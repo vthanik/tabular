@@ -9,6 +9,7 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
+\newlength{\tabularline}
 \UseTblrLibrary{siunitx}
 \definecolor{tabularrule212529}{HTML}{212529}
 \definecolor{tabularruleADB5BD}{HTML}{ADB5BD}
@@ -17,6 +18,7 @@
   \usepackage{tgcursor}
 \else
   \usepackage{fontspec}
+  \defaultfontfeatures{WordSpace={1,1,0}}
   \IfFontExistsTF{Courier New}{\setmainfont{Courier New}}{\IfFontExistsTF{Courier}{\setmainfont{Courier}}{\IfFontExistsTF{Nimbus Mono PS}{\setmainfont{Nimbus Mono PS}}{\IfFontExistsTF{Liberation Mono}{\setmainfont{Liberation Mono}}{\IfFontExistsTF{TeX Gyre Cursor}{\setmainfont{TeX Gyre Cursor}}{\setmainfont{Latin Modern Mono}}}}}}
 \fi
 \setlength{\parindent}{0pt}
@@ -26,7 +28,7 @@
 \frenchspacing
 \pagestyle{empty}
 \begin{document}
-\fontsize{10}{12}\selectfont
+\setlength{\tabularline}{1.1328bp}\fontsize{10bp}{10\tabularline}\selectfont
 \DefTblrTemplate{firsthead}{default}{%
 {\strut\par}
 {\centering {\bfseries Banded snapshot}\par}
@@ -39,9 +41,9 @@
 }
 \DefTblrTemplate{firstfoot, middlefoot}{default}{}
 \DefTblrTemplate{lastfoot}{default}{}
-\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, headsep=0pt, footsep=0.5pt]{colspec={Q[l,wd=0.431116in] Q[l,wd=0.181116in] Q[l,wd=0.181116in] Q[l,wd=0.181116in] Q[l,wd=0.181116in]}, rowhead=2, leftsep=5.4pt, rightsep=5.4pt, rows={valign=h, rowsep=0.5pt}, hline{1}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{3}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{6}={0.5pt, solid, fg=tabularrule212529}, hline{2}={2-3}{0.5pt, solid, fg=tabularruleADB5BD, leftpos=-1, rightpos=-1, endpos}, hline{2}={4-5}{0.5pt, solid, fg=tabularruleADB5BD, leftpos=-1, rightpos=1, endpos}}
-\SetRow{abovesep=3pt,belowsep=3pt}  & \SetCell[c=2]{c,valign=f,wd=0.511672in} \textbf{Group A} &  & \SetCell[c=2]{c,valign=f,wd=0.511672in} \textbf{Group B} &  \\
-\SetRow{abovesep=3pt,belowsep=3pt} \SetCell{valign=f} \textbf{Param} & \SetCell{valign=f} \textbf{C1} & \SetCell{valign=f} \textbf{C2} & \SetCell{valign=f} \textbf{C3} & \SetCell{valign=f} \textbf{C4} \\
+\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, headsep=0pt, footsep=0pt]{colspec={Q[l,wd=0.430556in] Q[l,wd=0.180556in] Q[l,wd=0.180556in] Q[l,wd=0.180556in] Q[l,wd=0.180556in]}, rowhead=2, leftsep=5.4bp, rightsep=5.4bp, rows={valign=h, rowsep=0bp}, hline{1}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{3}={1-5}{0.5pt, solid, fg=tabularrule212529}, hline{6}={0.5pt, solid, fg=tabularrule212529}, hline{2}={2-3}{0.5pt, solid, fg=tabularruleADB5BD, leftpos=-1, rightpos=-1, endpos}, hline{2}={4-5}{0.5pt, solid, fg=tabularruleADB5BD, leftpos=-1, rightpos=1, endpos}}
+\SetRow{abovesep=3bp,belowsep=3bp}  & \SetCell[c=2]{c,valign=f,wd=0.511111in} \textbf{Group A} &  & \SetCell[c=2]{c,valign=f,wd=0.511111in} \textbf{Group B} &  \\
+\SetRow{abovesep=3bp,belowsep=3bp} \SetCell{valign=f} \textbf{Param} & \SetCell{valign=f} \textbf{C1} & \SetCell{valign=f} \textbf{C2} & \SetCell{valign=f} \textbf{C3} & \SetCell{valign=f} \textbf{C4} \\
 Age & 1 & 4 & 7 & 10 \\
 Sex & 2 & 5 & 8 & 11 \\
 BMI & 3 & 6 & 9 & 12 \\

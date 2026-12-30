@@ -649,9 +649,9 @@ test_that("a title or note line keeps its own padding", {
   has(".docx", "<w:spacing w:after=\"20\"/>", 4L)
   has(".typ", "inset: (top: 7pt, right: 3pt, bottom: 11pt, left: 5pt)", 4L)
   # LaTeX holds the titles twice, for the first page and the later ones.
-  has(".tex", "\\vspace*{7pt}", 6L)
-  has(".tex", "\\vspace*{11pt}", 6L)
-  has(".tex", "\\advance\\leftskip 5pt\\advance\\rightskip 3pt", 6L)
+  has(".tex", "\\vspace*{7bp}", 6L)
+  has(".tex", "\\vspace*{11bp}", 6L)
+  has(".tex", "\\advance\\leftskip 5bp\\advance\\rightskip 3bp", 6L)
   has(".html", "padding-top: 7pt", 4L)
 })
 

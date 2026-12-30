@@ -310,5 +310,5 @@ test_that("LaTeX changes to the font, size and margins of each item", {
   second <- strsplit(tex, "\\newgeometry", fixed = TRUE)[[1L]][[2L]]
   expect_match(second, "margin=2in", fixed = TRUE)
   expect_match(second, "\\setmainfont{Arial}", fixed = TRUE)
-  expect_match(second, "\\fontsize{8}", fixed = TRUE)
+  expect_match(second, "\\fontsize{8bp}", fixed = TRUE)
 })

@@ -350,7 +350,7 @@ test_that("padding one cell leaves its neighbours alone in every writer", {
   marks <- c(
     html = "padding-left: 21pt",
     rtf = "\\clpadt420",
-    tex = "\\advance\\leftskip by 15.6pt",
+    tex = "\\advance\\leftskip by 15.6bp",
     typ = "left: 21pt",
     docx = 'w:w="420"'
   )
@@ -451,7 +451,7 @@ test_that("a ruled cell beside a blank row keeps that row", {
     "G2" , "2"
   )
   spec <- tabular(df) |> row_groups(by = "grp")
-  gap <- "pt, solid, white}"
+  gap <- ", solid, white}"
   expect_match(emit_text(spec, "tex"), gap, fixed = TRUE)
   ruled <- style(spec, rows = 2, cols = a, border_top = brdr())
   expect_no_match(emit_text(ruled, "tex"), gap, fixed = TRUE)
@@ -673,7 +673,7 @@ test_that("group rows, headers and banners take padding in every writer", {
     docx = "<w:left w:w=\"740\"",
     typ = "inset: \\([^)]*left: 37pt",
     html = "padding-left: 37pt",
-    tex = "leftskip by 31.6pt"
+    tex = "leftskip by 31.6bp"
   )
   for (part in c("header", "spanner", "group", "subgroup")) {
     spec <- do.call(
@@ -744,10 +744,10 @@ test_that("labels stay above their columns when the body is padded (#104)", {
   }
 
   # The PDF writers give the table's margin to every cell already.
-  expect_match(emit_text(wide, "tex"), "leftsep=20pt", fixed = TRUE)
+  expect_match(emit_text(wide, "tex"), "leftsep=20bp", fixed = TRUE)
   expect_no_match(
     emit_text(wide, "tex"),
-    "leftskip by -?[^ ]*pt.relax[^&]*Sex: F"
+    "leftskip by -?[^ ]*bp.relax[^&]*Sex: F"
   )
   typ <- strsplit(emit_text(wide, "typ"), "\n", fixed = TRUE)[[1L]]
   banner <- grep("Sex: F", typ, fixed = TRUE, value = TRUE)
@@ -764,7 +764,7 @@ test_that("a banner's own padding is all of its margin in every format (#104)", 
     style(part = "subgroup", padding = c(left = 26))
   expect_match(emit_text(spec, "docx"), "<w:left w:w=\"520\"", fixed = TRUE)
   expect_match(emit_text(spec, "typ"), "inset: (left: 6pt)", fixed = TRUE)
-  expect_match(emit_text(spec, "tex"), "leftskip by 6pt", fixed = TRUE)
+  expect_match(emit_text(spec, "tex"), "leftskip by 6bp", fixed = TRUE)
 })
 
 test_that("column rules run through header and blank rows in every format", {
@@ -922,8 +922,8 @@ test_that("the column header has room above and below in every format", {
   }
   room <- c(
     rtf = "\\clpadl60\\clpadfl3",
-    tex = "abovesep=3pt,belowsep=3pt",
-    typ = "top: 3pt, bottom: 3pt",
+    tex = "abovesep=3bp,belowsep=3bp",
+    typ = "top: 3pt, bottom: 3.5pt",
     html = "padding-top: 3pt",
     docx = "<w:top w:w=\"60\" w:type=\"dxa\"/>"
   )

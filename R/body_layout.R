@@ -473,6 +473,29 @@
     sum(ifelse(is.na(pad), 2, pad))
 }
 
+# The least height that a Word or RTF file gives a row, in points: without the
+# padding of its cells, which Word adds to it. NA when the row needs none.
+.word_row_height <- function(height, nodes, preset = NULL) {
+  if (is.na(height)) {
+    return(NA_real_)
+  }
+  base <- c(top = 0, bottom = 0)
+  if (is_preset_spec(preset)) {
+    base <- .cell_padding_sides(preset)[names(base)]
+  }
+  pads <- vapply(
+    nodes,
+    function(node) {
+      pad <- .node_padding(node)[names(base)]
+      pad <- ifelse(is.na(pad), base, pad)
+      pad - c(0, .text_tail(node, preset) / 20)
+    },
+    base
+  )
+  height <- height - max(pads["top", ]) - max(pads["bottom", ])
+  if (height > 0) height else NA_real_
+}
+
 # The least height of a row of labels (`.label_runs()`), NA when none is
 # turned.
 .label_row_height <- function(runs, preset) {
@@ -492,7 +515,14 @@
     },
     0
   )
-  if (all(is.na(need))) NA_real_ else max(need, na.rm = TRUE)
+  if (all(is.na(need))) {
+    return(NA_real_)
+  }
+  .word_row_height(
+    max(need, na.rm = TRUE),
+    lapply(runs, `[[`, "node"),
+    preset
+  )
 }
 
 # Word and RTF align turned text along its own direction. `halign` and

@@ -151,7 +151,7 @@ test_that("a styled span reaches every writer with all its properties", {
     tex = c(
       "\\textcolor[HTML]{112233}",
       "\\colorbox[HTML]{445566}",
-      "\\fontsize{7}",
+      "\\fontsize{7bp}",
       "\\rlap{\\rule",
       "\\underline{u}"
     ),

@@ -112,6 +112,18 @@
 
 ## Bug fixes
 
+* `emit()` ends the pages of a long table at the same row in Word, RTF and PDF files, with cell padding, a set row height and lines between the rows too. A row is now as high as its text, 11.3 pt for Courier New at 10 pt. It was 13 pt, so tables get shorter, some by a page. Notes in a PDF now have the size of the table, as in Word; they were 10 % smaller (#NN).
+
+* `emit()` puts the page footer of a Word or RTF file into the bottom margin, as in a PDF. Each of its lines took the place of a row (#NN).
+
+* `emit()` draws the line of `preset(rules = list(footnoterule = ))` close above the notes in Word and RTF. An empty line stood between them (#NN).
+
+* `emit()` keeps a row with several lines of text on one page in RTF, and Word breaks these lines where it does in a Word file (#NN).
+
+* `preset(pagehead = )` with three or more lines works in PDFs made with LaTeX when a side has no text. The PDF was not made (#NN).
+
+* `preset(rules = list(rowrule = ))` also draws its line at group headings and blank rows in Word, RTF and HTML, as in a PDF. In a PDF a thick line no longer covers their text (#NN).
+
 * `emit()` closes the table with its bottom line on every page of a long table in Word and RTF. Only the last page had the line. PDF files made with Typst now have it too when the footnotes print on the last page only (#110).
 
 * `paginate(keep_together = )` no longer loses rows in PDF files. Rows that were kept together but did not fit on one page, such as three records with long text, ran over the lower edge of the paper (#103).
