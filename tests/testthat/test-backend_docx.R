@@ -2757,3 +2757,19 @@ test_that("space below the text is moved only as far as there is any (#101)", {
     0L
   )
 })
+
+test_that("every page of a long table ends with its bottom line in Word (#110)", {
+  # Word draws a bottom line of the TABLE wherever the table ends a page; the
+  # line of the last row is on the last page only.
+  spec <- tabular(data.frame(term = sprintf("Row %d", 1:70), n = 1:70))
+  expect_match(
+    .unzip_parts(spec)$doc,
+    "<w:tblBorders><w:bottom [^>]*w:val=\"single\"[^>]*/></w:tblBorders>"
+  )
+  # No bottom line asked for, none on the table.
+  expect_no_match(
+    .unzip_parts(preset(spec, rules = "none"))$doc,
+    "<w:tblBorders>",
+    fixed = TRUE
+  )
+})

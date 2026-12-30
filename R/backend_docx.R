@@ -1515,7 +1515,7 @@ backend_docx <- function(grid, file) {
   cols <- meta$cols %||% list()
   widths <- .docx_col_widths_twips(col_names_vis, cols, preset)
   # Frame outer LEFT / RIGHT edges, applied structurally to the first /
-  # last cell of every table-proper row (`<w:tblBorders>` is out: the
+  # last cell of every table-proper row (not in `<w:tblBorders>`: the
   # title rows live inside this same `<w:tbl>` and must stay outside the
   # box). The manifest is the SSOT; NULL when the frame is off.
   body_borders <- meta$body_borders %||% list()
@@ -1654,7 +1654,7 @@ backend_docx <- function(grid, file) {
 
   paste0(
     "<w:tbl>",
-    .docx_tbl_pr(sum(widths)),
+    .docx_tbl_pr(sum(widths), body_borders[["outer_bottom"]]),
     .docx_tbl_grid(widths),
     title_rows,
     paste(banner_lead, collapse = ""),
@@ -1780,14 +1780,18 @@ backend_docx <- function(grid, file) {
 # Compose the `<w:tblPr>` block: fixed-width layout (so engine
 # widths are honoured verbatim, not auto-resized by Word) + table
 # total width in twips + centred on the page (`<w:jc w:val="center"/>`,
-# the OOXML twin of RTF's `\trqc`). `<w:tblBorders>` is omitted; rules
-# live on individual cells (per-cell rule_above / rule_below + the
-# chrome toprule / midrule / bottomrule).
-.docx_tbl_pr <- function(total_twips) {
+# the OOXML twin of RTF's `\trqc`). Rules live on individual cells
+# (per-cell rule_above / rule_below + the chrome toprule / midrule /
+# bottomrule). Only the bottom rule, `bottom`, is on the table as well:
+# Word then draws it wherever the table ends a page, so each page of a
+# long table closes, not only the last one.
+.docx_tbl_pr <- function(total_twips, bottom = NULL) {
+  rule <- .docx_border_seg_from_triple(bottom, "bottom", "none")
   paste0(
     "<w:tblPr>",
     sprintf("<w:tblW w:w=\"%d\" w:type=\"dxa\"/>", total_twips),
     "<w:jc w:val=\"center\"/>",
+    if (nzchar(rule)) paste0("<w:tblBorders>", rule, "</w:tblBorders>"),
     "<w:tblLayout w:type=\"fixed\"/>",
     "</w:tblPr>"
   )
@@ -3598,7 +3602,7 @@ backend_docx <- function(grid, file) {
 # proper cell, read from the body-border manifest. Applied to the first
 # (left) and last (right) cell of every table-proper row, and to BOTH
 # sides of a merged blank / group-header cell, so the vertical frame
-# spans the whole table region (`<w:tblBorders>` cannot be used: the
+# spans the whole table region (not in `<w:tblBorders>`: the
 # title rows share the same `<w:tbl>` and must stay outside the box).
 # Returns "" when the frame is off. The caller MUST place the result in
 # canonical CT_TcBorders order (top, left, bottom, right) inside

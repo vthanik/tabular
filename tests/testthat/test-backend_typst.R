@@ -1267,3 +1267,20 @@ test_that("a bracket or a dot after marked text prints (#85)", {
     expect_match(gsub("[ \n]", "", text), want, fixed = TRUE)
   }
 })
+
+test_that("every page ends with its bottom line with notes on the last page only (#110)", {
+  # Typst repeats a line at the end of each page only when it is the last
+  # thing in the table, so the notes stand in a table of their own below it.
+  spec <- tabular(
+    data.frame(term = sprintf("Row %d", 1:70), n = 1:70),
+    footnotes = "A note."
+  ) |>
+    paginate(repeat_content = c("titles", "headers"))
+  out <- withr::local_tempfile(fileext = ".typ")
+  emit(spec, out)
+  lines <- readLines(out)
+  end <- max(grep("table.hline(", lines, fixed = TRUE))
+  expect_identical(lines[[end + 1L]], ")")
+  expect_match(lines[[end + 2L]], "#block(above: 0pt)[#table(", fixed = TRUE)
+  expect_gt(grep("A note.", lines, fixed = TRUE), end)
+})
