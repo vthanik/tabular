@@ -1769,3 +1769,14 @@ test_that("every page of a long table ends with its bottom line in RTF (#110)", 
   expect_length(open, 70L)
   expect_false(any(grepl("\\trbrdrb", open, fixed = TRUE)))
 })
+
+test_that("only the top one of two spanner rows has the line above the header (#110)", {
+  spec <- tabular(data.frame(grp = "x", lo = "1", hi = "2", tot = "3")) |>
+    spanners("Treatment" = list("Active" = c("lo", "hi"), "All" = "tot"))
+  rows <- strsplit(.rtf_emit_text(spec), "\\trowd", fixed = TRUE)[[1L]]
+  top <- rows[grepl("Treatment}", rows, fixed = TRUE)]
+  lower <- rows[grepl("Active}", rows, fixed = TRUE)]
+  expect_match(top, "\\clbrdrt\\brdrs", fixed = TRUE)
+  expect_no_match(lower, "\\clbrdrt\\brdrs", fixed = TRUE)
+  expect_match(lower, "\\clbrdrt\\brdrtbl", fixed = TRUE)
+})
