@@ -1051,7 +1051,7 @@ test_that("RTF scenario G: cmidrule under band cells only; full-width top rule",
   # top rule but NO cmidrule on the bottom.
   expect_match(
     rtf,
-    "\\\\clbrdrt\\\\brdrs\\\\brdrw10\\\\clbrdrb\\\\brdrnone",
+    "\\\\clbrdrt\\\\brdrs\\\\brdrw10\\\\clbrdrb\\\\brdrtbl",
     perl = TRUE
   )
 })
@@ -1086,7 +1086,7 @@ test_that("spanner band carries a full-width top rule; cmidrule scoped to spanne
   cl_label <- grep("\\{\\\\b Characteristic\\}", lines)[[1L]]
   cl_trowd <- max(grep("\\\\trowd", lines[seq_len(cl_label)]))
   cl_defs <- grep("\\\\cellx", lines[cl_trowd:(cl_label - 1L)], value = TRUE)
-  expect_true(all(grepl("\\\\clbrdrt\\\\brdrnone", cl_defs)))
+  expect_true(all(grepl("\\\\clbrdrt\\\\brdrtbl", cl_defs)))
   expect_true(all(grepl("\\\\clbrdrb\\\\brdrs", cl_defs)))
 })
 
@@ -1749,4 +1749,23 @@ test_that("1 pt of the space below the text belongs to the paragraph (#101)", {
   text <- grep("Paging|stat|sex|Aging|Young| g.cell", rtf, value = TRUE)
   expect_length(text, 7L)
   expect_match(text, "\\sa20", fixed = TRUE)
+})
+
+test_that("every page of a long table ends with its bottom line in RTF (#110)", {
+  # Word draws a line of the TABLE wherever the table ends a page, but only
+  # when the cells there do not hide it with `\\brdrnone`.
+  body <- function(spec) {
+    rows <- strsplit(.rtf_emit_text(spec), "\\trowd", fixed = TRUE)[[1L]]
+    rows[grepl("Row [0-9]", rows)]
+  }
+  spec <- tabular(data.frame(term = sprintf("Row %d", 1:70), n = 1:70))
+  rows <- body(spec)
+  expect_length(rows, 70L)
+  expect_true(all(grepl("\\trbrdrb\\brdrs", rows, fixed = TRUE)))
+  expect_false(any(grepl("\\clbrdrb\\brdrnone", rows, fixed = TRUE)))
+
+  # No bottom line asked for, none on any row.
+  open <- body(preset(spec, rules = "none"))
+  expect_length(open, 70L)
+  expect_false(any(grepl("\\trbrdrb", open, fixed = TRUE)))
 })

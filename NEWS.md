@@ -112,6 +112,8 @@
 
 ## Bug fixes
 
+* `emit()` closes the table with its bottom line on every page of a long table in Word and RTF. Only the last page had the line. PDF files made with Typst now have it too when the footnotes print on the last page only (#110).
+
 * `paginate(keep_together = )` no longer loses rows in PDF files. Rows that were kept together but did not fit on one page, such as three records with long text, ran over the lower edge of the paper (#103).
 
 * `figure()` puts a picture that is as wide as the page exactly between the page margins in Word and RTF. The table cell around it kept side margins, so the picture did not fit (#105).

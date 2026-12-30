@@ -907,7 +907,7 @@ backend_rtf <- function(grid, file) {
       sprintf("\\trgaph%d\\trqc", as.integer(trgaph)),
       .rtf_row_height_str(preset),
       if (isTRUE(keep)) "\\trkeep" else "",
-      .rtf_row_frame_edges(body_borders)
+      .rtf_table_edges(body_borders)
     ),
     cell_defs,
     cell_bodies,
@@ -1791,8 +1791,8 @@ backend_rtf <- function(grid, file) {
   rule <- c(
     top = top,
     bottom = bottom,
-    left = "\\clbrdrl\\brdrnone",
-    right = "\\clbrdrr\\brdrnone"
+    left = "\\clbrdrl\\brdrtbl",
+    right = "\\clbrdrr\\brdrtbl"
   )
   for (side in names(rule)) {
     if (!is.null(.effective_border(side, node))) {
@@ -1846,8 +1846,8 @@ backend_rtf <- function(grid, file) {
     # header row (across band AND flanking cells). The bottom rule is the
     # band's cmidrule(lr): only band cells carry it; flanking cells stay
     # borderless so the spanner underline does not run the full width.
-    top_tok_i <- if (isTRUE(outer_top)) top_tok else "\\clbrdrt\\brdrnone"
-    bot_tok_i <- if (is_band) bot_tok else "\\clbrdrb\\brdrnone"
+    top_tok_i <- if (isTRUE(outer_top)) top_tok else "\\clbrdrt\\brdrtbl"
+    bot_tok_i <- if (is_band) bot_tok else "\\clbrdrb\\brdrtbl"
     prelude <- paste0(
       .rtf_valign_token(.surface_valign(node, "bottom")),
       .rtf_header_edges(node, top_tok_i, bot_tok_i, colors),
@@ -1906,7 +1906,7 @@ backend_rtf <- function(grid, file) {
       # under a custom cell_padding (default 108, byte-stable).
       sprintf("\\trgaph%d\\trqc", .rtf_body_trgaph(NULL, preset)),
       .rtf_row_height_str(preset),
-      .rtf_row_frame_edges(body_borders)
+      .rtf_table_edges(body_borders)
     ),
     cell_defs,
     cell_bodies,
@@ -1943,7 +1943,7 @@ backend_rtf <- function(grid, file) {
   top_tok <- if (isTRUE(outer_top)) {
     .rtf_header_top_seg(cs, body_borders)
   } else {
-    "\\clbrdrt\\brdrnone"
+    "\\clbrdrt\\brdrtbl"
   }
   bot_tok <- .rtf_chrome_border_seg(cs, bottom, "bottom", "solid")
   for (i in seq_along(runs)) {
@@ -2000,7 +2000,7 @@ backend_rtf <- function(grid, file) {
         preset,
         .label_row_height(runs, preset)
       ),
-      .rtf_row_frame_edges(body_borders)
+      .rtf_table_edges(body_borders)
     ),
     cellx_lines,
     cell_bodies,
@@ -2237,7 +2237,7 @@ backend_rtf <- function(grid, file) {
         sprintf("\\trowd\\trgaph%d\\trqc", trgaph),
         .rtf_row_height_str(preset, row$height),
         trkeep_tok,
-        .rtf_row_frame_edges(body_borders)
+        .rtf_table_edges(body_borders)
       ),
       cellx_lines[nzchar(cellx_lines)],
       cell_bodies[nzchar(cell_bodies)],
@@ -2427,7 +2427,7 @@ backend_rtf <- function(grid, file) {
 # does not return an override.
 #
 # Returns a fragment like `\clbrdrt\brdrs\brdrw10` (solid 0.5pt) or
-# `\clbrdrt\brdrnone` for the cleared case.
+# `\clbrdrt\brdrtbl` for the cleared case.
 .rtf_border_seg <- function(
   side,
   cell_style,
@@ -2461,7 +2461,10 @@ backend_rtf <- function(grid, file) {
     if (identical(backend_default, "solid")) {
       return(paste0(prefix, "\\brdrs\\brdrw10"))
     }
-    return(paste0(prefix, "\\brdrnone"))
+    # `\brdrtbl` says that the cell adds no line of its own. `\brdrnone`
+    # would hide the lines that belong to the table, see
+    # `.rtf_table_edges()`.
+    return(paste0(prefix, "\\brdrtbl"))
   }
   if (identical(brd$style, "none")) {
     # Explicit clear -> suppress the backend default and emit
@@ -2529,7 +2532,7 @@ backend_rtf <- function(grid, file) {
 }
 
 # Row-level border segment (`\trbrdr<letter>`) from a manifest triple,
-# for the outer frame LEFT / RIGHT edges. Sibling of the cell-level
+# for the outer edges of the table. Sibling of the cell-level
 # `.rtf_border_seg` (`\clbrdr`): a ROW border applies to the whole
 # `\trowd`, so the same edge rides the spanner band, the column-label
 # row, the subgroup banner, and every body row including the synthesised
@@ -2542,15 +2545,16 @@ backend_rtf <- function(grid, file) {
   paste0("\\trbrdr", substr(side, 1L, 1L), .rtf_line(triple))
 }
 
-# Both outer LEFT / RIGHT row-border tokens for a table-proper `\trowd`,
-# read from the body-border manifest. Returns "" when the frame is off
-# (manifest carries no outer_left / outer_right), so non-frame presets
-# are byte-unchanged.
-.rtf_row_frame_edges <- function(body_borders) {
+# The lines of the whole table, on every table-proper `\trowd`, read from
+# the body-border manifest: LEFT / RIGHT when the frame is on, and BOTTOM.
+# Word draws the bottom line of a table wherever it ends a page, so each
+# page of a long table closes, not only the last one.
+.rtf_table_edges <- function(body_borders) {
   if (!is.list(body_borders)) {
     return("")
   }
   paste0(
+    .rtf_row_border_seg("bottom", body_borders[["outer_bottom"]]),
     .rtf_row_border_seg("left", body_borders[["outer_left"]]),
     .rtf_row_border_seg("right", body_borders[["outer_right"]])
   )

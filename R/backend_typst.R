@@ -8,7 +8,7 @@
 # tables everything the LaTeX backend gets from tabularray, natively:
 #
 # * **Repeating chrome** via `table.header(repeat: true)` /
-#   `table.footer(repeat:)` — titles, header bands, and footnotes
+#   `table.footer(repeat: true)` — titles, header bands, and footnotes
 #   replay on every physical page while typst paginates the body.
 # * **Per-cell colspan** via `table.cell(colspan: N)` for header
 #   bands, group-header rows, and the subgroup banner.
@@ -668,8 +668,10 @@ backend_typst <- function(grid, file) {
   }
 
   # Body bottom closer (the SSOT bottomrule / an explicit outer_bottom
-  # border): a positional hline after the last body row, drawn once at
-  # the true table end (parity with tabularray's hline{nrow + 1}).
+  # border): a positional hline after the last body row. As the last
+  # thing before the end of the table, or before its repeated footer,
+  # typst draws it at the end of every page (parity with tabularray's
+  # hline{nrow + 1}).
   bottom_rule <- character()
   if (
     is.list(meta$body_borders) && !is.null(meta$body_borders$outer_bottom)
@@ -689,15 +691,18 @@ backend_typst <- function(grid, file) {
     x_offset = if (hidden_col) 1L else 0L
   )
 
+  columns <- .typst_columns(col_names_vis, cols, hidden_col = hidden_col)
+  inset_arg <- .typst_table_inset(src$cells_style, meta$preset)
   footer_block <- .typst_footer_block(
     meta,
     cs,
     n_cols = n_cols,
+    columns = columns,
+    inset = inset_arg,
     rep_footnotes = rep_footnotes,
     row_lead = row_lead
   )
 
-  inset_arg <- .typst_table_inset(src$cells_style, meta$preset)
   # Separator gaps land as row-gutter entries. The gutter array is
   # positional over EVERY table row (header rows included): entry g is
   # the gutter after table row g, so the gap above body row k sits at
@@ -719,10 +724,7 @@ backend_typst <- function(grid, file) {
     character()
   }
   args <- c(
-    sprintf(
-      "  columns: %s,",
-      .typst_columns(col_names_vis, cols, hidden_col = hidden_col)
-    ),
+    sprintf("  columns: %s,", columns),
     sprintf(
       "  align: %s,",
       .typst_align_array(col_names_vis, cols, meta$preset, hidden_col)
@@ -744,8 +746,7 @@ backend_typst <- function(grid, file) {
     vlines,
     body_rows$lines,
     bottom_rule,
-    footer_block,
-    ")]"
+    if (rep_footnotes) c(footer_block, ")]") else c(")", footer_block, "]")
   )
   c(
     "#align(center)[",
@@ -1315,12 +1316,16 @@ backend_typst <- function(grid, file) {
 # Build the `table.footer(repeat:, ...)` block carrying the user
 # footnotes as ONE spanning cell (blank pads + the opt-in footnote
 # opening rule + the footnote lines). `repeat: true` replays the
-# footnotes on every physical page; `repeat: false` pins them to the
-# final page only (lastfoot parity). Empty footnotes emit nothing.
+# footnotes on every physical page. Footnotes for the final page only
+# (lastfoot parity) are a table of their own, with the same `columns`,
+# right below: typst draws a closing rule on every page only when it is
+# the last thing in its table. Empty footnotes emit nothing.
 .typst_footer_block <- function(
   meta,
   cs,
   n_cols,
+  columns,
+  inset = character(),
   rep_footnotes = TRUE,
   row_lead = ""
 ) {
@@ -1348,22 +1353,26 @@ backend_typst <- function(grid, file) {
     ),
     collapse = "\n"
   )
+  cell <- sprintf(
+    "    %s%s,",
+    row_lead,
+    .typst_cell(
+      content,
+      colspan = if (n_cols > 1L) n_cols else NULL,
+      align = "left + top",
+      inset = "(left: 0pt, right: 0pt, bottom: 0pt)"
+    )
+  )
+  if (isTRUE(rep_footnotes)) {
+    return(c("  table.footer(repeat: true,", cell, "  ),"))
+  }
   c(
-    sprintf(
-      "  table.footer(repeat: %s,",
-      if (isTRUE(rep_footnotes)) "true" else "false"
-    ),
-    sprintf(
-      "    %s%s,",
-      row_lead,
-      .typst_cell(
-        content,
-        colspan = if (n_cols > 1L) n_cols else NULL,
-        align = "left + top",
-        inset = "(left: 0pt, right: 0pt, bottom: 0pt)"
-      )
-    ),
-    "  ),"
+    "#block(above: 0pt)[#table(",
+    sprintf("  columns: %s,", columns),
+    "  stroke: none,",
+    if (length(inset) > 0L) sprintf("  inset: %s,", inset),
+    cell,
+    ")]"
   )
 }
 
