@@ -219,7 +219,7 @@ test_that("single-panel table emits no bare \\sect (no phantom blank page)", {
   rtf <- .rtf_emit_text(tabular(data.frame(x = 1:3)))
   sect_lines <- grep("^\\\\sect$", strsplit(rtf, "\n")[[1L]])
   expect_length(sect_lines, 0L)
-  expect_true(endsWith(rtf, "\\pard\\plain\\sl-20\\slmult0\\fs2\\par\n}"))
+  expect_true(endsWith(rtf, "\\pard\\plain\\sl-1\\slmult0\\fs2\\par\n}"))
 })
 
 test_that("multi-panel table emits one \\sect SEPARATOR between panels", {
@@ -236,7 +236,7 @@ test_that("multi-panel table emits one \\sect SEPARATOR between panels", {
   lines <- strsplit(rtf, "\n")[[1L]]
   expect_length(grep("^\\\\sect$", lines), 1L)
   expect_length(grep("\\\\sectd\\\\sbkpage", lines), 2L)
-  expect_true(endsWith(rtf, "\\pard\\plain\\sl-20\\slmult0\\fs2\\par\n}"))
+  expect_true(endsWith(rtf, "\\pard\\plain\\sl-1\\slmult0\\fs2\\par\n}"))
 })
 
 test_that("section def emits letter landscape by default in twips", {

@@ -790,9 +790,9 @@ backend_rtf <- function(grid, file) {
   # this panel's table with the next section's. The `\sect` break that
   # starts the NEXT panel is emitted by the caller as a SEPARATOR (n-1
   # breaks for n panels); the final panel is closed by the document's
-  # `}`. It is 1pt high: as high as a row, it would go to an empty page of its
-  # own when the table fills the last one.
-  out[[length(out) + 1L]] <- "\\pard\\plain\\sl-20\\slmult0\\fs2\\par"
+  # `}`. It has no height: with one, it would go to an empty page of its own
+  # when the table fills the last one.
+  out[[length(out) + 1L]] <- "\\pard\\plain\\sl-1\\slmult0\\fs2\\par"
   unlist(out, use.names = FALSE)
 }
 

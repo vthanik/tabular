@@ -223,7 +223,7 @@ test_that("the paragraph after a table is too low to start a page", {
   expect_match(written(long_table(), ".docx"), thin, fixed = TRUE)
   expect_match(
     written(long_table(), ".rtf"),
-    "\\row\n\\pard\\plain\\sl-20\\slmult0\\fs2\\par",
+    "\\row\n\\pard\\plain\\sl-1\\slmult0\\fs2\\par",
     fixed = TRUE
   )
 })

@@ -118,6 +118,8 @@
 
 * `emit()` draws the line of `preset(rules = list(footnoterule = ))` close above the notes in Word and RTF. An empty line stood between them (#NN).
 
+* `emit()` adds no empty page to an RTF file whose table fills its last page (#NN).
+
 * `emit()` keeps a row with several lines of text on one page in RTF, and Word breaks these lines where it does in a Word file (#NN).
 
 * `preset(pagehead = )` with three or more lines works in PDFs made with LaTeX when a side has no text. The PDF was not made (#NN).
