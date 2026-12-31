@@ -134,7 +134,7 @@ long_table <- function(...) {
     preset(...)
 }
 
-test_that("a PDF page holds as many rows as a Word page", {
+test_that("a PDF page holds as many rows as a Word page (#112)", {
   skip_on_cran()
   skip_if_not_installed("pdftools")
   skip_if(is.null(tabular:::.typst_bin()), "no typst")
@@ -177,7 +177,7 @@ test_that("a PDF page holds as many rows as a Word page", {
   )
 })
 
-test_that("a row is as high as its rule, its text and the most padding in it", {
+test_that("a row is as high as its rule, its text and the most padding in it (#112)", {
   expect_identical(tabular:::.line_ratio("mono"), 1.1328)
   expect_identical(tabular:::.line_ratio("Arial"), 1.1499)
   # 1pt of the bottom padding belongs to the text of its own cell.
@@ -192,7 +192,7 @@ test_that("a row is as high as its rule, its text and the most padding in it", {
   expect_identical(tabular:::.rule_pt(list(style = "double", width = 2)), 6)
 })
 
-test_that("Word adds the padding to a row height, so a file leaves it out", {
+test_that("Word adds the padding to a row height, so a file leaves it out (#112)", {
   high <- style(
     long_table(),
     row_height = 20,
@@ -210,7 +210,7 @@ test_that("Word adds the padding to a row height, so a file leaves it out", {
   expect_no_match(written(low, ".rtf"), "\\trrh", fixed = TRUE)
 })
 
-test_that("no row of an RTF file runs over two pages or squeezes its spaces", {
+test_that("no row of an RTF file runs over two pages or squeezes its spaces (#112)", {
   rtf <- written(long_table(), ".rtf")
   rows <- regmatches(rtf, gregexpr("\\\\trowd[^\n]*", rtf))[[1L]]
   expect_gt(length(rows), 70L)
@@ -218,7 +218,7 @@ test_that("no row of an RTF file runs over two pages or squeezes its spaces", {
   expect_match(rtf, "\\jexpand", fixed = TRUE)
 })
 
-test_that("the paragraph after a table is too low to start a page", {
+test_that("the paragraph after a table is too low to start a page (#112)", {
   thin <- "</w:tbl><w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/>"
   expect_match(written(long_table(), ".docx"), thin, fixed = TRUE)
   expect_match(
@@ -228,7 +228,7 @@ test_that("the paragraph after a table is too low to start a page", {
   )
 })
 
-test_that("the page footer stands in the bottom margin in Word and RTF", {
+test_that("the page footer stands in the bottom margin in Word and RTF (#112)", {
   spec <- long_table(pagefoot = list(left = c("One", "Two")))
   # 1in, less two lines of 10pt.
   expect_match(written(spec, ".docx"), "w:footer=\"986\"", fixed = TRUE)
@@ -238,7 +238,7 @@ test_that("the page footer stands in the bottom margin in Word and RTF", {
   expect_match(written(spec, ".docx"), "w:header=\"880\"", fixed = TRUE)
 })
 
-test_that("the rule above the notes is no blank line in Word and RTF", {
+test_that("the rule above the notes is no blank line in Word and RTF (#112)", {
   spec <- long_table(rules = list(footnoterule = brdr(width = 1)))
   docx <- written(spec, ".docx", "word/footer1.xml")
   expect_match(docx, "<w:spacing w:line=\"40\" w:lineRule=\"exact\"/>")
@@ -246,7 +246,7 @@ test_that("the rule above the notes is no blank line in Word and RTF", {
   expect_match(written(spec, ".rtf"), "\\sl-40\\slmult0\\fs2", fixed = TRUE)
 })
 
-test_that("every kind of row makes room for the rule above it in Typst", {
+test_that("every kind of row makes room for the rule above it in Typst (#112)", {
   thick <- brdr(width = 3)
   d <- data.frame(g = rep(c("A", "B"), each = 2), x = 1:4, y = 5:8)
   spec <- tabular(d) |>
@@ -294,7 +294,7 @@ test_that("every kind of row makes room for the rule above it in Typst", {
   expect_match(framed, "inset: (top: 8pt, bottom: 3.5pt)", fixed = TRUE)
 })
 
-test_that("a rule between rows is also at group headings and blank rows", {
+test_that("a rule between rows is also at group headings and blank rows (#112)", {
   d <- data.frame(g = rep(c("A", "B"), each = 2), x = 1:4, y = 5:8)
   spec <- tabular(d) |>
     row_groups(by = "g", display = "section", skip = "g") |>

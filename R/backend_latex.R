@@ -3086,8 +3086,8 @@ backend_latex <- function(grid, file) {
 # Collapse N rows of one slot's inline_asts to a single LaTeX
 # fragment suitable for the inside of `\fancyhead[L]{...}`. Rows
 # join with `\\` (a LaTeX line break that works inside fancyhdr
-# slot content). Empty cells contribute empty strings (`""` ->
-# `""`). Token substitution (`{page}` -> `\thepage`, `{npages}`
+# slot content). An empty cell is an empty line (`\strut`), and a slot
+# without any text is `""`. Token substitution (`{page}` -> `\thepage`, `{npages}`
 # -> `\pageref{LastPage}`) runs per-cell after `.render_latex_inline`.
 .latex_band_slot_text <- function(slot_asts, head) {
   if (length(slot_asts) == 0L) {

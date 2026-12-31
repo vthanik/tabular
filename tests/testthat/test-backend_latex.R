@@ -281,7 +281,7 @@ test_that("titles render as bold centred paragraphs preserving order", {
   expect_no_match(txt, "\\begin{center}", fixed = TRUE)
 })
 
-test_that("footnotes render at the body font size with \\par separators", {
+test_that("footnotes render at the body font size with \\par separators (#112)", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c("Foot A", "Foot B")
@@ -930,7 +930,7 @@ test_that("multi-row pagefoot keeps FORWARD order (body-edge row first)", {
   expect_true(grepl("Body edge\\strut\\\\Far row\\strut", tex, fixed = TRUE))
 })
 
-test_that("headheight bumps when multi-row pagehead is present", {
+test_that("headheight bumps when multi-row pagehead is present (#112)", {
   spec <- tabular(data.frame(x = 1:3)) |>
     preset(
       pagehead = list(
