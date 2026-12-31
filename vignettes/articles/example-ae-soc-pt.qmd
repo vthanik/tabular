@@ -9,6 +9,8 @@ source("_pages.R")
 
 Each system organ class (SOC) is followed by its preferred terms, most frequent
 first. The table is longer than one page, so it also shows how to break it.
+The demo data hold only the ten most frequent classes with their five most frequent terms,
+and the counts of a class and the total cover only these terms.
 
 ```{r}
 library(tabular)
@@ -22,7 +24,10 @@ tbl <- tabular(
     "Adverse Events by System Organ Class and Preferred Term",
     "Safety Population"
   ),
-  footnotes = "A subject is counted once in each row."
+  footnotes = c(
+    "A subject is counted once in each row.",
+    "Only the ten most frequent classes and their five most frequent terms count."
+  )
 ) |>
   define_cols(
     label = c(
@@ -37,13 +42,18 @@ tbl <- tabular(
   define_cols(c(soc, row_type, n_total, soc_n), visible = FALSE) |>
   sort_rows(by = c("soc_n", "n_total"), descending = TRUE) |>
   style(rows = row_type == "soc", bold = TRUE) |>
-  paginate(keep_together = "soc", continuation = "(continued)")
+  paginate(
+    keep_together = "soc",
+    orphan_floor = Inf,
+    continuation = "(continued)"
+  )
 tbl
 ```
 
 - `sort_rows()` sorts on the hidden counts. Sorting the printed text would put
   `9 (10.5)` after `10 (11.6)`.
-- `keep_together = "soc"` starts a new page before a class that does not fit.
+- `keep_together = "soc"` with `orphan_floor = Inf` starts a new page before a class that
+  does not fit. Without `orphan_floor`, a page can end inside a class.
 
 ## On the page
 

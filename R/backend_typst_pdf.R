@@ -126,19 +126,23 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
   }
 
   call <- rlang::caller_env()
-  result <- .compile_pdf_source(
+  # typst falls back on a missing font family SILENTLY in the PDF and
+  # only notes it on stderr; surface those notes loudly so a layout
+  # rendered in the wrong face is never a quiet defect.
+  compile <- function(typ_file, file) {
+    out <- .compile(typ_file, file)
+    .typst_warn_unknown_fonts(out, .typst_font_chains(typ_file))
+    out
+  }
+  .compile_pdf_source(
     grid = grid,
     file = file,
-    compile = .compile,
+    compile = compile,
     write_source = backend_typst,
     src_name = "tabular.typ",
     dir_pattern = "tabular_typst_",
     on_error = function(e) .typst_compile_abort(e, bin, call = call)
   )
-  # typst falls back on a missing font family SILENTLY in the PDF and
-  # only notes it on stderr; surface those notes loudly so a layout
-  # rendered in the wrong face is never a quiet defect.
-  .typst_warn_unknown_fonts(result)
   invisible(file)
 }
 
@@ -178,8 +182,9 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
 # next face, so a note about them is noise, not a defect. Only a
 # family the user actually named (a custom face or an explicit stack
 # entry) that typst cannot see warrants the warning. No matching
-# lines -> silent.
-.typst_warn_unknown_fonts <- function(output) {
+# lines -> silent. A family that stands in `chains` behind one that typst
+# did find was never needed, and is left out as well.
+.typst_warn_unknown_fonts <- function(output, chains = list()) {
   if (!is.character(output) || length(output) == 0L) {
     return(invisible(NULL))
   }
@@ -189,6 +194,17 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
   )
   fams <- unique(sub("^unknown font family: ", "", m))
   fams <- trimws(fams[nzchar(fams)])
+  needed <- vapply(
+    tolower(fams),
+    function(f) {
+      ahead <- lapply(chains, \(x) x[seq_len(match(f, x, nomatch = 0L))])
+      ahead <- ahead[lengths(ahead) > 0L]
+      length(ahead) == 0L ||
+        any(vapply(ahead, \(x) all(x %in% tolower(fams)), NA))
+    },
+    NA
+  )
+  fams <- fams[needed]
   fams <- fams[!tolower(fams) %in% tolower(.typst_fallback_families())]
   if (length(fams) == 0L) {
     return(invisible(NULL))
@@ -202,6 +218,18 @@ backend_typst_pdf <- function(grid, file, .compile = .tabular_typst_compile) {
     class = "tabular_warning_backend"
   )
   invisible(NULL)
+}
+
+# The font lists written into a Typst source file, in lower case.
+.typst_font_chains <- function(file) {
+  text <- readLines(file, encoding = "UTF-8", warn = FALSE)
+  lists <- unique(unlist(regmatches(
+    text,
+    gregexpr("font: \\([^)]*\\)", text)
+  )))
+  lapply(lists, function(x) {
+    tolower(gsub("\"", "", unlist(regmatches(x, gregexpr("\"[^\"]+\"", x)))))
+  })
 }
 
 # Every family the resolver can FABRICATE as a fallback: the union of

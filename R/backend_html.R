@@ -1073,10 +1073,19 @@ backend_html <- function(grid, file) {
       row <- body$rows[[i]]
       first <- row$cells[[1L]]
       if (row$kind == "blank") {
+        look <- c(
+          sub(
+            '^ style="(.*)"$',
+            "\\1",
+            .html_chrome_inline_style(first$node)
+          ),
+          sub(";$", "", .html_cell_border_decls(first$node))
+        )
+        look <- paste(look[nzchar(look)], collapse = "; ")
         return(sprintf(
           "<tr class=\"tabular-blank-row\"><td colspan=\"%d\"%s>&nbsp;</td></tr>",
           ncols_vis,
-          .html_chrome_inline_style(first$node)
+          if (nzchar(look)) sprintf(" style=\"%s\"", look) else ""
         ))
       }
       if (row$kind == "group") {
@@ -1435,18 +1444,18 @@ backend_html <- function(grid, file) {
 # fields gracefully.
 .cell_style_at <- function(cells_style, row_idx, col_name) {
   if (is.null(cells_style)) {
-    return(style_node())
+    return(.blank_style())
   }
   cn <- colnames(cells_style)
   if (is.null(cn) || !(col_name %in% cn)) {
-    return(style_node())
+    return(.blank_style())
   }
   if (row_idx < 1L || row_idx > nrow(cells_style)) {
-    return(style_node())
+    return(.blank_style())
   }
   sn <- cells_style[[row_idx, col_name]]
   if (!is_style_node(sn)) {
-    return(style_node())
+    return(.blank_style())
   }
   sn
 }
@@ -2233,14 +2242,13 @@ backend_html <- function(grid, file) {
   text <- gsub(">", "&gt;", text, fixed = TRUE)
   text <- gsub("\"", "&quot;", text, fixed = TRUE)
   text <- gsub("'", "&#39;", text, fixed = TRUE)
-  text <- gsub("\r\n", "<br/>", text, fixed = TRUE)
-  text <- gsub("\n", "<br/>", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST -- after the indent
-  # strip at the call site and after `\n` -> `<br/>` -- so only
-  # residual user spaces become `&nbsp;`, never the engine indent.
+  # After the indent strip at the call site, so only the user's own
+  # spaces become `&nbsp;`, never the engine indent.
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "&nbsp;")
   }
+  text <- gsub("\n", "<br/>", text, fixed = TRUE)
   if (any(peeled$has)) {
     text[peeled$has] <- paste0(
       text[peeled$has],

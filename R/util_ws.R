@@ -17,10 +17,10 @@
 #     regexes operate on U+0020 only, so decimal alignment is safe by
 #     construction.
 #
-# MUST run as the LAST step of a backend's cell path: after the indent
-# strip (HTML CSS padding / RTF `\li`), after escaping, and after the
-# `\n` -> line-break conversion, so it only ever sees residual user
-# whitespace -- never the engine's own indent or structural markup.
+# MUST run after the indent strip (HTML CSS padding / RTF `\li`) and after
+# escaping, but BEFORE the `\n` -> line-break conversion, so it only ever
+# sees user whitespace: never the engine's own indent or the spaces of a
+# line-break command.
 
 #' @noRd
 # `lead` / `trail` say whether this string sits at the start / end of
@@ -32,6 +32,24 @@
 # body path uses the default `lead = trail = TRUE`.
 .preserve_ws <- function(x, nbsp, lead = TRUE, trail = TRUE) {
   if (length(x) == 0L) {
+    return(x)
+  }
+  # Every line of a text has its own edges, so a text with line breaks is
+  # handled line by line. Callers turn "\n" into their own line break
+  # afterwards: done before, the spaces around that break look like text.
+  multi <- !is.na(x) & grepl("\n", x, fixed = TRUE)
+  if (any(multi)) {
+    x[multi] <- vapply(
+      strsplit(paste0(x[multi], "\n"), "\n", fixed = TRUE),
+      function(lines) {
+        lines[-1L] <- .preserve_ws(lines[-1L], nbsp, TRUE, TRUE)
+        lines[1L] <- .preserve_ws(lines[1L], nbsp, lead, TRUE)
+        paste(lines, collapse = "\n")
+      },
+      character(1L),
+      USE.NAMES = FALSE
+    )
+    x[!multi] <- .preserve_ws(x[!multi], nbsp, lead, trail)
     return(x)
   }
   # leading run (if lead) | trailing run (if trail) | interior 2+ run

@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # check_setup() -- the PDF engines and the fonts of this computer.
 
 test_that("check_setup() returns the fonts and both engines without printing", {

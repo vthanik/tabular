@@ -11,7 +11,7 @@ A \code{card}-classed tibble with columns \code{group1},
 \code{group1_level} carries the original pharmaverseadam arm labels
 (\code{"Placebo"}, \code{"Xanomeline Low Dose"}, \code{"Xanomeline High Dose"}).
 \code{cards::ard_stack(.overall = TRUE)} adds overall rows with
-\code{group1_level = NA}; \code{\link[=pivot_across]{pivot_across()}} renders those into a
+\code{group1_level = NA}; \code{\link[=pivot_ard]{pivot_ard()}} renders those into a
 \code{Total} column.
 }
 \source{
@@ -28,7 +28,7 @@ Analysis Results Data (ARD) format produced by
 \code{cards::ard_stack()}. One row per (treatment arm, variable,
 statistic). Shipped as a teaching dataset that shows the upstream
 shape users typically have when they start from \code{cards}. Convert
-it to the wide form \code{tabular()} accepts via \code{\link[=pivot_across]{pivot_across()}} —
+it to the wide form \code{tabular()} accepts via \code{\link[=pivot_ard]{pivot_ard()}} —
 tabular itself does \strong{not} consume the long ARD format, since
 pre-summarised wide data is the package boundary.
 }
@@ -40,13 +40,13 @@ Categorical variables: \code{AGEGR1}, \code{SEX}, \code{RACE}, \code{ETHNIC},
 
 This is the package's canonical \strong{flat ARD} demo. Its hierarchical
 counterpart is \link{cdisc_saf_aesocpt_ard}; together they cover both shapes
-\code{\link[=pivot_across]{pivot_across()}} must handle.
+\code{\link[=pivot_ard]{pivot_ard()}} must handle.
 }
 \examples{
 # 95\% demographics pattern: cards ARD -> wide -> rendered table.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 cdisc_saf_demo_ard |>
-  pivot_across(
+  pivot_ard(
     statistic = list(
       continuous  = "{mean} ({sd})",
       categorical = "{n} ({p}\%)"
@@ -62,7 +62,7 @@ cdisc_saf_demo_ard |>
   )
 }
 \seealso{
-\code{\link[=pivot_across]{pivot_across()}} for the long-to-wide bridge;
+\code{\link[=pivot_ard]{pivot_ard()}} for the long-to-wide bridge;
 \link{cdisc_saf_demo} for the wide companion.
 }
 \keyword{datasets}

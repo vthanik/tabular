@@ -340,12 +340,73 @@ test_that("horizontal panels collapse to one pipe table with a Panel note row (c
   txt <- paste(lines, collapse = "\n")
   # Markdown has no page width: ONE pipe table -> ONE alignment row.
   expect_identical(length(grep("^\\| :", lines)), 1L)
-  # The panel boundaries surface as a `*Panel i*` note row, repeated
-  # across each panel's columns and blank over the stub.
-  expect_match(txt, "| *Panel 1* |", fixed = TRUE)
-  expect_match(txt, "| *Panel 2* |", fixed = TRUE)
+  # The panels are named above the label of each of their columns.
+  expect_match(txt, "| *Panel 1*<br/>c1 |", fixed = TRUE)
+  expect_match(txt, "| *Panel 2*<br/>c4 |", fixed = TRUE)
   # No inter-page comment or rule between panels.
   expect_false(any(grepl("<!-- page", lines, fixed = TRUE)))
+})
+
+# How GitHub reads the file: the header cells, and the text outside the table.
+gfm <- function(spec) {
+  out <- withr::local_tempfile(fileext = ".md")
+  suppressMessages(emit(spec, out))
+  doc <- xml2::read_html(commonmark::markdown_html(
+    enc2utf8(readLines(out, encoding = "UTF-8")),
+    extensions = TRUE
+  ))
+  head <- xml2::xml_find_all(doc, "//thead/tr")
+  list(
+    rows = length(head),
+    head = vapply(
+      xml2::xml_find_all(head, "./th"),
+      \(th) {
+        text <- xml2::xml_find_all(th, ".//text()")
+        paste(trimws(xml2::xml_text(text)), collapse = "/")
+      },
+      ""
+    ),
+    outside = xml2::xml_text(xml2::xml_find_all(doc, "//p"))
+  )
+}
+
+test_that("headings over several columns are in the table (#97)", {
+  skip_if_not_installed("commonmark")
+  skip_if_not_installed("xml2")
+  arms <- c("placebo", "drug_50", "drug_100")
+  spec <- tabular(head(cdisc_saf_demo[c("stat_label", arms)], 2)) |>
+    define_cols(label = c(stat_label = "Statistic", placebo = "Placebo")) |>
+    spanners(
+      "Treatment" = list("placebo", "Active" = c("drug_50", "drug_100"))
+    )
+  got <- gfm(spec)
+  expect_identical(got$rows, 1L)
+  expect_identical(
+    got$head,
+    c(
+      "Statistic",
+      "Treatment/Placebo",
+      "Treatment/Active/drug_50",
+      "Treatment/Active/drug_100"
+    )
+  )
+  expect_length(got$outside, 0L)
+})
+
+test_that("the names of panels are in the table (#97)", {
+  skip_if_not_installed("commonmark")
+  skip_if_not_installed("xml2")
+  spec <- tabular(head(
+    cdisc_saf_demo[c("stat_label", "placebo", "drug_50")],
+    2
+  )) |>
+    paginate(panels = 2L, repeat_cols = "stat_label")
+  got <- gfm(spec)
+  expect_identical(
+    got$head,
+    c("stat_label", "Panel 1/placebo", "Panel 2/drug_50")
+  )
+  expect_length(got$outside, 0L)
 })
 
 test_that("subgroup banner emits inline as a bold line before its row block", {
@@ -522,7 +583,7 @@ test_that(".render_md_col_labels_row falls back to column name on missing AST", 
     col_labels_ast = list(),
     col_names_visible = c("x", "y")
   )
-  expect_identical(out, "| x | y |")
+  expect_identical(out, c("x", "y"))
 })
 
 test_that(".render_md_link emits the optional title attribute when set", {
@@ -819,11 +880,98 @@ test_that(".md_escape_inline keeps text from acting as Markdown or HTML", {
   expect_identical(esc("`x` ~~y~~"), "\\`x\\` \\~\\~y\\~\\~")
   expect_identical(esc("[a](b)"), "[a\\](b)")
   expect_identical(esc("_a_ b_c"), "\\_a\\_ b_c")
+  # Pairs that would raise, lower or strike the text between them (#98).
+  expect_identical(esc("x^2^ y^3"), "x\\^2\\^ y\\^3")
+  expect_identical(esc("H~2~O ~5"), "H\\~2\\~O \\~5")
+  # A line break is a tag in the file, not a blank.
+  expect_identical(esc("10^9\n10^12"), "10\\^9\n10\\^12")
+  expect_identical(esc("C:\\ "), "C:\\\\ ")
+  expect_identical(tabular:::.md_escape_cell("\\  1"), "\\\\&nbsp; 1")
   # A backslash in the text cannot undo an escape.
   expect_identical(esc("\\*"), "\\\\\\*")
   # Text that Markdown leaves alone stays as it is.
-  same <- c("p <0.05", "ALT_U/L", "[1][3]", "C:\\data", "~5", "A & B")
+  same <- c(
+    "p <0.05",
+    "ALT_U/L",
+    "[1][3]",
+    "C:\\data",
+    "~5",
+    "A & B",
+    "10^9/L",
+    "~5 and ~6",
+    "a^ b^"
+  )
   expect_identical(vapply(same, esc, "", USE.NAMES = FALSE), same)
   # Cells use the same rules.
   expect_identical(tabular:::.md_escape_cell("<b>*"), "&lt;b>\\*")
+})
+
+test_that("a footnote that starts with a Markdown sign stays as typed (#98)", {
+  notes <- c(
+    "# Percentages",
+    "> 3 x ULN",
+    "- no",
+    "+ yes",
+    "1. one",
+    "2) two",
+    "---"
+  )
+  # These do not act at the start of a line.
+  same <- c("#1 of 2", "-5 to 5", "+/- 2 days", "1.5 x ULN", "1 First note.")
+  spec <- tabular(data.frame(a = 1), footnotes = c(notes, same))
+  out <- withr::local_tempfile(fileext = ".md")
+  emit(spec, out)
+  lines <- readLines(out)
+  got <- lines[nzchar(lines) & !startsWith(lines, "|")]
+  expect_identical(
+    got,
+    c(
+      "\\# Percentages",
+      "\\> 3 x ULN",
+      "\\- no",
+      "\\+ yes",
+      "1\\. one",
+      "2\\) two",
+      "\\---",
+      same
+    )
+  )
+})
+
+test_that("page header lines are in the order of the other formats (#99)", {
+  spec <- tabular(data.frame(a = 1)) |>
+    preset(
+      pagehead = list(left = c("ONE", "TWO")),
+      pagefoot = list(left = c("THREE", "FOUR"))
+    )
+  order_in <- function(ext) {
+    out <- withr::local_tempfile(fileext = ext)
+    emit(spec, out)
+    text <- paste(readLines(out, warn = FALSE), collapse = "\n")
+    regmatches(text, gregexpr("ONE|TWO|THREE|FOUR", text))[[1L]]
+  }
+  # The first line of the header stands nearest the table.
+  expect_identical(order_in(".md"), c("TWO", "ONE", "THREE", "FOUR"))
+  expect_identical(order_in(".md"), order_in(".rtf"))
+})
+
+test_that("a backslash at the end of a text or line does not break the next mark (#98)", {
+  spec <- tabular(data.frame(a = c("C:\\", "C:\\\nnext", "C:\\data"))) |>
+    style(rows = 1, bold = TRUE)
+  out <- withr::local_tempfile(fileext = ".md")
+  emit(spec, out)
+  expect_identical(
+    readLines(out)[-(1:2)],
+    c("| **C:\\\\** |", "| C:\\\\<br/>next |", "| C:\\data |")
+  )
+})
+
+test_that("signs inside code stay as typed (#98)", {
+  got <- function(x) {
+    out <- withr::local_tempfile(fileext = ".md")
+    emit(tabular(data.frame(a = 1), titles = text_md(x)), out)
+    sub("# ", "", readLines(out)[[2L]])
+  }
+  expect_identical(got("`a*b_`"), "`a*b_`")
+  expect_identical(got("`` a`b ``"), "`` a`b ``")
 })

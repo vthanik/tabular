@@ -359,6 +359,7 @@ text_html <- function(text) {
   if (is.na(x)) {
     return(inline_ast(runs = list()))
   }
+  x <- .clean_text(x)
   raw <- unclass(x)
   # Detect by encoded prefix marker. This survives `c()` of mixed
   # plain / md / html elements, which strips the S3 class but
@@ -500,11 +501,17 @@ text_html <- function(text) {
 # caret (and similar for tilde). Avoids matching prose use of `^` /
 # `~`.
 .preprocess_supsub <- function(text) {
-  text <- gsub("\\^([^\\^\\s]+)\\^", "<sup>\\1</sup>", text, perl = TRUE)
+  # A sign with a backslash before it is printed, as commonmark does with "\*".
+  text <- gsub(
+    "(?<!\\\\)((?:\\\\\\\\)*)\\^((?:[^\\^\\s\\\\]|\\\\\\S)+)\\^",
+    "\\1<sup>\\2</sup>",
+    text,
+    perl = TRUE
+  )
   # Two tildes are strikethrough, not a subscript.
   text <- gsub(
-    "(?<!~)~([^~\\s]+)~(?!~)",
-    "<sub>\\1</sub>",
+    "(?<![~\\\\])((?:\\\\\\\\)*)~((?:[^~\\s\\\\]|\\\\\\S)+)~(?!~)",
+    "\\1<sub>\\2</sub>",
     text,
     perl = TRUE
   )
@@ -522,10 +529,15 @@ text_html <- function(text) {
   if (!nzchar(html_text)) {
     return(inline_ast(runs = list()))
   }
+  # A new line after <br> is only how the HTML is laid out: commonmark writes
+  # one after every hard break. Read as text it would print an empty line.
+  html_text <- gsub("(?i)(<br\\s*/?>)\r?\n", "\\1", html_text, perl = TRUE)
   # Wrap in a single root to guarantee one xml node tree even when
   # the fragment is bare text.
   wrapped <- paste0("<inline_root>", html_text, "</inline_root>")
-  doc <- xml2::read_html(wrapped)
+  # xml2 drops blank text by default (`NOBLANKS`), and with it the space in
+  # `<sup>2</sup> <b>x</b>`.
+  doc <- xml2::read_html(wrapped, options = c("RECOVER", "NOERROR", "HUGE"))
   root <- xml2::xml_find_first(doc, "//inline_root")
   runs <- .walk_html_nodes(xml2::xml_contents(root))
   inline_ast(runs = runs)

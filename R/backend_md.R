@@ -10,8 +10,8 @@
 # medium with no page width, so a `paginate(panels = N)` request
 # never splits: the engine collapses it to ONE pipe table (all
 # columns, original order, stub once), carrying an optional
-# `*Panel i*` note row (`.render_md_panel_note_row`) + header-band
-# block + col-labels row + alignment row, then every vertical page's
+# one header row (panel name, headings and label of each column, one
+# above the other) + alignment row, then every vertical page's
 # body rows concatenated underneath — no inter-page separator, no
 # continuation marker. Footnotes emit once below the table. Optional
 # pagehead / pagefoot chrome bands frame the whole document,
@@ -24,11 +24,10 @@
 #   # Title 1
 #   # Title 2
 #
-#   | Band A           ||   Band B          |
-#   | Col1 | Col2 | Col3 | Col4 | Col5 | Col6 |
-#   |:-----|-----:|-----:|-----:|-----:|-----:|
-#   |  ... |  ... |  ... |  ... |  ... |  ... |
-#   |  ... |  ... |  ... |  ... |  ... |  ... |
+#   | Col1 | Band A<br/>Col2 | Band A<br/>Col3 | Band B<br/>Col4 |
+#   |:-----|----------------:|----------------:|----------------:|
+#   |  ... |             ... |             ... |             ... |
+#   |  ... |             ... |             ... |             ... |
 #
 #   Footnote 1
 #   Footnote 2
@@ -37,11 +36,10 @@
 #
 #   Program: tool.R | 24MAY2026
 #
-# GFM has no native row spanning, so multi-level header bands (and
-# the `paginate(panels = N)` panel-note row) emit one row where the
-# label is repeated in every spanned cell, blank over the stub (the
-# most readable rendering across GFM previewers that don't support
-# `colspan`).
+# A GFM table has one header row and no `colspan`: a second row above
+# the alignment row prints as raw text. So header bands (and the names
+# of `paginate(panels = N)`) stand above the label of every column
+# they cover, in the same cell.
 #
 # Inline ASTs (cell text, titles, footnotes, col labels) render
 # through `.render_md_inline()` — a recursive walker over the
@@ -350,9 +348,11 @@ backend_md <- function(grid, file) {
       panel_pages <- pages[panel_indices == pi]
       col_names <- panel_pages[[1L]]$col_names
       panel_lines <- c(
-        .render_md_panel_note_row(meta$panel_spans, col_names),
-        .render_md_header_bands(meta$headers, col_names, cs),
-        .render_md_col_labels_row(meta$col_labels_ast, col_names, cs),
+        .md_header_row(c(
+          list(.render_md_panel_note_row(meta$panel_spans, col_names)),
+          .render_md_header_bands(meta$headers, col_names, cs),
+          list(.render_md_col_labels_row(meta$col_labels_ast, col_names, cs))
+        )),
         .render_md_alignment_row(
           meta$col_names,
           col_names,
@@ -516,10 +516,14 @@ backend_md <- function(grid, file) {
   if (!.page_band_is_populated(band)) {
     return(character())
   }
-  n_rows <- .page_band_nrow(band)
-  out <- character(n_rows)
-  for (i in seq_len(n_rows)) {
-    row <- .page_band_row(band, i)
+  # The first row stands nearest the table, so a header runs from last to first.
+  order <- seq_len(.page_band_nrow(band))
+  if (surface == "pagehead") {
+    order <- rev(order)
+  }
+  out <- character(length(order))
+  for (i in seq_along(order)) {
+    row <- .page_band_row(band, order[[i]])
     slots <- vapply(
       c("left", "center", "right"),
       function(slot) {
@@ -596,6 +600,7 @@ backend_md <- function(grid, file) {
     },
     character(1L)
   )
+  rendered <- .md_escape_line_start(rendered)
   # Two-element interleave: line, blank, line, blank... drop
   # trailing blank.
   out <- character()
@@ -609,12 +614,20 @@ backend_md <- function(grid, file) {
 # Header bands + column labels + alignment row
 # ---------------------------------------------------------------------
 
-# Render the panel-spanner note row for a collapsed continuous table.
+# The one header row. `rows` holds the cells of each level, from the top.
+.md_header_row <- function(rows) {
+  cells <- do.call(cbind, rows[lengths(rows) > 0L])
+  .md_pipe_row(vapply(
+    seq_len(NROW(cells)),
+    \(j) paste(cells[j, nzchar(cells[j, ])], collapse = "<br/>"),
+    ""
+  ))
+}
+
+# The name of the panel over each column of a collapsed continuous table.
 # `panel_spans` (from the engine) lists each would-be panel's non-stub
-# columns; GFM has no real colspan, so we mirror the band workaround:
-# repeat `*Panel i*` across every column of panel i, blank over the
-# stub. Returns character(0) when `panel_spans` is NULL/empty so
-# single-panel / non-continuous output is byte-identical to today.
+# columns. Blank over the stub. Returns character(0) when `panel_spans`
+# is NULL/empty.
 .render_md_panel_note_row <- function(panel_spans, col_names_visible) {
   if (is.null(panel_spans) || length(panel_spans) == 0L) {
     return(character())
@@ -627,20 +640,17 @@ backend_md <- function(grid, file) {
   }
   cells <- paste0("*", vapply(labels, .md_escape_cell, ""), "*")
   cells[is.na(labels)] <- ""
-  .md_pipe_row(cells)
+  cells
 }
 
-# Render multi-level header bands. Each band depth becomes one
-# table row where the band's label is repeated across every
-# spanned column visible on this page; columns not under any band
-# at this depth get an empty cell. Returns a character vector of
-# zero or more lines (zero when no bands exist).
+# The multi-level header bands: for each depth one text per visible
+# column, the label of its band or "". A list, empty without bands.
 .render_md_header_bands <- function(headers, col_names_visible, cs = NULL) {
   if (!is.data.frame(headers) || nrow(headers) == 0L) {
-    return(character())
+    return(list())
   }
   depths <- sort(unique(headers$depth))
-  vapply(
+  lapply(
     seq_along(depths),
     function(k) {
       if (isTRUE(cs$own_cells)) {
@@ -652,7 +662,7 @@ backend_md <- function(grid, file) {
         depths[[k]],
         col_names_visible
       )
-      cells <- vapply(
+      vapply(
         seq_along(labels),
         function(j) {
           if (is.na(labels[[j]])) {
@@ -666,13 +676,11 @@ backend_md <- function(grid, file) {
         },
         character(1L)
       )
-      .md_pipe_row(cells)
-    },
-    character(1L)
+    }
   )
 }
 
-# Render the column-labels row: one cell per visible column,
+# The column labels: one text per visible column,
 # pulled from `col_labels_ast`. Falls back to the column name when
 # the spec did not set a label for that column (engine_format
 # already wrote the name into the AST in that case).
@@ -700,7 +708,7 @@ backend_md <- function(grid, file) {
       rep(label, run$length)
     }
   )
-  .md_pipe_row(unlist(cells))
+  unlist(cells)
 }
 
 # Render the GFM alignment row (one `:---` / `:---:` / `---:` per
@@ -962,11 +970,7 @@ backend_md <- function(grid, file) {
       .render_md_children(run$children, preserve, lead, trail),
       "~"
     ),
-    code = paste0(
-      "`",
-      .render_md_children(run$children, preserve, lead, trail),
-      "`"
-    ),
+    code = .render_md_code(run$children),
     link = .render_md_link(run, preserve, lead, trail),
     span = .render_md_span(run, preserve, lead, trail),
     # HTML, because a Markdown image has no size.
@@ -979,6 +983,18 @@ backend_md <- function(grid, file) {
     newline = "<br/>",
     .md_escape_text_run(run$text %||% "", preserve, lead, trail)
   )
+}
+
+#' @noRd
+# Nothing acts inside code, so a backslash would be printed. Only the bar of a
+# table cell needs one. A backtick inside needs two around.
+.render_md_code <- function(children) {
+  text <- paste(vapply(children, \(x) x$text %||% "", ""), collapse = "")
+  text <- gsub("|", "\\|", text, fixed = TRUE)
+  if (grepl("`", text, fixed = TRUE)) {
+    return(paste0("`` ", text, " ``"))
+  }
+  paste0("`", text, "`")
 }
 
 # Render a styled span: what GFM can show, and a warning for the rest.
@@ -1053,15 +1069,15 @@ backend_md <- function(grid, file) {
   sp <- .fn_peel(text)
   text <- sp$base
   text <- .md_escape_inline(text)
-  text <- gsub("\r\n", "<br/>", text, fixed = TRUE)
-  text <- gsub("\n", "<br/>", text, fixed = TRUE)
-  # Preserve significant ASCII whitespace LAST. md has no CSS / twips
+  text <- gsub("\r\n", "\n", text, fixed = TRUE)
+  # md has no CSS / twips
   # indent channel, so the engine indent rides verbatim in `cells_text`;
   # rewriting runs to `&nbsp;` is what makes that indent survive the
   # GFM -> HTML render instead of collapsing.
   if (isTRUE(preserve)) {
     text <- .preserve_ws(text, "&nbsp;")
   }
+  text <- gsub("\n", "<br/>", text, fixed = TRUE)
   if (isTRUE(sp$has)) {
     text <- paste0(text, "^", .md_escape_inline(sp$marker), "^")
   }
@@ -1078,8 +1094,9 @@ backend_md <- function(grid, file) {
     return("")
   }
   text <- as.character(text)
-  # A backslash first, or it would undo the ones added below.
-  text <- gsub("\\\\(?=[[:punct:]])", "\\\\\\\\", text, perl = TRUE)
+  # A backslash first, or it would undo the ones added below. It would also act
+  # on a mark or tag that comes after the text.
+  text <- gsub("\\\\(?![A-Za-z0-9])", "\\\\\\\\", text, perl = TRUE)
   text <- gsub("|", "\\|", text, fixed = TRUE)
   # Escape literal asterisks so a plain-text run is never reparsed as
   # emphasis/strong. The footnote symbols scheme spills to doubled
@@ -1089,7 +1106,13 @@ backend_md <- function(grid, file) {
   # The same for code, strikethrough, links and underscores, each only where
   # Markdown would act on it: "ALT_U/L" and "p <0.05" stay as they are.
   text <- gsub("`", "\\`", text, fixed = TRUE)
-  text <- gsub("~~", "\\~\\~", text, fixed = TRUE)
+  # "~" and "^" act in pairs around a text without blanks, and "~~" always.
+  if (grepl("~~|~(?:[^~\\s]|\n)+~", text, perl = TRUE)) {
+    text <- gsub("~", "\\~", text, fixed = TRUE)
+  }
+  if (grepl("\\^(?:[^^\\s]|\n)+\\^", text, perl = TRUE)) {
+    text <- gsub("^", "\\^", text, fixed = TRUE)
+  }
   text <- gsub("\\](?=[(:])", "\\\\]", text, perl = TRUE)
   text <- gsub(
     "(?<![[:alnum:]])_|_(?![[:alnum:]])",
@@ -1100,6 +1123,24 @@ backend_md <- function(grid, file) {
   # HTML tags and entities would act too.
   text <- gsub("&(?=#?[[:alnum:]]+;)", "&amp;", text, perl = TRUE)
   gsub("<(?=[A-Za-z/!?])", "&lt;", text, perl = TRUE)
+}
+
+#' @noRd
+# Signs that Markdown reads only at the start of a line: a heading, a quote, a
+# list, a rule. "-5 to 5" and "#1 of 2" are none of these and stay as typed.
+.md_escape_line_start <- function(lines) {
+  lines <- sub(
+    "^([0-9]{1,9})([.)])(?=\\s|$)",
+    "\\1\\\\\\2",
+    lines,
+    perl = TRUE
+  )
+  sub(
+    "^(#{1,6}(?=\\s|$)|>|[-+](?=\\s|$)|-(?=[- ]+$))",
+    "\\\\\\1",
+    lines,
+    perl = TRUE
+  )
 }
 
 # Assemble a list of cell strings into one pipe-table row. Adds the

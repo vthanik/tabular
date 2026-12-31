@@ -44,17 +44,11 @@
 #'   `installed` and `bundled`, with the attribute `texlive_year`.
 #'
 #' @examples
-#' # ---- Example 1: What can this computer make? ----
-#' #
-#' # Without a table, the check covers the PDF engines and the fonts every
-#' # new table starts with. It never stops with an error.
-#' check_setup()
-#'
-#' # ---- Example 2: The fonts of one table ----
+#' # ---- Example 1: Can this computer make the PDF of this table? ----
 #' #
 #' # A table that asks for a font by name may look different on another
-#' # computer. Check the table before you send it, and read the result in a
-#' # script with `quiet = TRUE`.
+#' # computer, so check the table before you send it. Without a table,
+#' # `check_setup()` looks for the fonts every new table starts with.
 #' demo <- tabular(
 #'   cdisc_saf_demo,
 #'   titles = c("Table 14.1.1", "Demographics"),
@@ -62,7 +56,12 @@
 #' ) |>
 #'   define_cols(label = c(variable = "Characteristic", stat_label = "Statistic")) |>
 #'   preset(font_family = c("Inter", "Arial", "sans"))
-#' found <- check_setup(demo, quiet = TRUE)
+#' found <- check_setup(demo)
+#'
+#' # ---- Example 2: Use the result in a script ----
+#' #
+#' # The result holds the same facts as data frames. Add `quiet = TRUE` to
+#' # get them without the printed report.
 #' found$typst
 #'
 #' @seealso

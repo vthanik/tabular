@@ -105,14 +105,13 @@ test_that("engine_paginate() floors rows_per_page at the minimum on a tight budg
 })
 
 test_that("engine_paginate() splits rows when nrow exceeds budget", {
-  # Force a tight budget: a4 portrait, 36pt font (~14 rows of body
-  # space minus chrome) AND a 15-row data table.
-  spec <- make_paginated_spec(15L, font_size = 36)
+  # Force a tight budget: a4 portrait, 36pt font AND a 25-row data table.
+  spec <- make_paginated_spec(25L, font_size = 36)
   plan <- tabular:::engine_paginate(spec)
   expect_gte(plan$total_pages, 2L)
   expect_identical(
     sort(unlist(lapply(plan$pages, function(p) p$row_indices))),
-    1:15
+    1:25
   )
 })
 
@@ -697,4 +696,138 @@ test_that("the padding of the column header counts towards the page height", {
   }
   # Two header rows, 10pt more on each.
   expect_equal(height(0) - height(10), 2 * 10 * 20)
+})
+
+test_that("titles and notes that fill the page give a warning (#83)", {
+  data <- data.frame(a = 1:3)
+  x <- tabular(data, titles = "T", footnotes = rep("A note.", 60))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  expect_snapshot(emit(x, file))
+  expect_warning(emit(x, file), class = "tabular_warning_layout")
+  # Printed once, or on a page without an end, they do no harm.
+  once <- paginate(x, repeat_content = c("titles", "headers"))
+  expect_no_warning(emit(once, file))
+  # It used to be an error there.
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".html")))
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".md")))
+})
+
+test_that("a row taller than the page gives a warning in LaTeX (#83)", {
+  x <- tabular(data.frame(a = c(strrep("word ", 3000), "b"))) |>
+    define_cols(a, width = 5)
+  tex <- withr::local_tempfile(fileext = ".tex")
+  expect_snapshot(emit(x, tex))
+  expect_warning(emit(x, tex), class = "tabular_warning_layout")
+  expect_no_warning(emit(x, withr::local_tempfile(fileext = ".typ")))
+  short <- tabular(data.frame(a = strrep("word ", 100))) |>
+    define_cols(a, width = 5)
+  expect_no_warning(emit(short, tex))
+})
+
+# The words of each page of a PDF that stand above the lower margin.
+words_on_paper <- function(file) {
+  low <- pdftools::pdf_pagesize(file)$height[[1L]] - 72
+  lapply(pdftools::pdf_data(file), \(w) w$text[w$y + w$height <= low + 1])
+}
+
+test_that("rows that are kept together never run off the page (#103)", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  long <- strrep("The subject reported a headache in the evening. ", 25)
+  records <- data.frame(
+    subject = rep(c("001", "002", "003", "004"), each = 3L),
+    text = paste(sprintf("row%02d", 1:12), long, sprintf("end%02d", 1:12))
+  )
+  listing <- tabular(records, titles = "Listing") |>
+    define_cols(text, width = 5) |>
+    paginate(keep_together = "subject")
+  # Groups around the number of rows that fit on a page, and one far above it.
+  sizes <- c(4L, 27L, 3L, 90L, 5L)
+  rows <- data.frame(
+    g = rep(letters[1:5], sizes),
+    row = sprintf("row%03d", seq_len(sum(sizes)))
+  )
+  groups <- tabular(rows, titles = c("One", "Two"), footnotes = "Note") |>
+    row_groups(by = "g") |>
+    paginate(
+      keep_together = "g",
+      orphan_floor = Inf,
+      continuation = "(continued)"
+    )
+  engines <- c(
+    typst = !is.null(tabular:::.typst_bin()),
+    latex = nzchar(Sys.which("xelatex"))
+  )
+  skip_if_not(any(engines), "no PDF engine")
+  for (engine in names(engines)[engines]) {
+    pdf <- withr::local_tempfile(fileext = ".pdf")
+    emit(listing, pdf, format = engine)
+    found <- unlist(words_on_paper(pdf))
+    expect_setequal(
+      grep("^row", found, value = TRUE),
+      sprintf("row%02d", 1:12)
+    )
+    expect_setequal(
+      grep("^end", found, value = TRUE),
+      sprintf("end%02d", 1:12)
+    )
+    emit(groups, pdf, format = engine)
+    found <- grep("^row[0-9]", unlist(words_on_paper(pdf)), value = TRUE)
+    expect_identical(found, rows$row)
+  }
+})
+
+test_that("orphan_floor = Inf breaks a page only before or after a group (#103)", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  rows <- data.frame(
+    g = rep(letters[1:8], each = 7L),
+    row = sprintf("row%03d", 1:56)
+  )
+  spec <- tabular(rows, titles = "Groups of seven") |>
+    row_groups(by = "g")
+  whole <- paginate(spec, keep_together = "g", orphan_floor = Inf)
+  mask <- as_grid(whole)@metadata$keep_with_next
+  expect_identical(which(!mask), seq(7L, 56L, by = 7L))
+  # The pages of `as_grid()` end where a group ends too.
+  ends <- vapply(as_grid(whole)@pages, \(p) max(p$row_indices), 0)
+  expect_true(length(ends) > 1L && all(ends %% 7 == 0))
+
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  pdf <- withr::local_tempfile(fileext = ".pdf")
+  emit(whole, pdf, format = "typst")
+  rows_of <- lapply(
+    words_on_paper(pdf),
+    grep,
+    pattern = "^row[0-9]",
+    value = TRUE
+  )
+  expect_gt(length(rows_of), 1L)
+  expect_true(all(lengths(rows_of) %% 7L == 0L))
+})
+
+test_that("a block that is too tall breaks step by step (#103)", {
+  line <- "The subject reported a headache in the evening."
+  glued <- function(times) {
+    rows <- data.frame(g = "Subject 001", text = strrep(line, times))
+    spec <- tabular(rows) |>
+      define_cols(text, width = 5) |>
+      row_groups(by = "g") |>
+      paginate(keep_together = "g", orphan_floor = Inf)
+    as_grid(spec)@pages[[1L]]$keep_with_next
+  }
+  # The heading, then four rows. Short rows form one block.
+  expect_identical(glued(rep(1, 4)), c(TRUE, TRUE, TRUE, TRUE, FALSE))
+  # Eight rows of 5 lines: only the ends stay together.
+  expect_identical(which(!glued(rep(6, 8))), c(4L, 5L, 6L, 7L, 9L))
+  # Rows of half a page: only the heading and its first row.
+  expect_identical(which(glued(rep(18, 4))), 1L)
+  # A row as tall as the page: nothing.
+  expect_false(any(glued(rep(45, 4))))
+  # The height that a style asks for counts too.
+  tall <- tabular(data.frame(g = "a", x = 1:3)) |>
+    paginate(keep_together = "g")
+  expect_identical(which(as_grid(tall)@pages[[1L]]$keep_with_next), 1:2)
+  tall <- style(tall, row_height = 200)
+  expect_false(any(as_grid(tall)@pages[[1L]]$keep_with_next))
 })

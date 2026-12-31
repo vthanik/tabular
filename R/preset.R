@@ -1096,7 +1096,7 @@ set_preset <- function(
   # Use the first element when a vector slipped through (vector-form
   # alignment); upstream lowering already documented this loss.
   v <- if (length(value) > 1L) value[[1L]] else value
-  args <- list(style_node())
+  args <- list(.blank_style())
   args[[attr]] <- v
   node <- do.call(S7::set_props, args)
   style_layer(location = location, style = node)
@@ -1112,7 +1112,7 @@ set_preset <- function(
   prop_style <- paste0("border_", side, "_style")
   prop_width <- paste0("border_", side, "_width")
   prop_color <- paste0("border_", side, "_color")
-  args <- list(style_node())
+  args <- list(.blank_style())
   args[[prop_style]] <- if (is.null(triple$style) || is.na(triple$style)) {
     NA_character_
   } else {
@@ -1243,7 +1243,26 @@ set_preset <- function(
 # rules even with no `rules` knob; a user `rules` knob or `style()`
 # layer overrides via later cascade position.
 .default_rule_layers <- function() {
-  .preset_rules_to_layers("booktabs", clear_off = FALSE)
+  .constant("rules_on", \() .preset_rules_to_layers("booktabs", FALSE))
+}
+
+# The same for a finished table, whose cells bring all their rules.
+.cleared_rule_layers <- function() {
+  .constant("rules_off", \() .preset_rules_to_layers("none"))
+}
+
+# A style that sets nothing.
+.blank_style <- function() .constant("blank_style", \() style_node())
+
+# Objects that never change, made once per session: checking their S7
+# properties took a third of the time to save a small table.
+.constants <- new.env(parent = emptyenv())
+
+.constant <- function(name, make) {
+  if (is.null(.constants[[name]])) {
+    .constants[[name]] <- make()
+  }
+  .constants[[name]]
 }
 
 # Build one `table` layer carrying a per-side
@@ -1400,7 +1419,7 @@ set_preset <- function(
   if (is.null(location) || all(is.na(sides))) {
     return(NULL)
   }
-  args <- list(style_node())
+  args <- list(.blank_style())
   for (s in c("top", "right", "bottom", "left")) {
     if (!is.na(sides[[s]])) {
       args[[paste0("padding_", s)]] <- as.numeric(sides[[s]])

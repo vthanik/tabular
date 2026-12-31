@@ -16,7 +16,7 @@ sort). May reference columns not declared in \code{\link[=define_cols]{define_co
 sort-only helper columns ride along through the engine.
 
 \strong{Restriction:} Every entry must be a column in \code{spec@data}.
-Cannot reference arm columns produced by \code{\link[=pivot_across]{pivot_across()}};
+Cannot reference arm columns produced by \code{\link[=pivot_ard]{pivot_ard()}};
 pivot upstream of the sort instead. Arm cells hold rendered
 stat strings (e.g. \code{"75.2 (8.3)"}) that do not order
 meaningfully.

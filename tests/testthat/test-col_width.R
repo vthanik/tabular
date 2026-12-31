@@ -307,7 +307,7 @@ test_that(".distribute_widths is no-op when sum of pinned fits", {
   expect_equal(unname(result), c(2, 1.5, 1))
 })
 
-test_that(".distribute_widths is no-op when sum of auto fits", {
+test_that(".distribute_widths adds only 1 pt when sum of auto fits (#87)", {
   widths <- list(
     a = list(kind = "auto", value = 2),
     b = list(kind = "auto", value = 1.5),
@@ -315,7 +315,7 @@ test_that(".distribute_widths is no-op when sum of auto fits", {
   )
   result <- tabular:::.distribute_widths(widths, available = 6.5)
   # No expansion to fill: natural-fit semantics.
-  expect_equal(unname(result), c(2, 1.5, 1))
+  expect_equal(unname(result), c(2, 1.5, 1) + 1 / 72)
 })
 
 test_that(".distribute_widths keeps natural auto width on overflow + warns", {
@@ -362,7 +362,7 @@ test_that(".distribute_widths resolves percent against available", {
   )
   # 50% of 10 = 5, 30% of 10 = 3, auto fits in remaining 2.
   result <- tabular:::.distribute_widths(widths, available = 10)
-  expect_equal(unname(result), c(5, 3, 1))
+  expect_equal(unname(result), c(5, 3, 1 + 1 / 72))
 })
 
 test_that(".distribute_widths warns on pinned overflow", {
@@ -430,7 +430,8 @@ test_that("a column is measured in the font its cells and header are set in", {
     spec <- tabular(data.frame(a = c("wide text here", "x"))) |>
       define_cols(a, label = "A") |>
       style(...)
-    as_grid(spec)@metadata$cols$a@width - 10.8 / 72
+    # Less the cell padding and the 1 pt that keeps Word from wrapping.
+    as_grid(spec)@metadata$cols$a@width - 11.8 / 72
   }
   plain <- width(italic = TRUE)
   expect_equal(
@@ -458,15 +459,55 @@ test_that("the columns under a spanner hold its longest word", {
   plain <- widths(tabular(data))
   spec <- tabular(data) |>
     spanners("Treatments given" = c("a", "b"), "Total" = "c")
-  # 10 and 5 characters of Courier at 10pt, and the cell padding.
+  # 10 and 5 characters of Courier at 10pt, the cell padding, and 1 pt for
+  # each column that is measured.
   got <- widths(spec)
-  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  expect_equal(sum(got[1:2]), (10 * 6 + 12.8) / 72, tolerance = 1e-6)
   expect_equal(got[["a"]], got[["b"]])
-  expect_equal(got[["c"]], (5 * 6 + 10.8) / 72, tolerance = 1e-6)
+  expect_equal(got[["c"]], (5 * 6 + 11.8) / 72, tolerance = 1e-6)
   # A width that was asked for stays.
   got <- widths(spec |> define_cols(a, width = 0.3))
   expect_equal(got[["a"]], 0.3)
-  expect_equal(sum(got[1:2]), (10 * 6 + 10.8) / 72, tolerance = 1e-6)
+  expect_equal(sum(got[1:2]), (10 * 6 + 11.8) / 72, tolerance = 1e-6)
   # A spanner that fits changes nothing.
   expect_equal(widths(tabular(data) |> spanners("x" = c("a", "b"))), plain)
+})
+
+test_that("a column gets up to 1 pt more than its longest text (#87)", {
+  share <- function(widths, available, ...) {
+    records <- lapply(widths, \(w) list(kind = "auto", value = w))
+    tabular:::.distribute_widths(records, available = available, ...)
+  }
+  pt <- 1 / 72
+  expect_equal(share(c(a = 2, b = 1), 6), c(a = 2 + pt, b = 1 + pt))
+  # Less room than 1 pt for each column is shared out, never exceeded.
+  expect_equal(sum(share(c(a = 2, b = 1), 3 + pt)), 3 + pt)
+  # No room: the widths stay as they are.
+  expect_equal(share(c(a = 2, b = 1), 3), c(a = 2, b = 1))
+  # A width that you set does not change.
+  expect_equal(
+    tabular:::.distribute_widths(
+      list(
+        a = list(kind = "pin", value = 2),
+        b = list(kind = "auto", value = 1)
+      ),
+      available = 6
+    ),
+    c(a = 2, b = 1 + pt)
+  )
+  # `fixed` and `window` have their own widths.
+  expect_equal(sum(share(c(a = 2, b = 1), 6, mode = "window")), 6)
+})
+
+test_that("no text in a Courier column needs more than its cell in Word (#87)", {
+  # Courier New is 1229 of 2048 units wide, 600.098 of 1000.
+  text <- c("65 and over", "\u2265 65 and \u2264 75", "abcdefghijk")
+  for (x in text) {
+    spec <- tabular(data.frame(a = x), titles = "T") |>
+      preset(font_family = "Courier New", font_size = 10)
+    grid <- as_grid(spec)
+    pad <- sum(tabular:::.cell_padding_lr(tabular:::.effective_preset(spec)))
+    room <- grid@metadata$cols[["a"]]@width * 72
+    expect_gt(room - pad, nchar(x) * 10 * 1229 / 2048, label = x)
+  }
 })

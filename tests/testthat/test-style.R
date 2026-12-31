@@ -339,8 +339,8 @@ test_that("body cells take justified text, no-wrap, line and row height", {
     "line-height: 1.5;",
     "height: 30pt;"
   )
-  has(".typ", "justify: true", "top-edge: 1.26em", "#v(29pt)")
-  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=29pt")
+  has(".typ", "justify: true", "top-edge: 1.18944em", "#v(30pt)")
+  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=30bp")
 })
 
 test_that("line and row height and wrap reject values that make no sense", {
@@ -417,7 +417,11 @@ test_that("line height and no-wrap work with a font size and formatted lines", {
   spec <- tabular(data.frame(a = "one two\nthree four", b = "x"))
   # 8pt text on lines of 8 x 1.2 x 1.5 points.
   out <- tex(style(spec, font_size = 8, line_height = 1.5))
-  expect_match(out, "\\fontsize{8}{14.4}\\selectfont\\strut", fixed = TRUE)
+  expect_match(
+    out,
+    "\\fontsize{8bp}{12\\tabularline}\\selectfont\\strut",
+    fixed = TRUE
+  )
   # The spaces are tied and the line break stays.
   out <- tex(style(spec, wrap = FALSE))
   expect_match(out, "one~two\\mbox{}\\\\{}\\mbox{}three~four", fixed = TRUE)
@@ -570,4 +574,92 @@ test_that("style() takes several parts in one call (#74)", {
     "body",
     class = "tabular_error_input"
   )
+})
+
+# ---- cells = ------------------------------------------------------------
+
+test_that("style(cells =) gives the file of one call per column (#90)", {
+  d <- data.frame(
+    country = c("A", "B", "C"),
+    y1 = c(1, -2, 3),
+    y2 = c(4, NA, 6),
+    y3 = c(NA, 8, -9)
+  )
+  short <- tabular(d) |>
+    style(cells = is.na, cols = c(y2, y3), background = "#D3D3D3") |>
+    style(cells = \(x) x < 0, cols = y1:y3, color = "red")
+  long <- tabular(d) |>
+    style(rows = is.na(y2), cols = y2, background = "#D3D3D3") |>
+    style(rows = is.na(y3), cols = y3, background = "#D3D3D3") |>
+    style(rows = y1 < 0, cols = y1, color = "red") |>
+    style(rows = y3 < 0, cols = y3, color = "red")
+  for (ext in c(".rtf", ".html", ".tex", ".typ", ".md")) {
+    a <- withr::local_tempfile(fileext = ext)
+    b <- withr::local_tempfile(fileext = ext)
+    emit(short, a)
+    emit(long, b)
+    expect_identical(readLines(a), readLines(b), label = ext)
+  }
+  plain <- withr::local_tempfile(fileext = ".rtf")
+  emit(tabular(d), plain)
+  emit(short, a <- withr::local_tempfile(fileext = ".rtf"))
+  expect_false(identical(readLines(a), readLines(plain)))
+})
+
+test_that("style(cells =) works with rows, sorting and every column (#90)", {
+  d <- data.frame(k = c("b", "a", "t"), n = c(-1, 5, -3), m = c(2, NA, -4))
+  at <- function(spec) {
+    lapply(spec@styles@layers, \(l) list(l@location$i, l@location$j))
+  }
+  spec <- style(
+    tabular(d),
+    cells = \(x) x < 0,
+    cols = c(n, m),
+    rows = k != "t",
+    bold = TRUE
+  )
+  expect_identical(at(spec), list(list(1L, "n")))
+  # Without `cols` the function sees every column.
+  expect_identical(
+    at(style(tabular(d), cells = is.na, bold = TRUE)),
+    list(list(2L, "m"))
+  )
+  # Row numbers of the data follow their rows.
+  sorted <- as_grid(style(
+    sort_rows(tabular(d), "k"),
+    cells = \(x) x == 5,
+    cols = n,
+    bold = TRUE
+  ))
+  expect_true(sorted@pages[[1L]]$cells_style[[1L, "n"]]@bold)
+  # No match is no style and no warning.
+  expect_no_warning(
+    none <- style(tabular(d), cells = \(x) x > 99, cols = n, bold = TRUE)
+  )
+  expect_length(none@styles@layers, 0L)
+  # One TRUE stands for all rows, as in `rows`.
+  expect_identical(
+    at(style(tabular(d), cells = \(x) TRUE, cols = n, bold = TRUE)),
+    list(list(1:3, "n"))
+  )
+})
+
+test_that("style(cells =) says what is wrong (#90)", {
+  spec <- tabular(data.frame(a = 1:2, b = c("x", "y")))
+  bad <- function(...) {
+    expect_error(style(spec, ...), class = "tabular_error_input")
+  }
+  bad(cells = a > 1, bold = TRUE)
+  bad(cells = c(TRUE, FALSE), bold = TRUE)
+  bad(cells = \(x) "a", bold = TRUE)
+  bad(cells = \(x) c(TRUE, TRUE, TRUE), bold = TRUE)
+  bad(cells = \(x) stop("no"), bold = TRUE)
+  bad(cells = is.na, part = "header", bold = TRUE)
+  bad(cells = is.na, part = c("body", "header"), bold = TRUE)
+  expect_snapshot(error = TRUE, {
+    style(spec, cells = c(TRUE, FALSE), bold = TRUE)
+    style(spec, cells = \(x) nchar(x), cols = b, bold = TRUE)
+    style(spec, cells = \(x) stop("no"), cols = b, bold = TRUE)
+    style(spec, cells = is.na, part = "header", bold = TRUE)
+  })
 })

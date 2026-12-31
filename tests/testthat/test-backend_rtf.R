@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # backend_rtf — RTF 1.9.1 native backend. Covers registry wiring,
 # document shell, font table, section definition, page-band
 # emission with growth-direction semantics, header bands, body
@@ -216,7 +219,7 @@ test_that("single-panel table emits no bare \\sect (no phantom blank page)", {
   rtf <- .rtf_emit_text(tabular(data.frame(x = 1:3)))
   sect_lines <- grep("^\\\\sect$", strsplit(rtf, "\n")[[1L]])
   expect_length(sect_lines, 0L)
-  expect_true(endsWith(rtf, "\\pard\\plain\\fs20\\par\n}"))
+  expect_true(endsWith(rtf, "\\pard\\plain\\sl-1\\slmult0\\fs2\\par\n}"))
 })
 
 test_that("multi-panel table emits one \\sect SEPARATOR between panels", {
@@ -233,7 +236,7 @@ test_that("multi-panel table emits one \\sect SEPARATOR between panels", {
   lines <- strsplit(rtf, "\n")[[1L]]
   expect_length(grep("^\\\\sect$", lines), 1L)
   expect_length(grep("\\\\sectd\\\\sbkpage", lines), 2L)
-  expect_true(endsWith(rtf, "\\pard\\plain\\fs20\\par\n}"))
+  expect_true(endsWith(rtf, "\\pard\\plain\\sl-1\\slmult0\\fs2\\par\n}"))
 })
 
 test_that("section def emits letter landscape by default in twips", {
@@ -1048,7 +1051,7 @@ test_that("RTF scenario G: cmidrule under band cells only; full-width top rule",
   # top rule but NO cmidrule on the bottom.
   expect_match(
     rtf,
-    "\\\\clbrdrt\\\\brdrs\\\\brdrw10\\\\clbrdrb\\\\brdrnone",
+    "\\\\clbrdrt\\\\brdrs\\\\brdrw10\\\\clbrdrb\\\\brdrtbl",
     perl = TRUE
   )
 })
@@ -1083,7 +1086,7 @@ test_that("spanner band carries a full-width top rule; cmidrule scoped to spanne
   cl_label <- grep("\\{\\\\b Characteristic\\}", lines)[[1L]]
   cl_trowd <- max(grep("\\\\trowd", lines[seq_len(cl_label)]))
   cl_defs <- grep("\\\\cellx", lines[cl_trowd:(cl_label - 1L)], value = TRUE)
-  expect_true(all(grepl("\\\\clbrdrt\\\\brdrnone", cl_defs)))
+  expect_true(all(grepl("\\\\clbrdrt\\\\brdrtbl", cl_defs)))
   expect_true(all(grepl("\\\\clbrdrb\\\\brdrs", cl_defs)))
 })
 
@@ -1408,7 +1411,8 @@ test_that("preset(padding=list(header=...)) emits header cell padding (#thread-C
   # band + column-label cells.
   # Word reads `l` as the top margin and `t` as the left one.
   expect_match(rtf, "\\clpadl120\\clpadfl3", fixed = TRUE)
-  expect_match(rtf, "\\clpadb120\\clpadfb3", fixed = TRUE)
+  expect_match(rtf, "\\clpadb100\\clpadfb3", fixed = TRUE)
+  expect_match(rtf, "\\sa20", fixed = TRUE)
 })
 
 test_that("rules='frame' draws \\trbrdrl/r on every table-proper row, not titles (#thread-D)", {
@@ -1697,4 +1701,82 @@ test_that("a styled heading, title or note prints without a space before it", {
       }
     }
   }
+})
+
+test_that("the lines of titles and page bands keep their colour (#96)", {
+  line <- \(color) brdr("medium", "solid", color)
+  spec <- tabular(cdisc_saf_demo, titles = "Table 1") |>
+    preset(pagehead = list(left = "Draft"), pagefoot = list(left = "End")) |>
+    style(part = "title", border_bottom = line("red")) |>
+    style(part = "pagehead", border_bottom = line("blue")) |>
+    style(part = "pagefoot", border_top = line("green"))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  emit(preset(spec, width_mode = "window"), file)
+  rtf <- paste(readLines(file), collapse = "\n")
+  table <- regmatches(rtf, regexpr("\\\\colortbl;[^}]*", rtf))
+  colors <- strsplit(sub(".*tbl;", "", table), ";")[[1L]]
+  used <- regmatches(rtf, gregexpr("(?<=brdrcf)[0-9]+", rtf, perl = TRUE))
+  expect_setequal(
+    colors[as.integer(used[[1L]])],
+    c(
+      "\\red255\\green0\\blue0",
+      "\\red0\\green0\\blue255",
+      "\\red0\\green128\\blue0"
+    )
+  )
+})
+
+test_that("1 pt of the space below the text belongs to the paragraph (#101)", {
+  data <- data.frame(
+    sex = "F",
+    age = c("Aging", "Young"),
+    stat = "g",
+    a = "1",
+    b = "2"
+  )
+  parts <- c("header", "body", "group", "subgroup")
+  spec <- tabular(data) |>
+    spanners("Paging" = c("a", "b")) |>
+    row_groups("age") |>
+    subgroup("sex") |>
+    preset(padding = stats::setNames(rep(list(3), 4L), parts))
+  file <- withr::local_tempfile(fileext = ".rtf")
+  emit(spec, file)
+  rtf <- readLines(file)
+  expect_false(any(grepl("\\clpadb60", rtf, fixed = TRUE)))
+  expect_true(any(grepl("\\clpadb40\\clpadfb3", rtf, fixed = TRUE)))
+  # The spanner, a label, the subgroup, 2 groups and 2 body cells.
+  text <- grep("Paging|stat|sex|Aging|Young| g.cell", rtf, value = TRUE)
+  expect_length(text, 7L)
+  expect_match(text, "\\sa20", fixed = TRUE)
+})
+
+test_that("every page of a long table ends with its bottom line in RTF (#110)", {
+  # Word draws a line of the TABLE wherever the table ends a page, but only
+  # when the cells there do not hide it with `\\brdrnone`.
+  body <- function(spec) {
+    rows <- strsplit(.rtf_emit_text(spec), "\\trowd", fixed = TRUE)[[1L]]
+    rows[grepl("Row [0-9]", rows)]
+  }
+  spec <- tabular(data.frame(term = sprintf("Row %d", 1:70), n = 1:70))
+  rows <- body(spec)
+  expect_length(rows, 70L)
+  expect_true(all(grepl("\\trbrdrb\\brdrs", rows, fixed = TRUE)))
+  expect_false(any(grepl("\\clbrdrb\\brdrnone", rows, fixed = TRUE)))
+
+  # No bottom line asked for, none on any row.
+  open <- body(preset(spec, rules = "none"))
+  expect_length(open, 70L)
+  expect_false(any(grepl("\\trbrdrb", open, fixed = TRUE)))
+})
+
+test_that("only the top one of two spanner rows has the line above the header (#110)", {
+  spec <- tabular(data.frame(grp = "x", lo = "1", hi = "2", tot = "3")) |>
+    spanners("Treatment" = list("Active" = c("lo", "hi"), "All" = "tot"))
+  rows <- strsplit(.rtf_emit_text(spec), "\\trowd", fixed = TRUE)[[1L]]
+  top <- rows[grepl("Treatment}", rows, fixed = TRUE)]
+  lower <- rows[grepl("Active}", rows, fixed = TRUE)]
+  expect_match(top, "\\clbrdrt\\brdrs", fixed = TRUE)
+  expect_no_match(lower, "\\clbrdrt\\brdrs", fixed = TRUE)
+  expect_match(lower, "\\clbrdrt\\brdrtbl", fixed = TRUE)
 })

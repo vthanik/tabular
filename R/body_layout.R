@@ -76,7 +76,7 @@
     seq_len(nr) %in% which(keep_with_next)
   }
   # Styles are few and cells are many: look each style up once.
-  nodes <- list(style_node())
+  nodes <- list(.blank_style())
   id <- matrix(1L, nr, nc)
   known <- which(col_names %in% colnames(cells_style))
   if (length(known) > 0L) {
@@ -126,6 +126,13 @@
         }
       }
     }
+  }
+  if (whole) {
+    merged <- unlist(lapply(merges, \(one) {
+      outer(one$rows, (one$cols - 1L) * nr, `+`)
+    }))
+    skip <- c(which(kind[row(id)] != "data"), merged)
+    out <- .break_long_words(out, skip, nodes, id, depth, specs, preset)
   }
   one_cell <- function(i, j, span) {
     k <- if (is.na(j)) 1L else id[[i, j]]
@@ -194,6 +201,110 @@
     )
   })
   out
+}
+
+# Word breaks a word that is wider than its column; the PDF engines let it run
+# over the next one. Give such a word places to break: a zero-width space
+# behind each hyphen and slash, or between all letters of a longer part.
+# `room` is in 1/1000 em.
+.break_words <- function(text, room, afm) {
+  at <- gregexpr("[^ \t\r\n\u00a0]+", text)
+  words <- regmatches(text, at)
+  regmatches(text, at) <- lapply(words, function(word) {
+    long <- .text_width_em(word, afm) > room
+    word[long] <- vapply(
+      word[long],
+      function(one) {
+        parts <- regmatches(one, gregexpr("[^-/]*[-/]+|[^-/]+", one))[[1L]]
+        long <- .text_width_em(parts, afm) > room
+        parts[long] <- gsub(
+          "(?<=.)(?=\\P{M})",
+          "\u200b",
+          parts[long],
+          perl = TRUE
+        )
+        paste(parts, collapse = "\u200b")
+      },
+      ""
+    )
+    word
+  })
+  text
+}
+
+# Do so in the body cells of `out`, all but those in `skip`.
+.break_long_words <- function(out, skip, nodes, id, depth, specs, preset) {
+  if (!is_preset_spec(preset)) {
+    return(out)
+  }
+  width <- vapply(specs, .text_track_pt, 0)
+  own <- which(!vapply(nodes, \(x) .is_turned(x) || isFALSE(x@wrap), NA))
+  own <- which(id %in% own & is.finite(width[col(id)]) & nzchar(out$text))
+  own <- setdiff(own, skip)
+  if (length(own) == 0L) {
+    return(out)
+  }
+  fonts <- .node_fonts(nodes, preset)
+  pad <- vapply(nodes, .side_padding, 0, preset)
+  indent <- .indent_native_pt_per_level(preset)
+  for (one in split(own, list(id[own], col(id)[own], depth[own]), TRUE)) {
+    k <- id[[one[[1L]]]]
+    font <- fonts[[k]]
+    # Half a point more, as the column may be measured to fit exactly.
+    room <- width[[col(id)[[one[[1L]]]]]] -
+      pad[[k]] -
+      indent * depth[[one[[1L]]]] +
+      0.5
+    room <- room / font$pt * 1000
+    peeled <- .fn_peel(out$text[one])
+    text <- .break_words(peeled$base, room, font$afm)
+    new <- text != peeled$base
+    for (n in which(new)) {
+      at <- one[[n]]
+      tail <- substring(out$text[[at]], nchar(peeled$base[[n]]) + 1L)
+      out$text[[at]] <- paste0(text[[n]], tail)
+      if (!is.null(out$rich[[at]])) {
+        out$rich[[at]] <- .ast_map_text(
+          out$rich[[at]],
+          \(x) .break_words(x, room, font$afm)
+        )
+      }
+    }
+  }
+  out
+}
+
+# The text of one column label, its long words able to break.
+.break_label <- function(run, cols, preset) {
+  width <- .text_track_pt(cols[[run$col]])
+  if (
+    is.null(run$ast) ||
+      run$length > 1L ||
+      !is.finite(width) ||
+      !is_preset_spec(preset) ||
+      .is_turned(run$node) ||
+      isFALSE(run$node@wrap)
+  ) {
+    return(run$ast)
+  }
+  font <- .node_fonts(list(run$node), preset, bold = TRUE)[[1L]]
+  room <- width - .side_padding(run$node, preset) + 0.5
+  .ast_map_text(
+    run$ast,
+    \(x) .break_words(x, room / font$pt * 1000, font$afm)
+  )
+}
+
+# The set width of a column in points, NA without one.
+.text_track_pt <- function(spec) {
+  width <- if (is_col_spec(spec)) spec@width
+  if (is.numeric(width) && length(width) == 1L) width * 72 else NA_real_
+}
+
+# Space at the left and right of a cell in points.
+.side_padding <- function(node, preset) {
+  pad <- .node_padding(node)[c("left", "right")]
+  sum(ifelse(is.na(pad), .cell_padding_lr(preset), pad))
 }
 
 # The merged cells of a page: a list of `rows`, `cols` and `split`. Cells
@@ -362,6 +473,29 @@
     sum(ifelse(is.na(pad), 2, pad))
 }
 
+# The least height that a Word or RTF file gives a row, in points: without the
+# padding of its cells, which Word adds to it. NA when the row needs none.
+.word_row_height <- function(height, nodes, preset = NULL) {
+  if (is.na(height)) {
+    return(NA_real_)
+  }
+  base <- c(top = 0, bottom = 0)
+  if (is_preset_spec(preset)) {
+    base <- .cell_padding_sides(preset)[names(base)]
+  }
+  pads <- vapply(
+    nodes,
+    function(node) {
+      pad <- .node_padding(node)[names(base)]
+      pad <- ifelse(is.na(pad), base, pad)
+      pad - c(0, .text_tail(node, preset) / 20)
+    },
+    base
+  )
+  height <- height - max(pads["top", ]) - max(pads["bottom", ])
+  if (height > 0) height else NA_real_
+}
+
 # The least height of a row of labels (`.label_runs()`), NA when none is
 # turned.
 .label_row_height <- function(runs, preset) {
@@ -381,7 +515,14 @@
     },
     0
   )
-  if (all(is.na(need))) NA_real_ else max(need, na.rm = TRUE)
+  if (all(is.na(need))) {
+    return(NA_real_)
+  }
+  .word_row_height(
+    max(need, na.rm = TRUE),
+    lapply(runs, `[[`, "node"),
+    preset
+  )
 }
 
 # Word and RTF align turned text along its own direction. `halign` and

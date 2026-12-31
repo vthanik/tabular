@@ -117,16 +117,18 @@
 #     precedes the `-`, so the hyphen stays in the inter-float literal.
 #     A leading `-` (token start, or after `(` / `,` / space) is still a
 #     sign, so genuine negatives (`-5.3`, `-0.0`, `(-0.21`) survive.
-#   * a true minus sign (U+2212) is a sign as well as the hyphen.
+#   * a true minus sign (U+2212) is a sign as well as the hyphen, and so
+#     is a plus: a change of `+1.5` stands above `-0.3`.
+#   * a number may end in its mark (`21.`), which then lines up as well.
 .float_token_re <-
-  "(?:[<>=]?)(?:(?<![0-9])[-\u2212]?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)"
+  "(?:[<>=]?)(?:(?<![0-9])[-+\u2212]?)(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d*)?|\\.\\d+)"
 
 # Capturing version for parsing one token into components. Group 1
 # is the comparator prefix; group 2 is the sign; group 3 is the
 # integer part (may be empty for leading-dot values, may carry
 # thousands commas); group 4 is the optional decimal part.
 .float_parse_re <-
-  "^([<>=]?)([-\u2212]?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d+))?$"
+  "^([<>=]?)([-+\u2212]?)((?:\\d{1,3}(?:,\\d{3})+|\\d+)?)(?:\\.(\\d*))?$"
 
 # Default pad character for the public API: Unicode NBSP (U+00A0).
 # Survives RTF / HTML / DOCX cell rendering where ASCII space gets
@@ -729,7 +731,8 @@ engine_decimal <- function(
     prefix = m[[2L]],
     sign = m[[3L]],
     int = m[[4L]],
-    dec = if (length(m) >= 5L) m[[5L]] else ""
+    dec = if (length(m) >= 5L) m[[5L]] else "",
+    mark = if (grepl(".", token, fixed = TRUE)) "." else ""
   )
 }
 
@@ -796,7 +799,7 @@ engine_decimal <- function(
 #
 #   int_w[k]    width of the (comparator + sign + int) span at slot
 #               k. The comparator and sign fold into this field.
-#   has_dec[k]  TRUE if any cell has a non-empty dec at slot k.
+#   has_dec[k]  TRUE if any cell has a decimal mark at slot k.
 #   dec_w[k]    max width of the dec span at slot k (0 if none).
 #
 # When `column_floor` is non-NULL, slot 1's `int_w` is floored by the
@@ -838,7 +841,7 @@ engine_decimal <- function(
       # Comparator + sign fold into the int field (one right-aligned
       # unit): `<1` and `-2` hug their digits.
       int_w[[k]] <- max(int_w[[k]], measure(paste0(p$prefix, p$sign, p$int)))
-      if (nzchar(p$dec)) {
+      if (nzchar(p$mark)) {
         has_dec[[k]] <- TRUE
         dec_w[[k]] <- max(dec_w[[k]], measure(p$dec))
       }
@@ -937,6 +940,7 @@ engine_decimal <- function(
       sign = p$sign,
       int = p$int,
       dec = p$dec,
+      mark = p$mark,
       int_w = widths$int_w[[j]],
       has_dec = widths$has_dec[[j]],
       dec_w = widths$dec_w[[j]],
@@ -977,6 +981,7 @@ engine_decimal <- function(
     sign = p$sign,
     int = p$int,
     dec = p$dec,
+    mark = p$mark,
     int_w = widths$int_w[[1L]],
     has_dec = widths$has_dec[[1L]],
     dec_w = widths$dec_w[[1L]],
@@ -1002,6 +1007,7 @@ engine_decimal <- function(
   sign,
   int,
   dec,
+  mark,
   int_w,
   has_dec,
   dec_w,
@@ -1014,9 +1020,9 @@ engine_decimal <- function(
   si_padded <- .pad_left(si_str, int_w, pad = pad, measure = measure)
 
   if (has_dec) {
-    if (nzchar(dec)) {
+    if (nzchar(mark)) {
       dec_padded <- .pad_right(dec, dec_w, pad = pad, measure = measure)
-      paste0(si_padded, ".", dec_padded)
+      paste0(si_padded, mark, dec_padded)
     } else {
       paste0(si_padded, pad, strrep(pad, dec_w))
     }

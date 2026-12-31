@@ -107,7 +107,7 @@ engine_headers <- function(spec) {
   leaf <- length(node@children) == 0L
   this_row <- data.frame(
     depth = depth,
-    label = node@label,
+    label = .clean_text(node@label),
     col_start = col_start,
     col_end = col_end,
     leaf = leaf,

@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # backend_latex() — tabularray-based LaTeX backend.
 #
 # The backend self-registers at package-load time, so every test
@@ -100,7 +103,7 @@ test_that("preset font_size drives \\documentclass option", {
     "\\documentclass[12pt]{article}",
     fixed = TRUE
   )
-  expect_match(render_tex(spec_14), "\\fontsize{14}", fixed = TRUE)
+  expect_match(render_tex(spec_14), "\\fontsize{14bp}", fixed = TRUE)
 })
 
 test_that("preset orientation = 'landscape' surfaces in geometry opts", {
@@ -278,7 +281,7 @@ test_that("titles render as bold centred paragraphs preserving order", {
   expect_no_match(txt, "\\begin{center}", fixed = TRUE)
 })
 
-test_that("footnotes render below the body font size with \\par separators", {
+test_that("footnotes render at the body font size with \\par separators (#112)", {
   spec <- tabular(
     data.frame(x = 1L),
     footnotes = c("Foot A", "Foot B")
@@ -288,7 +291,7 @@ test_that("footnotes render below the body font size with \\par separators", {
   expect_match(txt, "Foot B\\par", fixed = TRUE)
   expect_match(
     txt,
-    "\\noindent\\fontsize{9}{10.8}\\selectfont",
+    "\\noindent\\setlength{\\tabularline}{1.1328bp}\\fontsize{10bp}{10\\tabularline}\\selectfont",
     fixed = TRUE
   )
 })
@@ -488,8 +491,8 @@ test_that("col_spec width numeric -> Q[align,wd=Nin]", {
   # `wd`, so the backend subtracts it: the rendered column total equals the
   # resolved width (2.5 / 1.0in), matching the DOCX / RTF cell width and
   # keeping the table inside the printable area.
-  expect_match(txt, "Q[l,wd=2.350560in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=0.850560in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=2.350000in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=0.850000in]", fixed = TRUE)
 })
 
 test_that("col_spec width character with unit -> resolved inches", {
@@ -506,9 +509,9 @@ test_that("col_spec width character with unit -> resolved inches", {
   # wd = resolved width minus the 0.14944in column separation (see above):
   # 0.787402 - 0.14944 = 0.637962; 2.362205 - 0.14944 = 2.212765;
   # 0.416667 - 0.14944 = 0.267227.
-  expect_match(txt, "Q[l,wd=0.637962in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=2.212765in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=0.267227in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=0.637402in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=2.212205in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=0.266667in]", fixed = TRUE)
 })
 
 test_that("col_spec width percent -> resolved against available content width", {
@@ -523,8 +526,8 @@ test_that("col_spec width percent -> resolved against available content width", 
     define_cols(y, width = "70%")
   txt <- render_tex(spec)
   # 1.95 / 4.55in resolved, each minus the 0.14944in separation.
-  expect_match(txt, "Q[l,wd=1.800560in]", fixed = TRUE)
-  expect_match(txt, "Q[l,wd=4.400560in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=1.800000in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=4.400000in]", fixed = TRUE)
 })
 
 test_that("a valign surfaces as a tabularray valign token (end-to-end)", {
@@ -541,8 +544,8 @@ test_that("col_spec width respects align letter", {
     define_cols(y, width = "20%", align = "center")
   txt <- render_tex(spec)
   # 1.0 / 1.3in resolved, each minus the 0.14944in separation.
-  expect_match(txt, "Q[r,wd=0.850560in]", fixed = TRUE)
-  expect_match(txt, "Q[c,wd=1.150560in]", fixed = TRUE)
+  expect_match(txt, "Q[r,wd=0.850000in]", fixed = TRUE)
+  expect_match(txt, "Q[c,wd=1.150000in]", fixed = TRUE)
 })
 
 test_that("col_spec width = 'auto' default produces engine-measured widths", {
@@ -579,7 +582,7 @@ test_that("auto + pinned mix: pinned wins, auto distributes remainder", {
     define_cols(b, width = 1.5)
   txt <- render_tex(spec)
   # 1.5in resolved minus the 0.14944in separation.
-  expect_match(txt, "Q[l,wd=1.350560in]", fixed = TRUE)
+  expect_match(txt, "Q[l,wd=1.350000in]", fixed = TRUE)
 })
 
 test_that("define_cols() rejects bad width units, negative widths and more than 100%", {
@@ -927,7 +930,7 @@ test_that("multi-row pagefoot keeps FORWARD order (body-edge row first)", {
   expect_true(grepl("Body edge\\strut\\\\Far row\\strut", tex, fixed = TRUE))
 })
 
-test_that("headheight bumps when multi-row pagehead is present", {
+test_that("headheight bumps when multi-row pagehead is present (#112)", {
   spec <- tabular(data.frame(x = 1:3)) |>
     preset(
       pagehead = list(
@@ -938,8 +941,10 @@ test_that("headheight bumps when multi-row pagehead is present", {
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  # 3 rows * 10pt * 1.2 + 2pt slack = 38pt, on the geometry option list
-  expect_true(grepl("headheight=38pt", tex, fixed = TRUE))
+  # 3 rows * 11.328pt + 2pt slack, on the geometry option list
+  expect_true(grepl("headheight=35.984bp", tex, fixed = TRUE))
+  # The centre has no text: TeX stopped at its line breaks.
+  expect_no_match(tex, "\\selectfont \\\\", fixed = TRUE)
 })
 
 test_that("running header pins the band bottom on the top-margin line", {
@@ -955,7 +960,7 @@ test_that("running header pins the band bottom on the top-margin line", {
   # edge lands exactly on the top-margin line (RTF/DOCX parity), and
   # geometry must know both head lengths at load time (a post-load
   # \setlength moves the body, not the header).
-  expect_match(tex, "headheight=14pt", fixed = TRUE)
+  expect_match(tex, "headheight=13.328bp", fixed = TRUE)
   expect_match(tex, "headsep=0pt", fixed = TRUE)
   expect_false(grepl("\\setlength{\\headsep}", tex, fixed = TRUE))
 })
@@ -969,7 +974,7 @@ test_that("running footer sets a tightened \\footskip", {
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_match(tex, "\\setlength{\\footskip}{12pt}", fixed = TRUE)
+  expect_match(tex, "\\setlength{\\footskip}{11.7bp}", fixed = TRUE)
 })
 
 # ---------------------------------------------------------------------
@@ -1052,7 +1057,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # Data row PT cells carry a `\leftskip` indent group around the label.
   expect_match(
     tex,
-    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax [^&]*Atrial",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+bp\\\\relax [^&]*Atrial",
     perl = TRUE
   )
   # The invalid column key `leftsep+=` never appears (it broke the PDF).
@@ -1060,7 +1065,7 @@ test_that("LaTeX emits leftsep+= on data rows but NOT on header rows (Change C)"
   # The depth-0 CARDIAC band header gets no indent group.
   expect_no_match(
     tex,
-    "\\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{CARDIAC\\}",
+    "\\{\\\\advance\\\\leftskip by [0-9.]+bp\\\\relax \\\\textbf\\{CARDIAC\\}",
     perl = TRUE
   )
 })
@@ -1136,7 +1141,7 @@ test_that("LaTeX nested bands: band-1 header bare {l}, band-2 header gets leftse
   # Band 2 ("AE", depth 1) -> `\SetCell[c=2]{l} {\advance\leftskip by Xpt\relax \textbf{AE}}`.
   expect_match(
     tex,
-    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\{\\\\advance\\\\leftskip by [0-9.]+pt\\\\relax \\\\textbf\\{AE\\}\\}",
+    "\\\\SetCell\\[c=2\\]\\{l,wd=[0-9.]+in\\} \\{\\\\advance\\\\leftskip by [0-9.]+bp\\\\relax \\\\textbf\\{AE\\}\\}",
     perl = TRUE
   )
 })
@@ -1310,7 +1315,7 @@ test_that("cell_padding drives LaTeX per-side leftsep/rightsep (padding SSOT)", 
     preset(cell_padding = 10)
   expect_match(
     render_tex(spec1),
-    "leftsep=10pt, rightsep=10pt",
+    "leftsep=10bp, rightsep=10bp",
     fixed = TRUE
   )
 
@@ -1318,7 +1323,7 @@ test_that("cell_padding drives LaTeX per-side leftsep/rightsep (padding SSOT)", 
     preset(cell_padding = c(0, 7, 0, 3))
   expect_match(
     render_tex(spec2),
-    "leftsep=3pt, rightsep=7pt",
+    "leftsep=3bp, rightsep=7bp",
     fixed = TRUE
   )
 })
@@ -1820,7 +1825,7 @@ test_that("preset(padding=list(header=...)) emits \\SetRow rowsep (#thread-C)", 
   tex <- paste(readLines(out, warn = FALSE), collapse = "\n")
   # Band + column-label rows lead with `\SetRow{abovesep,belowsep}` from
   # the header surface's vertical padding (compiles via tabularray).
-  expect_match(tex, "\\SetRow{abovesep=6pt,belowsep=6pt}", fixed = TRUE)
+  expect_match(tex, "\\SetRow{abovesep=6bp,belowsep=6bp}", fixed = TRUE)
 })
 
 test_that("cells_pagehead band border drives headrulewidth + per-slot props in LaTeX (#thread-G)", {
@@ -1849,7 +1854,7 @@ test_that("LaTeX body honors padding_bottom independently via belowsep (#cell-pa
   f <- withr::local_tempfile(fileext = ".tex")
   emit(spec, f)
   tex <- paste(readLines(f, warn = FALSE), collapse = "\n")
-  expect_true(grepl("belowsep=20pt", tex, fixed = TRUE))
+  expect_true(grepl("belowsep=20bp", tex, fixed = TRUE))
 })
 
 test_that("LaTeX body font size is set after begin{document}, not in preamble (#26)", {
@@ -1865,14 +1870,14 @@ test_that("LaTeX body font size is set after begin{document}, not in preamble (#
   lines <- readLines(tex, warn = FALSE)
   begin_at <- which(lines == "\\begin{document}")
   size_at <- grep(
-    "\\\\fontsize\\{8\\}\\{9.6\\}\\\\selectfont",
+    "\\\\fontsize\\{8bp\\}\\{8\\\\tabularline\\}\\\\selectfont",
     lines,
     fixed = FALSE
   )
   expect_length(begin_at, 1L)
-  # Right after it, once more behind the notes, and never in the preamble.
+  # Right after it, in the notes and behind them, and never in the preamble.
   expect_identical(size_at[1L], begin_at + 1L)
-  expect_length(size_at, 2L)
+  expect_length(size_at, 3L)
 
   # Same for a table.
   tspec <- tabular(data.frame(x = 1:2), titles = "T") |> preset(font_size = 8)
@@ -1880,7 +1885,7 @@ test_that("LaTeX body font size is set after begin{document}, not in preamble (#
   emit(tspec, ttex)
   tlines <- readLines(ttex, warn = FALSE)
   expect_gt(
-    grep("\\\\fontsize\\{8\\}", tlines)[1],
+    grep("\\\\fontsize\\{8bp\\}", tlines)[1],
     which(tlines == "\\begin{document}")
   )
 })
@@ -1918,7 +1923,7 @@ test_that("LaTeX page chrome inherits the body font size (#chrome-font)", {
   txt <- render_tex(spec)
   expect_match(
     txt,
-    "\\fancyhead[L]{\\fontsize{8}{9.6}\\selectfont",
+    "\\fancyhead[L]{\\setlength{\\tabularline}{1.1328bp}\\fontsize{8bp}{8\\tabularline}\\selectfont",
     fixed = TRUE
   )
 })
@@ -1968,8 +1973,8 @@ test_that("plain blank separators become discardable white hline bands", {
     ) |>
     row_groups(by = "variable")
   txt <- render_tex(spec)
-  # A single-spaced 10pt row -> a 13pt white band.
-  expect_match(txt, "={13pt, solid, white}", fixed = TRUE)
+  # A single-spaced 10pt row -> a white band as high.
+  expect_match(txt, "={11.328bp, solid, white}", fixed = TRUE)
   # No all-empty body row survives (" & & ... & \\").
   lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
   expect_false(any(grepl("^\\s*(&\\s*)+\\\\\\\\\\*?$", lines)))
@@ -2018,7 +2023,7 @@ test_that("LaTeX notes follow the font size of the table", {
   tex <- readLines(f)
   expect_false(any(grepl("\\small", tex, fixed = TRUE)))
   expect_true(any(grepl(
-    "\\fontsize{5.4}{6.48}\\selectfont",
+    "\\fontsize{6bp}{6\\tabularline}\\selectfont",
     tex,
     fixed = TRUE
   )))
@@ -2032,7 +2037,7 @@ test_that("an indented cell keeps its alignment in both PDF engines", {
     row_groups(by = "g")
   tex <- render_tex(style(spec, cols = a, align = "center"))
   # A plain `\leftskip=` would drop the stretch that centres the text.
-  expect_match(tex, "{\\advance\\leftskip by 12pt\\relax Mean}", fixed = TRUE)
+  expect_match(tex, "{\\advance\\leftskip by 12bp\\relax Mean}", fixed = TRUE)
 
   skip_on_cran()
   skip_if_not_installed("pdftools")
@@ -2069,8 +2074,8 @@ test_that("a cell over several columns is as wide as those columns", {
   tex <- render_tex(spec)
   # Without a width tabularray sizes the cell by its text, which cuts an
   # indented heading short and lets a long spanner widen its columns.
-  expect_match(tex, "\\SetCell[c=3]{l,wd=2.850560in} {", fixed = TRUE)
-  expect_match(tex, "\\SetCell[c=2]{c,valign=f,wd=1.850560in} ", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=3]{l,wd=2.850000in} {", fixed = TRUE)
+  expect_match(tex, "\\SetCell[c=2]{c,valign=f,wd=1.850000in} ", fixed = TRUE)
 
   skip_on_cran()
   skip_if_not_installed("pdftools")
@@ -2098,8 +2103,8 @@ test_that("a plain group heading on two lines stays in its cell", {
 
 test_that("a narrow LaTeX column keeps the width the engine gave it", {
   tex <- render_tex(tabular(data.frame(a = "1", b = "2")))
-  # 0.3 inch in total, 10.8pt of it padding.
-  expect_match(tex, "Q[l,wd=0.150560in] Q[l,wd=0.150560in]", fixed = TRUE)
+  # 0.3 inch and 1 pt in total, 10.8pt of it padding.
+  expect_match(tex, "Q[l,wd=0.163889in] Q[l,wd=0.163889in]", fixed = TRUE)
 })
 
 test_that("a dash-dot rule is not drawn solid in LaTeX", {

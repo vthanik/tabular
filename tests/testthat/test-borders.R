@@ -174,7 +174,7 @@ test_that("RTF .rtf_border_seg emits expected tokens per style", {
 
 test_that("RTF .rtf_border_seg falls back to backend default", {
   out_none <- tabular:::.rtf_border_seg("top", style_node(), "none")
-  expect_identical(out_none, "\\clbrdrt\\brdrnone")
+  expect_identical(out_none, "\\clbrdrt\\brdrtbl")
   out_solid <- tabular:::.rtf_border_seg("top", style_node(), "solid")
   expect_identical(out_solid, "\\clbrdrt\\brdrs\\brdrw10")
 })

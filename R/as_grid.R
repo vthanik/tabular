@@ -248,6 +248,7 @@
 as_grid <- function(.spec) {
   call <- rlang::caller_env()
   check_renderable_spec(.spec, call = call)
+  .fidelity_warn_reset()
   if (is_figure_spec(.spec)) {
     return(.resolve_figure_to_grid(
       .spec,
@@ -592,6 +593,10 @@ as_grid <- function(.spec) {
   continuous <- isTRUE(format %in% .continuous_formats)
   pag <- engine_paginate(spec, native = native, continuous = continuous)
 
+  # Labels keep standing above their columns when the whole body is padded.
+  sides <- .node_padding(.grid_default(style_mat))[c("left", "right")]
+  chrome_style_mat <- .pad_chrome(chrome_style_mat, sides)
+
   # Resolve col widths via AFM Core 13 metrics (auto sizing).
   # Runs AFTER engine_decimal so prefix-padded values contribute
   # their actual rendered width. `resolved_cols` is the full
@@ -636,12 +641,37 @@ as_grid <- function(.spec) {
         first
       )
       if (!is.null(chrome_style_mat$lines$subgroup)) {
-        page$subgroup_node <- .chrome_line_node(
-          chrome_style_mat,
-          "subgroup",
-          first
+        page$subgroup_node <- .pad_sides(
+          .chrome_line_node(chrome_style_mat, "subgroup", first),
+          sides
         )
       }
+      page
+    })
+  }
+
+  # The group headings and blank rows added above get the rules between rows. The top row of a page has the rule of the header.
+  if (!is.null(.drawn(body_borders_mat$rows))) {
+    pages <- lapply(pages, function(page) {
+      grid <- .as_style_grid(page$cells_style)
+      n <- nrow(page$cells_text)
+      page$cells_style <- .restyle(
+        grid,
+        seq_len(n)[-1L],
+        seq_len(ncol(page$cells_text)),
+        \(node) {
+          if (is.null(.effective_border("top", node))) {
+            node <- .force_border_triple(
+              node,
+              "border_top_style",
+              "border_top_width",
+              "border_top_color",
+              body_borders_mat$rows
+            )
+          }
+          node
+        }
+      )
       page
     })
   }
@@ -670,6 +700,12 @@ as_grid <- function(.spec) {
   }
   pages <- .attach_keep_with_next(pages, pag$keep_with_next)
   pages <- .settle_merged_cells(pages, pag$rows_per_page)
+  pages <- .loosen_tall_blocks(
+    pages,
+    resolved_cols,
+    eff_preset,
+    pag$rows_per_page
+  )
 
   # Page chrome (header / footer bands) — resolved against the
   # cascade-effective preset so the session default's pagehead /
@@ -693,6 +729,7 @@ as_grid <- function(.spec) {
   # a `style(part = "group", background = )` is set first and
   # the stripe's `is.na(bg)` guard then leaves it alone (explicit wins).
   # `bold = FALSE` here renders section labels in normal weight.
+  pages <- .pad_group_rows(pages, sides)
   pages <- .stamp_group_headers(
     pages,
     .collect_group_header_layers(spec),
@@ -880,6 +917,109 @@ as_grid <- function(.spec) {
     )
     p
   })
+}
+
+# Let a block of glued rows break if it does not fit on one page: a PDF engine
+# prints such a block over the lower edge of the paper, and its rows are lost.
+# First only the ends of the block stay glued, then only the headings to the
+# row below them, then nothing.
+# ponytail: `rows_per_page` leaves out the continuation line and the space
+# around the notes, up to 4 rows; count them there if a block should fill a page.
+.loosen_tall_blocks <- function(pages, cols, preset, rows_per_page) {
+  room <- max(1, rows_per_page - 5)
+  loosen <- function(p) {
+    keep <- p$keep_with_next
+    if (!any(keep)) {
+      return(keep)
+    }
+    high <- .row_heights(
+      p,
+      cols,
+      preset,
+      which(keep | c(FALSE, utils::head(keep, -1L)))
+    )
+    is_head <- p$is_header_row
+    for (level in 1:3) {
+      runs <- rle(keep)
+      last <- cumsum(runs$lengths)
+      for (k in which(runs$values)) {
+        glued <- seq(last[[k]] - runs$lengths[[k]] + 1L, last[[k]])
+        if (sum(high[c(glued, last[[k]] + 1L)]) <= room) {
+          next
+        }
+        body <- glued[!is_head[glued]]
+        keep[body] <- level == 1L &
+          (seq_along(body) < .default_orphan_floor |
+            body > last[[k]] + 1L - .default_widow_floor)
+        if (level == 3L) {
+          keep[glued] <- FALSE
+        }
+      }
+    }
+    keep
+  }
+  keeps <- lapply(pages, loosen)
+  # Panels of the same rows break alike.
+  rows <- lapply(pages, `[[`, "row_indices")
+  for (i in seq_along(pages)) {
+    same <- vapply(rows, identical, NA, rows[[i]])
+    pages[[i]]$keep_with_next <- Reduce(`&`, keeps[same])
+  }
+  pages
+}
+
+# Heights of the rows `which` of a page, in lines of the base font. The others
+# are 1.
+.row_heights <- function(page, cols, preset, which) {
+  out <- rep(1, nrow(page$cells_text))
+  grid <- .as_style_grid(page$cells_style)
+  ids <- unclass(grid)
+  base <- .effective_font_size(preset)
+  family <- .effective_font_family(preset)
+  line <- .line_ratio(family) * base
+  top <- low <- least <- rep(0, length(out))
+  sides <- .cell_padding_sides(preset)
+  looks <- lapply(attr(grid, "nodes"), function(node) {
+    pad <- .node_padding(node)
+    pad <- ifelse(is.na(pad), sides[names(pad)], pad)
+    list(
+      size = if (is.na(node@font_size)) base else node@font_size,
+      leading = if (is.na(node@line_height)) 1 else max(1, node@line_height),
+      sides = sum(pad[c("left", "right")], na.rm = TRUE),
+      top = pad[["top"]],
+      low = pad[["bottom"]],
+      least = if (is.na(node@row_height)) 0 else node@row_height
+    )
+  })
+  for (j in seq_len(ncol(page$cells_text))) {
+    width <- .text_track_pt(cols[[colnames(page$cells_text)[[j]]]])
+    for (k in unique(ids[which, j])) {
+      look <- looks[[k]]
+      rows <- which[ids[which, j] == k]
+      text <- .fn_width_text(page$cells_text[rows, j])
+      text[is.na(text) | page$is_header_row[rows]] <- ""
+      # A text of one line fits if each letter could be as wide as its size.
+      room <- width - look$sides
+      long <- grepl("\n", text, fixed = TRUE) |
+        (!is.na(room) & nchar(text) * look$size > room)
+      lines <- rep(1, length(text))
+      lines[long] <- vapply(
+        text[long],
+        .wrapped_line_count,
+        numeric(1L),
+        preset = preset,
+        avail_w_in = if (is.na(room)) Inf else room / 72,
+        size_pt = look$size
+      )
+      high <- lines * .line_ratio(family) * look$size * look$leading / line
+      out[rows] <- pmax(out[rows], high)
+      top[rows] <- pmax(top[rows], look$top)
+      low[rows] <- pmax(low[rows], look$low)
+      least[rows] <- pmax(least[rows], look$least)
+    }
+  }
+  # The most padding of any cell counts for the whole row.
+  pmax(out + (top + low) / line, least / line)
 }
 
 # Take the borders inside the merged cell `one` out of a style grid.
@@ -1265,6 +1405,23 @@ as_grid <- function(.spec) {
       !is.null(loc) && identical(loc$surface, "group_headers")
     }
   )
+}
+
+# The left and right padding `sides` of the body as a whole, for the added
+# group headings.
+.pad_group_rows <- function(pages, sides) {
+  if (all(is.na(sides))) {
+    return(pages)
+  }
+  lapply(pages, function(page) {
+    page$cells_style <- .restyle(
+      .as_style_grid(page$cells_style),
+      which(page$is_header_row),
+      seq_len(ncol(page$cells_text)),
+      \(node) .pad_sides(node, sides)
+    )
+    page
+  })
 }
 
 # Stamp the resolved `group` cascade onto the synthetic
@@ -1656,7 +1813,9 @@ as_grid <- function(.spec) {
   if (length(size) != 1L || !is.finite(size)) {
     size <- 10
   }
-  size * .tabular_baseline_ratio + sum(.row_padding(cells_style))
+  size *
+    .line_ratio(.effective_font_family(preset)) +
+    sum(.row_padding(cells_style, preset))
 }
 
 # ---------------------------------------------------------------------

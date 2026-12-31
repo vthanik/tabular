@@ -673,7 +673,12 @@ backend_docx <- function(grid, file) {
   }
   body <- paste0(
     paste(body_parts, collapse = ""),
-    .docx_section_pr(preset, rid_map)
+    .docx_section_pr(
+      preset,
+      rid_map,
+      head_rows = .page_band_nrow(grid@metadata$pagehead_ast),
+      foot_rows = .page_band_nrow(grid@metadata$pagefoot_ast)
+    )
   )
   paste0(
     .docx_xml_prologue,
@@ -751,6 +756,10 @@ backend_docx <- function(grid, file) {
     "<w:tbl><w:tblPr>",
     sprintf("<w:tblW w:w=\"%d\" w:type=\"dxa\"/>", box_w),
     "<w:tblLayout w:type=\"fixed\"/>",
+    # Without this Word adds 108 twips on each side, and a picture as wide as
+    # the page does not fit (#105).
+    "<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/>",
+    "<w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar>",
     "</w:tblPr>",
     sprintf("<w:tblGrid><w:gridCol w:w=\"%d\"/></w:tblGrid>", box_w),
     "<w:tr><w:trPr>",
@@ -974,7 +983,12 @@ backend_docx <- function(grid, file) {
   # bare-paragraph branch.
   panel_groups <- .docx_panel_groups(grid)
   n_panels <- length(panel_groups)
-  shared_sect <- .docx_section_pr(preset, rid_map)
+  shared_sect <- .docx_section_pr(
+    preset,
+    rid_map,
+    head_rows = .page_band_nrow(grid@metadata$pagehead_ast),
+    foot_rows = .page_band_nrow(grid@metadata$pagefoot_ast)
+  )
   panel_xml <- character(n_panels)
   panel_sect <- character(n_panels)
   for (gi in seq_len(n_panels)) {
@@ -1015,14 +1029,20 @@ backend_docx <- function(grid, file) {
       if (gi < n_panels) {
         pieces <- c(
           pieces,
-          paste0("<w:p><w:pPr>", panel_sect[[gi]], "</w:pPr></w:p>")
+          # 1pt high, so that a full page is not followed by an empty one.
+          sub("</w:pPr>", paste0(panel_sect[[gi]], "</w:pPr>"), .docx_thin)
         )
       }
     }
     body <- paste0(
       paste(titles_block, collapse = ""),
       paste(pieces, collapse = ""),
-      body_footnotes,
+      # Without a line after the last table, Word adds one as high as a row.
+      if (nzchar(paste(body_footnotes, collapse = ""))) {
+        body_footnotes
+      } else {
+        .docx_thin
+      },
       panel_sect[[n_panels]]
     )
   }
@@ -1192,6 +1212,7 @@ backend_docx <- function(grid, file) {
       }
       para <- paste0(
         "<w:p><w:pPr><w:pStyle w:val=\"TabularTitle\"/>",
+        .docx_spacing(.text_tail(surface_node)),
         jc_override,
         "</w:pPr>",
         runs,
@@ -1313,10 +1334,14 @@ backend_docx <- function(grid, file) {
       node <- .chrome_line_node(cs, "footer", i)
       bare <- cs
       # The row draws the borders and the fill, so its paragraph does not.
+      line <- S7::set_props(
+        .without_box(node),
+        padding_bottom = .text_tail(node) / 20
+      )
       bare$lines <- list(
         footer = list(style_layer(
           location = .new_location("footnotes"),
-          style = .without_box(node)
+          style = line
         ))
       )
       .docx_full_width_row(
@@ -1352,8 +1377,10 @@ backend_docx <- function(grid, file) {
     "<w:tcBorders><w:top w:space=\"0\" %s/></w:tcBorders>",
     .docx_border_attrs(triple)
   )
+  # 2pt keep the rule off the letters, as in a PDF.
+  air <- sub("w:line=\"20\"", "w:line=\"40\"", .docx_thin, fixed = TRUE)
   .docx_note_table(
-    .docx_full_width_row(total_twips, 1L, "<w:p/>", rule, header = FALSE),
+    .docx_full_width_row(total_twips, 1L, air, rule, header = FALSE),
     total_twips
   )
 }
@@ -1406,15 +1433,18 @@ backend_docx <- function(grid, file) {
   )
   # Word joins two tables that touch, and wants a paragraph after the last
   # one: a line of 1pt keeps a table apart from what follows.
-  thin <- "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/></w:pPr></w:p>"
   if (isTRUE(cs$own_cells) && width > 0L) {
     # Finished notes are rows: their borders and fills are their own.
-    paras <- c(thin, .docx_note_rows(footnotes, width, preset, cs), thin)
+    paras <- c(
+      .docx_thin,
+      .docx_note_rows(footnotes, width, preset, cs),
+      .docx_thin
+    )
   }
   rule_tbl <- .docx_foot_rule_table(edges$top, width)
   end_tbl <- .docx_foot_rule_table(edges$bottom, width)
   if (length(end_tbl) > 0L) {
-    end_tbl <- c(end_tbl, thin)
+    end_tbl <- c(end_tbl, .docx_thin)
   }
   # Blank line(s) above the footnote block: the footer surface's
   # `blank_above` (`style(part = "footnote", blank_above = N)`) wins,
@@ -1506,7 +1536,7 @@ backend_docx <- function(grid, file) {
   cols <- meta$cols %||% list()
   widths <- .docx_col_widths_twips(col_names_vis, cols, preset)
   # Frame outer LEFT / RIGHT edges, applied structurally to the first /
-  # last cell of every table-proper row (`<w:tblBorders>` is out: the
+  # last cell of every table-proper row (not in `<w:tblBorders>`: the
   # title rows live inside this same `<w:tbl>` and must stay outside the
   # box). The manifest is the SSOT; NULL when the frame is off.
   body_borders <- meta$body_borders %||% list()
@@ -1645,7 +1675,7 @@ backend_docx <- function(grid, file) {
 
   paste0(
     "<w:tbl>",
-    .docx_tbl_pr(sum(widths)),
+    .docx_tbl_pr(sum(widths), body_borders[["outer_bottom"]]),
     .docx_tbl_grid(widths),
     title_rows,
     paste(banner_lead, collapse = ""),
@@ -1771,14 +1801,18 @@ backend_docx <- function(grid, file) {
 # Compose the `<w:tblPr>` block: fixed-width layout (so engine
 # widths are honoured verbatim, not auto-resized by Word) + table
 # total width in twips + centred on the page (`<w:jc w:val="center"/>`,
-# the OOXML twin of RTF's `\trqc`). `<w:tblBorders>` is omitted; rules
-# live on individual cells (per-cell rule_above / rule_below + the
-# chrome toprule / midrule / bottomrule).
-.docx_tbl_pr <- function(total_twips) {
+# the OOXML twin of RTF's `\trqc`). Rules live on individual cells
+# (per-cell rule_above / rule_below + the chrome toprule / midrule /
+# bottomrule). Only the bottom rule, `bottom`, is on the table as well:
+# Word then draws it wherever the table ends a page, so each page of a
+# long table closes, not only the last one.
+.docx_tbl_pr <- function(total_twips, bottom = NULL) {
+  rule <- .docx_border_seg_from_triple(bottom, "bottom", "none")
   paste0(
     "<w:tblPr>",
     sprintf("<w:tblW w:w=\"%d\" w:type=\"dxa\"/>", total_twips),
     "<w:jc w:val=\"center\"/>",
+    if (nzchar(rule)) paste0("<w:tblBorders>", rule, "</w:tblBorders>"),
     "<w:tblLayout w:type=\"fixed\"/>",
     "</w:tblPr>"
   )
@@ -1889,7 +1923,8 @@ backend_docx <- function(grid, file) {
       # per side.
       band_shd <- .docx_shd_from_style(header_surface)
       band_rpr <- .docx_rPr_from_style(header_surface, bold_default = TRUE)
-      tc_mar <- .docx_tcMar_from_style(header_surface, preset)
+      tail <- if (is.na(label)) 0L else .text_tail(header_surface, preset)
+      tc_mar <- .docx_tcMar_from_style(header_surface, preset, tail)
       tc_pr <- paste0(
         "<w:tcPr>",
         sprintf("<w:tcW w:w=\"%d\" w:type=\"dxa\"/>", cell_w),
@@ -1909,6 +1944,7 @@ backend_docx <- function(grid, file) {
         )
         paste0(
           "<w:p><w:pPr>",
+          .docx_spacing(tail),
           .docx_align_token(.surface_halign(header_surface, "center")),
           "</w:pPr>",
           label_runs,
@@ -2046,6 +2082,7 @@ backend_docx <- function(grid, file) {
         "<w:tc>",
         tc_pr,
         "<w:p><w:pPr>",
+        .docx_spacing(.text_tail(surface_node, preset)),
         jc,
         "</w:pPr>",
         runs,
@@ -2195,7 +2232,9 @@ backend_docx <- function(grid, file) {
         # plus the stripe fill stamped onto the row's node (so the zebra
         # band stays continuous across the gap). `<w:shd>` follows
         # `<w:tcBorders>` in CT_TcPr order.
+        above <- .effective_border("top", first$node)
         merged_edges <- .docx_tcborders(
+          .docx_frame_edge("top", list(outer_top = above)),
           .docx_frame_edge("left", body_borders),
           .docx_frame_edge("right", body_borders)
         )
@@ -2208,7 +2247,7 @@ backend_docx <- function(grid, file) {
             sprintf("<w:gridSpan w:val=\"%d\"/>", n_cols_vis),
             merged_edges,
             blank_shd,
-            .docx_tcMar_from_style(NULL, preset),
+            .docx_tcMar_from_style(NULL, preset, tail = 0L),
             "</w:tcPr>",
             "<w:p><w:pPr>",
             keep_next_tok,
@@ -2288,6 +2327,7 @@ backend_docx <- function(grid, file) {
             "</w:tcPr>",
             "<w:p><w:pPr>",
             keep_next_tok,
+            .docx_spacing(.text_tail(host_node, preset)),
             header_ind_tok,
             header_jc_tok,
             "</w:pPr>",
@@ -2339,12 +2379,7 @@ backend_docx <- function(grid, file) {
             tc_pr,
             "<w:p><w:pPr>",
             keep_next_tok,
-            if (!is.na(style@line_height)) {
-              sprintf(
-                "<w:spacing w:line=\"%d\" w:lineRule=\"auto\"/>",
-                as.integer(round(style@line_height * 240))
-              )
-            },
+            .docx_spacing(.text_tail(style, preset), style@line_height),
             ind_tok,
             align_tok,
             "</w:pPr>",
@@ -2361,7 +2396,11 @@ backend_docx <- function(grid, file) {
       # the row-to-row glue.
       tr_pr <- paste0(
         "<w:trPr><w:cantSplit/>",
-        .docx_row_height(row$height),
+        .docx_row_height(.word_row_height(
+          row$height,
+          lapply(row$cells, `[[`, "node"),
+          preset
+        )),
         "</w:trPr>"
       )
       page_rows[[i]] <- paste0(
@@ -2473,6 +2512,7 @@ backend_docx <- function(grid, file) {
     "</w:tcPr>",
     "<w:p><w:pPr>",
     page_break,
+    .docx_spacing(.text_tail(surface_node, preset)),
     jc_tok,
     "</w:pPr>",
     inner_runs,
@@ -2526,7 +2566,12 @@ backend_docx <- function(grid, file) {
 # Compose the trailing `<w:sectPr>` carrying paper size, orientation,
 # margins, and (when chrome is populated) header / footer references.
 # Lives at the end of `<w:body>` so it applies to the document body.
-.docx_section_pr <- function(preset, rid_map = NULL) {
+.docx_section_pr <- function(
+  preset,
+  rid_map = NULL,
+  head_rows = 1L,
+  foot_rows = 0L
+) {
   paper <- .docx_paper_twips(preset@paper_size, preset@orientation)
   margins <- .docx_margins_twips(preset@margins)
 
@@ -2542,14 +2587,12 @@ backend_docx <- function(grid, file) {
   )
   # Header / footer placement mirrors RTF's `.rtf_section_def`
   # (`\headery` / `\footery`). Margins stay EXACTLY the preset values: the
-  # header sits one body line above the top margin and flows upward (row 1 =
-  # body edge), the footer sits at the bottom-margin line and flows downward
-  # (footnotes near the body, program-path below). Word auto-expands the footer
-  # upward INTO the body when the footnote block is tall, so extra footnotes
-  # eat body space instead of growing the page (galley's model).
+  # header sits its own lines above the top margin, and the page footer its
+  # own lines into the bottom margin, as in a PDF. The footnotes above it
+  # reach into the body: Word gives a footer the room it needs.
   head_line <- as.integer(round(preset@font_size * 28))
-  header_dist <- max(360L, margins$top - head_line)
-  footer_dist <- margins$bottom
+  header_dist <- max(360L, margins$top - head_line * max(1L, head_rows))
+  footer_dist <- .footer_dist_twips(preset, margins$bottom, foot_rows)
   pg_mar <- sprintf(
     "<w:pgMar w:top=\"%d\" w:right=\"%d\" w:bottom=\"%d\" w:left=\"%d\" w:header=\"%d\" w:footer=\"%d\" w:gutter=\"0\"/>",
     margins$top,
@@ -2874,20 +2917,38 @@ backend_docx <- function(grid, file) {
 # ("1") on view / print, so the value shown matches the real page
 # number even though the static fallback is "1".
 .docx_resolve_page_tokens <- function(xml) {
-  page_repl <- paste0(
-    "</w:t></w:r>",
-    "<w:fldSimple w:instr=\"PAGE \\* MERGEFORMAT\">",
-    "<w:r><w:t>1</w:t></w:r></w:fldSimple>",
-    "<w:r><w:t xml:space=\"preserve\">"
+  at <- gregexpr(
+    "(?s)<w:r>(?:(?!</w:r>).)*[{]n?pages?[}].*?</w:r>",
+    xml,
+    perl = TRUE
   )
-  npages_repl <- paste0(
-    "</w:t></w:r>",
-    "<w:fldSimple w:instr=\"NUMPAGES \\* MERGEFORMAT\">",
-    "<w:r><w:t>1</w:t></w:r></w:fldSimple>",
-    "<w:r><w:t xml:space=\"preserve\">"
-  )
-  xml <- gsub("{page}", page_repl, xml, fixed = TRUE)
-  xml <- gsub("{npages}", npages_repl, xml, fixed = TRUE)
+  regmatches(xml, at) <- lapply(regmatches(xml, at), \(runs) {
+    # What the run says about its look goes on to each of its parts.
+    look <- sub(
+      "(?s)^<w:r>(<w:rPr>.*?</w:rPr>)?.*$",
+      "\\1",
+      runs,
+      perl = TRUE
+    )
+    for (token in c("page", "npages")) {
+      field <- paste0(
+        "</w:t></w:r><w:fldSimple w:instr=\"",
+        toupper(sub("^n", "num", token)),
+        " \\* MERGEFORMAT\"><w:r>",
+        look,
+        "<w:t>1</w:t></w:r></w:fldSimple><w:r>",
+        look,
+        "<w:t xml:space=\"preserve\">"
+      )
+      runs <- mapply(
+        \(run, field) gsub(paste0("{", token, "}"), field, run, fixed = TRUE),
+        runs,
+        field,
+        USE.NAMES = FALSE
+      )
+    }
+    runs
+  })
   xml
 }
 
@@ -3248,7 +3309,12 @@ backend_docx <- function(grid, file) {
 # determinism. Customising creator from preset is a v0.2 knob.
 .docx_core_xml <- function(meta) {
   titles <- meta$titles %||% character()
-  title <- if (length(titles) > 0L) titles[[1L]] else ""
+  # The text a reader sees: no Markdown, no mark that XML does not allow.
+  title <- if (length(titles) > 0L) {
+    .ast_flatten_text(.parse_inline(titles[[1L]]))
+  } else {
+    ""
+  }
   fixed_ts <- "1980-01-01T00:00:00Z"
   paste0(
     .docx_xml_prologue,
@@ -3566,7 +3632,7 @@ backend_docx <- function(grid, file) {
 # proper cell, read from the body-border manifest. Applied to the first
 # (left) and last (right) cell of every table-proper row, and to BOTH
 # sides of a merged blank / group-header cell, so the vertical frame
-# spans the whole table region (`<w:tblBorders>` cannot be used: the
+# spans the whole table region (not in `<w:tblBorders>`: the
 # title rows share the same `<w:tbl>` and must stay outside the box).
 # Returns "" when the frame is off. The caller MUST place the result in
 # canonical CT_TcBorders order (top, left, bottom, right) inside
@@ -3621,7 +3687,7 @@ backend_docx <- function(grid, file) {
 # byte-determinism is trivial.
 .docx_rPr_from_style <- function(style, preset = NULL, bold_default = FALSE) {
   if (!is_style_node(style)) {
-    style <- style_node()
+    style <- .blank_style()
   }
   parts <- character()
   if (!is.na(style@font_family) && nzchar(style@font_family)) {
@@ -3692,6 +3758,32 @@ backend_docx <- function(grid, file) {
   paste(parts, collapse = "")
 }
 
+# Space after the paragraph of a cell (see `.text_tail()`), in twips, and
+# the height of its lines.
+.docx_spacing <- function(tail, line_height = NA_real_) {
+  line <- !is.na(line_height)
+  if (tail == 0L && !line) {
+    return("")
+  }
+  paste0(
+    "<w:spacing",
+    if (tail > 0L) sprintf(" w:after=\"%d\"", tail),
+    if (line) {
+      sprintf(
+        " w:line=\"%d\" w:lineRule=\"auto\"",
+        as.integer(round(line_height * 240))
+      )
+    },
+    "/>"
+  )
+}
+
+# A line of 1pt: it keeps two tables apart, or follows the last one.
+.docx_thin <- paste0(
+  "<w:p><w:pPr><w:spacing w:line=\"20\" w:lineRule=\"exact\"/>",
+  "</w:pPr></w:p>"
+)
+
 # Emit a `<w:tcMar>` block from the cell's per-side padding. Word's
 # tcMar uses twentieths-of-a-point (dxa) per side. Per-cell
 # `padding_<side>` overrides (lowered from `preset(padding =
@@ -3700,7 +3792,13 @@ backend_docx <- function(grid, file) {
 # default-zero vertical margin is omitted (Word's own default applies),
 # so the common case emits only left / right and matches the measured
 # column width; an explicit per-cell vertical padding emits a 0 too.
-.docx_tcMar_from_style <- function(style, preset = NULL) {
+# `tail` is the part of the bottom padding that `.docx_spacing()` gives to
+# the paragraph.
+.docx_tcMar_from_style <- function(
+  style,
+  preset = NULL,
+  tail = .text_tail(style, preset)
+) {
   base <- if (is_preset_spec(preset)) {
     .cell_padding_sides(preset)
   } else {
@@ -3740,7 +3838,7 @@ backend_docx <- function(grid, file) {
       sprintf(
         "<w:%s w:w=\"%d\" w:type=\"dxa\"/>",
         s,
-        as.integer(round(val * 20))
+        as.integer(round(val * 20)) - if (s == "bottom") tail else 0L
       )
     )
   }

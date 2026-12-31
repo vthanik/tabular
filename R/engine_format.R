@@ -36,7 +36,7 @@
 #     a vector of the same length as its input; any other length is
 #     a runtime error.
 #   - When `col_spec@format` is NULL, the cell value is coerced to
-#     character (`as.character()`).
+#     character (`.as_text()`: whole numbers are written out).
 #
 # NA handling:
 #   - NAs are detected via `is.na(value)` BEFORE format application
@@ -213,17 +213,73 @@ engine_format <- function(spec) {
   )
   out[non_na] <- rendered
   out[na_mask] <- na_text
+  .clean_text(out, cs@name)
+}
+
+# as.character(), with whole numbers written out: it gives "1e+05" for
+# 100000. A double holds 15 digits, so longer numbers stay as they are.
+.as_text <- function(x) {
+  out <- as.character(x)
+  if (is.double(x)) {
+    short <- grepl("^-?[0-9.]+e[+](0[0-9]|1[0-4])$", out)
+    out[short] <- sprintf("%.0f", as.numeric(out[short]))
+  }
   out
 }
 
-# Dispatch on the format argument: NULL -> as.character, character
+# Characters that XML 1.0 does not allow. As bytes, so that text in a broken
+# encoding passes; the mark of text_md() and text_html() in front is kept.
+.not_xml <- "^\\x01[MH]\\x01(*SKIP)(*F)|[\\x01-\\x08\\x0e-\\x1f]|\\xef\\xbf[\\xbe\\xbf]"
+
+# Text without control characters, which make a Word file that does not open.
+# A vertical tab or a form feed is a line break of a spreadsheet or Word.
+.clean_text <- function(x, column = NULL) {
+  breaks <- grepl("[\\x0b\\x0c]", x, perl = TRUE, useBytes = TRUE)
+  wrong <- grepl(.not_xml, x, perl = TRUE, useBytes = TRUE)
+  if (!any(breaks | wrong)) {
+    return(x)
+  }
+  hit <- which(breaks | wrong)
+  text <- unclass(x)[hit]
+  encoding <- Encoding(text)
+  text <- gsub("[\\x0b\\x0c]", "\n", text, perl = TRUE, useBytes = TRUE)
+  text <- gsub(.not_xml, "", text, perl = TRUE, useBytes = TRUE)
+  Encoding(text) <- encoding
+  x[hit] <- text
+  if (any(wrong)) {
+    .warn_removed(column)
+  }
+  x
+}
+
+# Once for each column, and once for all other text of a table.
+.warn_removed <- function(column) {
+  key <- paste(c("control characters", column), collapse = "\r")
+  if (!is.null(.tabular_fidelity_seen[[key]])) {
+    return(invisible())
+  }
+  assign(key, TRUE, envir = .tabular_fidelity_seen)
+  cli::cli_warn(
+    c(
+      if (is.null(column)) {
+        "Removed control characters from a title, label or note."
+      } else {
+        "Removed control characters from column {.val {column}}."
+      },
+      "i" = "They do not print, and Word cannot open a file that holds them."
+    ),
+    class = "tabular_warning_text"
+  )
+}
+
+# Dispatch on the format argument: NULL -> .as_text, character
 # (sprintf template) -> sprintf, function -> user fn. The col_spec
 # construction validator already rejected everything that is not
 # NULL / character(1) / function, so the function branch is the
 # final fallback.
 .apply_format <- function(values, format, col_name, call) {
   if (is.null(format)) {
-    return(as.character(values))
+    return(.as_text(values))
   }
 
   if (is.character(format)) {
@@ -279,7 +335,7 @@ engine_format <- function(spec) {
       call = call
     )
   }
-  as.character(result)
+  .as_text(result)
 }
 
 # ---------------------------------------------------------------------

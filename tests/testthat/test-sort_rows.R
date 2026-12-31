@@ -81,9 +81,9 @@ test_that("sort_rows() error names the missing column", {
   expect_match(conditionMessage(err), "no_such_col")
 })
 
-# ---- edge case 3: by references an arm column from pivot_across() ---
+# ---- edge case 3: by references an arm column from pivot_ard() ---
 
-test_that("sort_rows() rejects sort by an arm column stamped by pivot_across()", {
+test_that("sort_rows() rejects sort by an arm column stamped by pivot_ard()", {
   d <- cdisc_saf_demo
   attr(d, "across_cols") <- "drug_50"
   spec <- tabular(d)

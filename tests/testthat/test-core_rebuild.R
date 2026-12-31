@@ -149,3 +149,20 @@ test_that("12: a session preset set later leaves a built table alone", {
   set_preset(font_size = 7)
   expect_identical(render(s, "rtf"), before)
 })
+
+test_that("saving tables never changes the shared default styles", {
+  layers <- tabular:::.default_rule_layers()
+  blank <- tabular:::.blank_style()
+  spec <- tabular(cdisc_saf_demo[1:3, ]) |>
+    preset(rules = "grid") |>
+    style(bold = TRUE, border = brdr("thick", color = "red")) |>
+    style(part = "header", background = "navy")
+  for (ext in c(".rtf", ".docx", ".html", ".tex", ".typ", ".md")) {
+    emit(spec, withr::local_tempfile(fileext = ext))
+  }
+  expect_identical(tabular:::.default_rule_layers(), layers)
+  expect_identical(tabular:::.blank_style(), blank)
+  fresh <- tabular:::.preset_rules_to_layers("booktabs", clear_off = FALSE)
+  expect_equal(tabular:::.default_rule_layers(), fresh)
+  expect_equal(blank, tabular:::style_node())
+})

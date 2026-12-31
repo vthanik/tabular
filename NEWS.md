@@ -1,4 +1,4 @@
-# tabular (development version)
+# tabular 0.4.0
 
 ## Breaking changes
 
@@ -6,7 +6,7 @@
 
 * Titles, footnotes and labels are used as typed. `"N={n['placebo']}"` no longer looks up `n`: use `define_cols(big_n = n)` for header counts and `paste0()` elsewhere. A single brace is now an error, inside `text_md()` and `text_html()` too, so an old label cannot be printed by mistake; double it to print one. `{name}` still works in `subgroup(label = )`, in `figure(meta = )` and in page bands, where an unknown name is an error.
 
-* The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_across()` returns for a hierarchical ARD. `define_cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
+* The text column of adverse event tables is now `term`, not `label`, in `cdisc_saf_aesocpt` and in what `pivot_ard()` returns for a hierarchical ARD. `define_cols(label = c(term = "SOC / PT"))` replaces `label = c(label = "SOC / PT")`.
 
 * `text_md()` and `text_html()` are the new names of `md()` and `html()`, which other table packages also export: with one of those loaded last, a title printed its `**` marks. One title, note or label marked by such a package now prints correctly too, but inside `c()` use `text_md()`.
 
@@ -24,6 +24,8 @@
 
 * `is_*()` functions are gone, except `is_tabular_spec()`.
 
+* `pivot_ard()` is the new name of `pivot_across()`. It says what goes in, an ARD from cards, and no longer reads like `dplyr::across()` (#93).
+
 * `row_groups()` is the new name of `group_rows()`, which dplyr also has: loading dplyr after tabular hid ours.
 
 * `spanners()` is the new name of `headers()`, for the labels over several columns. `headers()` suggested the column labels or the title, and httr has a function of that name (#71).
@@ -36,17 +38,23 @@
 
 * Decimal alignment (`define_cols(align = "decimal")`) no longer shortens `0 (0.0)` to `0`: it adds and removes spaces only.
 
-* `pivot_across()` no longer shortens an empty count such as `0 (0.0%)` to `0` unless you pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off and no longer has a say.
+* `pivot_ard()` no longer shortens an empty count such as `0 (0.0%)` to `0` unless you pass `shorten_zero = TRUE`. A custom `fmt$n` used to switch this off and no longer has a say.
 
 * `emit()` to a `.pdf` file now uses Typst first and LaTeX when no usable Typst is found, and prints a message that names the engine. Pass `format = "latex"` to keep the old choice.
 
 ## Improvements
 
+* A table or figure as the last line of a Jupyter cell with the R kernel now shows as HTML, on white paper so that a dark notebook does not hide it (#94).
+
+* A table as the last line of a Quarto or R Markdown chunk is now the real table in Word and Typst documents, with its fonts, colours, borders and indents, instead of a plain Markdown one. A table that is too wide for the page gets smaller text, down to 8 pt, and then wraps. Figures and tables with pictures in cells still use Markdown there (#95).
+
+* `style()` gains `cells`, a function that marks cells by their own value in several columns at once, as in `style(cells = is.na, cols = week_2:week_24, background = "grey90")` (#90).
+
 * `style()` takes several parts in one call, as in `style(part = c("title", "footnote"), color = "navy")` (#74).
 
 * `style()`, `footnote()` and the lists of `preset()` take the part `spanner`. In the first two, `rows` is the label of a spanner or its level, where 1 is just above the column labels, and `cols` tells two spanners with the same label apart (#71).
 
-* The website has an Examples menu with 35 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
+* The website has an Examples menu with 37 kinds of tables, listings and figures from a study report. Each page has the code and a picture of the printed page, and they replace the Recipes article (#62).
 
 * `define_cols(align = "decimal")` now aligns columns that write decimals with a comma, such as `1,5`.
 
@@ -55,6 +63,8 @@
 * `define_cols(align = "decimal")` now aligns every line of a cell that has several, instead of reading the cell as one long value.
 
 * `define_cols()` gains `big_n`, which adds a line such as `N=86` to the header of each column.
+
+* `emit()` saves small tables faster: an RTF file with three rows takes 13 ms instead of 18 ms on a Mac mini M4.
 
 * `emit()` takes a list, to save several tables and figures in one file. Each item keeps its own paper, orientation, fonts and running header, and `{page}` and `{npages}` count through the whole file.
 
@@ -68,6 +78,10 @@
 
 * Colours can be written as any CSS name, a 3-, 4-, 6- or 8-digit hex code, or `rgb()`, and an unknown colour is now an error where it is written.
 
+* `pivot_ard(aux = )` also works for a hierarchical ARD, so the rate differences of `cards::diff_ard_hierarchical()`, new in cards 0.9.0, fit next to an adverse event table (#80).
+
+* `pivot_ard(half_up = TRUE)` rounds halves away from zero, as the SAS `ROUND()` function does: 0.15 prints as `0.2`. Without it, `sprintf()` rounds the stored number and prints `0.1` (#82).
+
 * `preset()` and `set_preset()` gain `big_n_fmt`, how the number of subjects prints in a header, such as `"(N={n})"`. `define_cols(big_n = )` and `subgroup(big_n = )` both follow it.
 
 * `preset()` gains `decimal_mark`, `"."` or `","`, for columns that do not show which mark separates decimals, such as `1,234`.
@@ -79,6 +93,8 @@
 * `style()` backgrounds in LaTeX and LaTeX-built PDF tables now fill the whole cell, blank rows included, not only the space behind the text.
 
 * `text_md()` and `text_html()` now understand underline (`<u>`, `<ins>`), strikethrough (`~~text~~`, `<s>`, `<del>`), highlight (`<mark>`), and the colour, background, weight, slant, size, and family of `<span style="">`, in every output format that can show them.
+
+* `paginate(orphan_floor = Inf)` breaks pages only before or after a group of `keep_together`, never inside one, unless the group is longer than a page. The help page now says what `orphan_floor` and `widow_floor` do (#103).
 
 * `paginate(continuation =)` now marks every continued page in PDFs made with Typst, as LaTeX does.
 
@@ -96,11 +112,71 @@
 
 ## Bug fixes
 
+* `emit()` ends the pages of a long table at the same row in Word, RTF and PDF files, with cell padding, a set row height and lines between the rows too. A row is now as high as its text, 11.3 pt for Courier New at 10 pt. It was 13 pt, so tables get shorter, some by a page. Notes in a PDF now have the size of the table, as in Word; they were 10 % smaller (#112).
+
+* `emit()` puts the page footer of a Word or RTF file into the bottom margin, as in a PDF. Each of its lines took the place of a row (#112).
+
+* `emit()` draws the line of `preset(rules = list(footnoterule = ))` close above the notes in Word and RTF. An empty line stood between them (#112).
+
+* `emit()` adds no empty page to an RTF file whose table fills its last page (#112).
+
+* `emit()` keeps a row with several lines of text on one page in RTF, and Word breaks these lines where it does in a Word file (#112).
+
+* `preset(pagehead = )` with three or more lines works in PDFs made with LaTeX when a side has no text. The PDF was not made (#112).
+
+* `preset(rules = list(rowrule = ))` also draws its line at group headings and blank rows in Word, RTF and HTML, as in a PDF. In a PDF a thick line no longer covers their text (#112).
+
+* `emit()` closes the table with its bottom line on every page of a long table in Word and RTF. Only the last page had the line. PDF files made with Typst now have it too when the footnotes print on the last page only (#110).
+
+* `paginate(keep_together = )` no longer loses rows in PDF files. Rows that were kept together but did not fit on one page, such as three records with long text, ran over the lower edge of the paper (#103).
+
+* `figure()` puts a picture that is as wide as the page exactly between the page margins in Word and RTF. The table cell around it kept side margins, so the picture did not fit (#105).
+
+* `emit()` writes Word and RTF cells in which Word no longer cuts the bottom of letters such as `g` when there is space below the text. Rows stay as high as they were (#101).
+
+* `style()` keeps the colour of a border on the title, page header or page footer in RTF, and Word keeps the look of a page number and of the text after it (#96).
+
+* A column gets up to 1 pt more than its longest text when the page has room. Word broke such a text onto a second line. Signs such as `≥` and Greek letters now count with their full width in Courier (#87).
+
+* A line break in `text_md()`, made by two spaces at the end of a line, a backslash or `<br>`, starts one new line. It printed an empty line as well (#91).
+
+* A control character in the data, such as one from an old database, is removed with a warning that names the column. It made a Word file that did not open. A vertical tab prints as a line break. The title of a Word file no longer holds one when it is made with `text_md()` (#88).
+
+* A space between raised or lowered text and a styled word is kept, as in `text_md("x^2^ **b**")`. It was lost in every format (#92).
+
+* A whole number such as `100000` prints in full, also when a `format` function returns it. It printed as `1e+05` (#89).
+
+* PDF files can be saved when bold, italic, raised or linked text is followed at once by a bracket or a dot, as in `text_md("*n*(%)")`. Typst stopped with an error (#85).
+
+* PDF files made with Typst no longer print a `~` beside a line break in a cell when the text ends in that break, when the next line starts with a space, or with `style(wrap = FALSE)`. In every format, a space at the start of a later line of a cell is now kept once (#86).
+
+* PDF files no longer warn about a missing font that stands behind one that was found (#84).
+
+* `pivot_ard()` prints a value close to a half with the same digits on every system. On Windows, 0.0125 with three decimals printed as `0.012`, not `0.013` (#84).
+
+* Dashes, curly quotes and wide spaces such as the em space count with their own width when a column is sized. Such a column was too narrow, and in a PDF its longest label could lose its indent (#79).
+
+* Chinese, Japanese and Korean characters count with their full width when a column is sized, and other letters without a width table, such as Cyrillic ones, count as wide as a digit. Both were measured too narrow (#83).
+
+* PDF files break a word that is wider than its column, in the cells and in the column labels. It used to print over the next column (#83).
+
+* A picture under the text of a cell no longer makes the column as wide as both together, and a small picture beside text stands on the line of that text in a PDF made with Typst (#83).
+
+* `define_cols(align = "decimal")` keeps a plus sign and a last decimal mark with their number. `+1.5` and `21.` were printed with a gap inside (#82).
+
+* `emit()` warns when titles and notes leave almost no room for the rows of the table, and when a row is taller than the page in a PDF made with LaTeX, which cuts off its end. To HTML and Markdown, which have no pages, it now saves a table with any number of notes (#83).
+
 * `brdr(style = "double")` on the cells of a table ends at the edge of the table in PDFs made with Typst. The two lines ran on past it (#64).
 
 * `paginate(panels = )` marks the panels in HTML with a small grey tag above the table, and in Markdown in italics. "Panel 1" looked like a heading of the table (#64).
 
 * `paginate(panels = )` repeats the first column of a table made with `new_tabular()` on every page. The other pages had no row names (#64).
+
+* `pivot_ard()` fits the results of the current cards and cardx functions. The default formats failed for `cards::ard_summary()`; now the `statistic` key `continuous` also covers `summary`, and `categorical` also covers `tabulate`, `tabulate_value` and `categorical_max`. The row of `cards::ard_tabulate_rows()` is no longer dropped (#80).
+
+* `pivot_ard()` fills the Total column for preferred terms. It was blank on those rows for an ARD from `cards::ard_stack_hierarchical(overall = TRUE)` (#80).
+
+* `pivot_ard()` prints `0.0`, not `-0.0`, for a small negative number that rounds to zero (#82).
 
 * `spanners()` keeps two neighbouring spanners with the same label apart, such as "Active" below "Study 1" and below "Study 2". They were printed as one spanner across all their columns (#70).
 
@@ -120,6 +196,8 @@
 
 * A font name with a character such as `{`, `\` or `"` is now an error in `style()`, `preset()` and `new_tabular()`. Before, it could add LaTeX commands to a `.tex` file.
 
+* PDF files draw the lines at the left and right of the titles and notes of a table made with `new_tabular()`, as RTF and DOCX do. A box around the whole table was open there, and with Typst a filled title hid half of the line above it (#81).
+
 * RTF titles, headers and page bands with a style of their own no longer start with an extra space.
 
 * A table whose columns are all hidden is now a clear error. Without rows it prints the title, the "no data" message and the footnotes in every format: RTF lost the title and the message, DOCX lost the title, and Typst did not compile.
@@ -131,6 +209,12 @@
 * DOCX files no longer underline a link whose style says `underline = FALSE` or `text-decoration: none`.
 
 * DOCX files now keep every link working. A link in a repeating footnote pointed to an address that Word could not find, and links in page headers, page footers, subgroup lines and figure titles were printed as plain text.
+
+* Markdown files now print the lines of a page header in the order of the other formats, with the first line of `pagehead` nearest the table (#99).
+
+* Markdown files now print a footnote that starts with `#`, `>`, `-`, `+` or `1.` as typed. It used to become a heading, a quote or a list, and a backslash at the end of a text no longer breaks the bold mark or line break after it. Text in the data such as `x^2^` or `~5~` is not raised or struck through (#98).
+
+* Markdown files now have headings over several columns, and the names of panels, in the table, above the label of each column. They used to stand on a row of their own, which GitHub and other viewers print as raw text with bars (#97).
 
 * Markdown files now print table text as it is: `*`, `_`, a backtick or an HTML tag in a value no longer changes how it looks.
 
@@ -168,7 +252,9 @@
 
 * `style(valign = )` now works in HTML files, where the general rules of the table used to win.
 
-* `style()` underlines no longer run on under the padding of a number aligned with `col_spec(align = "decimal")`.
+* `style()` underlines no longer run on under the padding of a number aligned with `define_cols(align = "decimal")`.
+
+* `text_md()` prints `^` and `~` as typed when a backslash stands before them. `"x\\^2^"` used to print a piece of an HTML tag (#100).
 
 * `text_html()` and `text_md()` links other than `http(s)://`, `mailto:`, and `#` keep their text but are no longer written to the file, with a warning.
 
@@ -180,9 +266,11 @@
 
 * `preset(rules =)` colours now reach every rule in RTF, and `spanrule` now controls the line under a spanner there; RTF drew that line with the `midrule` setting.
 
-* `group_rows()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.
+* `row_groups()` no longer drops the label of a row that is alone in its group: the group now prints its heading with the row under it. The two still share one line when the labels are the same or the row has none.
 
 * `paginate()` now keeps a group heading on the page of its first row in Word; before, the heading could be left alone at the bottom of a page.
+
+* `style()` and `preset()` padding for the whole body now also moves the column labels, spanners, group headings and the subgroup line in RTF, DOCX and HTML, so labels stay above their columns, as they did in PDF. A subgroup line with its own padding now stands at the same place in PDF as in DOCX (#104).
 
 * `style()` and `preset()` cell padding in RTF now lands on the side it names; Word showed left padding as top padding and top padding as left.
 
@@ -194,17 +282,17 @@
 
 * `style()` borders on single cells now win over the rules of the table; `preset(rules = "none")` or `"grid"` used to erase them, and the last row always kept the table's own bottom rule.
 
-* `style()` rules between columns (`cells_table(side = "cols")`, and the `grid` rules of `preset()`) now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
+* `preset(rules = "grid")` lines between columns now run through the header and the blank rows in every format; Word, HTML and Typst left gaps there.
 
 * Word files now list the properties of a cell in the order the file format asks for; strict readers could reject the old order.
 
 * `style()` padding on a header cell now widens its column when the label would no longer fit.
 
-* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `halign` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
+* `style()` text properties now work on every part of a table in every format that can show them. Among the ones that did nothing: `strike` outside the body in RTF, `highlight` on titles and footnotes in HTML, `background` on them in Typst, `align` on group headings outside DOCX, and `bold`, `italic`, and `strike` on body cells in Markdown.
 
-* `style(.at = cells_headers(j =, level =, labels =))` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
+* `style(cols = , part = "header")` now styles only the header cells it names, not the whole header. A spanner changes only when all of its columns are chosen.
 
-* `style(.at = cells_body(i =, j =))` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
+* `style(rows = , cols = )` no longer spreads one cell's padding, or a text colour shared by a few cells, over the whole table.
 
 * `set_preset(old)` now restores a session that had no preset, instead of leaving the temporary one active.
 

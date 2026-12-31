@@ -113,7 +113,11 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
   cont <- if (pag_set) pag@continuation else character()
   kt <- if (pag_set) pag@keep_together else character()
 
-  rpp <- .compute_rows_per_page(spec, native = native)
+  # HTML and Markdown have no page that titles and notes could overfill.
+  rpp <- .compute_rows_per_page(spec, native = native || continuous)
+  if (native && !continuous && rep_titles && rep_footnotes) {
+    .warn_no_room(spec)
+  }
 
   kt_idx <- if (length(kt) > 0L) match(kt, col_names) else integer()
   # Compute the per-row keep_together key vector ONCE; both the
@@ -270,6 +274,8 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
 # carries no pagination_spec at all.
 .default_orphan_floor <- 3L
 .default_widow_floor <- 2L
+# What `orphan_floor = Inf` becomes: no break inside a group.
+.whole_groups <- 1000000L
 
 # Compute the per-page body-row budget from the active preset and
 # the spec's title / header / footnote chrome. Returns an integer.
@@ -317,7 +323,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
     n_header = n_header_lines,
     n_footnote = n_footnote_lines,
     footnote_spacing = footnote_spacing,
-    one_row_twips = .row_height_twips(preset@font_size),
+    one_row_twips = .preset_row_twips(preset),
     # Page-band intrusion: pagefoot slot rows (and any pagehead rows
     # that overflow the top margin) eat body height beyond the margins,
     # exactly like footnote lines do.
@@ -387,6 +393,23 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
     numeric(1L)
   )
   .pt_to_twips(sum(most))
+}
+
+# The titles and notes stand on every page. Where they leave no room between
+# them, each page still prints one row, over more pages than anyone wants.
+.warn_no_room <- function(spec) {
+  box <- .content_box(spec)
+  if (box$height_twips >= .min_rows_per_page * box$one_row_twips) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "Titles and footnotes leave almost no room for the rows of the table.",
+      "x" = "With the header they need {box$chrome_rows} lines; the page holds {box$usable_twips %/% box$one_row_twips}.",
+      "i" = "Shorten them, or print the footnotes once with {.code paginate(repeat_content = c(\"titles\", \"headers\"))}."
+    ),
+    class = "tabular_warning_layout"
+  )
 }
 
 .compute_rows_per_page <- function(spec, native = FALSE) {
@@ -579,7 +602,10 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
         tentative_end = tentative_end,
         keys = kt_keys
       )
-      if (adjusted_end >= start + orphan_floor - 1L) {
+      if (
+        orphan_floor >= .whole_groups ||
+          adjusted_end >= start + orphan_floor - 1L
+      ) {
         tentative_end <- adjusted_end
       }
     }

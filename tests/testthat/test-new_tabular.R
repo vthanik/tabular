@@ -1,3 +1,6 @@
+# Too slow for the time limit on CRAN; GitHub checks it on every change.
+skip_on_cran()
+
 # new_tabular(): a table from finished cells.
 
 .looks <- data.frame(
@@ -271,7 +274,11 @@ test_that("merged cells, fills and borders reach every writer", {
   expect_match(typ, "table.cell\\([^\n]*colspan: 3[^\n]*Cardiac~disorders")
 
   md <- .saved(x, ".md")
-  expect_match(md, "| Term | Treatment | Treatment |", fixed = TRUE)
+  expect_match(
+    md,
+    "| Term | Treatment<br/>Placebo | Treatment<br/>Drug 50 |",
+    fixed = TRUE
+  )
 })
 
 test_that("decimal cells line up on their mark", {
@@ -393,6 +400,113 @@ test_that("each title and note line has its own fill and borders", {
   expect_match(tex, "\\\\colorbox\\[HTML\\]\\{FFFF99\\}[^\n]*Note two")
   # Its rule needs a colour the table itself may never use.
   expect_match(tex, "\\definecolor{tabularrule0000FF}", fixed = TRUE)
+})
+
+.boxed <- function(style = "solid", background = NA) {
+  new_tabular(
+    list(text = matrix("a"), style = matrix(1)),
+    titles = list(text = c("Title one", "Title two"), style = c(1, 1)),
+    footnotes = list(text = "Note", style = 1),
+    styles = data.frame(
+      background = background,
+      border_left_style = style,
+      border_left_width = 1.5,
+      border_left_color = "#12AB34",
+      border_right_style = style,
+      border_right_width = 2,
+      border_right_color = "#12AB34"
+    )
+  )
+}
+
+test_that("lines beside titles and notes are drawn in every format (#81)", {
+  typ <- .saved(.boxed(), ".typ")
+  for (what in c("Title one", "Note")) {
+    # The box around the words, and not a cell of the body.
+    expect_match(
+      typ,
+      paste0(
+        "#block\\(width: 100%, stroke: \\(left: 1.5pt \\+ rgb\\(\"#12AB34\"\\), ",
+        "right: 2pt \\+ rgb\\(\"#12AB34\"\\)\\)\\)\\[\n[^\n]*",
+        what
+      )
+    )
+  }
+
+  tex <- .saved(.boxed(), ".tex")
+  for (what in c("Title one", "Title two", "Note")) {
+    line <- regmatches(tex, regexpr(paste0("[^\n]*", what, "[^\n]*"), tex))
+    expect_match(line, "\\kern-\\linewidth{\\color{", fixed = TRUE)
+    expect_match(line, "\\vrule width1.5pt}", fixed = TRUE)
+    expect_match(line, "\\kern-2pt{\\color{", fixed = TRUE)
+    expect_match(line, "\\vrule width2pt}", fixed = TRUE)
+  }
+  double <- .boxed("double")
+  expect_match(
+    .saved(double, ".tex"),
+    "\\vrule width1.5pt\\kern1.5pt\\vrule width1.5pt}",
+    fixed = TRUE
+  )
+  typ <- .saved(double, ".typ")
+  expect_match(
+    typ,
+    "outset: (left: 1.5pt, right: 2pt), stroke:",
+    fixed = TRUE
+  )
+  expect_match(
+    typ,
+    "outset: (left: -1.5pt, right: -2pt), stroke:",
+    fixed = TRUE
+  )
+
+  html <- .saved(.boxed(), ".html")
+  expect_match(html, "<p[^>]*border-left: [^>]*#12AB34[^>]*>Title one")
+  rtf <- .saved(.boxed(), ".rtf")
+  expect_match(rtf, "\\clbrdrl\\brdrs\\brdrw30", fixed = TRUE)
+})
+
+test_that("a fill does not cover the rule above it in Typst (#81)", {
+  x <- function(style) {
+    new_tabular(
+      matrix("a"),
+      titles = list(text = "Title", style = 1),
+      styles = data.frame(
+        background = "#EEEEEE",
+        border_top_style = style,
+        border_top_width = 1,
+        border_top_color = "#12AB34"
+      )
+    )
+  }
+  solid <- .saved(x("solid"), ".typ")
+  expect_match(
+    solid,
+    "stroke: (top: 1pt + rgb(\"#12AB34\"))",
+    fixed = TRUE
+  )
+  expect_no_match(solid, "#line(length: 100%", fixed = TRUE)
+  # A double rule is made for a line and stays one.
+  expect_match(
+    .saved(x("double"), ".typ"),
+    "#line(length: 100%",
+    fixed = TRUE
+  )
+})
+
+test_that("a box around titles and notes compiles with both engines (#81)", {
+  skip_on_cran()
+  file <- withr::local_tempfile(fileext = ".pdf")
+  if (nzchar(Sys.which("xelatex"))) {
+    suppressMessages(emit(
+      .boxed(background = "#EEEEEE"),
+      file,
+      format = "latex"
+    ))
+    expect_gt(file.size(file), 1000)
+  }
+  skip_if(is.null(tabular:::.typst_bin()))
+  suppressMessages(emit(.boxed("double"), file, format = "typst"))
+  expect_gt(file.size(file), 1000)
 })
 
 test_that("a coloured note rule compiles though no cell uses the colour", {
@@ -526,15 +640,18 @@ test_that("a title or note line keeps its own padding", {
   # RTF names the top side "l" and the left side "t", and says it for each of
   # the two columns.
   has(".rtf", "\\clpadl140\\clpadfl3\\clpadr60\\clpadfr3", 8L)
-  has(".rtf", "\\clpadb220\\clpadfb3\\clpadt100\\clpadft3", 8L)
+  # 1 pt of the space below belongs to the paragraph (#101).
+  has(".rtf", "\\clpadb200\\clpadfb3\\clpadt100\\clpadft3", 8L)
+  has(".rtf", "\\intbl\\sa20", 4L)
   has(".docx", "<w:top w:w=\"140\" w:type=\"dxa\"/>", 4L)
   has(".docx", "<w:left w:w=\"100\" w:type=\"dxa\"/>", 4L)
-  has(".docx", "<w:bottom w:w=\"220\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:bottom w:w=\"200\" w:type=\"dxa\"/>", 4L)
+  has(".docx", "<w:spacing w:after=\"20\"/>", 4L)
   has(".typ", "inset: (top: 7pt, right: 3pt, bottom: 11pt, left: 5pt)", 4L)
   # LaTeX holds the titles twice, for the first page and the later ones.
-  has(".tex", "\\vspace*{7pt}", 6L)
-  has(".tex", "\\vspace*{11pt}", 6L)
-  has(".tex", "\\advance\\leftskip 5pt\\advance\\rightskip 3pt", 6L)
+  has(".tex", "\\vspace*{7bp}", 6L)
+  has(".tex", "\\vspace*{11bp}", 6L)
+  has(".tex", "\\advance\\leftskip 5bp\\advance\\rightskip 3bp", 6L)
   has(".html", "padding-top: 7pt", 4L)
 })
 

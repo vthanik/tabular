@@ -64,3 +64,31 @@
       x You supplied "body" and "title", and each counts its own rows.
       i Call `style()` once for each part.
 
+# style(cells =) says what is wrong (#90)
+
+    Code
+      style(spec, cells = c(TRUE, FALSE), bold = TRUE)
+    Condition
+      Error:
+      ! `cells` must be a function of one column.
+      x You supplied a logical vector.
+      i For example `cells = is.na` or `cells = \(x) x < 0`. A condition such as `n > 10` goes in `rows`.
+    Code
+      style(spec, cells = function(x) nchar(x), cols = b, bold = TRUE)
+    Condition
+      Error:
+      ! `cells` must give `TRUE` or `FALSE` for each of the 2 rows.
+      x For column "b" it gave an integer vector of length 2.
+    Code
+      style(spec, cells = function(x) stop("no"), cols = b, bold = TRUE)
+    Condition
+      Error:
+      ! `cells` failed for column "b".
+      Caused by error in `cells()`:
+      ! no
+    Code
+      style(spec, cells = is.na, part = "header", bold = TRUE)
+    Condition
+      Error:
+      ! `cells` works for `part = "body"` only.
+

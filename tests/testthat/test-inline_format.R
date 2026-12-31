@@ -217,6 +217,34 @@ test_that("text_html(<br>) parses to a newline run", {
   expect_in("newline", types)
 })
 
+test_that("a hard line break starts one new line, not two (#91)", {
+  types <- function(x) {
+    vapply(.parse_inline(x)@runs, function(r) r$type, character(1L))
+  }
+  one_break <- c("plain", "newline", "plain")
+  expect_identical(types(text_md("one  \ntwo")), one_break)
+  expect_identical(types(text_md("one\\\ntwo")), one_break)
+  expect_identical(types(text_md("one<br/>\ntwo")), one_break)
+  expect_identical(types(text_html("one<br>\ntwo")), one_break)
+  # Two breaks stay two.
+  expect_identical(
+    types(text_html("one<br>\n<br>two")),
+    c("plain", "newline", "newline", "plain")
+  )
+})
+
+test_that("the space between two styled words is kept (#92)", {
+  types <- function(x) {
+    vapply(.parse_inline(x)@runs, function(r) r$type, character(1L))
+  }
+  expect_identical(types(text_md("^2^ **b**")), c("sup", "plain", "bold"))
+  expect_identical(types(text_md("~2~ *i*")), c("sub", "plain", "italic"))
+  expect_identical(
+    types(text_html("<sup>2</sup> <b>b</b>")),
+    c("sup", "plain", "bold")
+  )
+})
+
 test_that("text_html(<a href=...>) parses to a link run with href", {
   ast <- .parse_inline(text_html('<a href="https://example.com">x</a>'))
   expect_identical(ast@runs[[1L]]$type, "link")
@@ -452,4 +480,29 @@ test_that("<mark> and a slant or weight set by <span> reach every format", {
   expect_match(out(".rtf"), "\\i0 off", fixed = TRUE)
   expect_match(out(".tex"), "\\textup{off}", fixed = TRUE)
   expect_match(out(".html"), "background-color: #FFFF00", ignore.case = TRUE)
+})
+
+test_that("a backslash before ^ or ~ prints the sign as typed (#100)", {
+  shown <- function(x) {
+    runs <- tabular:::.parse_inline(text_md(x))@runs
+    vapply(
+      runs,
+      \(r) {
+        words <- r$text %||%
+          paste(vapply(r$children, \(k) k$text, ""), collapse = "")
+        paste0(r$type, ":", words)
+      },
+      ""
+    )
+  }
+  `%||%` <- rlang::`%||%`
+  expect_identical(shown("x\\^2^"), "plain:x^2^")
+  expect_identical(shown("H\\~2~O"), "plain:H~2~O")
+  expect_identical(shown("\\~\\~x\\~\\~"), "plain:~~x~~")
+  # Raised and lowered text still works, also with an escaped sign inside and
+  # after a printed backslash.
+  expect_identical(shown("x^2^"), c("plain:x", "sup:2"))
+  expect_identical(shown("H~2~O"), c("plain:H", "sub:2", "plain:O"))
+  expect_identical(shown("x^a\\^b^"), c("plain:x", "sup:a^b"))
+  expect_identical(shown("a\\\\^2^"), c("plain:a\\", "sup:2"))
 })

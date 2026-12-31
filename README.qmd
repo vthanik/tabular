@@ -216,17 +216,18 @@ against their namespaces; `via gt` means `gtsummary` renders through `gt`):
 Two notes on the marks:
 
 - **Live HTML preview** means the table renders as HTML *inline* when you
-  print it in a Quarto / R Markdown chunk or the RStudio viewer (a
-  `knit_print` method). `rtables` prints a monospace ASCII table by
+  print it in a Quarto / R Markdown chunk, a Jupyter notebook or the RStudio
+  viewer. In a Quarto document for Word or Typst it is a real table of that
+  format. `rtables` prints a monospace ASCII table by
   default and ships no `knit_print` method, so it is `—` here; it can
   still emit HTML through an explicit `as_html()` call.
-- **PDF** is compiled through LaTeX, so it needs a TeX installation — see
+- **PDF** needs Typst, which comes with Quarto, or a TeX installation: see
   [Installation](#installation) above. Every other backend is pure R.
 
 ## Documentation
 
 - [Get started](https://vthanik.github.io/tabular/articles/tabular.html) — the mental model and your first table
-- [Data in](https://vthanik.github.io/tabular/articles/data-in.html) — turn a cards/cardx ARD into the wide frame with `pivot_across()`
+- [Data in](https://vthanik.github.io/tabular/articles/data-in.html) — turn a cards/cardx ARD into the wide frame with `pivot_ard()`
 - [Structure](https://vthanik.github.io/tabular/articles/structure.html) — columns, headers, BigN, and pagination
 - [Presentation](https://vthanik.github.io/tabular/articles/presentation.html) — titles, footnotes, page chrome, and styling
 - [Output & qualification](https://vthanik.github.io/tabular/articles/output.html) — backends, requirements, and the CDISC-pilot validation

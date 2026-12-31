@@ -147,12 +147,13 @@ test_that(".text_width_em routes math operators through Symbol", {
   expect_false(math_w == space_w + rest_w)
 })
 
-test_that(".text_width_em falls back to space-width for unmapped codepoints", {
-  # CJK codepoint (U+4E2D, Chinese "middle") — not in any AGL bridge.
-  # Falls back to the primary font's space width.
-  space_w <- tabular:::.text_width_em(" ", "Times-Roman")
-  cjk_w <- tabular:::.text_width_em("中", "Times-Roman")
-  expect_identical(cjk_w, space_w)
+test_that("characters without a width table have a sensible width (#83)", {
+  width <- \(x) tabular:::.text_width_em(x, "Times-Roman")
+  # A Chinese character is a full em wide, a combining accent has no width,
+  # and a Cyrillic letter is about as wide as a digit.
+  expect_identical(width("\u4e2d"), 1000L)
+  expect_identical(width("e\u0301"), width("e"))
+  expect_identical(width("\u0436"), width("0"))
 })
 
 test_that(".text_width_em uses the Latin-1 AGL bridge for accented Latin glyphs", {
@@ -425,4 +426,50 @@ test_that("a successful probe caches the measured table", {
   cached <- get(key, envir = tabular:::.device_metrics_cache)
   expect_named(cached, c("chars", "glyphs"))
   expect_true(all(cached$chars == 600L))
+})
+
+test_that("dashes, quotes and wide spaces have their own width (#79)", {
+  width <- \(x, font = "Helvetica") tabular:::.text_width_em(x, font)
+  # En dash, em dash, right quote, minus sign.
+  expect_identical(width("\u2013"), 556L)
+  expect_identical(width("\u2014"), 1000L)
+  expect_identical(width("\u2019", "Times-Roman"), 333L)
+  expect_identical(width("\u2212"), 584L)
+  # An em space is as wide as the font size, a figure space as a digit.
+  expect_identical(width("\u2003"), 1000L)
+  expect_identical(width("\u2002"), 500L)
+  expect_identical(width("\u2007"), width("0"))
+  expect_identical(width("\u200b"), 0L)
+})
+
+test_that("a column is wide enough for a label indented with an em space (#79)", {
+  auto <- function(label) {
+    grid <- as_grid(tabular(data.frame(term = c(label, "x"), n = 1:2)))
+    as.numeric(grid@metadata$cols$term@width)
+  }
+  size <- preset_spec()@font_size
+  expect_gte(
+    auto("\u2003UNDIFFERENTIATED") - auto("UNDIFFERENTIATED"),
+    0.99 * size / 72
+  )
+})
+
+test_that("every Courier character is 600 wide, signs and Greek included (#87)", {
+  one <- c("a", "\u2265", "\u2264", "\u03b1", "\u03a9", "\u221e", "\u0416")
+  for (face in c("Courier", "Courier-Bold", "Courier-Oblique")) {
+    expect_identical(
+      tabular:::.text_width_em(one, face),
+      rep(600L, length(one)),
+      label = face
+    )
+  }
+  expect_identical(
+    tabular:::.text_width_em("\u2265 65 and \u2264 75", "Courier"),
+    13L * 600L
+  )
+  # Characters that Courier does not hold keep their own width.
+  expect_identical(tabular:::.text_width_em("\u4e2d", "Courier"), 1000L)
+  expect_identical(tabular:::.text_width_em("e\u0301", "Courier"), 600L)
+  # The other fonts keep the width of the Symbol font for these signs.
+  expect_identical(tabular:::.text_width_em("\u2265", "Helvetica"), 549L)
 })

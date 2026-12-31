@@ -35,7 +35,7 @@
 #'   sort-only helper columns ride along through the engine.
 #'
 #'   **Restriction:** Every entry must be a column in `spec@data`.
-#'   Cannot reference arm columns produced by [`pivot_across()`];
+#'   Cannot reference arm columns produced by [`pivot_ard()`];
 #'   pivot upstream of the sort instead. Arm cells hold rendered
 #'   stat strings (e.g. `"75.2 (8.3)"`) that do not order
 #'   meaningfully.
@@ -202,7 +202,7 @@ sort_rows <- function(.spec, by = character(), descending = FALSE) {
     if (length(bad_across) > 0L) {
       cli::cli_abort(
         c(
-          "{.arg by} cannot reference {length(bad_across)} arm column{?s} produced by {.fn pivot_across}.",
+          "{.arg by} cannot reference {length(bad_across)} arm column{?s} produced by {.fn pivot_ard}.",
           "x" = "Offending: {.val {bad_across}}.",
           "i" = "Arm cells hold rendered stat strings; sort upstream of the pivot."
         ),
@@ -233,11 +233,11 @@ sort_rows <- function(.spec, by = character(), descending = FALSE) {
 # Internal helpers
 # ---------------------------------------------------------------------
 
-# Return the names of arm columns produced by `pivot_across()`.
+# Return the names of arm columns produced by `pivot_ard()`.
 # The reshaper stamps `attr(data, "across_cols")` on its return value;
 # sort_rows() reads that attribute to reject sort keys whose cells
 # hold rendered stat strings (e.g. "75.2 (8.3)"). NULL when the data
-# did not pass through pivot_across().
+# did not pass through pivot_ard().
 .across_col_names <- function(data) {
   out <- attr(data, "across_cols", exact = TRUE)
   if (is.null(out)) {

@@ -44,10 +44,10 @@ column names).
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 tabular(cdisc_saf_demo) |> define_cols(placebo:Total, big_n = n)
 
-# Use cdisc_saf_n$arm when joining into pivot_across() output
+# Use cdisc_saf_n$arm when joining into pivot_ard() output
 # (column names match the raw pharmaverseadam arm labels).
 n_arm <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm)
-pivot_across(cdisc_saf_demo_ard) |>
+pivot_ard(cdisc_saf_demo_ard) |>
   tabular() |>
   define_cols(-variable, width = "1.4in") |>
   define_cols(names(n_arm), big_n = n_arm)

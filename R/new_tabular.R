@@ -169,6 +169,7 @@ new_tabular <- function(
 ) {
   call <- rlang::caller_env()
   nodes <- .styles_to_nodes(styles, call)
+  .fidelity_warn_reset()
 
   body <- .cell_part(body, "body", nodes, call)
   nr <- nrow(body$text)
@@ -312,7 +313,7 @@ new_tabular <- function(
   }
   text <- part$text
   if (is.data.frame(text)) {
-    text <- vapply(text, as.character, character(nrow(text)))
+    text <- vapply(text, .as_text, character(nrow(text)))
     text <- matrix(
       text,
       nrow(part$text),
@@ -332,6 +333,9 @@ new_tabular <- function(
   }
   if (is.character(text)) {
     text[is.na(text)] <- ""
+    for (j in seq_len(ncol(text))) {
+      text[, j] <- .clean_text(text[, j], colnames(text)[j])
+    }
   }
   number <- function(field, most) {
     v <- part[[field]]
@@ -417,7 +421,7 @@ new_tabular <- function(
     return(.parse_plain(""))
   }
   if (is.atomic(x) && length(x) == 1L) {
-    return(.parse_plain(if (is.na(x)) "" else as.character(x)))
+    return(.parse_plain(if (is.na(x)) "" else .clean_text(.as_text(x))))
   }
   if (!is.list(x) || !all(vapply(x, is.list, NA))) {
     cli::cli_abort(
@@ -478,7 +482,7 @@ new_tabular <- function(
       if (is.na(text)) {
         ""
       } else {
-        as.character(text)
+        .clean_text(.as_text(text))
       }
     )
   }
@@ -642,7 +646,7 @@ new_tabular <- function(
   uniq <- unique(key)
   nodes <- lapply(match(uniq, key), function(k) {
     style <- part$style[[k]]
-    node <- if (is.na(style)) style_node() else part$nodes[[style]]
+    node <- if (is.na(style)) .blank_style() else part$nodes[[style]]
     finish(S7::set_props(node, merge = part$merge[[k]]))
   })
   structure(
@@ -652,7 +656,7 @@ new_tabular <- function(
       ncol(part$text),
       dimnames = list(NULL, names)
     ),
-    nodes = c(list(style_node()), nodes),
+    nodes = c(list(.blank_style()), nodes),
     class = "style_grid"
   )
 }
@@ -661,7 +665,7 @@ new_tabular <- function(
 .line_layers <- function(part, surface) {
   lapply(seq_along(part$style), function(i) {
     id <- part$style[[i]]
-    node <- if (is.na(id)) style_node() else part$nodes[[id]]
+    node <- if (is.na(id)) .blank_style() else part$nodes[[id]]
     style_layer(
       location = .new_location(surface, i = i),
       style = .chrome_defaults(node)
@@ -684,7 +688,7 @@ new_tabular <- function(
   })
   out <- under
   out[] <- match(key, key[uniq]) + 1L
-  attr(out, "nodes") <- c(list(style_node()), nodes)
+  attr(out, "nodes") <- c(list(.blank_style()), nodes)
   out
 }
 

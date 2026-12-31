@@ -121,7 +121,7 @@
   # Finished cells bring all their rules, so the default ones are cleared.
   # A rule left unset would be drawn by the writer.
   if (length(defaults) > 0L && .is_imported(spec)) {
-    defaults <- .preset_rules_to_layers("none")
+    defaults <- .cleared_rule_layers()
   }
   sources <- defaults
   if (is_preset_spec(spec@preset)) {

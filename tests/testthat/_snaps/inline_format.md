@@ -3,56 +3,56 @@
     Code
       summary_table
     Output
-                                                                                              plain 
-                                                                                            "plain" 
-                                                                                      plain_newline 
-                                                                          "plain | newline | plain" 
-                                                                                            md_bold 
-                                                                                      "bold(plain)" 
-                                                                                          md_italic 
-                                                                                    "italic(plain)" 
-                                                                                            md_code 
-                                                                                      "code(plain)" 
-                                                                                            md_link 
-                                                                                      "link(plain)" 
-                                                                                             md_sup 
-                                                                               "plain | sup(plain)" 
-                                                                                             md_sub 
-                                                                       "plain | sub(plain) | plain" 
-                                                                                           md_mixed 
-      "bold(plain) | plain | italic(plain) | plain | code(plain) | plain | sup(plain) | sub(plain)" 
-                                                                                      md_link_title 
-                                                                                      "link(plain)" 
-                                                                                     md_inline_html 
-                                                                      "plain | bold(plain) | plain" 
-                                                                                      md_hard_break 
-                                                                "plain | newline | newline | plain" 
-                                                                                           md_empty 
-                                                                                                 "" 
-                                                                                             html_b 
-                                                                                      "bold(plain)" 
-                                                                                        html_strong 
-                                                                                      "bold(plain)" 
-                                                                                            html_em 
-                                                                                    "italic(plain)" 
-                                                                                             html_i 
-                                                                                    "italic(plain)" 
-                                                                                           html_sup 
-                                                                                       "sup(plain)" 
-                                                                                           html_sub 
-                                                                                       "sub(plain)" 
-                                                                                          html_code 
-                                                                                      "code(plain)" 
-                                                                                             html_a 
-                                                                                      "link(plain)" 
-                                                                                          html_span 
-                                                                                      "span(plain)" 
-                                                                                            html_br 
-                                                                          "plain | newline | plain" 
-                                                                                       html_unknown 
-                                                                                            "plain" 
-                                                                                         html_empty 
-                                                                                                 "" 
+                                                                                                      plain 
+                                                                                                    "plain" 
+                                                                                              plain_newline 
+                                                                                  "plain | newline | plain" 
+                                                                                                    md_bold 
+                                                                                              "bold(plain)" 
+                                                                                                  md_italic 
+                                                                                            "italic(plain)" 
+                                                                                                    md_code 
+                                                                                              "code(plain)" 
+                                                                                                    md_link 
+                                                                                              "link(plain)" 
+                                                                                                     md_sup 
+                                                                                       "plain | sup(plain)" 
+                                                                                                     md_sub 
+                                                                               "plain | sub(plain) | plain" 
+                                                                                                   md_mixed 
+      "bold(plain) | plain | italic(plain) | plain | code(plain) | plain | sup(plain) | plain | sub(plain)" 
+                                                                                              md_link_title 
+                                                                                              "link(plain)" 
+                                                                                             md_inline_html 
+                                                                              "plain | bold(plain) | plain" 
+                                                                                              md_hard_break 
+                                                                                  "plain | newline | plain" 
+                                                                                                   md_empty 
+                                                                                                         "" 
+                                                                                                     html_b 
+                                                                                              "bold(plain)" 
+                                                                                                html_strong 
+                                                                                              "bold(plain)" 
+                                                                                                    html_em 
+                                                                                            "italic(plain)" 
+                                                                                                     html_i 
+                                                                                            "italic(plain)" 
+                                                                                                   html_sup 
+                                                                                               "sup(plain)" 
+                                                                                                   html_sub 
+                                                                                               "sub(plain)" 
+                                                                                                  html_code 
+                                                                                              "code(plain)" 
+                                                                                                     html_a 
+                                                                                              "link(plain)" 
+                                                                                                  html_span 
+                                                                                              "span(plain)" 
+                                                                                                    html_br 
+                                                                                  "plain | newline | plain" 
+                                                                                               html_unknown 
+                                                                                                    "plain" 
+                                                                                                 html_empty 
+                                                                                                         "" 
 
 # inline-format snapshot errors
 

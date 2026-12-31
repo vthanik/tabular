@@ -74,7 +74,7 @@ engine_style <- function(spec) {
       is.null(loc$j)
   }
   layers <- .collect_cascade_layers(spec, keep = whole_body)
-  Reduce(.merge_style_node, lapply(layers, \(l) l@style), style_node())
+  Reduce(.merge_style_node, lapply(layers, \(l) l@style), .blank_style())
 }
 
 # Apply one style_layer to the grid. Only body-surface layers

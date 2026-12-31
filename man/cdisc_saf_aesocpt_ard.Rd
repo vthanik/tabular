@@ -7,7 +7,7 @@
 \format{
 A \code{card}-classed tibble. Carries a hierarchical "overall"
 row (cards' internal \code{..ard_hierarchical_overall..} marker) that
-\code{\link[=pivot_across]{pivot_across()}} relabels to \code{"Overall"} (overridable via its
+\code{\link[=pivot_ard]{pivot_ard()}} relabels to \code{"Overall"} (overridable via its
 \code{label} argument) and emits as the table's top
 \code{row_type = "overall"} row.
 }
@@ -30,15 +30,15 @@ the same slice of the data.
 \details{
 This is the package's canonical \strong{hierarchical ARD} demo
 (two grouping variables nested SOC -> PT). Its flat counterpart is
-\link{cdisc_saf_demo_ard}; together they cover both shapes \code{\link[=pivot_across]{pivot_across()}}
+\link{cdisc_saf_demo_ard}; together they cover both shapes \code{\link[=pivot_ard]{pivot_ard()}}
 must handle.
 }
 \examples{
-# Hierarchical ARD pivot. pivot_across() recognises the
+# Hierarchical ARD pivot. pivot_ard() recognises the
 # ard_stack_hierarchical shape and emits soc / term / row_type.
 n <- stats::setNames(cdisc_saf_n$n, cdisc_saf_n$arm_short)
 cdisc_saf_aesocpt_ard |>
-  pivot_across(statistic = "{n} ({p}\%)") |>
+  pivot_ard(statistic = "{n} ({p}\%)") |>
   tabular(
     titles = c(
       "Table 14.3.1",
@@ -54,7 +54,7 @@ cdisc_saf_aesocpt_ard |>
   )
 }
 \seealso{
-\code{\link[=pivot_across]{pivot_across()}} for the long-to-wide bridge;
+\code{\link[=pivot_ard]{pivot_ard()}} for the long-to-wide bridge;
 \link{cdisc_saf_aesocpt} for the wide companion.
 }
 \keyword{datasets}

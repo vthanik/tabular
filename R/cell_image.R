@@ -128,20 +128,20 @@
 
 # Width in inches of the widest line of images in each text.
 .image_width <- function(asts) {
-  vapply(
-    asts,
-    function(ast) {
-      if (!.ast_is_rich(ast)) {
-        return(0)
-      }
-      line <- cumsum(vapply(ast@runs, \(r) r$type == "newline", NA))
-      own <- vapply(
-        ast@runs,
-        \(r) sum(0, vapply(.image_runs(list(r)), `[[`, 0, "width")),
-        0
-      )
-      max(rowsum(own, line))
-    },
+  vapply(asts, \(ast) max(.image_line_widths(ast)), 0)
+}
+
+# Width in inches of the images on each line of one text.
+.image_line_widths <- function(ast) {
+  if (!.ast_is_rich(ast)) {
+    return(0)
+  }
+  line <- cumsum(vapply(ast@runs, \(r) r$type == "newline", NA))
+  own <- vapply(
+    ast@runs,
+    \(r) sum(0, vapply(.image_runs(list(r)), `[[`, 0, "width")),
     0
   )
+  # A text that starts with a break has nothing on its first line.
+  as.numeric(rowsum(c(0, own), c(0, line)))
 }

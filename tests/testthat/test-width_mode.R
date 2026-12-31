@@ -44,9 +44,10 @@ test_that(".distribute_widths() default mode='content' preserves natural-fit (no
     available = 8.0,
     mode = "content"
   )
-  # Auto cols sum to 2.5 in; remaining is 8 in. Natural fit -> don't expand.
-  expect_equal(unname(out["a"]), 1.0)
-  expect_equal(unname(out["b"]), 1.5)
+  # Auto cols sum to 2.5 in; remaining is 8 in. Natural fit -> don't expand,
+  # but for the 1 pt that keeps Word from wrapping (#87).
+  expect_equal(unname(out["a"]), 1.0 + 1 / 72)
+  expect_equal(unname(out["b"]), 1.5 + 1 / 72)
 })
 
 test_that(".distribute_widths() mode='window' scales auto cols proportionally to fill the residual", {
@@ -227,7 +228,8 @@ test_that("a table split over panels is measured page by page", {
   expect_no_warning(grid <- as_grid(split))
   width <- vapply(grid@metadata$cols, \(col) col@width, 0)
   one <- suppressWarnings(as_grid(tabular(wide)))@metadata$cols$a@width
-  expect_equal(unname(width), rep(one, 8L))
+  # A page of the split table has room, the whole table has none (#87).
+  expect_equal(unname(width), rep(one + 1 / 72, 8L))
   # "window" fills each page, not all pages together.
   full <- as_grid(preset(split, width_mode = "window"))
   width <- vapply(full@metadata$cols, \(col) col@width, 0)

@@ -216,6 +216,22 @@
   )
 }
 
+# How much of the space below the text of a cell belongs to its last
+# paragraph, in twips. Word draws a line only down to the bottom of its box,
+# rounded to whole pixels, and not into the space of the cell: letters such
+# as "g" lose their lowest pixels. 1 pt in the paragraph keeps them whole,
+# and the cell gives it up, so the row stays as high (#101).
+.text_tail <- function(style, preset = NULL) {
+  if (.is_turned(style)) {
+    return(0L)
+  }
+  pad <- if (is_style_node(style)) style@padding_bottom else NA_real_
+  if (is.na(pad) && is_preset_spec(preset)) {
+    pad <- .cell_padding_sides(preset)[["bottom"]]
+  }
+  if (is.na(pad)) 0L else min(20L, as.integer(round(pad * 20)))
+}
+
 # Table-wide horizontal padding c(left, right) in pt: what the style of
 # the whole body sets, else the preset's `cell_padding` pair. Backends call
 # this so the rendered margin matches the measured column width.
@@ -352,6 +368,13 @@
   full_cols
 }
 
+# A column exactly as wide as its longest text wraps in Word: Courier New
+# letters are 600.098 units wide, not the 600 of the font table. So a measured
+# column gets up to 1 pt more, only from room that is free.
+.wrap_room <- function(widths, available) {
+  min(1 / 72, max(0, available - sum(widths)) / length(widths))
+}
+
 # The set widths of a finished table on paper. A column grows to its longest
 # word, which cannot be cut, and the columns with room to spare give way when
 # the page is full: paper does not scroll.
@@ -361,6 +384,7 @@
   low <- vapply(least, \(w) w$value, 0)
   low[kind == "auto"] <- pmin(low, value)[kind == "auto"]
   low[kind == "pct"] <- value[kind == "pct"] / 100 * available
+  low[kind == "pin"] <- low[kind == "pin"] + .wrap_room(low, available)
   if (sum(low) > available + 1e-6) {
     cli::cli_warn(
       c(
@@ -415,7 +439,7 @@
   # Cells that look alike are measured together, each look in its own font
   # and with its own margin.
   styled <- .is_style_grid(cells_style)
-  nodes <- if (styled) attr(cells_style, "nodes") else list(style_node())
+  nodes <- if (styled) attr(cells_style, "nodes") else list(.blank_style())
   fonts <- .node_fonts(nodes, preset)
   pads <- vapply(
     nodes,
@@ -437,14 +461,16 @@
   # A turned cell is as wide as its lines are high.
   turned_width <- function(text, font, pad) {
     lines <- lengths(strsplit(text, "\n", fixed = TRUE))
-    high <- max(1L, lines) * font$pt * .tabular_baseline_ratio
+    high <- max(1L, lines) *
+      font$pt *
+      .line_ratio(.effective_font_family(preset))
     max((high + pad) / 72, .min_auto_width_in)
   }
   # Text over several columns asks nothing of one column.
   if (styled) {
     cells_text[.over_columns(cells_style, full_cols)] <- ""
   }
-  # An image stands beside the text of its cell.
+  # An image stands beside the text on its own line of the cell.
   images <- if (is.null(cells_ast)) 0 else .image_width(cells_ast)
   with_image <- which(matrix(images > 0, nrow(cells_text), ncol(cells_text)))
   image_col <- colnames(cells_text)[
@@ -457,12 +483,13 @@
         id <- if (styled) unclass(cells_style)[[k]] else 1L
         pad <- max(pads[[id]], pad_h)
         text <- .fn_width_text(cells_text[[k]])
-        words <- if (nzchar(text)) {
-          .text_width_em(text, fonts[[id]]$afm)
-        } else {
-          0
-        }
-        images[[k]] + (words / 1000 * fonts[[id]]$pt + pad) / 72
+        lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+        words <- .text_width_em(lines, fonts[[id]]$afm)
+        own <- .image_line_widths(cells_ast[[k]])
+        length(words) <- length(own) <- max(length(words), length(own))
+        words[is.na(words)] <- 0
+        own[is.na(own)] <- 0
+        max(own + words / 1000 * fonts[[id]]$pt / 72) + pad / 72
       },
       0
     )
@@ -576,7 +603,7 @@
 # gives c(top, right, bottom, left) in pt, NA on a side that follows the
 # table. A side equal to the table-wide value counts as following it.
 .own_padding <- function(cells_style, preset) {
-  none <- .node_padding(style_node())
+  none <- .node_padding(.blank_style())
   if (!.is_style_grid(cells_style) || !is_preset_spec(preset)) {
     return(function(i, col_name) none)
   }
@@ -654,8 +681,9 @@
 #   - If remaining <= 0: pinned overflow. Warn (class
 #     "tabular_warning_layout") and return widths as-is (auto values
 #     unchanged, percent values resolved).
-#   - "content" mode: keep auto widths as-is (Word AutoFit-to-
-#     Contents). Don't expand to fill; don't shrink on overflow.
+#   - "content" mode: keep auto widths, plus up to 1 pt each of free room
+#     (Word AutoFit-to-Contents). Don't expand to fill; don't shrink on
+#     overflow.
 #     Warn (class "tabular_warning_layout") when the natural total
 #     exceeds the page so the user can pin widths or switch mode.
 #   - With `least`, the records of the narrowest widths (a finished table):
@@ -690,7 +718,8 @@
   if (!is.null(least) && sum(values[is_auto]) > remaining) {
     low <- vapply(least[is_auto], \(w) as.numeric(w$value), 0)
     low <- pmin(low, values[is_auto])
-    spare <- values[is_auto] - low
+    low <- low + .wrap_room(low, remaining)
+    spare <- pmax(values[is_auto] - low, 0)
     share <- max(0, remaining - sum(low)) / sum(spare)
     resolved[is_auto] <- low + spare * if (is.finite(share)) share else 0
     return(resolved)
@@ -744,5 +773,7 @@
       class = "tabular_warning_layout"
     )
   }
+  resolved[is_auto] <- resolved[is_auto] +
+    .wrap_room(values[is_auto], remaining)
   resolved
 }

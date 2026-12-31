@@ -56,8 +56,9 @@ base |>
 
 Regulatory TFLs carry a header on every page (protocol, page X of Y, data-cut).
 That is preset page chrome, not a title. `pagehead` / `pagefoot` each take
-`left` / `right` (and `center`) vectors; the tokens `{page}`, `{npages}`,
-`{program}`, `{datetime}` resolve at render time:
+`left` / `right` (and `center`) vectors. `{page}` prints the number of the page,
+`{npages}` the number of all pages. [Words in curly brackets](placeholders.html)
+explains these and all other such words:
 
 ```{r}
 chrome <- base |>
@@ -104,6 +105,9 @@ Name several parts to give them the same look, such as
 
 `rows` takes a condition on the data, hidden columns included, or row numbers of
 the data you passed to `tabular()`. `cols` takes column names, as in `define_cols()`.
+To colour each cell by its own value, give `cells` a function, such as
+`style(cells = is.na, cols = placebo:drug_100, background = "grey90")`. See
+[Cells coloured by value](example-coloured-cells.html).
 
 A border attribute takes a `brdr()` value — width, line style, colour. Here a
 hairline rule separates the pooled Total column from the per-arm columns:

@@ -196,3 +196,31 @@ test_that("DOCX keeps a hand-built label indent via xml:space", {
   doc <- docx_document_xml(mk_ws_spec())
   expect_match(doc, "     Placebo", fixed = TRUE)
 })
+
+test_that("every line of a cell has its own edges (#86)", {
+  expect_equal(tabular:::.preserve_ws("e\n", "@"), "e\n")
+  expect_equal(tabular:::.preserve_ws("e \n f  g", "@"), "e@\n@f@ g")
+  expect_equal(
+    tabular:::.preserve_ws(c(" a\nb ", " c", NA), "@", FALSE, FALSE),
+    c(" a\nb@", " c", NA)
+  )
+  expect_equal(tabular:::.typst_escape_cell("e\n\n f"), "e \\  \\ ~f")
+  expect_equal(tabular:::.rtf_escape_cell("e\r\n f"), "e\\line \\~f")
+  expect_equal(tabular:::.html_escape_cell("e\n f"), "e<br/>&nbsp;f")
+  expect_equal(tabular:::.md_escape_cell("e\n f"), "e<br/>&nbsp;f")
+  # TeX stops at two breaks in a row, so an empty line holds an empty box.
+  expect_equal(
+    tabular:::.latex_escape_cell("e\n\nf"),
+    "e \\\\{} \\mbox{} \\\\{} f"
+  )
+})
+
+test_that("an unwrapped cell of several lines keeps its breaks in Typst (#86)", {
+  file <- withr::local_tempfile(fileext = ".typ")
+  spec <- tabular(data.frame(a = "one two\nthree")) |>
+    style(cols = a, wrap = FALSE)
+  suppressMessages(emit(spec, file))
+  out <- paste(readLines(file), collapse = "\n")
+  expect_no_match(out, "\\~", fixed = TRUE)
+  expect_match(out, "one~two", fixed = TRUE)
+})
