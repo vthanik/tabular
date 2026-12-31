@@ -427,7 +427,7 @@
 # intrude into the body. Shared by `.figure_box()` and
 # `.chrome_line_counts()`.
 .page_band_body_rows <- function(preset) {
-  one_row <- .row_height_twips(preset@font_size)
+  one_row <- .preset_row_twips(preset)
   foot_rows <- .page_band_nrow(
     .normalize_page_band(preset@pagefoot, arg = "pagefoot")
   )

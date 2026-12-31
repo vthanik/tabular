@@ -631,7 +631,7 @@ test_that("LaTeX emit consumes preset(padding = body) via tabularray rowsep", {
   out <- withr::local_tempfile(fileext = ".tex")
   emit(spec, out)
   txt <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_true(grepl("rowsep=5pt", txt, fixed = TRUE))
+  expect_true(grepl("rowsep=5bp", txt, fixed = TRUE))
 })
 
 test_that("LaTeX emit consumes preset(fonts = body family) in the font preamble", {

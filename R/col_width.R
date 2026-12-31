@@ -461,7 +461,9 @@
   # A turned cell is as wide as its lines are high.
   turned_width <- function(text, font, pad) {
     lines <- lengths(strsplit(text, "\n", fixed = TRUE))
-    high <- max(1L, lines) * font$pt * .tabular_baseline_ratio
+    high <- max(1L, lines) *
+      font$pt *
+      .line_ratio(.effective_font_family(preset))
     max((high + pad) / 72, .min_auto_width_in)
   }
   # Text over several columns asks nothing of one column.

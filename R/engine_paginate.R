@@ -323,7 +323,7 @@ engine_paginate <- function(spec, native = FALSE, continuous = FALSE) {
     n_header = n_header_lines,
     n_footnote = n_footnote_lines,
     footnote_spacing = footnote_spacing,
-    one_row_twips = .row_height_twips(preset@font_size),
+    one_row_twips = .preset_row_twips(preset),
     # Page-band intrusion: pagefoot slot rows (and any pagehead rows
     # that overflow the top margin) eat body height beyond the margins,
     # exactly like footnote lines do.

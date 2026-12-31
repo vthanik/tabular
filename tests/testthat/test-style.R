@@ -339,8 +339,8 @@ test_that("body cells take justified text, no-wrap, line and row height", {
     "line-height: 1.5;",
     "height: 30pt;"
   )
-  has(".typ", "justify: true", "top-edge: 1.26em", "#v(29pt)")
-  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=29pt")
+  has(".typ", "justify: true", "top-edge: 1.18944em", "#v(30pt)")
+  has(".tex", "halign=j", "\\mbox{", "\\linespread{1.5}", "ht=30bp")
 })
 
 test_that("line and row height and wrap reject values that make no sense", {
@@ -417,7 +417,11 @@ test_that("line height and no-wrap work with a font size and formatted lines", {
   spec <- tabular(data.frame(a = "one two\nthree four", b = "x"))
   # 8pt text on lines of 8 x 1.2 x 1.5 points.
   out <- tex(style(spec, font_size = 8, line_height = 1.5))
-  expect_match(out, "\\fontsize{8}{14.4}\\selectfont\\strut", fixed = TRUE)
+  expect_match(
+    out,
+    "\\fontsize{8bp}{12\\tabularline}\\selectfont\\strut",
+    fixed = TRUE
+  )
   # The spaces are tied and the line break stays.
   out <- tex(style(spec, wrap = FALSE))
   expect_match(out, "one~two\\mbox{}\\\\{}\\mbox{}three~four", fixed = TRUE)

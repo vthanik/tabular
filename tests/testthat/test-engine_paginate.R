@@ -105,14 +105,13 @@ test_that("engine_paginate() floors rows_per_page at the minimum on a tight budg
 })
 
 test_that("engine_paginate() splits rows when nrow exceeds budget", {
-  # Force a tight budget: a4 portrait, 36pt font (~14 rows of body
-  # space minus chrome) AND a 15-row data table.
-  spec <- make_paginated_spec(15L, font_size = 36)
+  # Force a tight budget: a4 portrait, 36pt font AND a 25-row data table.
+  spec <- make_paginated_spec(25L, font_size = 36)
   plan <- tabular:::engine_paginate(spec)
   expect_gte(plan$total_pages, 2L)
   expect_identical(
     sort(unlist(lapply(plan$pages, function(p) p$row_indices))),
-    1:15
+    1:25
   )
 })
 

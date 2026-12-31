@@ -99,11 +99,12 @@ test_that("default prelude uses preset defaults", {
   txt <- render_typ(tabular(data.frame(x = 1L)))
   expect_match(txt, "paper: \"us-letter\",", fixed = TRUE)
   expect_match(txt, "flipped: true,", fixed = TRUE)
-  expect_match(txt, "margin: 1in,", fixed = TRUE)
+  # The rule below the table takes its height from the page.
+  expect_match(txt, "bottom: 1in + 0.5pt, left: 1in),", fixed = TRUE)
   expect_match(txt, "size: 10pt", fixed = TRUE)
   expect_match(
     txt,
-    "top-edge: 0.84em, bottom-edge: -0.36em",
+    "top-edge: 0.793em, bottom-edge: -0.3398em",
     fixed = TRUE
   )
   expect_match(txt, "#set par(leading: 0em, spacing: 0em)", fixed = TRUE)
@@ -122,7 +123,7 @@ test_that("prelude honours paper, orientation, and margins", {
   expect_no_match(txt, "flipped: true", fixed = TRUE)
   expect_match(
     txt,
-    "margin: (top: 0.5in, bottom: 0.5in, left: 1in, right: 1in),",
+    "margin: (top: 0.5in, right: 1in, bottom: 0.5in + 0.5pt, left: 1in),",
     fixed = TRUE
   )
 })
@@ -229,7 +230,7 @@ test_that("column labels honour decimal centring and bottom valign", {
   txt <- render_typ(spec)
   expect_match(
     txt,
-    "align: center + bottom, inset: (top: 3pt, bottom: 3pt))[#text(weight: \"bold\")[Value]]",
+    "align: center + bottom, inset: (top: 3.5pt, bottom: 3.5pt))[#text(weight: \"bold\")[Value]]",
     fixed = TRUE
   )
 })
@@ -275,8 +276,8 @@ test_that("plain blank separators become discardable row-gutter entries", {
     row_groups(by = "variable")
   txt <- render_typ(spec)
   expect_match(txt, "row-gutter: (", fixed = TRUE)
-  # A single-spaced 10pt row -> a 13pt gap entry.
-  expect_match(txt, "13pt")
+  # A single-spaced 10pt row -> a gap as high entry.
+  expect_match(txt, "11.328pt")
   expect_false(grepl("#hide[X]", txt, fixed = TRUE))
 })
 
@@ -686,7 +687,7 @@ test_that("header background and padding reach the column-label cells", {
   expect_length(labels_row, 1L)
   row <- strsplit(txt, "\n")[[1L]][labels_row]
   expect_match(row, "fill: rgb(\"#dddddd\")", fixed = TRUE)
-  expect_match(row, "inset: (top: 6pt, bottom: 6pt)", fixed = TRUE)
+  expect_match(row, "inset: (top: 6.5pt, bottom: 6.5pt)", fixed = TRUE)
 })
 
 test_that(".typst_cell_inset is silent for non-nodes and all-silent nodes", {
@@ -729,7 +730,9 @@ test_that("the rule between body rows is on every row but the first", {
   # Each cell carries it, so no line of the whole table is needed.
   row <- "table.cell(stroke: (top: 0.5pt + rgb(\"#212529\")"
   expect_no_match(txt, paste0(row, "))[a]"), fixed = TRUE)
-  expect_match(txt, paste0(row, "))[b]"), fixed = TRUE)
+  # The row is higher by the rule, as in Word.
+  inset <- "), inset: (top: 0.5pt, bottom: 0pt))[b]"
+  expect_match(txt, paste0(row, inset), fixed = TRUE)
   expect_match(txt, paste0(row, ", bottom: "), fixed = TRUE)
 })
 
@@ -756,10 +759,10 @@ test_that("page bands anchor to the body edges, not fixed page positions", {
   # RTF/DOCX/LaTeX parity (font 10, line pitch 12): the header band's
   # bottom edge sits exactly ON the top-margin line (ascent = 0) and
   # the footer's first baseline one line under the bottom-margin line
-  # (descent = 12 - 8.4 = 3.6pt), instead of typst's margin-proportional
+  # (descent = 0.3 of a line, less the rule = 2.9pt), instead of typst's margin-proportional
   # default.
   expect_match(txt, "header-ascent: 0pt,", fixed = TRUE)
-  expect_match(txt, "footer-descent: 3.6pt,", fixed = TRUE)
+  expect_match(txt, "footer-descent: 2.9pt,", fixed = TRUE)
   # The header bottom-aligns in the top margin (rows grow upward from
   # the body edge); the footer top-aligns (rows grow downward).
   expect_match(txt, "#align(bottom)[", fixed = TRUE)
@@ -1162,7 +1165,7 @@ test_that("a row stays on one page unless it is taller than a page", {
     suppressMessages(emit(tabular(df), f, format = "typst"))
     list(lines = lines, text = pdftools::pdf_text(f))
   }
-  short <- pages(tall = 6, before = 30)
+  short <- pages(tall = 6, before = 36)
   expect_length(short$text, 2L)
   expect_no_match(short$text[[1L]], "w1w")
   expect_match(short$text[[2L]], "w1w")

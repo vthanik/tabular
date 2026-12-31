@@ -650,6 +650,32 @@ as_grid <- function(.spec) {
     })
   }
 
+  # The group headings and blank rows added above get the rules between rows. The top row of a page has the rule of the header.
+  if (!is.null(.drawn(body_borders_mat$rows))) {
+    pages <- lapply(pages, function(page) {
+      grid <- .as_style_grid(page$cells_style)
+      n <- nrow(page$cells_text)
+      page$cells_style <- .restyle(
+        grid,
+        seq_len(n)[-1L],
+        seq_len(ncol(page$cells_text)),
+        \(node) {
+          if (is.null(.effective_border("top", node))) {
+            node <- .force_border_triple(
+              node,
+              "border_top_style",
+              "border_top_width",
+              "border_top_color",
+              body_borders_mat$rows
+            )
+          }
+          node
+        }
+      )
+      page
+    })
+  }
+
   # Rules between columns run through the blank rows added above.
   if (!is.null(.drawn(body_borders_mat$cols))) {
     pages <- lapply(pages, function(page) {
@@ -949,7 +975,9 @@ as_grid <- function(.spec) {
   grid <- .as_style_grid(page$cells_style)
   ids <- unclass(grid)
   base <- .effective_font_size(preset)
-  line <- .row_height_twips(base) / 20
+  family <- .effective_font_family(preset)
+  line <- .line_ratio(family) * base
+  top <- low <- least <- rep(0, length(out))
   sides <- .cell_padding_sides(preset)
   looks <- lapply(attr(grid, "nodes"), function(node) {
     pad <- .node_padding(node)
@@ -958,7 +986,8 @@ as_grid <- function(.spec) {
       size = if (is.na(node@font_size)) base else node@font_size,
       leading = if (is.na(node@line_height)) 1 else max(1, node@line_height),
       sides = sum(pad[c("left", "right")], na.rm = TRUE),
-      ends = sum(pad[c("top", "bottom")], na.rm = TRUE),
+      top = pad[["top"]],
+      low = pad[["bottom"]],
       least = if (is.na(node@row_height)) 0 else node@row_height
     )
   })
@@ -982,11 +1011,15 @@ as_grid <- function(.spec) {
         avail_w_in = if (is.na(room)) Inf else room / 72,
         size_pt = look$size
       )
-      high <- lines * .row_height_twips(look$size) / 20 * look$leading
-      out[rows] <- pmax(out[rows], pmax(high + look$ends, look$least) / line)
+      high <- lines * .line_ratio(family) * look$size * look$leading / line
+      out[rows] <- pmax(out[rows], high)
+      top[rows] <- pmax(top[rows], look$top)
+      low[rows] <- pmax(low[rows], look$low)
+      least[rows] <- pmax(least[rows], look$least)
     }
   }
-  out
+  # The most padding of any cell counts for the whole row.
+  pmax(out + (top + low) / line, least / line)
 }
 
 # Take the borders inside the merged cell `one` out of a style grid.
@@ -1780,7 +1813,9 @@ as_grid <- function(.spec) {
   if (length(size) != 1L || !is.finite(size)) {
     size <- 10
   }
-  size * .tabular_baseline_ratio + sum(.row_padding(cells_style))
+  size *
+    .line_ratio(.effective_font_family(preset)) +
+    sum(.row_padding(cells_style, preset))
 }
 
 # ---------------------------------------------------------------------

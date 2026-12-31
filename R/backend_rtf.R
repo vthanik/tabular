@@ -89,7 +89,9 @@ backend_rtf <- function(grid, file) {
   items <- .rtf_items(.as_grids(grids))
   first <- items[[1L]]
   preamble <- c(
-    "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1",
+    # Without `\jexpand` Word squeezes the spaces of a line to take one word
+    # more, and the lines break elsewhere than in the other formats.
+    "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1\\jexpand",
     .rtf_font_table(first$fonts),
     .rtf_color_table(first$colors),
     sprintf(
@@ -281,7 +283,8 @@ backend_rtf <- function(grid, file) {
     preset,
     has_pagehead = has_ph,
     has_pagefoot = footer_active,
-    pagehead_rows = .page_band_nrow(pagehead_ast)
+    pagehead_rows = .page_band_nrow(pagehead_ast),
+    pagefoot_rows = .page_band_nrow(pagefoot_ast)
   )
   out <- if (lead_sect) paste0("\\sect", sec_def) else sec_def
   if (has_ph) {
@@ -787,14 +790,9 @@ backend_rtf <- function(grid, file) {
   # this panel's table with the next section's. The `\sect` break that
   # starts the NEXT panel is emitted by the caller as a SEPARATOR (n-1
   # breaks for n panels); the final panel is closed by the document's
-  # `}`. Explicit body font size: a bare `\pard\par` renders at RTF's
-  # 12pt default (taller than the one_row the pagination model budgets)
-  # and can spill a phantom page when the page is otherwise full.
-  out[[length(out) + 1L]] <- paste0(
-    "\\pard\\plain",
-    .rtf_body_fs(preset),
-    "\\par"
-  )
+  # `}`. It has no height: with one, it would go to an empty page of its own
+  # when the table fills the last one.
+  out[[length(out) + 1L]] <- "\\pard\\plain\\sl-1\\slmult0\\fs2\\par"
   unlist(out, use.names = FALSE)
 }
 
@@ -865,15 +863,15 @@ backend_rtf <- function(grid, file) {
 # table (a single trailing `\cellx` would desync the column model).
 # `first_body` is the fully-rendered first-cell paragraph (without the
 # trailing `\cell`); the remaining cells are empty. `trhdr` marks a
-# repeating header row; `keep` adds `\trkeep` / and the caller threads
-# `\keepn` into `first_body`.
+# repeating header row; the caller threads `\keepn` into `first_body`.
+# `pads = FALSE` leaves out the preset's space above and below the text.
 .rtf_merged_row <- function(
   first_body,
   cellx,
   preset,
   trhdr = FALSE,
-  keep = FALSE,
   prelude = "",
+  pads = TRUE,
   trgaph = .rtf_body_trgaph(NULL, preset),
   body_borders = NULL
 ) {
@@ -905,8 +903,7 @@ backend_rtf <- function(grid, file) {
       "\\trowd",
       .rtf_trhdr(trhdr),
       sprintf("\\trgaph%d\\trqc", as.integer(trgaph)),
-      .rtf_row_height_str(preset),
-      if (isTRUE(keep)) "\\trkeep" else "",
+      .rtf_row_height_str(preset, pads = pads),
       .rtf_table_edges(body_borders)
     ),
     cell_defs,
@@ -985,6 +982,7 @@ backend_rtf <- function(grid, file) {
     cellx,
     preset,
     trhdr = trhdr,
+    pads = FALSE,
     prelude = paste0(
       c(
         vapply(sides, .rtf_border_seg, "", node, colors = colors),
@@ -1015,7 +1013,8 @@ backend_rtf <- function(grid, file) {
     paste0("\\pard\\plain\\intbl", .rtf_body_fs(preset)),
     cellx,
     preset,
-    trhdr = trhdr
+    trhdr = trhdr,
+    pads = FALSE
   )
   rep(one, n)
 }
@@ -1066,14 +1065,15 @@ backend_rtf <- function(grid, file) {
   preset,
   has_pagehead,
   has_pagefoot,
-  pagehead_rows = 1L
+  pagehead_rows = 1L,
+  pagefoot_rows = 0L
 ) {
   paper <- .rtf_paper_twips(preset@paper_size, preset@orientation)
   margins <- .rtf_margins_twips(preset@margins)
 
-  # Margins are exactly the preset values. The footer (footnotes +
-  # program-path band) sits at `\footery = bottom margin` and flows
-  # DOWNWARD; the header at `\headery` flows UPWARD. Word auto-expands
+  # Margins are exactly the preset values. The page footer has its lines in
+  # the bottom margin, as in a PDF, and the footnotes stand above it; the
+  # header at `\headery` flows UPWARD. Word auto-expands
   # either band into the body when its content exceeds the margin, so a tall
   # footnote block eats body space instead of growing the page (galley's
   # model).
@@ -1103,9 +1103,8 @@ backend_rtf <- function(grid, file) {
     parts <- c(parts, sprintf("\\headery%d", headery))
   }
   if (has_pagefoot) {
-    # Footer sits at the bottom-margin line and flows downward; Word
-    # expands it upward into the body when footnotes are tall.
-    parts <- c(parts, sprintf("\\footery%d", margins$bottom))
+    footery <- .footer_dist_twips(preset, margins$bottom, pagefoot_rows)
+    parts <- c(parts, sprintf("\\footery%d", footery))
   }
   paste(parts[nzchar(parts)], collapse = "")
 }
@@ -1382,18 +1381,21 @@ backend_rtf <- function(grid, file) {
   if (is.null(idx)) "" else sprintf("\\f%d", idx)
 }
 
-# Row-height + zero-vertical-padding token (galley's model). Pins a
-# uniform minimum row height (`\trrh`, grows for multi-line cells) and
-# strips Word's default top/bottom cell margins, so every row renders
-# at the same compact height regardless of content (continuous-stat
-# rows no longer sit taller than categorical rows).
-.rtf_row_height_str <- function(preset, height = NA_real_) {
-  rh <- if (is.na(height)) {
-    .row_height_twips(.effective_font_size(preset))
+# What every row says about its height. It is as high as its text and the
+# padding, as in a Word file, unless `height` asks for more (`\trrh`, in
+# points). The padding above and below is that of the preset; a title or note
+# has none (`pads = FALSE`). `\trkeep` keeps the lines of a row on one page.
+.rtf_row_height_str <- function(preset, height = NA_real_, pads = TRUE) {
+  pad <- if (pads && is_preset_spec(preset)) {
+    round(.cell_padding_sides(preset)[c("top", "bottom")] * 20)
   } else {
-    as.integer(round(height * 20))
+    c(0, 0)
   }
-  sprintf("\\trrh%d\\trpaddt0\\trpaddft3\\trpaddb0\\trpaddfb3", rh)
+  paste0(
+    if (!is.na(height)) sprintf("\\trrh%d", as.integer(round(height * 20))),
+    sprintf("\\trpaddt%d\\trpaddft3", as.integer(pad[[1L]])),
+    sprintf("\\trpaddb%d\\trpaddfb3\\trkeep", as.integer(pad[[2L]]))
+  )
 }
 
 .render_rtf_title_block <- function(
@@ -1553,7 +1555,16 @@ backend_rtf <- function(grid, file) {
     return(character())
   }
   top_token <- .rtf_border_token("top", triple)
-  .rtf_merged_row("", cellx, preset, prelude = top_token)
+  # 2pt keep the rule off the letters, as in a PDF.
+  air <- "\\pard\\plain\\intbl\\sl-40\\slmult0\\fs2"
+  row <- .rtf_merged_row(
+    air,
+    cellx,
+    preset,
+    prelude = top_token,
+    pads = FALSE
+  )
+  sub("\\pard\\plain\\intbl\\cell", paste0(air, "\\cell"), row, fixed = TRUE)
 }
 
 # Helper — render the run-level text props from a chrome surface
@@ -2072,9 +2083,8 @@ backend_rtf <- function(grid, file) {
     \(ast) .render_rtf_inline(ast, ws_preserve, colors, fonts)
   )
 
-  # Borderless prelude shared by synthesised section-header / blank rows.
+  # The sides of a blank row without a border.
   blank_prelude <- paste0(
-    .rtf_border_seg("top", NULL, "none"),
     .rtf_border_seg("bottom", NULL, "none"),
     .rtf_border_seg("left", NULL, "none"),
     .rtf_border_seg("right", NULL, "none")
@@ -2106,8 +2116,11 @@ backend_rtf <- function(grid, file) {
         cellx,
         preset,
         trhdr = FALSE,
-        keep = keep_row,
-        prelude = paste0(blank_prelude, blank_shd),
+        prelude = paste0(
+          .rtf_border_seg("top", first$node, colors = colors),
+          blank_prelude,
+          blank_shd
+        ),
         trgaph = trgaph,
         body_borders = body_borders
       )
@@ -2157,7 +2170,6 @@ backend_rtf <- function(grid, file) {
         cellx,
         preset,
         trhdr = FALSE,
-        keep = keep_row,
         prelude = paste0(
           vapply(
             c("top", "bottom", "left", "right"),
@@ -2178,7 +2190,6 @@ backend_rtf <- function(grid, file) {
     cellx_lines <- character(ncol_data)
     cell_bodies <- character(ncol_data)
     is_last_row <- (r == nrow_data)
-    trkeep_tok <- if (keep_row) "\\trkeep" else ""
     for (cell in row$cells) {
       i <- cell$col
       sn <- cell$node
@@ -2235,8 +2246,14 @@ backend_rtf <- function(grid, file) {
     out[[r]] <- c(
       paste0(
         sprintf("\\trowd\\trgaph%d\\trqc", trgaph),
-        .rtf_row_height_str(preset, row$height),
-        trkeep_tok,
+        .rtf_row_height_str(
+          preset,
+          .word_row_height(
+            row$height,
+            lapply(row$cells, `[[`, "node"),
+            preset
+          )
+        ),
         .rtf_table_edges(body_borders)
       ),
       cellx_lines[nzchar(cellx_lines)],

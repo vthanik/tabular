@@ -618,11 +618,10 @@ test_that(".blank_row_is_plain skips non-style cells and flags borders", {
 })
 
 test_that(".separator_gap_pt falls back to the 10 pt body size", {
-  # No preset and no measurable padding: one 10 pt text line plus the
-  # default vertical padding on each side.
+  # No preset and no measurable padding: one 10 pt text line.
   expect_identical(
     tabular:::.separator_gap_pt(NULL, NULL),
-    10 * tabular:::.tabular_baseline_ratio + 2 * tabular:::.tabular_row_pad_pt
+    10 * tabular:::.line_ratio()
   )
 })
 

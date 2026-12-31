@@ -501,7 +501,7 @@ backend_latex <- function(grid, file) {
 # Slack added above the stacked baselines of a multi-row running header so
 # fancyhdr's `\headheight` clears the band without its "headheight too small"
 # warning. Expressed in points; the per-row height itself derives from the
-# preset font size and `.tabular_baseline_ratio` (see `.latex_pagestyle_block`).
+# preset font size and `.line_ratio()` (see `.latex_pagestyle_block`).
 .latex_headheight_pad_pt <- 2
 
 # LaTeX's default `\headheight` (12pt). Floor for the running-header zone so a
@@ -546,7 +546,7 @@ backend_latex <- function(grid, file) {
   )
 }
 
-# Footnote block: each footnote line emits as a paragraph at 0.9 of
+# Footnote block: each footnote line emits as a paragraph in
 # the table's font size, whose alignment comes from `chrome_style$surfaces$footer@halign` (scalar broadcasts;
 # vector zips per-line). Cascade default left.
 .render_latex_footnote_block <- function(
@@ -569,7 +569,7 @@ backend_latex <- function(grid, file) {
     .latex_foot_rule_line(.chrome_border_at(cs, "footer_top")),
     # The strut gives the first line its full height, so it does not
     # climb towards the rule above it.
-    paste0("\\noindent", .latex_body_font_size_line(preset, 0.9), "\\strut"),
+    paste0("\\noindent", .latex_body_font_size_line(preset), "\\strut"),
     rendered,
     .latex_body_font_size_line(preset),
     .latex_foot_rule_line(.chrome_border_at(cs, "footer_bottom"))
@@ -613,14 +613,14 @@ backend_latex <- function(grid, file) {
           body <- paste0("\\strut ", body, "\\strut")
         }
         side <- sprintf(
-          "\\advance\\leftskip %spt\\advance\\rightskip %spt",
+          "\\advance\\leftskip %sbp\\advance\\rightskip %sbp",
           format(pad[["left"]]),
           format(pad[["right"]])
         )
         paste0(
-          sprintf("\\vspace*{%spt}", format(pad[["top"]])),
+          sprintf("\\vspace*{%sbp}", format(pad[["top"]])),
           .latex_aligned_paragraph(paste0(side, " ", body), halign),
-          sprintf("\\vspace*{%spt}", format(pad[["bottom"]]))
+          sprintf("\\vspace*{%sbp}", format(pad[["bottom"]]))
         )
       }
       sides <- .latex_side_rules(.chrome_line_sides(cs, surface, i))
@@ -903,7 +903,7 @@ backend_latex <- function(grid, file) {
 
 # Rendered table width in inches: the sum of resolved column widths
 # (`col_spec@width`, inches) plus the per-column horizontal padding
-# (`leftsep + rightsep`, points -> inches at 72.27pt/in) that tabularray
+# (`leftsep + rightsep`, points -> inches at 72pt/in) that tabularray
 # adds around each column box. Returns `NA_real_` when any column width
 # is unresolved so callers can fall back to `\linewidth`.
 .latex_table_width_in <- function(
@@ -1161,13 +1161,13 @@ backend_latex <- function(grid, file) {
   )
   rows_inner <- c(
     sprintf("valign=%s", .latex_valign_letter(body_valign)),
-    .latex_rowsep_inner(src$cells_style)
+    .latex_rowsep_inner(src$cells_style, meta$preset)
   )
   # Separator gaps land as white hline bands ABOVE their body row
   # (body row k = table row rowhead + k). See the conversion above.
   gap_dirs <- if (length(gap_before) > 0L) {
     sprintf(
-      "hline{%d}={%spt, solid, white}",
+      "hline{%d}={%sbp, solid, white}",
       rowhead + gap_before,
       format(.separator_gap_pt(src$cells_style, meta$preset), trim = TRUE)
     )
@@ -1201,13 +1201,12 @@ backend_latex <- function(grid, file) {
     collapse = ", "
   )
   # No gap of tabularray's own around the table (`presep`, `postsep`) or
-  # between it and its titles (`headsep`): the blank lines in the head
-  # template are the only ones. The footnotes stand off by a row's own
-  # padding (`footsep`), as in the other formats.
+  # between it and its titles and notes (`headsep`, `footsep`): the blank
+  # lines in those templates are the only ones.
   c(
     paste0(
       "\\begin{longtblr}[caption={}, label={}, presep=0pt, postsep=0pt, ",
-      sprintf("headsep=0pt, footsep=%spt]{", .tabular_row_pad_pt),
+      "headsep=0pt, footsep=0pt]{",
       outer_args,
       "}"
     ),
@@ -1685,7 +1684,7 @@ backend_latex <- function(grid, file) {
     return(0)
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
-  (lr[[1L]] + lr[[2L]]) / 72.27
+  (lr[[1L]] + lr[[2L]]) / 72
 }
 
 .latex_min_wd_in <- 0.01
@@ -2010,7 +2009,7 @@ backend_latex <- function(grid, file) {
     return(content)
   }
   content <- sprintf(
-    "\\parbox[b]{%gpt}{\\raggedright\\strut %s\\strut}",
+    "\\parbox[b]{%gbp}{\\raggedright\\strut %s\\strut}",
     ceiling(.turned_length_pt(text, node, preset, bold)) + 1,
     content
   )
@@ -2052,9 +2051,9 @@ backend_latex <- function(grid, file) {
       sprintf("\\linespread{%g}", style@line_height)
     } else {
       sprintf(
-        "\\fontsize{%g}{%g}",
+        "\\fontsize{%gbp}{%g\\tabularline}",
         size,
-        size * .tabular_baseline_ratio * style@line_height
+        size * style@line_height
       )
     }
   )
@@ -2066,7 +2065,7 @@ backend_latex <- function(grid, file) {
 .latex_span_wd <- function(col_names, cols, table_pad) {
   width <- .latex_table_width_in(col_names, cols)
   if (!is.na(width) && !is.null(table_pad)) {
-    sprintf("wd=%fin", width - sum(table_pad) / 72.27)
+    sprintf("wd=%fin", width - sum(table_pad) / 72)
   }
 }
 
@@ -2081,7 +2080,7 @@ backend_latex <- function(grid, file) {
   if (!is.numeric(pt) || length(pt) != 1L || is.na(pt) || pt <= 0) {
     return(content)
   }
-  sprintf("{\\advance\\leftskip by %gpt\\relax %s}", pt, content)
+  sprintf("{\\advance\\leftskip by %gbp\\relax %s}", pt, content)
 }
 
 .render_latex_body_rows <- function(
@@ -2125,6 +2124,7 @@ backend_latex <- function(grid, file) {
   )
   .latex_warn_tall(cells_text, cols, col_names_vis, preset)
   own_padding <- .own_padding(cells_style, preset)
+  row_gap <- .row_padding(cells_style, preset)
   table_pad <- if (is_preset_spec(preset)) {
     .resolve_cell_padding_lr(cells_style, preset)
   }
@@ -2189,7 +2189,7 @@ backend_latex <- function(grid, file) {
           label,
           padding[c("left", "right")] - table_pad
         )
-        row_pad <- .latex_row_padding(list(padding))
+        row_pad <- .latex_row_padding(list(padding), row_gap)
         fill <- .latex_fill_key(host_node)
         letter <- .latex_halign_letter(.surface_halign(host_node, "left"))
         terminator <- row_term(i)
@@ -2271,7 +2271,7 @@ backend_latex <- function(grid, file) {
       )
       row_pad <- .latex_row_padding(
         lapply(col_names_vis, \(nm) own_padding(i, nm)),
-        .grid_default(cells_style),
+        row_gap,
         row$height
       )
       # `\\*` (no page break after) vs `\\` is decided per row by the
@@ -2292,7 +2292,7 @@ backend_latex <- function(grid, file) {
   margins <- .margin_top_bottom_twips(preset@margins)
   paper <- .paper_dims_twips(preset@paper_size, preset@orientation)
   room <- (paper[["height"]] - sum(unlist(margins))) %/%
-    .row_height_twips(preset@font_size)
+    .preset_row_twips(preset)
   # A line holds more than one letter, so shorter texts always fit.
   long <- which(nchar(cells_text) > room & !is.na(cells_text))
   width <- vapply(col_names, \(nm) .text_track_pt(cols[[nm]]), 0)
@@ -2335,7 +2335,7 @@ backend_latex <- function(grid, file) {
 #   color       \textcolor[HTML]{RRGGBB}{...}
 #   background  \colorbox[HTML]{RRGGBB}{...}            (xcolor)
 #   font_family {\tabularfont{ff}...}                   (group-scoped)
-#   font_size   {\fontsize{pt}{1.2pt}\selectfont ...}   (group-scoped)
+#   font_size   {\fontsize{pt}{pt\tabularline}\selectfont ...}   (group-scoped)
 .latex_wrap_text_props <- function(text, style, bold_default = FALSE) {
   if (!is.character(text) || length(text) != 1L) {
     return(text)
@@ -2380,9 +2380,9 @@ backend_latex <- function(grid, file) {
   if (length(fs) == 1L && !is.na(fs) && is.numeric(fs)) {
     out <- sprintf(
       # The struts give the lines the height that belongs to this size.
-      "{\\fontsize{%s}{%s}\\selectfont\\strut %s\\strut}",
+      "{\\fontsize{%sbp}{%s\\tabularline}\\selectfont\\strut %s\\strut}",
       format(fs, trim = TRUE),
-      format(fs * .tabular_baseline_ratio, trim = TRUE),
+      format(fs, trim = TRUE),
       out
     )
   }
@@ -2428,32 +2428,29 @@ backend_latex <- function(grid, file) {
 # single cell's own padding goes through `.latex_row_padding()` and
 # `.latex_margin_wrap()`.
 #
-# Without padding of its own the table gets `.tabular_row_pad_pt`, not
+# Without padding of its own the table gets that of the preset, not
 # tabularray's 2pt, which would make rows higher than in RTF and DOCX.
-.latex_rowsep_inner <- function(cells_style) {
-  sides <- .node_padding(.grid_default(cells_style))[c("top", "bottom")]
-  sides[is.na(sides)] <- .tabular_row_pad_pt
+.latex_rowsep_inner <- function(cells_style, preset = NULL) {
+  sides <- .row_padding(cells_style, preset)
   pt <- vapply(sides, format, "", trim = TRUE, scientific = FALSE)
   if (pt[["top"]] == pt[["bottom"]]) {
-    return(sprintf("rowsep=%spt", pt[["top"]]))
+    return(sprintf("rowsep=%sbp", pt[["top"]]))
   }
-  sprintf(c("abovesep=%spt", "belowsep=%spt"), pt)
+  sprintf(c("abovesep=%sbp", "belowsep=%sbp"), pt)
 }
 
 # `\SetRow{abovesep=,belowsep=}` prefix for a row in which some cell sets
 # its own vertical padding, or "" when none does. `cells` holds one
-# `.node_padding()` vector per cell.
+# `.node_padding()` vector per cell, `gap` what the other cells have.
 # ponytail: tabularray spaces whole rows, so the tallest cell sets the
 # distance and its neighbours move with it.
 .latex_row_padding <- function(
   cells,
-  table = .blank_style(),
+  gap = c(top = 0, bottom = 0),
   height = NA_real_
 ) {
   sides <- do.call(rbind, cells)
-  base <- .node_padding(table)
   keys <- character()
-  gap <- ifelse(is.na(base), .tabular_row_pad_pt, base)[c("top", "bottom")]
   for (side in c("top", "bottom")) {
     own <- sides[!is.na(sides[, side]), side]
     if (length(own) == 0L) {
@@ -2466,7 +2463,7 @@ backend_latex <- function(grid, file) {
     keys <- c(
       keys,
       sprintf(
-        "%s=%spt",
+        "%s=%sbp",
         c(top = "abovesep", bottom = "belowsep")[[side]],
         format(max(own), trim = TRUE, scientific = FALSE)
       )
@@ -2474,7 +2471,7 @@ backend_latex <- function(grid, file) {
   }
   if (!is.na(height)) {
     # tabularray's height leaves out the space above and below the text.
-    keys <- c(keys, sprintf("ht=%gpt", max(0, height - sum(gap))))
+    keys <- c(keys, sprintf("ht=%gbp", max(0, height - sum(gap))))
   }
   if (length(keys) == 0L) {
     return("")
@@ -2493,7 +2490,7 @@ backend_latex <- function(grid, file) {
   sprintf(
     "{%s %s}",
     paste0(
-      sprintf("\\advance\\%s by %gpt\\relax", skips[moved], extra[moved]),
+      sprintf("\\advance\\%s by %gbp\\relax", skips[moved], extra[moved]),
       collapse = ""
     ),
     content
@@ -2516,7 +2513,7 @@ backend_latex <- function(grid, file) {
   }
   lr <- .resolve_cell_padding_lr(cells_style, preset)
   sprintf(
-    "leftsep=%spt, rightsep=%spt",
+    "leftsep=%sbp, rightsep=%sbp",
     format(lr[[1L]], trim = TRUE, scientific = FALSE),
     format(lr[[2L]], trim = TRUE, scientific = FALSE)
   )
@@ -2898,6 +2895,7 @@ backend_latex <- function(grid, file) {
     "\\usepackage{xcolor}",
     "\\usepackage{graphicx}",
     "\\usepackage[hidelinks]{hyperref}",
+    "\\newlength{\\tabularline}",
     "\\UseTblrLibrary{siunitx}",
     if (bands) .latex_band_packages,
     # Named colours for tabularray border `fg=` tokens (rules cannot
@@ -2960,13 +2958,13 @@ backend_latex <- function(grid, file) {
   if (ph_pop) {
     nrow_h <- .page_band_nrow(pagehead_ast)
     # Header zone height: the stacked single-line baselines of the band
-    # (font_size * baseline_ratio per row) plus a small slack, floored at
+    # (font_size * line ratio per row) plus a small slack, floored at
     # LaTeX's default headheight so a small font never undershoots it.
     headheight_pt <- max(
       .latex_headheight_floor_pt,
       nrow_h *
         preset@font_size *
-        .tabular_baseline_ratio +
+        .line_ratio(preset@font_family) +
         .latex_headheight_pad_pt
     )
     # Pin the header band's BOTTOM edge on the top-margin line, matching
@@ -2981,17 +2979,19 @@ backend_latex <- function(grid, file) {
     # the title is the engine's above_title reservation inside the
     # body, not \headsep.
     geometry <- c(
-      sprintf("headheight=%gpt", headheight_pt),
+      sprintf("headheight=%gbp", headheight_pt),
       "headsep=0pt"
     )
   }
   if (pf_pop) {
     # Symmetric tightening for the running footer band: one blank line
     # between the body and the footer (derived, not a class default).
-    footskip_pt <- preset@font_size * .tabular_baseline_ratio
+    # fancyhdr warns when a line has less room than its strut, whose depth is
+    # that of 10pt text for a small font too.
+    footskip_pt <- max(1.17 * preset@font_size, 0.8 * preset@font_size + 3.7)
     body <- c(
       body,
-      sprintf("\\setlength{\\footskip}{%gpt}", footskip_pt)
+      sprintf("\\setlength{\\footskip}{%gbp}", footskip_pt)
     )
   }
   if (ph_pop) {
@@ -3086,11 +3086,20 @@ backend_latex <- function(grid, file) {
 # Collapse N rows of one slot's inline_asts to a single LaTeX
 # fragment suitable for the inside of `\fancyhead[L]{...}`. Rows
 # join with `\\` (a LaTeX line break that works inside fancyhdr
-# slot content). Empty cells contribute empty strings (`""` ->
-# `""`). Token substitution (`{page}` -> `\thepage`, `{npages}`
+# slot content). An empty cell is an empty line (`\strut`), and a slot
+# without any text is `""`. Token substitution (`{page}` -> `\thepage`, `{npages}`
 # -> `\pageref{LastPage}`) runs per-cell after `.render_latex_inline`.
 .latex_band_slot_text <- function(slot_asts, head) {
   if (length(slot_asts) == 0L) {
+    return("")
+  }
+  empty <- vapply(
+    slot_asts,
+    \(ast) !is_inline_ast(ast) || length(ast@runs) == 0L,
+    logical(1L)
+  )
+  # TeX stops at a line break without a line before it.
+  if (all(empty)) {
     return("")
   }
   order <- if (head) rev(seq_along(slot_asts)) else seq_along(slot_asts)
@@ -3098,8 +3107,8 @@ backend_latex <- function(grid, file) {
     order,
     function(i) {
       ast <- slot_asts[[i]]
-      if (!is_inline_ast(ast) || length(ast@runs) == 0L) {
-        return("")
+      if (empty[[i]]) {
+        return("\\strut")
       }
       # \strut pins every band row to the TeX line box (0.7 above /
       # 0.3 below the baseline at the band's \fontsize), so the band's
@@ -3231,7 +3240,6 @@ backend_latex <- function(grid, file) {
   if (length(size) == 0L || !is.finite(size)) {
     size <- .latex_default_class_pt
   }
-  leading <- size * .tabular_baseline_ratio
   pdftex_pkg <- .latex_pdftex_font_pkg(font_family)
   c(
     "\\usepackage{iftex}",
@@ -3243,6 +3251,8 @@ backend_latex <- function(grid, file) {
     },
     "\\else",
     "  \\usepackage{fontspec}",
+    # TeX would squeeze the spaces of a line to take one word more.
+    "  \\defaultfontfeatures{WordSpace={1,1,0}}",
     .latex_fontspec_cascade(chain),
     "\\fi"
   )
@@ -3254,7 +3264,9 @@ backend_latex <- function(grid, file) {
 # the preamble is silently discarded. Standard classes have no 8pt option, so
 # an 8pt body MUST set its size in the document body or every line (and the
 # title / footnote chrome a figure box is sized around) renders too tall.
-.latex_body_font_size_line <- function(preset, scale = 1) {
+# `\tabularline` is the height of a line of 1pt: `8\tabularline` that of 8pt.
+# A point is 1/72 in here as in Word, `bp` in TeX, whose own `pt` is smaller.
+.latex_body_font_size_line <- function(preset) {
   if (is.null(preset) || !is_preset_spec(preset)) {
     preset <- preset_spec()
   }
@@ -3265,11 +3277,11 @@ backend_latex <- function(grid, file) {
   if (length(size) == 0L || !is.finite(size)) {
     size <- .latex_default_class_pt
   }
-  size <- size * scale
   sprintf(
-    "\\fontsize{%g}{%g}\\selectfont",
+    "\\setlength{\\tabularline}{%gbp}\\fontsize{%gbp}{%g\\tabularline}\\selectfont",
+    .line_ratio(.effective_font_family(preset)),
     size,
-    size * .tabular_baseline_ratio
+    size
   )
 }
 
