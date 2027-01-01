@@ -775,6 +775,13 @@ as_grid <- function(.spec) {
     })
   }
 
+  gaps <- gap_counts(eff_preset@spacing)
+  if (native && length(spec@titles) > 0L && !is.null(runtime)) {
+    shared <- .share_label_gap(gaps, chrome_style_mat, pag$repeat_titles)
+    gaps <- shared$gaps
+    chrome_style_mat <- shared$cs
+  }
+
   tabular_grid(
     pages = pages,
     metadata = list(
@@ -806,7 +813,7 @@ as_grid <- function(.spec) {
       chrome_style = chrome_style_mat,
       body_borders = body_borders_mat,
       spacing = resolve_spacing(eff_preset@spacing),
-      gaps = gap_counts(eff_preset@spacing),
+      gaps = gaps,
       stripe = eff_stripe,
       subgroup_runtime = runtime
     )
@@ -1562,6 +1569,26 @@ as_grid <- function(.spec) {
     return(as.integer(default))
   }
   as.integer(g[[key]])
+}
+
+# The titles and the label of a page (`subgroup()`) share the blank lines
+# between them: as many as the larger of their two settings, never the sum.
+# Titles that repeat stand above the label on every page, so the label only
+# adds what they leave open. Titles printed once do it the other way round:
+# the label keeps its own lines for the pages that have no titles. HTML and
+# Markdown print the label below the column header, so nothing is shared there.
+.share_label_gap <- function(gaps, cs, repeat_titles) {
+  below <- .chrome_blank_count(cs, "title", "below", gaps[["title_to_body"]])
+  above <- gaps[["subgroup_above"]]
+  if (isTRUE(repeat_titles)) {
+    gaps[["subgroup_above"]] <- max(0L, above - below)
+  } else {
+    cs$surfaces$title <- S7::set_props(
+      .chrome_surface_at(cs, "title"),
+      blank_below = max(0L, below - above)
+    )
+  }
+  list(gaps = gaps, cs = cs)
 }
 
 # Resolve the empty-state wording: the spec arg (`tabular(empty_text=)`)

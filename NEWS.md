@@ -122,6 +122,8 @@
 
 * `emit()` keeps a row with several lines of text on one page in RTF, and Word breaks these lines where it does in a Word file (#112).
 
+* `subgroup()` prints one empty line between the titles and the label of a page in Word, RTF and PDF files. It printed two. When `preset(spacing = )` or `style(blank_below = )` asks for more, the larger of the two settings counts, not their sum, and each page holds the rows that the saved lines make room for (#114).
+
 * `preset(pagehead = )` with three or more lines works in PDFs made with LaTeX when a side has no text. The PDF was not made (#112).
 
 * `preset(rules = list(rowrule = ))` also draws its line at group headings and blank rows in Word, RTF and HTML, as in a PDF. In a PDF a thick line no longer covers their text (#112).
