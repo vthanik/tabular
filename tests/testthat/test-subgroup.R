@@ -1266,6 +1266,136 @@ test_that("subgroup gap leaves continuous HTML byte-identical (by design)", {
   )
 })
 
+# The blank lines that a paged file prints between its title and the label of
+# its first page.
+.lines_above_label <- function(spec, ext) {
+  file <- withr::local_tempfile(fileext = ext)
+  emit(spec, file)
+  if (ext == ".docx") {
+    dir <- withr::local_tempdir()
+    utils::unzip(file, "word/document.xml", exdir = dir)
+    file <- file.path(dir, "word", "document.xml")
+  }
+  text <- paste(readLines(file, warn = FALSE), collapse = "\n")
+  between <- regmatches(
+    text,
+    regexpr("(?s)Vital Signs.*?Sex: F", text, perl = TRUE)
+  )
+  count <- function(what, text = between) {
+    lengths(regmatches(text, gregexpr(what, text, perl = TRUE)))
+  }
+  switch(
+    ext,
+    # Less the row or paragraph of the title itself.
+    .rtf = count("\\\\(row|par)\\b") - 1L,
+    .docx = count("<w:p/>"),
+    # The title is in the head of the first page, the label in the table.
+    .tex = count("strut", sub("(?s)middlehead.*", "", between, perl = TRUE)) +
+      count("SetRow.abovesep=0pt,belowsep=0pt"),
+    .typ = count("#v\\(11.33pt\\)")
+  )
+}
+
+.label_spec <- function(titles = c("Table 14.3.7", "Vital Signs"), ...) {
+  tabular(cdisc_saf_subgroup, titles = titles) |>
+    define_cols(c(sex_n, paramcd, param), visible = FALSE) |>
+    preset(...) |>
+    subgroup(by = "sex", label = "Sex: {sex}")
+}
+
+.paged_ext <- c(".rtf", ".docx", ".tex", ".typ")
+
+test_that("one blank line stands between a title and the label of a page (#114)", {
+  band <- list(left = "Protocol: ABC", right = "Page {page} of {npages}")
+  for (ext in .paged_ext) {
+    expect_identical(.lines_above_label(.label_spec(), ext), 1L, info = ext)
+    expect_identical(
+      .lines_above_label(.label_spec(pagehead = band), ext),
+      1L,
+      info = ext
+    )
+  }
+})
+
+test_that("the larger setting decides the lines above a page label (#114)", {
+  lines <- function(spec) {
+    vapply(.paged_ext, \(ext) .lines_above_label(spec, ext), 1L)
+  }
+  want <- function(n) stats::setNames(rep(n, 4L), .paged_ext)
+  gap <- function(title, label) {
+    .label_spec(
+      spacing = list(title = c(below = title), subgroup = c(above = label))
+    )
+  }
+  expect_identical(lines(gap(1, 3)), want(3L))
+  expect_identical(lines(gap(3, 1)), want(3L))
+  expect_identical(lines(gap(2, 2)), want(2L))
+  expect_identical(lines(gap(0, 1)), want(1L))
+  expect_identical(lines(gap(1, 0)), want(1L))
+  expect_identical(lines(gap(0, 0)), want(0L))
+  styled <- \(n) style(.label_spec(), part = "title", blank_below = n)
+  expect_identical(lines(styled(2)), want(2L))
+  expect_identical(lines(styled(0)), want(1L))
+})
+
+test_that("a title printed once leaves each later label its own line (#114)", {
+  once <- \(spec) paginate(spec, repeat_content = c("headers", "footnotes"))
+  for (ext in .paged_ext) {
+    expect_identical(
+      .lines_above_label(once(.label_spec()), ext),
+      1L,
+      info = ext
+    )
+    styled <- style(.label_spec(), part = "title", blank_below = 2)
+    expect_identical(.lines_above_label(once(styled), ext), 2L, info = ext)
+  }
+  # The header rows of the table, which Word repeats without the title.
+  grid <- tabular:::.resolve_spec_to_grid(once(.label_spec()), format = "rtf")
+  expect_identical(grid@metadata$gaps[["subgroup_above"]], 1L)
+})
+
+test_that("a page label without a title keeps the blank line above it (#114)", {
+  gaps <- \(spec, format) {
+    tabular:::.resolve_spec_to_grid(spec, format = format)@metadata$gaps
+  }
+  for (format in c("rtf", "docx", "latex", "typst")) {
+    bare <- gaps(.label_spec(titles = character()), format)
+    expect_identical(bare[["subgroup_above"]], 1L, info = format)
+    titled <- gaps(.label_spec(), format)
+    expect_identical(titled[["subgroup_above"]], 0L, info = format)
+  }
+})
+
+test_that("the line saved above a page label holds one more row (#114)", {
+  skip_on_cran()
+  skip_if_not_installed("pdftools")
+  skip_if(is.null(tabular:::.typst_bin()), "no typst")
+  data <- data.frame(
+    sex = rep(c("F", "M"), each = 50),
+    id = sprintf("P%03d", 1:50),
+    n = "1"
+  )
+  rows <- function(label_above, format = "typst") {
+    file <- withr::local_tempfile(fileext = ".pdf")
+    tabular(data, titles = "Vital Signs", footnotes = "A note.") |>
+      preset(spacing = list(subgroup = c(above = label_above))) |>
+      subgroup(by = "sex", label = "Sex: {sex}") |>
+      emit(file, format = format) |>
+      suppressMessages()
+    vapply(
+      pdftools::pdf_data(file),
+      \(page) sum(grepl("^P[0-9]{3}$", page$text)),
+      1L
+    )
+  }
+  expect_identical(rows(1), c(32L, 18L, 32L, 18L))
+  expect_identical(rows(2), c(31L, 19L, 31L, 19L))
+  skip_if_not_installed("tinytex")
+  skip_if_not(tinytex::is_tinytex())
+  expect_identical(rows(1, "latex"), rows(1))
+  expect_identical(rows(2, "latex"), rows(2))
+})
+
 # ---------------------------------------------------------------------
 # keep_empty (Part 6 / N1)
 # ---------------------------------------------------------------------

@@ -181,9 +181,10 @@ bottom edge of the table.
 keyed by \code{title} / \code{body} / \code{subgroup} / \code{footnote}, each a
 named numeric \code{c(above = , below = )} (footnote: \code{above}
 only). Default is the one blank line above and
-below the title block. Two adjoining region-sides that target
-the same physical gap resolve to the MAX (never the sum), so a
-gap is never accidentally doubled.
+below the title block and the \code{\link[=subgroup]{subgroup()}} label. Two
+adjoining region-sides that target the same physical gap, such
+as \code{title} below and \code{subgroup} above, resolve to the MAX
+(never the sum), so a gap is never accidentally doubled.
 \item \strong{\code{stripe}} — zebra body-row fills. A single colour (applied
 to even rows) or a named \code{c(odd = , even = )}; \code{NULL}
 (default) is off.
